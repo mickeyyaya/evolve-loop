@@ -1,0 +1,27 @@
+{
+  "acceptance": [
+    "subcommand supports a deprecation notice printed on stderr while stdout keeps the new verb output (CD-80, CD-81, CD-82)",
+    "Hyphenated, plural, split-family, and avoided-word verbs move to canonical noun-verb paths with one-release hidden aliases and CHANGELOG entries",
+    "evolve cli lint and go test -count=1 ./cmd/evolve/... ./internal/cli/... pass"
+  ],
+  "created_at": "2026-11-29T04:08:01Z",
+  "deps": [
+    "cli-conformance-c1-cli-lint",
+    "cli-conformance-c5-retire-dead-verbs"
+  ],
+  "files": [
+    "go/cmd/evolve/registry.go",
+    "go/cmd/evolve/main.go",
+    "docs/reference/evolve-commands.md",
+    "CHANGELOG.md"
+  ],
+  "fix": "Implement component CC-2 of docs/plans/cli-conformance-2026-11.md: add Deprecated metadata and stderr warning to subcommand, rename hyphenated verbs (CD-04), plural groups (CD-06), split families (CD-05), and avoided words (CD-13) with one-release hidden aliases, and update docs/reference/evolve-commands.md and CHANGELOG.md.",
+  "id": "cli-conformance-c2-rename-batches",
+  "kind": "refactor",
+  "origin": "cycle",
+  "priority_class": "maintainability",
+  "source": "docs/plans/cli-conformance-2026-11.md",
+  "summary": "Component CC-2 of docs/plans/cli-conformance-2026-11.md: add deprecation aliases (CD-81) and run noun-verb rename batches (CD-04, CD-05, CD-06, CD-13).",
+  "title": "CC-2: add deprecation aliases and run noun-verb rename batches",
+  "weight": 0.5
+}

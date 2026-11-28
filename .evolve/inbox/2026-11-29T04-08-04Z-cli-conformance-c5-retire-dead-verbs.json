@@ -1,0 +1,25 @@
+{
+  "acceptance": [
+    "Every strong and weak dead-verb candidate from docs/reference/evolve-commands.md section 5.2 has a recorded caller audit across go/, scripts/, .github/, skills/, and agents/",
+    "Confirmed uncalled verbs are removed from go/cmd/evolve/registry.go and docs/reference/evolve-commands.md without breaking tests or CI",
+    "go test -count=1 ./cmd/evolve/... ./internal/cli/... passes"
+  ],
+  "created_at": "2026-11-29T04:08:04Z",
+  "deps": [
+    "cli-conformance-c1-cli-lint"
+  ],
+  "files": [
+    "go/cmd/evolve/registry.go",
+    "go/cmd/evolve/main.go",
+    "docs/reference/evolve-commands.md"
+  ],
+  "fix": "Implement component CC-5 of docs/plans/cli-conformance-2026-11.md: audit callers for the 14 strong and 22 weak dead-verb candidates listed in docs/reference/evolve-commands.md section 5.2, retire confirmed dead verbs from the registry, and record kept verbs with callers.",
+  "id": "cli-conformance-c5-retire-dead-verbs",
+  "kind": "refactor",
+  "origin": "cycle",
+  "priority_class": "maintainability",
+  "source": "docs/plans/cli-conformance-2026-11.md",
+  "summary": "Component CC-5 of docs/plans/cli-conformance-2026-11.md: audit callers and retire dead verbs from docs/reference/evolve-commands.md section 5.2.",
+  "title": "CC-5: review and retire dead verbs after caller check",
+  "weight": 0.5
+}

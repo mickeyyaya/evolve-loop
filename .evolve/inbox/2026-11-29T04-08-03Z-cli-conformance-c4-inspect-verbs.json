@@ -1,0 +1,25 @@
+{
+  "acceptance": [
+    "Read-only inspect verbs with --json envelopes exist for effective policy keys, admission cell holds, host-pressure ceiling, running one gate, ci attribute replay, tokens report --by, and msg read",
+    "Each new verb obeys docs/conventions/cli-design.md and is listed in evolve agent capabilities --json and docs/reference/evolve-commands.md",
+    "go test -count=1 ./cmd/evolve/... ./internal/cli/... passes"
+  ],
+  "created_at": "2026-11-29T04:08:03Z",
+  "deps": [
+    "cli-conformance-c1-cli-lint"
+  ],
+  "files": [
+    "go/cmd/evolve/registry.go",
+    "go/internal/cli/",
+    "docs/reference/evolve-commands.md"
+  ],
+  "fix": "Implement component CC-4 of docs/plans/cli-conformance-2026-11.md: add read-only inspect verbs with --json envelopes for policy show, admission explain, wave status host-pressure, gate list/run, ci attribute, tokens report --by, and msg read, and document them in docs/reference/evolve-commands.md.",
+  "id": "cli-conformance-c4-inspect-verbs",
+  "kind": "feature",
+  "origin": "cycle",
+  "priority_class": "maintainability",
+  "source": "docs/plans/cli-conformance-2026-11.md",
+  "summary": "Component CC-4 of docs/plans/cli-conformance-2026-11.md: add read-only inspect verbs for loop-only gaps and effective policy values.",
+  "title": "CC-4: add inspect verbs for loop-only gaps and effective policy",
+  "weight": 0.5
+}

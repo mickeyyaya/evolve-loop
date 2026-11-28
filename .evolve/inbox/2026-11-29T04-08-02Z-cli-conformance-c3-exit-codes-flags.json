@@ -1,0 +1,26 @@
+{
+  "acceptance": [
+    "Missing or unknown verbs and usage faults exit 10 across top-level evolve, docs, and all subcommands (CD-51)",
+    "Long flags use -- in code and usage strings, preview flags standardize on --dry-run (CD-20, CD-62, CD-63), and JSON envelopes cover all data verbs (CD-41)",
+    "go test -count=1 ./cmd/evolve/... ./internal/cli/... passes"
+  ],
+  "created_at": "2026-11-29T04:08:02Z",
+  "deps": [
+    "cli-conformance-c1-cli-lint"
+  ],
+  "files": [
+    "go/cmd/evolve/main.go",
+    "go/cmd/evolve/cli_contract.go",
+    "go/cmd/evolve/cli_contract_verbs.go",
+    "go/internal/cli/"
+  ],
+  "fix": "Implement component CC-3 of docs/plans/cli-conformance-2026-11.md: unify exit code 10 for usage and missing-verb probes (CD-51), migrate -json literals to --json (CD-20), standardize preview flags on --dry-run (CD-62, CD-63), and extend JSON envelopes across data-returning verbs (CD-41).",
+  "id": "cli-conformance-c3-exit-codes-flags",
+  "kind": "refactor",
+  "origin": "cycle",
+  "priority_class": "correctness",
+  "source": "docs/plans/cli-conformance-2026-11.md",
+  "summary": "Component CC-3 of docs/plans/cli-conformance-2026-11.md: unify exit codes (CD-51), long -- flags (CD-20), preview flags (CD-62, CD-63), and --json envelopes (CD-41).",
+  "title": "CC-3: unify exit codes, long flags, preview flags, and JSON envelopes",
+  "weight": 0.5
+}
