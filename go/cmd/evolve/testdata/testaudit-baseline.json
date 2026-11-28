@@ -292,11 +292,6 @@
     },
     {
       "package": "cmd/evolve",
-      "test": "TestGhOpenPRUpdates",
-      "rule": "error-text-match"
-    },
-    {
-      "package": "cmd/evolve",
       "test": "TestGhOutput_ReportsEachFailureShape",
       "rule": "error-text-match"
     },
@@ -609,11 +604,6 @@
       "package": "cmd/evolve",
       "test": "TestRunCycleRun_TheLaneRecordsItsResumeThroughRecordLaneResume",
       "rule": "single-file-ast-pin"
-    },
-    {
-      "package": "cmd/evolve",
-      "test": "TestRunGC_TerminatesAnOrphanLeftRunningInAClosedOutCycleTree",
-      "rule": "sleep-sync"
     },
     {
       "package": "cmd/evolve",

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
 	"github.com/mickeyyaya/evolve-loop/go/internal/ipcenv"
 	"github.com/mickeyyaya/evolve-loop/go/internal/orchestrator"
@@ -24,9 +25,8 @@ func (b *loopBatchCoordinator) laneReap() func(orchestrator.Lane) {
 	return func(lane orchestrator.Lane) {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(b.ctx), laneReapTimeout)
 		defer cancel()
-		run := newGCRun(ctx, false, b.stderr, b.stderr)
-		reapLane(ctx, root, lane, gcProcesses().list, func(_ context.Context, ids []string) proctree.Report {
-			return run.reapDispatches(root, ids)
+		reapLane(ctx, root, lane, gccmd.Processes().List, func(ctx context.Context, ids []string) proctree.Report {
+			return gccmd.ReapDispatches(ctx, root, ids, b.stderr)
 		}, b.stderr)
 	}
 }

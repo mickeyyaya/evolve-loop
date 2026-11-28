@@ -1,16 +1,23 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/bridge"
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gcpolicy"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gctest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/hostsentinel"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
+	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
 
 func newTestReader(t *testing.T) (*sentinelReader, *[]error) {
@@ -191,7 +198,7 @@ func TestProductionSentinelReader_CountsOwnerDeadServersAndFinishedCycleOrphansW
 	if n, err := r.orphans(context.Background()); err != nil || n != 1 {
 		t.Fatalf("orphans = %d err %v, want the one finished-cycle orphan counted", n, err)
 	}
-	if gone(dead) {
+	if _, err := os.Stat(dead); os.IsNotExist(err) {
 		t.Fatal("counting the owner-dead server removed its socket")
 	}
 	if r.tmp() != os.TempDir() {
@@ -219,5 +226,89 @@ func TestSentinelPortsFor_FillsEachMissingPortFromProductionAndKeepsTheInjectedO
 	kept := b.sentinelPortsFor(gcpolicy.Policy{})
 	if s, err := kept.read(context.Background(), false); err != nil || s.FreeBytes != 7 {
 		t.Fatalf("the injected read was replaced: %+v %v", s, err)
+	}
+}
+
+func TestMidWaveRunOver_RunCacheRunsTheCacheScopeWithWiredDeps(t *testing.T) {
+	root, _, _ := gcWorktreeEnv(t, "")
+	gctest.WritePolicy(t, root, `{"cache_trim_free_gb":1}`)
+	restore := gccmd.SetDiskFreeBytes(func(string) (uint64, error) { return 5e9, nil })
+	t.Cleanup(restore)
+	r := productionSentinelReader(root, filepath.Join(root, ".evolve"), func(error) {}, sysexec.DefaultRunner)
+	mw := midWaveRunOver(r, root, gcpolicy.Policy{})
+	var stdout, stderr bytes.Buffer
+	if rc := mw.RunCache(context.Background(), &stdout, &stderr); rc != 0 {
+		t.Fatalf("RunCache rc=%d stdout=%q stderr=%q", rc, stdout.String(), stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "go build cache trim skipped") {
+		t.Fatalf("stdout=%q, want cache scope output from RunCacheScope", stdout.String())
+	}
+}
+
+func TestProductionSentinelPorts_TheReleaseRunsTheCacheScopeUnderTheGCLease(t *testing.T) {
+	root, _, _ := gcWorktreeEnv(t, "")
+	stale, fresh := gctest.FakeGoCache(t)
+	gctest.WritePolicy(t, root, `{"go_cache_ttl_hours":24,"temp_ttl_hours":1}`)
+	t.Setenv("TMPDIR", t.TempDir())
+	b, _, _ := supplyCoordinator(t, root)
+	ports := b.productionSentinelPorts(policy.GCFor(root))
+	out := ports.release(context.Background())
+	if out.Skipped != "" || out.Err != "" {
+		t.Fatalf("outcome = %+v, want a completed run", out)
+	}
+	if _, err := os.Stat(stale); !os.IsNotExist(err) {
+		t.Fatalf("stale entry %s still exists (err=%v)", stale, err)
+	}
+	if _, err := os.Stat(fresh); err != nil {
+		t.Fatalf("fresh entry %s was removed: %v", fresh, err)
+	}
+	if out.After.CacheBytes == 0 || !out.After.CacheRead {
+		t.Fatalf("after-sample = %+v, want the cache measured again", out.After)
+	}
+}
+
+func TestMidWave_FreedAndTheBackoffFollowTheMinimumVolumeNotTheRoot(t *testing.T) {
+	root, _, _ := gcWorktreeEnv(t, "")
+	tmpFree, rootFree := []uint64{15e9, 15e9}, []uint64{50e9, 60e9}
+	reader := &sentinelReader{
+		root: root, tmp: func() string { return "/tmp" },
+		freeBytes: func(p string) (uint64, error) {
+			if p == "/tmp" {
+				v := tmpFree[0]
+				tmpFree = tmpFree[1:]
+				return v, nil
+			}
+			v := rootFree[0]
+			rootFree = rootFree[1:]
+			return v, nil
+		},
+		warn: func(error) {},
+	}
+	m := midWaveRunOver(reader, root, policy.GCFor(root))
+	m.Budget = time.Minute
+	m.RunCache = func(context.Context, io.Writer, io.Writer) int { return 0 }
+	m.Measure = func(context.Context, string) (int64, error) { return 1234, nil }
+	out := m.Run(context.Background())
+	if out.After.FreeBytes != 15e9 || out.After.Path != "/tmp" || out.Freed != 0 {
+		t.Fatalf("outcome = %+v, want the /tmp volume at 15 GB and no bytes freed", out)
+	}
+	cfg := hostsentinel.Config{WarnBytes: 40e9, Repeat: time.Minute, NoProgressBytes: 1e9}
+	st := hostsentinel.State{}.AfterRelease(cfg, out.Freed, out.After)
+	d, _ := hostsentinel.Decide(hostsentinel.Sample{FreeBytes: out.After.FreeBytes, Path: "/tmp"}, cfg, st, time.Date(2026, 11, 21, 9, 0, 0, 0, time.UTC))
+	if d.Release {
+		t.Fatal("a release that freed nothing on the minimum volume started another run at the same reading")
+	}
+}
+
+func TestMidWaveRunOver_ReadsFreeDiskThroughTheSentinelReader(t *testing.T) {
+	t.Parallel()
+	reader := &sentinelReader{
+		root: "/root", tmp: func() string { return "/tmp" },
+		freeBytes: func(p string) (uint64, error) { return map[string]uint64{"/root": 50e9, "/tmp": 15e9}[p], nil },
+		warn:      func(error) {},
+	}
+	free, path, err := midWaveRunOver(reader, "/root", gcpolicy.Policy{}).Free()
+	if err != nil || free != 15e9 || path != "/tmp" {
+		t.Fatalf("free %d at %q err %v, want the 15 GB of /tmp", free, path, err)
 	}
 }

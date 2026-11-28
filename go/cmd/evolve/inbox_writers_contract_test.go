@@ -58,6 +58,7 @@ var inboxWritersThatFileNothing = map[string]string{
 	"internal/cli/inboxcmd.consumeInboxItem":        movesOrRewritesAnExistingItem + " (evolve inbox consume and the boundary step of evolve inbox curate)",
 	"internal/inboxtest.SeedItems":                  "a test fixture: it seeds items into the temporary inbox of a test, never into the inbox of a project",
 	"internal/phases/ship/shiptest.LaneReadyToLand": "a test fixture: it writes one item into the temporary repository that it builds for a ship scenario, never into the inbox of a project",
+	"internal/gctest.AgedBindingsRoot":              "a test fixture: it seeds one aged continuation item into the temporary inbox of a test, never into the inbox of a project",
 }
 
 func TestInboxWriters_EveryAutofiledItemCarriesAKnownClass(t *testing.T) {

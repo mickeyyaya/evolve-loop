@@ -15,6 +15,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/storage"
 	"github.com/mickeyyaya/evolve-loop/go/internal/checkpoint"
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/fakeclitest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
@@ -57,14 +58,14 @@ func newSealGCEnv(t *testing.T, mode string) *sealGCEnv {
 	t.Helper()
 	projectRoot, evolveDir, _ := gcWorktreeEnv(t, mode)
 	e := &sealGCEnv{t: t, projectRoot: projectRoot, evolveDir: evolveDir}
-	prevHost := gcInjectedProcessHost
-	gcInjectedProcessHost = &gcProcessHost{
-		list:   prevHost.list,
-		signal: func(pid int, _ syscall.Signal) error { e.signaled = append(e.signaled, pid); return nil },
-		sleep:  prevHost.sleep,
-		alive:  prevHost.alive,
+	prevHost := gccmd.InjectedProcessHost
+	gccmd.InjectedProcessHost = &gccmd.ProcessHost{
+		List:   prevHost.List,
+		Signal: func(pid int, _ syscall.Signal) error { e.signaled = append(e.signaled, pid); return nil },
+		Sleep:  prevHost.Sleep,
+		Alive:  prevHost.Alive,
 	}
-	t.Cleanup(func() { gcInjectedProcessHost = prevHost })
+	t.Cleanup(func() { gccmd.InjectedProcessHost = prevHost })
 	return e
 }
 
@@ -273,7 +274,7 @@ func TestRunResumeBatch_AResumedCycleThatSealsHasItsLaneBranchAndOrphanCleanedAt
 
 func (e *sealGCEnv) productionPidCheck() {
 	e.t.Helper()
-	gcInjectedProcessHost.alive = runlease.PIDAlive
+	gccmd.InjectedProcessHost.Alive = runlease.PIDAlive
 }
 
 func (e *sealGCEnv) leaseLikeTheOrchestrator(cycle int) func() {

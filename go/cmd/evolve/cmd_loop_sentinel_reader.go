@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
 	"github.com/mickeyyaya/evolve-loop/go/internal/hostsentinel"
 	"github.com/mickeyyaya/evolve-loop/go/internal/looppreflight"
@@ -34,7 +35,7 @@ func productionSentinelReader(root, evolveDir string, warn func(error), exec sys
 	opts.Exec = exec
 	return &sentinelReader{
 		root: root, tmp: os.TempDir, freeBytes: looppreflight.DiskFreeBytes,
-		cacheDir: gcGoCacheDir, measure: measureTree, warn: warn,
+		cacheDir: gccmd.GoCacheDir, measure: measureTree, warn: warn,
 		servers: func(ctx context.Context) (int, error) {
 			rep := swarm.ReapOrphanSockets(ctx, swarm.ExecListBridgeSockets, swarm.ExecPidAlive, func(context.Context, string) error { return nil })
 			return len(rep.Killed), errors.Join(errorsOf(rep.Errors)...)

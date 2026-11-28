@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/bridge"
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/cliupdate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/cyclehealth"
@@ -18,7 +19,6 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/faillearn"
 	"github.com/mickeyyaya/evolve-loop/go/internal/failurelog"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
-	"github.com/mickeyyaya/evolve-loop/go/internal/gcpolicy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxbatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
@@ -80,18 +80,15 @@ func runGCHook(cfg loopConfig, workspace string, stderr io.Writer) {
 	gcPol := in.Policy
 
 	runRunDirGC(cfg, workspace, mode, in, stderr)
-	sealLedgerGC(cfg, ledgerSealMode(mode, gcPol), gcPol.LedgerSealKeep(), stderr)
+	gccmd.SealLedger(cfg.EvolveDir, gccmd.LedgerSealMode(mode, gcPol), gcPol.LedgerSealKeep(), stderr)
 	runWorktreeGC(cfg, workspace, mode, gcPol, stderr)
 	runDevWorktreeGC(cfg, workspace, gcPol, stderr)
 }
 
-type gcPlanInputs struct {
-	Policy   gc.Policy
-	Channels []gcpolicy.ChannelRetention
-}
+type gcPlanInputs = gccmd.PlanInputs
 
 func gcPlanInputsOf(pol policy.Policy) gcPlanInputs {
-	return gcPlanInputs{Policy: gcBlock(pol), Channels: pol.EventsConfig().GCChannels()}
+	return gccmd.PlanInputsOf(pol)
 }
 
 func loopGCMode(cfg loopConfig, stderr io.Writer) (gcPlanInputs, string, bool) {
@@ -183,7 +180,7 @@ func runDevWorktreeGC(cfg loopConfig, workspace string, gcPol gc.Policy, stderr 
 	if manifest.Skipped != "" || !publishGCManifest(workspace, "dev-worktree-gc-manifest.json", manifest, stderr) {
 		return
 	}
-	archive, _, _ := gcDevCounts(manifest)
+	archive, _, _ := gccmd.DevCounts(manifest)
 	fmt.Fprintf(stderr, "[gc] dev worktree shadow: %d of %d idle past the archive limit (only evolve gc archives them)\n", archive, len(manifest.Items))
 }
 
@@ -222,10 +219,10 @@ func devWorktreeGCOptions(projectRoot, evolveDir string, pol gc.Policy) (gc.DevO
 		Cwd:         cwd,
 		Policy:      pol.DevWorktrees,
 		Exec:        sysexec.DefaultRunner,
-		OpenPRs:     ghOpenPRUpdates,
-		PRHeads:     ghPullRequestHeads,
-		MergedPRs:   ghMergedPullRequestTips,
-		ClosedPRs:   ghClosedPullRequestTips,
+		OpenPRs:     gccmd.GhOpenPRUpdates,
+		PRHeads:     gccmd.GhPullRequestHeads,
+		MergedPRs:   gccmd.GhMergedPullRequestTips,
+		ClosedPRs:   gccmd.GhClosedPullRequestTips,
 	}, nil
 }
 

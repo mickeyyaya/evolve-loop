@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/fleet"
 	"github.com/mickeyyaya/evolve-loop/go/internal/hostsentinel"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
@@ -35,7 +36,7 @@ type sentinelRig struct {
 	readErr   error
 	events    []signalcenter.Event
 	releases  atomic.Int32
-	releaseFn func(ctx context.Context) midWaveOutcome
+	releaseFn func(ctx context.Context) gccmd.MidWaveOutcome
 	clock     atomic.Int64
 }
 
@@ -50,7 +51,7 @@ func newSentinelRig(t *testing.T, holdStage, releaseStage string, samples ...hos
 	if err := os.WriteFile(filepath.Join(dir, "policy.json"), []byte(policyJSON), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	rig.releaseFn = func(context.Context) midWaveOutcome { return midWaveOutcome{} }
+	rig.releaseFn = func(context.Context) gccmd.MidWaveOutcome { return gccmd.MidWaveOutcome{} }
 	b.deps.Signals.Subscribe(func(e signalcenter.Event) {
 		rig.mu.Lock()
 		defer rig.mu.Unlock()
@@ -68,7 +69,7 @@ func newSentinelRig(t *testing.T, holdStage, releaseStage string, samples ...hos
 			rig.next++
 			return s, nil
 		},
-		release: func(ctx context.Context) midWaveOutcome {
+		release: func(ctx context.Context) gccmd.MidWaveOutcome {
 			rig.releases.Add(1)
 			return rig.releaseFn(ctx)
 		},
@@ -162,7 +163,7 @@ func TestSentinel_AHeldGCLeaseSkipsOnceAndTheNextTickInsideRepeatEmitsNone(t *te
 	t.Parallel()
 	low := sample(15)
 	rig := newSentinelRig(t, "shadow", "enforce", low)
-	rig.releaseFn = func(context.Context) midWaveOutcome { return midWaveOutcome{Skipped: "gc_lease_held"} }
+	rig.releaseFn = func(context.Context) gccmd.MidWaveOutcome { return gccmd.MidWaveOutcome{Skipped: "gc_lease_held"} }
 	rig.start(t)
 	rig.advance(time.Second)
 	rig.tick(t)
@@ -180,8 +181,8 @@ func TestSentinel_AHeldGCLeaseSkipsOnceAndTheNextTickInsideRepeatEmitsNone(t *te
 func TestSentinel_AReleaseThatRanReportsFreedAndRemeasuredBytes(t *testing.T) {
 	t.Parallel()
 	rig := newSentinelRig(t, "shadow", "enforce", sample(15))
-	rig.releaseFn = func(context.Context) midWaveOutcome {
-		return midWaveOutcome{Freed: 7_000_000_000, After: hostsentinel.Sample{FreeBytes: 22 * sentinelGB, CacheBytes: 53_000_000_000, CacheRead: true}}
+	rig.releaseFn = func(context.Context) gccmd.MidWaveOutcome {
+		return gccmd.MidWaveOutcome{Freed: 7_000_000_000, After: hostsentinel.Sample{FreeBytes: 22 * sentinelGB, CacheBytes: 53_000_000_000, CacheRead: true}}
 	}
 	rig.start(t)
 	rig.tick(t)
@@ -194,7 +195,9 @@ func TestSentinel_AReleaseThatRanReportsFreedAndRemeasuredBytes(t *testing.T) {
 func TestSentinel_AFailedReleaseIsReportedAsASkipWithTheFailure(t *testing.T) {
 	t.Parallel()
 	rig := newSentinelRig(t, "shadow", "enforce", sample(15))
-	rig.releaseFn = func(context.Context) midWaveOutcome { return midWaveOutcome{Err: "the cache scope failed: boom"} }
+	rig.releaseFn = func(context.Context) gccmd.MidWaveOutcome {
+		return gccmd.MidWaveOutcome{Err: "the cache scope failed: boom"}
+	}
 	rig.start(t)
 	rig.tick(t)
 	got := rig.codes(t, hostsentinel.CodeReleaseSkipped)
@@ -208,8 +211,8 @@ func TestSentinel_ANoProgressReleaseStartsNoSecondRunUntilTheReadingGrows(t *tes
 	over := sample(100)
 	over.CacheBytes, over.CacheRead = int64(30*sentinelGB), true
 	rig := newSentinelRig(t, "shadow", "enforce", over)
-	rig.releaseFn = func(context.Context) midWaveOutcome {
-		return midWaveOutcome{Freed: 100, After: over}
+	rig.releaseFn = func(context.Context) gccmd.MidWaveOutcome {
+		return gccmd.MidWaveOutcome{Freed: 100, After: over}
 	}
 	rig.start(t)
 	rig.tick(t)
@@ -428,11 +431,11 @@ func TestSentinel_StopsWithTheLoopAndLeavesNoTask(t *testing.T) {
 	rig := newSentinelRig(t, "shadow", "enforce", over)
 	childSaw := make(chan struct{})
 	started := make(chan struct{})
-	rig.releaseFn = func(ctx context.Context) midWaveOutcome {
+	rig.releaseFn = func(ctx context.Context) gccmd.MidWaveOutcome {
 		started <- struct{}{}
 		<-ctx.Done()
 		close(childSaw)
-		return midWaveOutcome{Err: "stopped"}
+		return gccmd.MidWaveOutcome{Err: "stopped"}
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	_, stop := rig.b.startSentinel(ctx)
@@ -537,7 +540,7 @@ func TestSentinelConfig_ReadsTheThresholdsOfTheGCPolicy(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"gc":{"disk_floor_gb":25,"disk_warn_gb":40,"go_cache_max_gb":30,"sentinel":{"orphan_servers_max":3,"orphan_processes_max":4,"repeat_s":5,"hold_max_s":6,"no_progress_bytes":7}}}`), &p); err != nil {
 		t.Fatal(err)
 	}
-	got := sentinelConfig(gcBlock(p))
+	got := sentinelConfig(gccmd.Block(p))
 	want := hostsentinel.Config{FloorBytes: 25 * sentinelGB, WarnBytes: 40 * sentinelGB, CacheLimitBytes: int64(30 * sentinelGB), ServersMax: 3, OrphansMax: 4,
 		Repeat: 5 * time.Second, HoldMax: 6 * time.Second, NoProgressBytes: 7}
 	if got != want {

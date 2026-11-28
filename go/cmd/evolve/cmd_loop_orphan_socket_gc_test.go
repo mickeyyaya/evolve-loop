@@ -2,11 +2,15 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
+	"github.com/mickeyyaya/evolve-loop/go/internal/swarm"
 	"github.com/mickeyyaya/evolve-loop/go/test/fixtures"
 )
 
@@ -58,5 +62,28 @@ func TestRunLoopBatch_OrphanSocketGCReapsOnlyDeadSocketsInTheEnvNamedDir(t *test
 	}
 	if _, err := os.Stat(live); err != nil {
 		t.Errorf("live-pid socket %s was removed by the batch (stat err=%v): the sweep must spare a socket whose owner is alive", live, err)
+	}
+}
+
+func TestGCOrphanSessions_ReportsKilledSessionsAndSockets(t *testing.T) {
+	prev := gccmd.InjectedReapers
+	t.Cleanup(func() { gccmd.InjectedReapers = prev })
+	gccmd.InjectedReapers = &gccmd.Reapers{
+		Sessions: func(context.Context) swarm.OrphanReapReport {
+			return swarm.OrphanReapReport{Killed: []string{"s1"}, SkippedLive: 1}
+		},
+		Sockets: func(context.Context) swarm.OrphanSocketReport {
+			return swarm.OrphanSocketReport{Killed: []string{"sock1"}, SkippedLive: 1}
+		},
+	}
+	var stderr bytes.Buffer
+
+	gcOrphanSessions("cycle=9", &stderr)
+
+	got := stderr.String()
+	for _, want := range []string{"[loop] orphan-session GC (cycle=9): killed=1", "[loop] orphan-socket GC (cycle=9): killed=1"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("stderr %q missing %q", got, want)
+		}
 	}
 }

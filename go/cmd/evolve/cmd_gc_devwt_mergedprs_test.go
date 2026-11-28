@@ -10,10 +10,11 @@ import (
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gctest"
 )
 
 func TestDevWorktreeGCOptions_TheWiredMergedPullRequestLookupKeepsOnlyTheMergedHeadsOfEachBranch(t *testing.T) {
-	fakeGhOnPath(t, `echo '[{"headRefName":"a","headRefOid":"aaaa111","state":"MERGED"},{"headRefName":"a","headRefOid":"aaaa222","state":"MERGED"},{"headRefName":"b","headRefOid":"bbbb222","state":"OPEN"},{"headRefName":"c","headRefOid":"cccc333","state":"CLOSED"},{"headRefName":"d","headRefOid":"","state":"MERGED"}]'`)
+	gctest.FakeGhOnPath(t, os.Getenv("PATH"), `echo '[{"headRefName":"a","headRefOid":"aaaa111","state":"MERGED"},{"headRefName":"a","headRefOid":"aaaa222","state":"MERGED"},{"headRefName":"b","headRefOid":"bbbb222","state":"OPEN"},{"headRefName":"c","headRefOid":"cccc333","state":"CLOSED"},{"headRefName":"d","headRefOid":"","state":"MERGED"}]'`)
 	o := mustDevOptions(t, "/root", "/root/.evolve", gc.Policy{})
 	if o.MergedPRs == nil {
 		t.Fatal("devWorktreeGCOptions leaves MergedPRs unwired, so no sweep can read a merged pull request")
@@ -40,7 +41,7 @@ func TestDevWorktreeGCOptions_TheWiredMergedPullRequestLookupSaysUnavailableWith
 }
 
 func TestDevWorktreeGCOptions_TheWiredMergedPullRequestLookupSurfacesAFailingGh(t *testing.T) {
-	fakeGhOnPath(t, `echo 'auth required' >&2; exit 4`)
+	gctest.FakeGhOnPath(t, os.Getenv("PATH"), `echo 'auth required' >&2; exit 4`)
 	o := mustDevOptions(t, "/root", "/root/.evolve", gc.Policy{})
 	if o.MergedPRs == nil {
 		t.Fatal("devWorktreeGCOptions leaves MergedPRs unwired")
@@ -52,19 +53,19 @@ func TestDevWorktreeGCOptions_TheWiredMergedPullRequestLookupSurfacesAFailingGh(
 
 func TestRunGC_DryRunLandsADevWorktreeByItsMergedPullRequestTipAndNotAfterALaterCommit(t *testing.T) {
 	h := newGCDevHub(t, `{}`)
-	landedDir := h.addDevAt("landed-lane", 0)
-	laterDir := h.addDevAt("later-lane", 0)
-	landedTip := h.store.Git("-C", landedDir, "rev-parse", "HEAD")
-	laterMerged := h.store.Git("-C", laterDir, "rev-parse", "HEAD")
+	landedDir := h.AddDevAt("landed-lane", 0)
+	laterDir := h.AddDevAt("later-lane", 0)
+	landedTip := h.Store.Git("-C", landedDir, "rev-parse", "HEAD")
+	laterMerged := h.Store.Git("-C", laterDir, "rev-parse", "HEAD")
 	if err := os.WriteFile(laterDir+"/later.txt", []byte("later\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	h.store.Git("-C", laterDir, "add", "-A")
-	h.store.Git("-C", laterDir, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "later")
-	fakeGhOnPath(t, `case "$*" in *"--state open"*) echo '[]';; *) echo '[{"headRefName":"br-landed-lane","headRefOid":"`+landedTip+`","state":"MERGED"},{"headRefName":"br-later-lane","headRefOid":"`+laterMerged+`","state":"MERGED"}]';; esac`)
+	h.Store.Git("-C", laterDir, "add", "-A")
+	h.Store.Git("-C", laterDir, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "later")
+	gctest.FakeGhOnPath(t, os.Getenv("PATH"), `case "$*" in *"--state open"*) echo '[]';; *) echo '[{"headRefName":"br-landed-lane","headRefOid":"`+landedTip+`","state":"MERGED"},{"headRefName":"br-later-lane","headRefOid":"`+laterMerged+`","state":"MERGED"}]';; esac`)
 
 	var stdout, stderr bytes.Buffer
-	rc := runGC([]string{"--dry-run", "--project-root", h.runtime}, nil, &stdout, &stderr)
+	rc := runGC([]string{"--dry-run", "--project-root", h.Runtime}, nil, &stdout, &stderr)
 	out := stdout.String()
 
 	if rc != 0 {

@@ -12,16 +12,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mickeyyaya/evolve-loop/go/internal/fakeclitest"
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
-	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gctest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/proctree"
 	"github.com/mickeyyaya/evolve-loop/go/internal/swarm"
 )
 
 const workspaceGCManifestName = "workspace-gc-manifest.json"
 
-const gcOrphanBranch = "cycle-777"
+const gcOrphanBranch = gctest.OrphanBranch
 
 func gcGit(t *testing.T, dir string, args ...string) string {
 	t.Helper()
@@ -38,57 +38,36 @@ func gcGit(t *testing.T, dir string, args ...string) string {
 	return string(out)
 }
 
-func gcIsolateHost(t *testing.T) string {
+func isolateGCHost(t *testing.T) {
 	t.Helper()
-	t.Setenv("TMUX_TMPDIR", t.TempDir())
-	t.Setenv("GOCACHE", t.TempDir())
-	prevReapers := gcInjectedReapers
-	gcInjectedReapers = &gcReapers{
-		sessions: func(context.Context) swarm.OrphanReapReport { return swarm.OrphanReapReport{} },
-		sockets:  func(context.Context) swarm.OrphanSocketReport { return swarm.OrphanSocketReport{} },
+	prevReapers := gccmd.InjectedReapers
+	gccmd.InjectedReapers = &gccmd.Reapers{
+		Sessions: func(context.Context) swarm.OrphanReapReport { return swarm.OrphanReapReport{} },
+		Sockets:  func(context.Context) swarm.OrphanSocketReport { return swarm.OrphanSocketReport{} },
 	}
-	prevHost := gcInjectedProcessHost
-	gcInjectedProcessHost = &gcProcessHost{
-		list:   func(context.Context) ([]proctree.Process, error) { return nil, nil },
-		signal: func(int, syscall.Signal) error { return nil },
-		sleep:  func(time.Duration) {},
-		alive:  func(int) bool { return false },
+	prevHost := gccmd.InjectedProcessHost
+	gccmd.InjectedProcessHost = &gccmd.ProcessHost{
+		List:   func(context.Context) ([]proctree.Process, error) { return nil, nil },
+		Signal: func(int, syscall.Signal) error { return nil },
+		Sleep:  func(time.Duration) {},
+		Alive:  func(int) bool { return false },
 	}
 	t.Cleanup(func() {
-		gcInjectedReapers = prevReapers
-		gcInjectedProcessHost = prevHost
+		gccmd.InjectedReapers = prevReapers
+		gccmd.InjectedProcessHost = prevHost
 	})
-	binDir := t.TempDir()
-	fakeclitest.Install(t, filepath.Join(binDir, "lsof"), "#!/bin/sh\nprintf 'p1\\nR0\\nn/\\n'\n")
-	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	return binDir
+}
+
+func gcIsolateHost(t *testing.T) string {
+	t.Helper()
+	isolateGCHost(t)
+	return gctest.IsolateHost(t, os.Getenv("PATH"))
 }
 
 func gcWorktreeEnv(t *testing.T, mode string) (projectRoot, evolveDir, workspace string) {
 	t.Helper()
-	gcIsolateHost(t)
-	projectRoot = gittest.FromTemplate(t, "cmd-evolve-gc-worktree", func(r *gittest.Repo) error {
-		r.Git("init", "-q", "-b", "main")
-		r.Write("seed.txt", "seed\n")
-		r.Git("add", "seed.txt")
-		r.Git("commit", "-m", "seed")
-		r.Git("branch", gcOrphanBranch)
-		return nil
-	}).Dir
-	workspace = t.TempDir()
-
-	evolveDir = filepath.Join(projectRoot, ".evolve")
-	if err := os.MkdirAll(filepath.Join(evolveDir, "runs"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	pol := `{"gc":{"runs":{"keep_full":1,"delete_after_days":1}}}`
-	if mode != "" {
-		pol = `{"gc":{"mode":"` + mode + `","runs":{"keep_full":1,"delete_after_days":1}}}`
-	}
-	if err := os.WriteFile(filepath.Join(evolveDir, "policy.json"), []byte(pol), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	return projectRoot, evolveDir, workspace
+	isolateGCHost(t)
+	return gctest.WorktreeEnv(t, mode, os.Getenv("PATH"))
 }
 
 func gcReadWorktreeManifest(t *testing.T, workspace string) (gc.WorktreeManifest, bool) {

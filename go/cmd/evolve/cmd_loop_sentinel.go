@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/fleet"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gcpolicy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/hostsentinel"
@@ -20,7 +21,7 @@ const sentinelFullEvery = 10
 
 type sentinelPorts struct {
 	read    func(ctx context.Context, full bool) (hostsentinel.Sample, error)
-	release func(ctx context.Context) midWaveOutcome
+	release func(ctx context.Context) gccmd.MidWaveOutcome
 	ticker  func(time.Duration) (<-chan time.Time, func())
 	record  func([]byte) error
 }
@@ -169,20 +170,18 @@ func (b *loopBatchCoordinator) productionSentinelPorts(gcPol gcpolicy.Policy) se
 	reader := productionSentinelReader(root, b.cfg.EvolveDir, b.sentinelWarn, sysexec.DefaultRunner)
 	run := midWaveRunOver(reader, root, gcPol)
 	return sentinelPorts{
-		read: reader.read, release: run.run,
+		read: reader.read, release: run.Run,
 		ticker: realHostTicker, record: appendLine(sentinelSamplesPath(b.cfg)),
 	}
 }
 
-func midWaveRunOver(reader *sentinelReader, root string, gcPol gcpolicy.Policy) midWaveRun {
-	return midWaveRun{
-		root: root, budget: gcPol.Sentinel.ReleaseBudget(), lease: takeGCLease,
-		newRun: func(ctx context.Context, stdout, stderr io.Writer) gcRun {
-			r := newGCRun(ctx, false, stdout, stderr)
-			r.cancellable = true
-			return r
+func midWaveRunOver(reader *sentinelReader, root string, gcPol gcpolicy.Policy) gccmd.MidWaveRun {
+	return gccmd.MidWaveRun{
+		Root: root, Budget: gcPol.Sentinel.ReleaseBudget(), Lease: gccmd.TakeLease,
+		RunCache: func(ctx context.Context, stdout, stderr io.Writer) int {
+			return gccmd.RunCacheScope(ctx, root, true, stdout, stderr, gcDeps())
 		},
-		free: reader.minFree, cacheDir: gcGoCacheDir, measure: measureTree,
+		Free: reader.minFree, CacheDir: gccmd.GoCacheDir, Measure: measureTree,
 	}
 }
 
@@ -205,7 +204,7 @@ func (b *loopBatchCoordinator) sentinelPortsFor(gcPol gcpolicy.Policy) sentinelP
 
 func (b *loopBatchCoordinator) startSentinel(ctx context.Context) (*fleet.FloorHold, func()) {
 	pol := policy.LoadOrDefaults(filepath.Join(b.cfg.EvolveDir, "policy.json"), b.stderr)
-	gcPol := gcBlock(pol)
+	gcPol := gccmd.Block(pol)
 	cfg := sentinelConfig(gcPol)
 	if res, err := pol.GCDiskFloor(b.stderr); err == nil {
 		cfg.FloorBytes = res.FloorBytes

@@ -3,13 +3,15 @@ package main
 import (
 	"context"
 	"errors"
+	"os"
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gctest"
 )
 
 func TestDevWorktreeGCOptions_TheWiredPullRequestHeadLookupReadsTheHeadsFromGh(t *testing.T) {
-	fakeGhOnPath(t, `echo '[{"headRefName":"a","headRefOid":"aaaa111","state":"MERGED"},{"headRefName":"b","headRefOid":"bbbb222","state":"OPEN"},{"headRefName":"c","headRefOid":"","state":"CLOSED"}]'`)
+	gctest.FakeGhOnPath(t, os.Getenv("PATH"), `echo '[{"headRefName":"a","headRefOid":"aaaa111","state":"MERGED"},{"headRefName":"b","headRefOid":"bbbb222","state":"OPEN"},{"headRefName":"c","headRefOid":"","state":"CLOSED"}]'`)
 	o := mustDevOptions(t, "/root", "/root/.evolve", gc.Policy{})
 	if o.PRHeads == nil {
 		t.Fatal("devWorktreeGCOptions leaves PRHeads unwired, so no sweep can tell a pull request head from a unique head")
@@ -35,7 +37,7 @@ func TestDevWorktreeGCOptions_TheWiredPullRequestHeadLookupSaysUnavailableWithou
 }
 
 func TestDevWorktreeGCOptions_TheWiredPullRequestHeadLookupSurfacesAFailingGh(t *testing.T) {
-	fakeGhOnPath(t, `echo 'auth required' >&2; exit 4`)
+	gctest.FakeGhOnPath(t, os.Getenv("PATH"), `echo 'auth required' >&2; exit 4`)
 	o := mustDevOptions(t, "/root", "/root/.evolve", gc.Policy{})
 	if o.PRHeads == nil {
 		t.Fatal("devWorktreeGCOptions leaves PRHeads unwired")

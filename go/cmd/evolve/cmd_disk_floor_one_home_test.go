@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/fleet"
 	"github.com/mickeyyaya/evolve-loop/go/internal/looppreflight"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
@@ -62,7 +63,7 @@ func warnLineNaming(output string, keys ...string) bool {
 func readFloorThroughGC(t *testing.T, policyBody string) (code int, out string) {
 	t.Helper()
 	root, _ := writeFloorPolicyBody(t, policyBody)
-	withDiskFree(t, floorFreeBytes, nil)
+	t.Cleanup(gccmd.SetDiskFreeBytes(func(string) (uint64, error) { return floorFreeBytes, nil }))
 	var stdout, stderr bytes.Buffer
 	code = runGC([]string{"--dry-run", "--only", "cache", "--project-root", root}, nil, &stdout, &stderr)
 	return code, stdout.String() + stderr.String()

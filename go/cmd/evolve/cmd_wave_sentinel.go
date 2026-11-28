@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/wave"
 )
 
@@ -66,9 +67,9 @@ func writeWaveHostText(w io.Writer, h *waveHostReading) {
 		return
 	}
 	if s := h.Sentinel; s != nil {
-		fmt.Fprintf(w, "host:    free %s at %s, hold %s (held=%t), release %s, at %s\n", gcSize(int64(s.FreeBytes)), s.Path, s.HoldStage, s.Held, s.ReleaseStage, s.TS)
+		fmt.Fprintf(w, "host:    free %s at %s, hold %s (held=%t), release %s, at %s\n", gccmd.Size(int64(s.FreeBytes)), s.Path, s.HoldStage, s.Held, s.ReleaseStage, s.TS)
 		if s.CacheRead {
-			fmt.Fprintf(w, "         go cache %s\n", gcSize(s.CacheBytes))
+			fmt.Fprintf(w, "         go cache %s\n", gccmd.Size(s.CacheBytes))
 		}
 		if s.CountsRead {
 			fmt.Fprintf(w, "         owner-dead tmux servers %d, orphan processes %d\n", s.Servers, s.Orphans)

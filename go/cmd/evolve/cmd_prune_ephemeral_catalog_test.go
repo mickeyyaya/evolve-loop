@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/gctest"
 )
 
 func agedDispatchLog(t *testing.T, root, name string, days int) string {
@@ -26,7 +28,7 @@ func agedDispatchLog(t *testing.T, root, name string, days int) string {
 
 func TestCmd_PruneEphemeral_DispatchLogsObeyTheGCLogCatalogTTL(t *testing.T) {
 	root := t.TempDir()
-	gcWritePolicy(t, root, `{"logs":{"dispatch":{"ttl_days":60}}}`)
+	gctest.WritePolicy(t, root, `{"logs":{"dispatch":{"ttl_days":60}}}`)
 	kept := agedDispatchLog(t, root, "batch-45d.log", 45)
 	pruned := agedDispatchLog(t, root, "batch-70d.log", 70)
 	t.Setenv("EVOLVE_PROJECT_ROOT", root)
@@ -46,7 +48,7 @@ func TestCmd_PruneEphemeral_DispatchLogsObeyTheGCLogCatalogTTL(t *testing.T) {
 
 func TestCmd_PruneEphemeral_AnExplicitFlagStillOverridesTheCatalog(t *testing.T) {
 	root := t.TempDir()
-	gcWritePolicy(t, root, `{"logs":{"dispatch":{"ttl_days":60}}}`)
+	gctest.WritePolicy(t, root, `{"logs":{"dispatch":{"ttl_days":60}}}`)
 	pruned := agedDispatchLog(t, root, "batch-45d.log", 45)
 	t.Setenv("EVOLVE_PROJECT_ROOT", root)
 	var stdout, stderr bytes.Buffer

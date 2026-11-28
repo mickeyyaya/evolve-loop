@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/continuation"
 	"github.com/mickeyyaya/evolve-loop/go/internal/dossier"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
@@ -192,4 +193,17 @@ func resolvedPath(p string) string {
 		return r
 	}
 	return filepath.Clean(p)
+}
+
+func gcPlanStaleLanes(ctx context.Context, projectRoot, base string, now time.Time) ([]gccmd.StaleLane, error) {
+	lanes, err := planStaleLanes(ctx, projectRoot, base, now)
+	out := make([]gccmd.StaleLane, 0, len(lanes))
+	for _, l := range lanes {
+		out = append(out, gccmd.StaleLane{Leaf: l.leaf, Path: l.path, Branch: l.branch, Cycle: l.cycle, Keep: l.keep})
+	}
+	return out, err
+}
+
+func gcRemoveStaleLane(ctx context.Context, projectRoot string, l gccmd.StaleLane, stdout, stderr io.Writer) bool {
+	return removeStaleLane(ctx, projectRoot, staleLane{leaf: l.Leaf, path: l.Path, branch: l.Branch, cycle: l.Cycle, keep: l.Keep}, stdout, stderr)
 }

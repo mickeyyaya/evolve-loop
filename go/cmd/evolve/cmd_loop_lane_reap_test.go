@@ -13,8 +13,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/committedset"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gctest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/ipcenv"
 	"github.com/mickeyyaya/evolve-loop/go/internal/orchestrator"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
@@ -104,17 +106,24 @@ func TestReapLane_ReapsNothingWithNoCycleNoDispatchOrNoTable(t *testing.T) {
 	}
 }
 
+func withFakeGCHost(t *testing.T, h *gctest.FakeProcessHost) {
+	t.Helper()
+	orig := gccmd.InjectedProcessHost
+	t.Cleanup(func() { gccmd.InjectedProcessHost = orig })
+	gccmd.InjectedProcessHost = &gccmd.ProcessHost{List: h.List, Signal: h.Signal, Sleep: h.Sleep, Alive: h.Alive}
+}
+
 func TestReapDispatches_SignalsOnlyTheStaleProcessesOfTheGivenDispatches(t *testing.T) {
 	root := t.TempDir()
-	table := append(gcDispatchTable(root), taggedProcess(30471, "01R/1837/build/p998n1", root))
-	h := &fakeGCProcessHost{table: table}
-	withGCProcessHost(t, h)
-	var stdout, stderr bytes.Buffer
+	table := append(gctest.DispatchTable(root, "claude"), taggedProcess(30471, "01R/1837/build/p998n1", root))
+	h := &gctest.FakeProcessHost{Table: table}
+	withFakeGCHost(t, h)
+	var stderr bytes.Buffer
 
-	rep := newGCRun(context.Background(), false, &stdout, &stderr).reapDispatches(root, []string{"01R/1835/build/p999n1", "01R/1836/build/p4242n1"})
+	rep := gccmd.ReapDispatches(context.Background(), root, []string{"01R/1835/build/p999n1", "01R/1836/build/p4242n1"}, &stderr)
 
-	if !slices.Equal(h.sent, []int{30469}) {
-		t.Errorf("signalled = %v, want only 30469: 30470 has a live owner, 903 is a shared helper, 30471 and the tail are out of scope", h.sent)
+	if !slices.Equal(h.Sent, []int{30469}) {
+		t.Errorf("signalled = %v, want only 30469: 30470 has a live owner, 903 is a shared helper, 30471 and the tail are out of scope", h.Sent)
 	}
 	if len(rep.Terminated) != 1 || len(rep.Errors) != 0 {
 		t.Errorf("report = %+v, want one terminated process and no error", rep)
@@ -134,13 +143,13 @@ func TestLaneReap_TheCoordinatorPortReapsTheStoppedLanesDispatchesThroughTheGCSw
 	root := t.TempDir()
 	b, console := iscsCoordinator(root, t.TempDir(), nil)
 	writeLanePin(t, b.cfg.ProjectRoot, 1835, "A")
-	h := &fakeGCProcessHost{table: []proctree.Process{taggedProcess(30469, "01R/1835/build/p999n1", b.cfg.ProjectRoot), taggedProcess(30480, "01R/1836/build/p999n1", b.cfg.ProjectRoot)}}
-	withGCProcessHost(t, h)
+	h := &gctest.FakeProcessHost{Table: []proctree.Process{taggedProcess(30469, "01R/1835/build/p999n1", b.cfg.ProjectRoot), taggedProcess(30480, "01R/1836/build/p999n1", b.cfg.ProjectRoot)}}
+	withFakeGCHost(t, h)
 
 	b.laneReap()(stoppedLane())
 
-	if !slices.Equal(h.sent, []int{30469}) {
-		t.Errorf("signalled = %v, want only 30469, the dispatch of the stopped lane's cycle 1835", h.sent)
+	if !slices.Equal(h.Sent, []int{30469}) {
+		t.Errorf("signalled = %v, want only 30469, the dispatch of the stopped lane's cycle 1835", h.Sent)
 	}
 	if !strings.Contains(console.String(), "stopped lane A (cycle 1835) stopped 1 process(es) of 1 dispatch(es)") {
 		t.Errorf("console = %q, want the reap line", console.String())

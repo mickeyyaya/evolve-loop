@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/ledger"
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/explanationdocs"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
@@ -72,10 +73,10 @@ func (inPlaceStubWorktree) Cleanup(string, string) error { return nil }
 
 func initLoopContractRepo(t *testing.T, projectRoot string) {
 	t.Helper()
-	prevReapers := gcInjectedReapers
-	gcInjectedReapers = &gcReapers{
-		sessions: func(context.Context) swarm.OrphanReapReport { return swarm.OrphanReapReport{} },
-		sockets:  swarm.ExecReapOrphanSockets,
+	prevReapers := gccmd.InjectedReapers
+	gccmd.InjectedReapers = &gccmd.Reapers{
+		Sessions: func(context.Context) swarm.OrphanReapReport { return swarm.OrphanReapReport{} },
+		Sockets:  swarm.ExecReapOrphanSockets,
 	}
 	prevGCHook := gcHookFn
 	if reflect.ValueOf(gcHookFn).Pointer() == reflect.ValueOf(runGCHook).Pointer() {
@@ -84,7 +85,7 @@ func initLoopContractRepo(t *testing.T, projectRoot string) {
 		}
 	}
 	t.Cleanup(func() {
-		gcInjectedReapers = prevReapers
+		gccmd.InjectedReapers = prevReapers
 		gcHookFn = prevGCHook
 	})
 	if _, err := os.Stat(filepath.Join(projectRoot, ".git")); err == nil {
@@ -106,10 +107,10 @@ func initLoopContractRepo(t *testing.T, projectRoot string) {
 
 func installStubDeps(t *testing.T, storage core.Storage, ledger rootLedger) func() {
 	t.Helper()
-	prevReapers := gcInjectedReapers
-	gcInjectedReapers = &gcReapers{
-		sessions: func(context.Context) swarm.OrphanReapReport { return swarm.OrphanReapReport{} },
-		sockets:  swarm.ExecReapOrphanSockets,
+	prevReapers := gccmd.InjectedReapers
+	gccmd.InjectedReapers = &gccmd.Reapers{
+		Sessions: func(context.Context) swarm.OrphanReapReport { return swarm.OrphanReapReport{} },
+		Sockets:  swarm.ExecReapOrphanSockets,
 	}
 	prevGCHook := gcHookFn
 	if reflect.ValueOf(gcHookFn).Pointer() == reflect.ValueOf(runGCHook).Pointer() {
@@ -140,7 +141,7 @@ func installStubDeps(t *testing.T, storage core.Storage, ledger rootLedger) func
 	}
 	return func() {
 		wireOrchestratorDepsFn = prev
-		gcInjectedReapers = prevReapers
+		gccmd.InjectedReapers = prevReapers
 		gcHookFn = prevGCHook
 	}
 }

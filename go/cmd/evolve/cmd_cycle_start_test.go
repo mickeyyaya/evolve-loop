@@ -14,6 +14,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/fakeclitest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/fleet"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gctest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/looppreflight"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/test/fixtures"
@@ -131,9 +132,9 @@ func TestCycleStartTrim_ProductionTrimAppliesPolicyCapAndTTL(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	evolveDir := filepath.Join(root, ".evolve")
-	stale := gcTestCacheFile(t, evolveDir, "aa/stale.json", 100, 30*24*time.Hour)
-	fresh := gcTestCacheFile(t, evolveDir, "bb/fresh.json", 100, time.Hour)
-	gcWritePolicy(t, root, `{"testcache_ttl_days":7}`)
+	stale := gctest.TestCacheFile(t, evolveDir, "aa/stale.json", 100, 30*24*time.Hour)
+	fresh := gctest.TestCacheFile(t, evolveDir, "bb/fresh.json", 100, time.Hour)
+	gctest.WritePolicy(t, root, `{"testcache_ttl_days":7}`)
 
 	var warn bytes.Buffer
 	const total = uint64(100) << 30

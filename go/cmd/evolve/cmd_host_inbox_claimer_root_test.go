@@ -38,15 +38,6 @@ func TestHostInboxClaimer_RefusesAnInboxOffTheShape(t *testing.T) {
 	}
 }
 
-func TestResolveGCProjectRoot_AnExplicitRelativeRootBecomesAbsolute(t *testing.T) {
-	t.Parallel()
-	var stderr bytes.Buffer
-	root, code, ok := resolveGCProjectRoot(".", false, &stderr)
-	if !ok || code != 0 || !filepath.IsAbs(root) {
-		t.Fatalf("root=%q code=%d ok=%v, want an absolute root", root, code, ok)
-	}
-}
-
 func TestContinuationRoot_AnExplicitRelativeRootBecomesAbsolute(t *testing.T) {
 	t.Parallel()
 	fs := flag.NewFlagSet("continuation", flag.ContinueOnError)

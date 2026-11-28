@@ -9,6 +9,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
+	"github.com/mickeyyaya/evolve-loop/go/internal/continuation"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gctest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/proctree"
 	"github.com/mickeyyaya/evolve-loop/go/internal/swarm"
 	"github.com/mickeyyaya/evolve-loop/go/internal/verifylock"
@@ -17,18 +20,18 @@ import (
 func TestGC_TakesItsLeaseAndSkipsLiveRuns(t *testing.T) {
 	root, _, _ := gcWorktreeEnv(t, "")
 	var reaped []string
-	gcInjectedReapers = &gcReapers{
-		sessions: func(context.Context) swarm.OrphanReapReport {
+	gccmd.InjectedReapers = &gccmd.Reapers{
+		Sessions: func(context.Context) swarm.OrphanReapReport {
 			reaped = append(reaped, "sessions")
 			return swarm.OrphanReapReport{}
 		},
-		sockets: func(context.Context) swarm.OrphanSocketReport {
+		Sockets: func(context.Context) swarm.OrphanSocketReport {
 			reaped = append(reaped, "sockets")
 			return swarm.OrphanSocketReport{}
 		},
 	}
-	listProcesses := gcInjectedProcessHost.list
-	gcInjectedProcessHost.list = func(ctx context.Context) ([]proctree.Process, error) {
+	listProcesses := gccmd.InjectedProcessHost.List
+	gccmd.InjectedProcessHost.List = func(ctx context.Context) ([]proctree.Process, error) {
 		reaped = append(reaped, "processes")
 		return listProcesses(ctx)
 	}
@@ -39,7 +42,7 @@ func TestGC_TakesItsLeaseAndSkipsLiveRuns(t *testing.T) {
 
 	rc := runGC([]string{"--json", "--project-root", root}, nil, &stdout, &stderr)
 
-	var got gcResult
+	var got gccmd.Result
 	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil || rc != cliExitOK || got.Scope != "all" || strings.Join(got.LiveRuns, ",") != "cycle-1790" {
 		t.Fatalf("rc %d result %+v (%v) stderr %q, want the full scope and the live run named", rc, got, err, stderr.String())
 	}
@@ -53,7 +56,7 @@ func TestGC_TakesItsLeaseAndSkipsLiveRuns(t *testing.T) {
 		t.Errorf("stderr %q must say why the other sweeps wait", stderr.String())
 	}
 
-	release, err := verifylock.AcquireAt(context.Background(), filepath.Join(root, ".evolve", gcLeaseFile), nil)
+	release, err := verifylock.AcquireAt(context.Background(), filepath.Join(root, ".evolve", gccmd.LeaseFile), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,12 +73,12 @@ func TestGC_TakesItsLeaseAndSkipsLiveRuns(t *testing.T) {
 func TestGC_WithNoLiveRunRunsTheProcessSweeps(t *testing.T) {
 	root, _, _ := gcWorktreeEnv(t, "")
 	var reaped []string
-	gcInjectedReapers = &gcReapers{
-		sessions: func(context.Context) swarm.OrphanReapReport {
+	gccmd.InjectedReapers = &gccmd.Reapers{
+		Sessions: func(context.Context) swarm.OrphanReapReport {
 			reaped = append(reaped, "sessions")
 			return swarm.OrphanReapReport{}
 		},
-		sockets: func(context.Context) swarm.OrphanSocketReport {
+		Sockets: func(context.Context) swarm.OrphanSocketReport {
 			reaped = append(reaped, "sockets")
 			return swarm.OrphanSocketReport{}
 		},
@@ -83,5 +86,24 @@ func TestGC_WithNoLiveRunRunsTheProcessSweeps(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if rc := runGC([]string{"--project-root", root}, nil, &stdout, &stderr); rc != cliExitOK || strings.Join(reaped, ",") != "sessions,sockets" {
 		t.Fatalf("rc %d reaped %v stderr %q, want both reapers with no live run", rc, reaped, stderr.String())
+	}
+}
+
+func TestGC_ReleasesAgedContinuationAndRemovesStaleLane(t *testing.T) {
+	gcIsolateHost(t)
+	r, oldWT := gctest.AgedBindingsRoot(t)
+	gctest.WritePolicy(t, r.Dir, `{"runs":{"keep_full":1,"delete_after_days":1}}`)
+	var stdout, stderr bytes.Buffer
+
+	rc := runGC([]string{"--project-root", r.Dir}, nil, &stdout, &stderr)
+
+	if rc != cliExitOK {
+		t.Fatalf("rc=%d stdout=%q stderr=%q", rc, stdout.String(), stderr.String())
+	}
+	if _, ok, err := continuation.ReadRegistryEntry(r.Dir, "old-item"); err != nil || ok {
+		t.Errorf("old-item binding still present: ok=%v err=%v", ok, err)
+	}
+	if _, err := os.Stat(oldWT); !os.IsNotExist(err) {
+		t.Errorf("stale lane worktree %s survived: %v\nstdout=%s", oldWT, err, stdout.String())
 	}
 }

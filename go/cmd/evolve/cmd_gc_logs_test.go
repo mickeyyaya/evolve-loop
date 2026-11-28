@@ -8,12 +8,13 @@ import (
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gcpolicy"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gctest"
 )
 
 func TestRunGC_DryRunWarnsWhenTheCurrentLoopLogStaysOverItsCap(t *testing.T) {
 	projectRoot, _, _ := gcWorktreeEnv(t, "")
-	gcFakeGoCache(t)
-	gcWritePolicy(t, projectRoot, `{"logs":{"loop":{"max_total_mb":1}}}`)
+	gctest.FakeGoCache(t)
+	gctest.WritePolicy(t, projectRoot, `{"logs":{"loop":{"max_total_mb":1}}}`)
 	logs := filepath.Join(projectRoot, ".evolve", gcpolicy.LogsDir)
 	run := filepath.Join(logs, "20261008T142501Z")
 	if err := os.MkdirAll(run, 0o755); err != nil {
@@ -41,7 +42,7 @@ func TestRunGCHook_WarnsWhenTheCurrentLoopLogStaysOverItsCap(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	evolveDir := filepath.Join(root, ".evolve")
-	gcWritePolicy(t, root, `{"mode":"shadow","logs":{"loop":{"max_total_mb":1}}}`)
+	gctest.WritePolicy(t, root, `{"mode":"shadow","logs":{"loop":{"max_total_mb":1}}}`)
 	run := filepath.Join(evolveDir, gcpolicy.LogsDir, "20261008T142501Z")
 	if err := os.MkdirAll(run, 0o755); err != nil {
 		t.Fatal(err)

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/ledger"
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
 )
@@ -61,8 +62,8 @@ func TestRunGCHook_ShadowNeverSeals(t *testing.T) {
 	if len(segments(t, cfg.EvolveDir)) != 0 || !strings.Contains(stderr.String(), "[gc] shadow: the ledger holds 12 lines; enforce seals all but the last 3") {
 		t.Fatalf("segments %v, stderr:\n%s\nwant no segment and the report line: gc.mode enforce alone must not seal", segments(t, cfg.EvolveDir), stderr.String())
 	}
-	if got := ledgerSealMode("shadow", gc.Policy{LedgerSeal: "enforce"}); got != "shadow" {
-		t.Errorf("ledgerSealMode under gc.mode shadow = %q, want shadow", got)
+	if got := gccmd.LedgerSealMode("shadow", gc.Policy{LedgerSeal: "enforce"}); got != "shadow" {
+		t.Errorf("LedgerSealMode under gc.mode shadow = %q, want shadow", got)
 	}
 }
 
@@ -70,7 +71,7 @@ func TestSealLedgerGC_ASmallLedgerIsLeftAloneAndAFailedSealIsAWarning(t *testing
 	t.Parallel()
 	cfg, _ := sealFixture(t, "enforce", 6)
 	var stderr bytes.Buffer
-	sealLedgerGC(cfg, "enforce", 3, &stderr)
+	gccmd.SealLedger(cfg.EvolveDir, "enforce", 3, &stderr)
 	if len(segments(t, cfg.EvolveDir)) != 0 || stderr.Len() != 0 {
 		t.Errorf("a ledger under twice the keep was sealed or reported: %v %q", segments(t, cfg.EvolveDir), stderr.String())
 	}
@@ -79,7 +80,7 @@ func TestSealLedgerGC_ASmallLedgerIsLeftAloneAndAFailedSealIsAWarning(t *testing
 		t.Fatal(err)
 	}
 	stderr.Reset()
-	sealLedgerGC(broken, "enforce", 3, &stderr)
+	gccmd.SealLedger(broken.EvolveDir, "enforce", 3, &stderr)
 	if !strings.Contains(stderr.String(), "[gc] WARN: ledger seal failed:") {
 		t.Errorf("stderr %q, want the seal failure", stderr.String())
 	}
@@ -93,7 +94,7 @@ func TestSealLedgerGC_ASmallLedgerIsLeftAloneAndAFailedSealIsAWarning(t *testing
 		t.Fatal(err)
 	}
 	stderr.Reset()
-	sealLedgerGC(tampered, "enforce", 3, &stderr)
+	gccmd.SealLedger(tampered.EvolveDir, "enforce", 3, &stderr)
 	if !strings.Contains(stderr.String(), "[gc] WARN: ledger sealed but deep verify FAILED:") {
 		t.Errorf("a tampered tail: stderr %q, want the deep verify failure", stderr.String())
 	}
@@ -102,13 +103,13 @@ func TestSealLedgerGC_ASmallLedgerIsLeftAloneAndAFailedSealIsAWarning(t *testing
 		t.Fatal(err)
 	}
 	stderr.Reset()
-	sealLedgerGC(dirLedger, "enforce", 3, &stderr)
+	gccmd.SealLedger(dirLedger.EvolveDir, "enforce", 3, &stderr)
 	if !strings.Contains(stderr.String(), "[gc] WARN: ledger seal skipped:") {
 		t.Errorf("an unreadable ledger: stderr %q, want the skip warning", stderr.String())
 	}
 	unreadable := loopConfig{EvolveDir: filepath.Join(t.TempDir(), "absent")}
 	stderr.Reset()
-	sealLedgerGC(unreadable, "enforce", 3, &stderr)
+	gccmd.SealLedger(unreadable.EvolveDir, "enforce", 3, &stderr)
 	if stderr.Len() != 0 {
 		t.Errorf("an absent ledger: stderr %q, want nothing", stderr.String())
 	}

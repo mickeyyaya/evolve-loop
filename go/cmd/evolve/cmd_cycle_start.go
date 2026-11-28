@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
 	"github.com/mickeyyaya/evolve-loop/go/internal/looppreflight"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
@@ -92,7 +93,7 @@ func hostDiskLowVerb(outcome string) string {
 
 func cycleStartTrim(evolveDir string, pol gc.Policy) func() error {
 	return func() error {
-		rep := trimTestCache(evolveDir, pol, os.Remove)
+		rep := gccmd.TrimTestCache(evolveDir, pol, os.Remove)
 		if len(rep.Errors) > 0 {
 			return errors.New(strings.Join(rep.Errors, "; "))
 		}
