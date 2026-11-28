@@ -41,6 +41,7 @@ type Cycle struct {
 	LoginWalls        int                `json:"login_walls,omitempty"`
 	FailureSignals    int                `json:"failure_signals,omitempty"`
 	Conflict          bool               `json:"conflict,omitempty"`
+	MovedMainCarries  int                `json:"moved_main_carries,omitempty"`
 	MovedMainReaudits int                `json:"moved_main_reaudits,omitempty"`
 	Spend             cyclespend.Spend   `json:"spend"`
 	LLMVerdict        cyclespend.Verdict `json:"llm_verdict"`
@@ -249,7 +250,7 @@ func applySignals(c *Cycle, path string) ([]string, error) {
 			c.Conflict = c.Conflict || shiperr.IsLandingConflict(e.Code)
 		}
 		applyStopSignals(c, e)
-		countMovedMainReaudit(c, e)
+		countMovedMainPath(c, e)
 		if failsCycle(e) {
 			c.FailureSignals++
 		}
@@ -275,8 +276,14 @@ func sealedFail(e signalcenter.Event) bool {
 	return e.Kind == signalcenter.KindCycleSealed && e.Fields[cyclestate.SealedVerdictField] == "FAIL"
 }
 
-func countMovedMainReaudit(c *Cycle, e signalcenter.Event) {
-	if e.Code == core.CodeShipRecoveryPath && e.Fields[core.FieldRecoveryPath] == core.RecoveryPathReaudit {
+func countMovedMainPath(c *Cycle, e signalcenter.Event) {
+	if e.Code != core.CodeShipRecoveryPath {
+		return
+	}
+	switch e.Fields[core.FieldRecoveryPath] {
+	case core.RecoveryPathRebind:
+		c.MovedMainCarries++
+	case core.RecoveryPathReaudit:
 		c.MovedMainReaudits++
 	}
 }

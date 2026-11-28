@@ -50,6 +50,7 @@ var additiveCycleStateKeys = []string{
 	"explanation_corrections",
 	"explanation_correction_active",
 	"audit_dispatches",
+	"carry_chain",
 	"explanation_documentation_version",
 	"goal_hash",
 	"goal_text",

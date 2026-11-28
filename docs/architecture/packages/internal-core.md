@@ -2397,3 +2397,11 @@ The file is `main_red_park.go`. The design is in [gate-contract-g4-base-red-attr
 - **The set of the parameter.** When that record cannot be written, the resume refuses. The operator sets the parameter with `evolve cycle resume --accept-identity-change` or `evolve loop --resume --accept-identity-change`. No environment value sets it.
 - **An identity that cannot be checked.** When the ledger cannot be read, the record cannot be decoded or the identity now cannot be computed, `shadow` prints a WARN and goes on. `enforce` refuses.
 - **The stage key.** `resume.identity.stage` is a typed stage key with the default `shadow` ([internal-policy](internal-policy.md)). The flip to `enforce` is an operator step.
+
+## The hop rule of the audited-change carry (ADR-0172)
+
+- **Hop.** One hop is one moved main that the lane carries. `recordCarryHop` counts it in `CycleState.Carry`, which keeps the hops, the audited base and the tree of the lane. `identityCarryForward` writes the tree through the shared `Carry` pointer.
+- **Limit.** `maxCarryHops` is 3. At the fourth moved main, `carriedPendingChange` declines and the cycle audits again, with the reason in the `reaudit` signal.
+- **Proof.** `carriedPendingChange` proves that the pended change is byte for byte the audited change. `carriedFromBase` makes `identityCarryForward` prove it again from the audited base at each hop. `heldAuditedTree` gives the ship unwind the tree of the chain.
+- **Reset.** `supersedePreviousAuditRound` clears `Carry`, so a new audit starts a new chain.
+- **Report.** `RecoveryPathRebind` and `RecoveryPathReaudit` are the two paths that the wave report counts.

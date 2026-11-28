@@ -24,18 +24,15 @@ func (o *Orchestrator) identityCarryForward(ctx context.Context, cycle int, cs C
 		return false
 	}
 	worktree := cs.ActiveWorktree
+	base0 = carriedFromBase(cs, base0)
 	audit, err := o.carriedAudit(ctx, cs.RunID, base0)
 	if err != nil {
 		return decline("%v", err)
 	}
 	tree0 := audit.WorktreeTreeSHA
-	base1, err := gitStdout(ctx, gitCapture, worktree, "rev-parse", "HEAD")
+	base1, tree1, err := worktreeHeadAndTree(ctx, worktree)
 	if err != nil {
-		return decline("HEAD: %v", err)
-	}
-	tree1, err := gitStdout(ctx, gitCapture, worktree, "write-tree")
-	if err != nil {
-		return decline("write-tree: %v", err)
+		return decline("%v", err)
 	}
 	audited, composed, identical, err := identicalChange(ctx, gitCapture, worktree, base0, tree0, base1, tree1)
 	if err != nil || !identical {
@@ -61,8 +58,23 @@ func (o *Orchestrator) identityCarryForward(ctx context.Context, cycle int, cs C
 	if err := o.compositionVerdictWriter(filepath.Join(projectRoot, ".evolve", "ledger.jsonl"), in); err != nil {
 		return decline("carry record: %v", err)
 	}
+	if cs.Carry != nil {
+		cs.Carry.Tree = tree1
+	}
 	fmt.Fprintf(o.errOut(), "[orchestrator] cycle %d rebase is byte-identical: the audited verdict carries, shipping without a second audit (ADR-0105 B3)\n", cycle)
 	return true
+}
+
+func worktreeHeadAndTree(ctx context.Context, worktree string) (string, string, error) {
+	head, err := gitStdout(ctx, gitCapture, worktree, "rev-parse", "HEAD")
+	if err != nil {
+		return "", "", fmt.Errorf("HEAD: %w", err)
+	}
+	tree, err := gitStdout(ctx, gitCapture, worktree, "write-tree")
+	if err != nil {
+		return "", "", fmt.Errorf("write-tree: %w", err)
+	}
+	return head, tree, nil
 }
 
 func (o *Orchestrator) carriedAudit(ctx context.Context, runID, base0 string) (auditledger.Entry, error) {

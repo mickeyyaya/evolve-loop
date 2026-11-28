@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/auditledger"
+	"github.com/mickeyyaya/evolve-loop/go/internal/cyclestate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/treefence"
 )
@@ -18,10 +20,13 @@ func init() {
 const (
 	FieldRecoveryPath   = "path"
 	RecoveryPathReaudit = "reaudit"
+	RecoveryPathRebind  = "rebind"
 )
 
+const maxCarryHops = 3
+
 const (
-	recoveryPathRebind   = "rebind"
+	recoveryPathRebind   = RecoveryPathRebind
 	recoveryPathRebuild  = "rebuild"
 	recoveryPathDebugger = "debugger"
 	recoveryPathEnd      = "end"
@@ -42,6 +47,7 @@ func (cr *cycleRun) carryAuditedChangeOverMovedMain(se *ShipError) (*ShipError, 
 	declined := cr.o.commitPendingAuditedChange(cr.ctx, cr.req.ProjectRoot, cr.cycle, cr.cs)
 	switch {
 	case declined == "":
+		cr.recordCarryHop()
 		return asFleetRebase(se, "main moved since the audit and the lane holds the audited change; rebase it and re-check the merged tree"), ""
 	case fleetRebase:
 		fmt.Fprintf(cr.o.errOut(), "[orchestrator] cycle %d main moved before the lane landed; auditing again: %s\n", cr.cycle, declined)
@@ -70,12 +76,59 @@ func (o *Orchestrator) pendingAuditedChange(ctx context.Context, projectRoot str
 		return AuditedChange{}, statusErr == nil && status != "", fmt.Sprintf("no auditor row names the audited tree (err=%v)", err)
 	}
 	if audit.AuditedBase() != head {
-		return AuditedChange{}, true, fmt.Sprintf("the change is not pending on the audited base %s (HEAD %s, cycle base %s)", audit.AuditedBase(), head, cs.WorktreeBaseSHA)
+		return carriedPendingChange(ctx, cs, audit, head)
 	}
 	if baseTree == audit.WorktreeTreeSHA {
 		return AuditedChange{}, false, "the audit judged no change on the lane base"
 	}
-	return AuditedChange{Base: head, Tree: audit.WorktreeTreeSHA}, true, ""
+	return AuditedChange{Base: head, Tree: audit.WorktreeTreeSHA, AuditedBase: head}, true, ""
+}
+
+func (cr *cycleRun) recordCarryHop() {
+	if cr.cs.Carry == nil {
+		cr.cs.Carry = &cyclestate.CarryChain{AuditedBase: cr.cs.WorktreeBaseSHA}
+	}
+	cr.cs.Carry.Hops++
+}
+
+func carriedFromBase(cs CycleState, base string) string {
+	if cs.Carry != nil {
+		return cs.Carry.AuditedBase
+	}
+	return base
+}
+
+func (o *Orchestrator) heldAuditedTree(ctx context.Context, cs CycleState) (string, error) {
+	if cs.Carry != nil && cs.Carry.Tree != "" {
+		return cs.Carry.Tree, nil
+	}
+	return o.latestAuditedTree(ctx, cs.RunID)
+}
+
+func carriedPendingChange(ctx context.Context, cs CycleState, audit auditledger.Entry, head string) (AuditedChange, bool, string) {
+	base := audit.AuditedBase()
+	if cs.Carry != nil && cs.Carry.Hops >= maxCarryHops {
+		return AuditedChange{}, true, fmt.Sprintf("the audited change was carried over %d moved mains, the most that it carries", cs.Carry.Hops)
+	}
+	pending := AuditedChange{Base: head, Tree: audit.WorktreeTreeSHA, AuditedBase: base}
+	_, behind := gitStdout(ctx, gitCapture, cs.ActiveWorktree, "merge-base", "--is-ancestor", base, head)
+	held, err := treefence.Take(ctx, cs.ActiveWorktree)
+	if behind != nil || err != nil || heldChangeIsAudited(ctx, cs.ActiveWorktree, pending, held.Tree) != "" {
+		return AuditedChange{}, true, fmt.Sprintf("the change is not pending on the audited base %s (HEAD %s, cycle base %s)", base, head, cs.WorktreeBaseSHA)
+	}
+	return pending, true, ""
+}
+
+func heldChangeIsAudited(ctx context.Context, worktree string, pending AuditedChange, heldTree string) string {
+	if heldTree == pending.Tree {
+		return ""
+	}
+	if pending.AuditedBase != pending.Base {
+		if _, _, identical, err := identicalChange(ctx, gitCapture, worktree, pending.AuditedBase, pending.Tree, pending.Base, heldTree); err == nil && identical {
+			return ""
+		}
+	}
+	return fmt.Sprintf("the lane diff changed since the audit (tree %s, audited %s)", heldTree, pending.Tree)
 }
 
 func (o *Orchestrator) commitPendingAuditedChange(ctx context.Context, projectRoot string, cycle int, cs CycleState) string {
@@ -88,9 +141,10 @@ func (o *Orchestrator) commitPendingAuditedChange(ctx context.Context, projectRo
 	if err != nil {
 		return "read the worktree tree: " + err.Error()
 	}
-	if held.Tree != pending.Tree {
-		return fmt.Sprintf("the lane diff changed since the audit (tree %s, audited %s)", held.Tree, pending.Tree)
+	if reason := heldChangeIsAudited(ctx, worktree, pending, held.Tree); reason != "" {
+		return reason
 	}
+	pending.Tree = held.Tree
 	pending.Label = carrierLabel(cycle, cs.RunID)
 	carrier, err := commitCarrier(ctx, gitCapture, worktree, pending, carrierOverMovedMainSubject)
 	if err != nil {

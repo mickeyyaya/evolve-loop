@@ -76,6 +76,7 @@ type CycleState struct {
 	ShipRecoveryCode                string         `json:"ship_recovery_code,omitempty"`
 	ShipRecoveryConflicts           []string       `json:"ship_recovery_conflicts,omitempty"`
 	ShipRecoveryStamped             []string       `json:"ship_recovery_stamped,omitempty"`
+	Carry                           *CarryChain    `json:"carry_chain,omitempty"`
 	AuditDeclineReason              string         `json:"audit_decline_reason,omitempty"`
 	AuditDispatches                 int            `json:"audit_dispatches,omitempty"`
 	ReviewRepair                    *ReviewRepair  `json:"review_repair,omitempty"`
@@ -92,6 +93,12 @@ type CycleState struct {
 	BookkeepingRegradeAttempted     bool           `json:"bookkeeping_regrade_attempted,omitempty"`
 	QuotaWall                       []WallEnd      `json:"quota_wall,omitempty"`
 	Ladder                          *LadderState   `json:"ladder,omitempty"`
+}
+
+type CarryChain struct {
+	Hops        int    `json:"hops"`
+	AuditedBase string `json:"audited_base"`
+	Tree        string `json:"tree"`
 }
 
 type LadderState struct {

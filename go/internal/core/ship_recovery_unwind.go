@@ -18,6 +18,7 @@ var objectIDRe = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 
 type AuditedChange struct {
 	Base, Tree, Label string
+	AuditedBase       string
 }
 
 type unwindOutcome int
@@ -37,7 +38,7 @@ func (o *Orchestrator) unwindBeforeFleetRebase(ctx context.Context, projectRoot 
 	if cs.ActiveWorktree == "" || inPlaceWorktree(cs.ActiveWorktree, projectRoot) {
 		return unwindNone
 	}
-	tree, err := o.latestAuditedTree(ctx, cs.RunID)
+	tree, err := o.heldAuditedTree(ctx, cs)
 	if err != nil {
 		fmt.Fprintf(o.errOut(), "[orchestrator] WARN cycle %d ship unwind skipped: read the audited tree: %v\n", cycle, err)
 		return unwindNone

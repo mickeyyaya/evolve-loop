@@ -17,6 +17,7 @@ func supersedePreviousAuditRound(cs *CycleState) {
 	}
 	retireSupersededAuditArtifacts(cs.WorkspacePath, round, os.Stderr)
 	cs.AuditDispatches = round + 1
+	cs.Carry = nil
 }
 
 func completedAuditRounds(completed []string) int {
