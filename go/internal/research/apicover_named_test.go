@@ -2,6 +2,8 @@ package research
 
 import (
 	"context"
+	"errors"
+	"path/filepath"
 	"testing"
 )
 
@@ -47,5 +49,59 @@ func TestGoldSetAndRecallScore_ExportedSymbolsExecuted(t *testing.T) {
 	}
 	if _, err := LoadGoldSet(dir + "/missing.json"); err == nil {
 		t.Errorf("LoadGoldSet on missing path should fail")
+	}
+}
+
+func TestShadowAndFusionTypesAreNamedByARealPipeline(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	writeBM25Lesson(t, dir, "a", "zephyr", 0.5, "x")
+	var bm *BM25KB = NewBM25KB([]string{dir}, 5)
+	var fused *FusedKB
+	fused, err := NewFusedKB(5, RRFDefaultK, bm, NewFileKB([]string{dir}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ndjson *NDJSONShadowSink = NewNDJSONShadowSink(filepath.Join(t.TempDir(), "s.ndjson"))
+	var sink ShadowSink = ndjson
+	shadow, err := NewShadowKB(NewFileKB([]string{dir}), fused, sink, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := shadow.Lookup(context.Background(), Query{FailureMode: "zephyr"}); err != nil {
+		t.Fatal(err)
+	}
+	if shadow.LastSinkError() != nil {
+		t.Errorf("sink error = %v", shadow.LastSinkError())
+	}
+	var src NeighborSource = emptyGraph(t)
+	var gkb *GraphKB
+	gkb, err = NewGraphKB(src, NewFileKB([]string{dir}), 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := gkb.Lookup(context.Background(), Query{FailureMode: "zephyr"}); err != nil || len(got) != 1 {
+		t.Errorf("GraphKB.Lookup = (%v, %v)", got, err)
+	}
+	cfg := KBConfig{Roots: []string{dir}, RecallK: 5, Graph: src}
+	cand, err := NewCandidateKB(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewCandidateKB(KBConfig{Roots: []string{dir}}); !errors.Is(err, ErrNoGraph) {
+		t.Errorf("missing graph error = %v, want ErrNoGraph", err)
+	}
+	margin, err := LoadFlipMargin(filepath.Join("testdata", "flip_margin.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadFlipMargin(filepath.Join(t.TempDir(), "none")); err == nil && errors.Is(ErrNoFlipMargin, ErrNoFlipMargin) {
+		t.Errorf("missing margin should error")
+	}
+	set := GoldSet{Queries: []GoldQuery{{ID: "q", Query: Query{FailureMode: "zephyr"}, Relevant: []string{"a"}}}}
+	var dec FlipDecision
+	dec, err = JudgeFlip(context.Background(), NewFileKB([]string{dir}), cand, set, 5, margin)
+	if err != nil || dec.Margin != margin {
+		t.Errorf("JudgeFlip = (%+v, %v)", dec, err)
 	}
 }

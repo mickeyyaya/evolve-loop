@@ -35,6 +35,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/guards"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxbatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxmover"
+	"github.com/mickeyyaya/evolve-loop/go/internal/kbgraph"
 	"github.com/mickeyyaya/evolve-loop/go/internal/landedclaim"
 	"github.com/mickeyyaya/evolve-loop/go/internal/mintregistry"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
@@ -670,7 +671,7 @@ func wireOrchestratorDeps(projectRoot, evolveDir string, console io.Writer, run 
 
 	opts = append(opts, core.WithDirectivesProvider(makeDirectivesProvider(projectRoot)))
 
-	opts = append(opts, core.WithKB(research.NewFileKBWithRecall(kbRootsAbs(projectRoot), kbRecallK(projectRoot))))
+	opts = append(opts, core.WithKB(cycleKB(projectRoot, os.Stderr)))
 
 	opts = append(opts, core.WithShipFloor(policyShipFloor))
 	opts = append(opts, core.WithRetryConfig(pol.RetryConfig()), core.WithStageEvidence(stageSite.coreEvidence()))
@@ -777,8 +778,31 @@ func hostFollowupFiler(ld inboxmover.LedgerAppender, signals *signalcenter.Cente
 	}
 }
 
-func kbRecallK(projectRoot string) int {
-	return policy.LoadOrDefaults(filepath.Join(projectRoot, ".evolve", "policy.json"), os.Stderr).ResearchConfig().RecallK
+func cycleKB(projectRoot string, stderr io.Writer) research.KB {
+	cfg := policy.LoadOrDefaults(filepath.Join(projectRoot, ".evolve", "policy.json"), stderr).ResearchConfig()
+	roots := kbRootsAbs(projectRoot)
+	var graph research.NeighborSource
+	if research.RankerStage(cfg.RankerStage) == research.StageShadow {
+		g, err := kbgraph.Build(projectRoot)
+		if err != nil {
+			fmt.Fprintf(stderr, "WARN: kb graph build failed, using the current ranker: %v\n", err)
+			return research.NewFileKBWithRecall(roots, cfg.RecallK)
+		}
+		graph = g
+	}
+	kb, err := research.NewKB(research.KBConfig{
+		Roots:      roots,
+		RecallK:    cfg.RecallK,
+		Stage:      research.RankerStage(cfg.RankerStage),
+		ShadowPath: filepath.Join(projectRoot, ".evolve", "kb-shadow.ndjson"),
+		Graph:      graph,
+		Warn:       stderr,
+	})
+	if err != nil {
+		fmt.Fprintf(stderr, "WARN: kb ranker stage %q refused, using the current ranker: %v\n", cfg.RankerStage, err)
+		return research.NewFileKBWithRecall(roots, cfg.RecallK)
+	}
+	return kb
 }
 
 func kbRootsAbs(projectRoot string) []string {
