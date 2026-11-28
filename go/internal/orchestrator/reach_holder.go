@@ -3,6 +3,7 @@ package orchestrator
 import (
 	"fmt"
 	"maps"
+	"strings"
 	"sync"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/admission"
@@ -12,24 +13,36 @@ import (
 )
 
 type ReachHolders struct {
-	mu   sync.Mutex
-	held map[string]admission.ShadowAdmission
+	mu        sync.Mutex
+	held      map[string]admission.ShadowAdmission
+	fileGrain map[string]admission.ShadowAdmission
 }
 
 func NewReachHolders() *ReachHolders {
-	return &ReachHolders{held: map[string]admission.ShadowAdmission{}}
+	return &ReachHolders{
+		held:      map[string]admission.ShadowAdmission{},
+		fileGrain: map[string]admission.ShadowAdmission{},
+	}
 }
 
 func (r *ReachHolders) Record(s admission.ShadowAdmission) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.held[s.ID] = s
+	delete(r.fileGrain, s.ID)
+}
+
+func (r *ReachHolders) RecordFileGrain(s admission.ShadowAdmission) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.fileGrain[s.ID] = s
 }
 
 func (r *ReachHolders) gate(next Admit) Admit {
 	return func(inFlight, pending []fleet.Todo) int {
 		r.mu.Lock()
 		clear(r.held)
+		clear(r.fileGrain)
 		r.mu.Unlock()
 		return next(inFlight, pending)
 	}
@@ -43,11 +56,26 @@ func (r *ReachHolders) take(todo string) (admission.ShadowAdmission, bool) {
 	return s, ok
 }
 
+func (r *ReachHolders) takeAdmission(todo string) (s admission.ShadowAdmission, fileGrain, ok bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if s, ok = r.held[todo]; ok {
+		delete(r.held, todo)
+		delete(r.fileGrain, todo)
+		return s, false, true
+	}
+	if s, ok = r.fileGrain[todo]; ok {
+		delete(r.fileGrain, todo)
+		return s, true, true
+	}
+	return admission.ShadowAdmission{}, false, false
+}
+
 func (p Pool) carryReachHolder(td fleet.Todo, spec fleet.CycleSpec) fleet.CycleSpec {
 	if p.Holders == nil {
 		return spec
 	}
-	s, ok := p.Holders.take(td.ID)
+	s, fileGrain, ok := p.Holders.takeAdmission(td.ID)
 	if !ok {
 		return spec
 	}
@@ -55,6 +83,12 @@ func (p Pool) carryReachHolder(td fleet.Todo, spec fleet.CycleSpec) fleet.CycleS
 	maps.Copy(env, spec.Env)
 	env[ipcenv.FleetReachHolderKey] = s.HeldBy
 	spec.Env = env
+	if fileGrain {
+		p.Publish.emit("Pool.prepare", CodeAdmissionFileGrain, signalcenter.SeverityInfo,
+			fmt.Sprintf("launched %s beside %s: admitted at file grain (%s)", td.ID, s.HeldBy, s.Reason),
+			map[string]string{"todo": td.ID, "held_by": s.HeldBy, "cells": strings.Join(s.Cells, ","), "reason": s.Reason})
+		return spec
+	}
 	p.Publish.emit("Pool.prepare", CodeAdmissionOptimistic, signalcenter.SeverityInfo,
 		fmt.Sprintf("launched %s beside %s: only the optimistic rule admits it (%s)", td.ID, s.HeldBy, s.Reason),
 		map[string]string{"todo": td.ID, "held_by": s.HeldBy, "reason": s.Reason})

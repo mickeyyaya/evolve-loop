@@ -56,7 +56,8 @@ func MeasureFacts(rec Record, next *Record, cycles []Cycle, loop []signalcenter.
 		f.Cycles = append(f.Cycles, wavemeasure.CycleSpend{Shipped: c.Shipped, Spend: c.Spend, Verdict: c.LLMVerdict, HandoffWould: c.HandoffWould, HandedOff: c.HandoffStop != "", SpendLimit: c.SpendLimit})
 	}
 	f.Lanes = append(f.Lanes, pool...)
-	f.OptimisticAdmissions, f.OptimisticFailures = countOptimistic(run, loop)
+	f.OptimisticAdmissions, f.OptimisticFailures = countAdmissionKind(run, loop, orchestrator.CodeAdmissionOptimistic)
+	f.FileGrainAdmissions, f.FileGrainFailures = countAdmissionKind(run, loop, orchestrator.CodeAdmissionFileGrain)
 	return applyLoopSignals(f, loop)
 }
 
@@ -82,11 +83,11 @@ func applyLoopSignals(f wavemeasure.Facts, events []signalcenter.Event) (wavemea
 	return f, source
 }
 
-func countOptimistic(run loopRun, events []signalcenter.Event) (admissions, failures int) {
+func countAdmissionKind(run loopRun, events []signalcenter.Event, admitCode signalcenter.Code) (admissions, failures int) {
 	admitted, failed := map[string]bool{}, map[string]bool{}
 	for _, e := range events {
 		switch todo := e.Fields[todoField]; {
-		case e.Code == orchestrator.CodeAdmissionOptimistic && run.holds(e):
+		case e.Code == admitCode && run.holds(e):
 			admitted[todo] = true
 		case e.Code == orchestrator.CodeOptimisticAdmissionFailed && run.spans(eventTime(e)):
 			failed[todo] = true

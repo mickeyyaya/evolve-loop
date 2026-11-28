@@ -37,6 +37,8 @@ type Facts struct {
 
 	OptimisticAdmissions int
 	OptimisticFailures   int
+	FileGrainAdmissions  int
+	FileGrainFailures    int
 
 	Cycles []CycleSpend
 }
@@ -54,16 +56,26 @@ type Measures struct {
 	OptimisticFailures    int     `json:"optimistic_failures"`
 	OptimisticFailureRate float64 `json:"optimistic_failure_rate"`
 
+	FileGrainAdmissions  int     `json:"file_grain_admissions"`
+	FileGrainFailures    int     `json:"file_grain_failures"`
+	FileGrainFailureRate float64 `json:"file_grain_failure_rate"`
+
 	Supply *Supply `json:"supply,omitempty"`
 
 	Cost Cost `json:"cost"`
 }
 
 func Compute(f Facts, now time.Time) Measures {
-	m := Measures{WidthSized: f.WidthSized, AdmissionWaits: f.AdmissionWaits,
-		OptimisticAdmissions: f.OptimisticAdmissions, OptimisticFailures: f.OptimisticFailures, Cost: computeCost(f.Cycles)}
-	if f.OptimisticAdmissions > 0 {
-		m.OptimisticFailureRate = float64(f.OptimisticFailures) / float64(f.OptimisticAdmissions)
+	m := Measures{
+		WidthSized:            f.WidthSized,
+		AdmissionWaits:        f.AdmissionWaits,
+		OptimisticAdmissions:  f.OptimisticAdmissions,
+		OptimisticFailures:    f.OptimisticFailures,
+		OptimisticFailureRate: failureRate(f.OptimisticFailures, f.OptimisticAdmissions),
+		FileGrainAdmissions:   f.FileGrainAdmissions,
+		FileGrainFailures:     f.FileGrainFailures,
+		FileGrainFailureRate:  failureRate(f.FileGrainFailures, f.FileGrainAdmissions),
+		Cost:                  computeCost(f.Cycles),
 	}
 	if f.Supply != nil {
 		supply := *f.Supply
@@ -94,6 +106,13 @@ func Compute(f Facts, now time.Time) Measures {
 }
 
 type span struct{ from, to time.Time }
+
+func failureRate(failures, admissions int) float64 {
+	if admissions <= 0 {
+		return 0
+	}
+	return float64(failures) / float64(admissions)
+}
 
 func orNow(t, now time.Time) time.Time {
 	if t.IsZero() {

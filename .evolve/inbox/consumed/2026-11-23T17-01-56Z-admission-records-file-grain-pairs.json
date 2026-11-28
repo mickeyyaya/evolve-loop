@@ -3,6 +3,11 @@
     "Each lane admission granted by file grain (not by package grain) records a signal with the pair, the cells and the later outcome, as the optimistic admission already does for reach-disjoint pairs.",
     "evolve wave status (or a report verb) shows the fail rate of file-grain admitted pairs per wave."
   ],
+  "consumed": {
+    "at": "2026-11-28T20:48:39Z",
+    "cycle": "",
+    "via": "ship"
+  },
   "created_at": "2026-11-23T17:01:56Z",
   "files": [
     "go/internal/admission/admission.go"

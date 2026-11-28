@@ -65,6 +65,9 @@ func writeWaveMeasuresText(w io.Writer, m wavemeasure.Measures) {
 	if m.OptimisticAdmissions > 0 {
 		fmt.Fprintf(w, " · optimistic %d/%d failed (%.2f)", m.OptimisticFailures, m.OptimisticAdmissions, m.OptimisticFailureRate)
 	}
+	if m.FileGrainAdmissions > 0 {
+		fmt.Fprintf(w, " · file-grain %d/%d failed (%.2f)", m.FileGrainFailures, m.FileGrainAdmissions, m.FileGrainFailureRate)
+	}
 	fmt.Fprintln(w)
 	writeWaveCostText(w, m.Cost)
 }

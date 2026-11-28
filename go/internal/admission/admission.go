@@ -54,6 +54,7 @@ type Admitter struct {
 	FileCells    []string
 	OnShadow     func(ShadowAdmission)
 	OnOptimistic func(ShadowAdmission)
+	OnFileGrain  func(ShadowAdmission)
 	OnWait       func(Decision)
 }
 
@@ -92,7 +93,9 @@ func (a Admitter) Admit(inFlight []Holding, candidates []fleet.Todo, scanK int) 
 			waiting = append(waiting, d)
 			continue
 		}
-		a.recordOptimistic(holders, fp, d)
+		if !a.recordOptimistic(holders, fp, d) {
+			a.recordFileGrain(holders, fp, d)
+		}
 		holders = append(holders, holder{lane: td.ID, fp: fp})
 		admitted = append(admitted, d)
 	}
@@ -130,16 +133,42 @@ func (a Admitter) recordWait(d Decision) {
 	}
 }
 
-func (a Admitter) recordOptimistic(holders []holder, fp footprint, d Decision) {
+func (a Admitter) recordOptimistic(holders []holder, fp footprint, d Decision) bool {
 	if a.OnOptimistic == nil {
-		return
+		return false
 	}
 	for _, h := range holders {
 		if conflict(h.fp, fp) {
 			a.OnOptimistic(ShadowAdmission{ID: d.ID, Rank: d.Rank, Cells: d.Cells, HeldBy: h.lane, Reason: "reach meets " + reachMet(h.fp, fp)})
+			return true
+		}
+	}
+	return false
+}
+
+func (a Admitter) recordFileGrain(holders []holder, fp footprint, d Decision) {
+	if a.OnFileGrain == nil {
+		return
+	}
+	for _, h := range holders {
+		if pkg := sharedFilePackage(h.fp, fp); pkg != "" {
+			a.OnFileGrain(ShadowAdmission{ID: d.ID, Rank: d.Rank, Cells: d.Cells, HeldBy: h.lane, Reason: "file grain in " + pkg})
 			return
 		}
 	}
+}
+
+func sharedFilePackage(x, y footprint) string {
+	var met []string
+	for p := range x.filePk {
+		if y.filePk[p] {
+			met = append(met, strings.TrimPrefix(p, ModulePath+"/"))
+		}
+	}
+	if len(met) == 0 {
+		return ""
+	}
+	return slices.Min(met)
 }
 
 func reachMet(x, y footprint) string {

@@ -86,7 +86,7 @@ func (b *loopBatchCoordinator) orchestratorPool(fc policy.FleetConfig, launch fl
 	return orchestrator.Pool{
 		Target: fc.Count, Concurrency: fc.Concurrency, MaxLanes: fc.Orchestrator.RunMaxLanes,
 		MinLanes:      fc.MinLanes,
-		Admit:         b.cellAdmission(fc.Orchestrator, iteration, holders.Record, families.Record),
+		Admit:         b.cellAdmissionWithFileGrain(fc.Orchestrator, iteration, holders.Record, holders.RecordFileGrain, families.Record),
 		Holders:       holders,
 		FamilyHolds:   families,
 		Freshen:       b.wave().Freshen(),
@@ -106,6 +106,10 @@ func (b *loopBatchCoordinator) orchestratorPool(fc policy.FleetConfig, launch fl
 }
 
 func (b *loopBatchCoordinator) cellAdmission(oc policy.OrchestratorConfig, iteration int, onOptimistic func(admission.ShadowAdmission), onWait func(admission.Decision)) orchestrator.Admit {
+	return b.cellAdmissionWithFileGrain(oc, iteration, onOptimistic, nil, onWait)
+}
+
+func (b *loopBatchCoordinator) cellAdmissionWithFileGrain(oc policy.OrchestratorConfig, iteration int, onOptimistic, onFileGrain func(admission.ShadowAdmission), onWait func(admission.Decision)) orchestrator.Admit {
 	graph, err := b.moduleGraph(oc, iteration)
 	if err != nil {
 		fmt.Fprintf(b.stderr, "[loop] WARN: orchestrator: pool %d admits by the file rule; the module graph did not load: %v\n", iteration, err)
@@ -114,7 +118,7 @@ func (b *loopBatchCoordinator) cellAdmission(oc policy.OrchestratorConfig, itera
 	return orchestrator.AdmitByCell(admission.Admitter{
 		Graph: graph, Text: b.wave().InboxText(iteration),
 		Optimistic: oc.OptimisticAdmission(), FileCells: oc.FileCells(), OnShadow: orchestrator.RecordShadow(b.deps.Signals.Emit),
-		OnOptimistic: onOptimistic, OnWait: onWait,
+		OnOptimistic: onOptimistic, OnFileGrain: onFileGrain, OnWait: onWait,
 	})
 }
 

@@ -42,6 +42,7 @@ const (
 	CodePoolUnderfilled           signalcenter.Code = "LOOP_ORCH_POOL_UNDERFILLED"
 	CodeAdmissionShadow           signalcenter.Code = "LOOP_ORCH_ADMISSION_SHADOW"
 	CodeAdmissionOptimistic       signalcenter.Code = "LOOP_ORCH_ADMISSION_OPTIMISTIC"
+	CodeAdmissionFileGrain        signalcenter.Code = "LOOP_ORCH_ADMISSION_FILE_GRAIN"
 	CodeOptimisticAdmissionFailed signalcenter.Code = "LOOP_ORCH_OPTIMISTIC_ADMISSION_FAILED"
 	CodeEjectionBriefFailed       signalcenter.Code = "LOOP_ORCH_EJECTION_BRIEF_FAILED"
 	CodeLandingUnlocated          signalcenter.Code = "LOOP_ORCH_LANDING_UNLOCATED"
@@ -77,6 +78,7 @@ func init() {
 	signalcenter.RegisterCode(signalcenter.ModuleLoop, CodePoolUnderfilled, "the pool had an idle or held transition with fewer than fleet.min_lanes in flight while not stopped; WARN. family_held names family-held todos so they do not read as supply failures. Fields: fields.live, target, min_lanes, ready, cause ("+idleCauseList+"), family_held, refused, refused_by, also")
 	signalcenter.RegisterCode(signalcenter.ModuleLoop, CodeAdmissionShadow, "at fleet.orchestrator.admission shadow (ADR-0143 W1), import-reach held a todo that the optimistic rule admits; reach still governs. Published once per todo and holder in a pool run; INFO. Fields: fields.todo, held_by, rank, cells, reason")
 	signalcenter.RegisterCode(signalcenter.ModuleLoop, CodeAdmissionOptimistic, "at fleet.orchestrator.admission enforce (ADR-0143 W1b), the pool launched a lane admitted only by the optimistic rule. held_by names the first reach holder and travels in EVOLVE_FLEET_REACH_HOLDER; INFO. Fields: fields.todo, held_by, reason")
+	signalcenter.RegisterCode(signalcenter.ModuleLoop, CodeAdmissionFileGrain, "at fleet.orchestrator.admission enforce, the pool launched a lane admitted at file grain beside another file of the same leaf package. held_by names the first package holder and travels in EVOLVE_FLEET_REACH_HOLDER; INFO. Fields: fields.todo, held_by, cells, reason")
 	signalcenter.RegisterCode(signalcenter.ModuleLoop, CodeOptimisticAdmissionFailed, "an optimistically admitted lane (ADR-0143 W1b) hit a composed-tree gate failure or fleet rebase conflict. Published once at first failure; D3 counts failures only when admission of that todo is in-wave; WARN. Fields: fields.todo, held_by, gate")
 	signalcenter.RegisterCode(signalcenter.ModuleLoop, CodeEjectionBriefFailed, "oversight (ADR-0147 I3) failed to send the ejection brief (no brief port, unreadable file, or send error). Lane cells stay held, and the lane misses why its deliverable returned; WARN. Fields: fields.lane, cycle, error")
 	signalcenter.RegisterCode(signalcenter.ModuleLoop, CodeLandingUnlocated, "oversight received a landing or seal for a cycle that no live lane holds. It runs landing-state cleanup, counts nothing, and acts on no lane; WARN. fields.cycle, event")
