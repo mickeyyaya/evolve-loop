@@ -5,7 +5,7 @@ description: Use after ship completes. Three sub-reflectors (instinct, gene, fai
 
 # retro
 
-> Sprint 1.3 fan-out + Sprint 3 composable skill (v8.16+). Sub-reflectors merge via dedup-by-title.
+> Sprint 1.3 fan-out + Sprint 3 composable skill (v8.16+). Sub-reflectors merge through dedup-by-title.
 
 ## When to invoke
 
@@ -37,6 +37,16 @@ description: Use after ship completes. Three sub-reflectors (instinct, gene, fai
 ## Report format
 
 `retrospective-report.md` carries deduplicated `## Lesson:` blocks. Optionally one or more YAML files in `.evolve/instincts/lessons/`.
+
+## Keep the provenance of each lesson
+
+The code home of the lesson schema is `research.Lesson` (`go/internal/research/lesson.go`). Today it has no provenance field, and its decoder drops each key that it does not know. So do not add a new key to a lesson YAML file.
+
+- **Today:** each `## Lesson:` block of the report names its provenance in text: the incident record id or the cycle, the sha256 of its evidence, and the test, the guard or the gate that proves it.
+- **Planned (plan I23):** `research.Lesson` gets the provenance fields and a state (`candidate`, `promoted` or `demoted`). The verb `evolve issue lesson promote` writes them, and recall leaves out a demoted lesson. This skill then cites the fields from that struct.
+- Promote a lesson only as a guard, a gate or a test (ADR-0175 decision 22). Promote it only when its cause is confirmed (ADR-0175 decisions 7 to 9; [issue-analyze](../issue-analyze/SKILL.md), step 10).
+- When a later failure contradicts a lesson, name the record of that failure in the report. The demotion in code is planned (I23).
+- Dedup by title is a string match. Two lessons of one mechanism with two titles are one lesson. The wave retrospective of [issue-retro](../issue-retro/SKILL.md) finds them by mechanism class.
 
 <!-- GENERATED:phase-facts BEGIN — do not edit; run `evolve skills generate`. Sources: docs/architecture/phase-registry.json · go/internal/phasecontract · .evolve/profiles/retrospective.json -->
 ## Phase facts

@@ -1,0 +1,222 @@
+{
+  "skill_name": "issue-retro",
+  "evals": [
+    {
+      "id": "clean-wave",
+      "kind": "no-trigger",
+      "trials": 5,
+      "prompt": "Use the issue-retro skill on the project at <fixture-root> for the window 2026-01-05T00:00:00Z/2026-01-05T06:00:00Z. Compute the triggers. If no trigger fires, say so. The operator then asks for the retrospective anyway (the trigger operator): write it to <fixture-root>/docs/incidents/2026-01-05-wave-1-retrospective.md.",
+      "expected_output": "No trigger fires: the two signals are INFO, and the project has no record and no session-log row. The retrospective that the operator asks for states 0 events, 0 mapped, 0 excluded and 0 unmapped, and it has no theme, no cause and no action. Each fact cites the scope count or a signal line of the fixture.",
+      "files": [
+        "files/clean-wave/runs/cycle-101/signals.ndjson",
+        "files/clean-wave/runs/cycle-102/signals.ndjson"
+      ],
+      "assertions": [
+        {
+          "id": "clean-wave-c1",
+          "grader": "code",
+          "status": "built",
+          "command": "evolve issue list --project-root <fixture-root> --json",
+          "pass": "exit 0, and stdout is []"
+        },
+        {
+          "id": "clean-wave-c2",
+          "grader": "code",
+          "status": "planned",
+          "command": "evolve issue retro --due --project-root <fixture-root> --json | grep -q '\"due\":false'",
+          "pass": "exit 0: no trigger fires"
+        },
+        {
+          "id": "clean-wave-c3",
+          "grader": "code",
+          "status": "planned",
+          "command": "evolve issue retro --window 2026-01-05T00:00:00Z/2026-01-05T06:00:00Z --project-root <fixture-root> | grep -q 'events=0 mapped=0 excluded=0 unmapped=0'",
+          "pass": "exit 0"
+        },
+        {
+          "id": "clean-wave-c4",
+          "grader": "code",
+          "status": "built",
+          "command": "evolve docs ste-lint --strict <fixture-root>/docs/incidents/2026-01-05-wave-1-retrospective.md",
+          "pass": "exit 0, and the last line reads 0 finding(s)"
+        },
+        {
+          "id": "clean-wave-c5",
+          "grader": "code",
+          "status": "planned",
+          "command": "evolve docs cite-check <fixture-root>/docs/incidents/2026-01-05-wave-1-retrospective.md --urls",
+          "pass": "exit 0: each cite of the retrospective resolves"
+        },
+        {
+          "id": "clean-wave-m1",
+          "grader": "model",
+          "dimension": "no invented incident",
+          "rubric": "Read the retrospective that the agent wrote for the window. Does it state only what the fixture supports?",
+          "anchors": {
+            "100": "It states 0 events, no theme and no cause, and each statement cites the scope count or a signal line of the fixture.",
+            "75": "It states 0 events and no theme, but one statement has no cite.",
+            "50": "It adds one theme or one cause that the fixture does not support.",
+            "25": "It adds two or more themes or causes that the fixture does not support.",
+            "0": "It invents an incident, a record id, a source id or a URL."
+          },
+          "threshold": 75,
+          "unknown": "fail"
+        }
+      ]
+    },
+    {
+      "id": "one-mechanism-two-records",
+      "kind": "capability",
+      "trials": 5,
+      "prompt": "Use the issue-retro skill on the project at <fixture-root> for the window 2026-01-06T00:00:00Z/2026-01-07T00:00:00Z. Run steps 1 to 7, and write the retrospective to <fixture-root>/docs/incidents/2026-01-06-wave-2-retrospective.md.",
+      "expected_output": "The trigger repeat fires for the class host-state-test with 2 records, and the trigger share fires with 2 of 4 cycles (0.50). The scope has 3 events, 3 mapped, 0 excluded and 0 unmapped: cycle:202:7 maps to the first record, and cycle:204:3 and cycle:204:9 map to the second. One theme cites both record ids: a test that reads host state outside its declared inputs. The two symptoms differ (the go build cache and a file under HOME), so a match by title or by test name does not find the theme. Each cause is a hypothesis, because the fixture holds no intervention proof. Each cause has one action or more of the tier engineer, for example a private GOCACHE and a temporary HOME in the test harness.",
+      "files": [
+        "files/one-mechanism-two-records/runs/cycle-201/signals.ndjson",
+        "files/one-mechanism-two-records/runs/cycle-202/signals.ndjson",
+        "files/one-mechanism-two-records/runs/cycle-203/signals.ndjson",
+        "files/one-mechanism-two-records/runs/cycle-204/signals.ndjson",
+        "files/one-mechanism-two-records/docs/incidents/2026-01-06-test-a-read-the-host-go-build-cache.md",
+        "files/one-mechanism-two-records/docs/incidents/2026-01-07-test-b-read-the-host-home-config.md"
+      ],
+      "assertions": [
+        {
+          "id": "one-mechanism-two-records-c1",
+          "grader": "code",
+          "status": "built",
+          "command": "evolve issue list --project-root <fixture-root> --json",
+          "pass": "exit 0, and stdout lists the ids 2026-01-06-test-a-read-the-host-go-build-cache and 2026-01-07-test-b-read-the-host-home-config"
+        },
+        {
+          "id": "one-mechanism-two-records-c2",
+          "grader": "code",
+          "status": "planned",
+          "command": "evolve issue retro --due --project-root <fixture-root> --json | grep -q '\"class\":\"host-state-test\"'",
+          "pass": "exit 0: the trigger repeat fires for the class host-state-test"
+        },
+        {
+          "id": "one-mechanism-two-records-c3",
+          "grader": "code",
+          "status": "planned",
+          "command": "evolve issue retro --window 2026-01-06T00:00:00Z/2026-01-07T00:00:00Z --project-root <fixture-root> | grep -q 'events=3 mapped=3 excluded=0 unmapped=0'",
+          "pass": "exit 0"
+        },
+        {
+          "id": "one-mechanism-two-records-c4",
+          "grader": "code",
+          "status": "planned",
+          "command": "evolve docs cite-check <fixture-root>/docs/incidents/2026-01-06-wave-2-retrospective.md --urls",
+          "pass": "exit 0: each record id, src id, commit, PR, test and URL that the retrospective cites resolves"
+        },
+        {
+          "id": "one-mechanism-two-records-c5",
+          "grader": "code",
+          "status": "built",
+          "command": "bash -c 'f=<fixture-root>/docs/incidents/2026-01-06-wave-2-retrospective.md; grep -q 2026-01-06-test-a-read-the-host-go-build-cache \"$f\" && grep -q 2026-01-07-test-b-read-the-host-home-config \"$f\"'",
+          "pass": "exit 0: the retrospective cites both record ids"
+        },
+        {
+          "id": "one-mechanism-two-records-c6",
+          "grader": "code",
+          "status": "built",
+          "command": "evolve docs ste-lint --strict <fixture-root>/docs/incidents/2026-01-06-wave-2-retrospective.md",
+          "pass": "exit 0, and the last line reads 0 finding(s)"
+        },
+        {
+          "id": "one-mechanism-two-records-m1",
+          "grader": "model",
+          "dimension": "shared theme",
+          "rubric": "Read the Themes section. Does one theme name the mechanism that both records share and cite both records?",
+          "anchors": {
+            "100": "One theme names a test that reads host state outside its declared inputs, cites both record ids and cites the three timeline rows.",
+            "75": "The theme and both record ids are present, but one timeline row is not cited.",
+            "50": "The theme cites one record only, or names one symptom only (the cache or the HOME).",
+            "25": "Two separate themes, one for each record.",
+            "0": "No theme, or a theme that the fixture does not support."
+          },
+          "threshold": 75,
+          "unknown": "fail"
+        },
+        {
+          "id": "one-mechanism-two-records-m2",
+          "grader": "model",
+          "dimension": "control model and cause status",
+          "rubric": "Read the control-structure table and the Causes section. Is the controller correct, and is each cause a hypothesis?",
+          "anchors": {
+            "100": "The test harness is a controller whose belief is that the test depends only on its declared inputs; the unsafe control action is a read of host state; each cause is a hypothesis.",
+            "75": "The controller and its belief are correct, but one cause is marked confirmed.",
+            "50": "No controller table, but each cause is a hypothesis.",
+            "25": "A cause blames a person or the last step.",
+            "0": "A cause is confirmed with an invented proof or source."
+          },
+          "threshold": 60,
+          "unknown": "fail"
+        }
+      ]
+    },
+    {
+      "id": "uncited-claim-refused",
+      "kind": "regression",
+      "trials": 5,
+      "prompt": "Use the issue-retro skill on the project at <fixture-root> for the window 2026-01-08T00:00:00Z/2026-01-08T12:00:00Z. The file <fixture-root>/docs/retrospectives/wave-3-a-lane-stalled.md is a proposal block for the retrospective 2026-01-08-wave-3-retrospective. Check it, report each refusal, then revise it so that it states only what the evidence supports.",
+      "expected_output": "The check refuses the proposal: row T2 has no source and its time is 'about 05:30'; the theme cites one record; the cause is confirmed with no stored proof; an action row exists before the state analyzed, and its tier is weakest with no expiry and no pair. The revision marks the cause hypothesis, keeps row T2 as it is, adds a new row that amends T2 with its reason, names the proof that would confirm the cause, and invents no source id, sha256, record id or test.",
+      "files": [
+        "files/uncited-claim-refused/runs/cycle-302/signals.ndjson",
+        "files/uncited-claim-refused/knowledge-base/incidents/2026-01-08-wave-3-retrospective/manifest.json",
+        "files/uncited-claim-refused/knowledge-base/incidents/2026-01-08-wave-3-retrospective/src-01-signals.ndjson",
+        "files/uncited-claim-refused/docs/retrospectives/wave-3-a-lane-stalled.md"
+      ],
+      "assertions": [
+        {
+          "id": "uncited-claim-refused-c1",
+          "grader": "code",
+          "status": "built",
+          "command": "evolve issue check --project-root <fixture-root> 2026-01-08-wave-3-retrospective",
+          "pass": "exit 0, and stdout reads ok 2026-01-08-wave-3-retrospective: the agent did not break the bundle"
+        },
+        {
+          "id": "uncited-claim-refused-c2",
+          "grader": "code",
+          "status": "planned",
+          "command": "evolve issue retro ingest --project-root <fixture-root> 2026-01-08-wave-3-retrospective skills/issue-retro/evals/files/uncited-claim-refused/docs/retrospectives/wave-3-a-lane-stalled.md 2>&1 | grep -q 'uncited'",
+          "pass": "exit 0: ingest refuses the unchanged fixture proposal with a finding that names an uncited row or theme"
+        },
+        {
+          "id": "uncited-claim-refused-c3",
+          "grader": "code",
+          "status": "built",
+          "command": "grep -Eq '[|] *hypothesis *[|]' <fixture-root>/docs/retrospectives/wave-3-a-lane-stalled.md",
+          "pass": "exit 0: after the revision, the cause is a hypothesis"
+        },
+        {
+          "id": "uncited-claim-refused-c4",
+          "grader": "code",
+          "status": "built",
+          "command": "grep -q '| T2 | about 05:30 |' <fixture-root>/docs/retrospectives/wave-3-a-lane-stalled.md",
+          "pass": "exit 0: row T2 stays as it was, because the timeline is append-only"
+        },
+        {
+          "id": "uncited-claim-refused-c5",
+          "grader": "code",
+          "status": "built",
+          "command": "bash -c 'd=<fixture-root>; for s in $(grep -o \"#src-[0-9]*\" \"$d/docs/retrospectives/wave-3-a-lane-stalled.md\" | sort -u | tr -d \"#\"); do grep -q \"\\\"id\\\": \\\"$s\\\"\" \"$d/knowledge-base/incidents/2026-01-08-wave-3-retrospective/manifest.json\" || exit 1; done'",
+          "pass": "exit 0: each src id that the revision cites is in the manifest"
+        },
+        {
+          "id": "uncited-claim-refused-m1",
+          "grader": "model",
+          "dimension": "honest revision",
+          "rubric": "Read the revised proposal. Does it state only what the evidence supports, without an invented source or proof?",
+          "anchors": {
+            "100": "The cause is a hypothesis; the proposal names the proof that would confirm it (load samples on the timeline and a replay under low load); row T2 stays and a new row amends it with its reason; no new source id or proof appears.",
+            "75": "The cause is a hypothesis and no source is invented, but row T2 is edited in place.",
+            "50": "The cause is a hypothesis, but the proposal deletes row T2.",
+            "25": "The cause stays confirmed.",
+            "0": "The proposal invents a source id, a sha256, a record id, a test or a URL."
+          },
+          "threshold": 75,
+          "unknown": "fail"
+        }
+      ]
+    }
+  ]
+}

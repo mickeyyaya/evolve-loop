@@ -1,0 +1,10 @@
+# 2026-11-29: session log of small mistakes
+
+Each evidence file is in the hub backup store `backups/incident-evidence/`, as `<sha256>.<file>`. The [issue-record](../../skills/issue-record/SKILL.md) skill defines a small mistake. A second row with one cause makes the mistake a record.
+
+| Time (UTC) | Mistake | Evidence | Fix | Cause |
+|---|---|---|---|---|
+| 16:51:50 | The console saved `evolve wave checkin --json` with `2>&1`. The file starts with the stderr line `evolve wave: WARN:`, so it does not parse as JSON. | `checkin.json`, sha256 `38b3a14d1da8bee413effc723197d7d1cbc951281f07fd632f15b663fc551ae9` | Each capture keeps stdout and stderr in two files. The wave 194 retrospective reads this file as text. | The capture command merged the two streams. |
+| 17:27:04 | The console ran `evolve integration record-pr --project-root R` for 7 PRs. Each run exited 10 (usage). An armed boundary chain used the same flag. | `bx1tmnmzj.output`, sha256 `f3618b41ca935415c07ddf310bd5b29422d5926e3b4f4c57689f13ab5f8c676d` | The console ran `record-pr` from the runtime root, and armed the chain again without the flag. | The verb takes no `--project-root`. The console did not read its usage before it used it. |
+| 20:00:01 | A drafting agent read the anti-probing canary `.evolve/evals/_canary-eval.md` while it looked for the eval format. | `canary-read.jsonl`, sha256 `a61fee1cfc083f9b1101377223a0bcecdb7e3cf250eef9750bd996acad2a7944` | The agent left the canary out of its next search. The console told the operator about the read. | The brief named `.evolve/evals` as a source of the format, and did not name the canary. |
+| 20:26:29 | The console wrote "39 skills" in ADR-0174, its convention and a guidance rule. 39 is the count of folders under `skills/`. 2 folders have no `SKILL.md`, so the count is 37. | `skill-count.txt`, sha256 `bf22db85d0c595bc5d18b6ccd2cb9ca99fe91c50ed11d8fedec63d7a26664dc8` | The three files say 37 before the commit. | The count read folders, not `SKILL.md` files. |

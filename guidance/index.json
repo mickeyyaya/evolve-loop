@@ -457,8 +457,8 @@
       "id": "issue-gets-a-record",
       "layer": "L0",
       "kind": "rule",
-      "summary": "Record each issue, alert or mistake through the issue-record skill, with its logs, results, root cause, fix and regression test.",
-      "bytes": 751,
+      "summary": "Record each issue, alert or mistake through issue-record. Capture its evidence by code before the fix, and cite that evidence for each fact.",
+      "bytes": 1571,
       "path": "guidance/rules/issue-gets-a-record.md",
       "audience": [
         "all"
@@ -480,6 +480,26 @@
           "revert",
           "operator-correction"
         ]
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "skill-portable-with-evals",
+      "layer": "L0",
+      "kind": "rule",
+      "summary": "Each skill of this project runs unchanged on every LLM CLI, takes its scope as parameters, and carries its eval set and its verification section.",
+      "bytes": 1366,
+      "path": "guidance/rules/skill-portable-with-evals.md",
+      "audience": [
+        "all"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [],
+        "tasks": [],
+        "failures": []
       },
       "enforced_by": []
     }

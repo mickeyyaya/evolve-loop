@@ -29,6 +29,7 @@ description: Use when you write or change any document for people to read — re
 | How-to or operations guide | How do I do this task? | `docs/operations/` or `docs/guides/` | references/templates.md §How-to |
 | Concept primer | What is this, for a new reader? | `docs/concepts/` | references/templates.md §Concept |
 | Incident record | What broke, why, and what changed? | `docs/incidents/<date>-<topic>.md` | references/templates.md §Incident |
+| Wave retrospective | Which failures of one wave share a mechanism, and what stops each class? | `docs/incidents/<date>-wave-<n>-retrospective.md` | references/templates.md §Retrospective |
 
 This table follows Diátaxis: tutorials, how-to guides, reference and explanation each serve one need. A design set for one change has four linked files: research, plan, ADR and architecture spec. Each file links to the other three in its header.
 
