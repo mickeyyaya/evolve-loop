@@ -52,6 +52,14 @@ The choices of the plan:
 20. F6 deletes `nextItemStartRung`. The ladder decision comes from `retryladder.Next`. The ADR-0076 floor stays a separate named rule. The build tier is `max(tier of the ladder target, floor tier)`. No ADR is reversed.
 21. A redelivery at `shadow` is information, not a failure (card part 0). Write-once at `enforce` stays in the card's PR (c). The clean-wave count of `integration.stage` is the `Promotion` data of its registry entry. The scorer counts chained pool outcomes.
 
+## Amendment (2026-11-29): a driver-owned stage
+
+Rule S3 and decision D6 assume that the enforce branch is a function value `Enforce`. The integration `Driver` owns a stateful enforce path, and the value cannot carry its `FlushResult`. An adapter in `Enforce` was dead code and a second flush path.
+
+- The entry of such a stage declares `Shadow.EnforcedBy`, which names the consumer port and a wiring test that must exist. K5 accepts `Enforce != nil` or a valid marker.
+- The reasons, the four candidate designs and the scores are in [spec section 4.3.1](../shadow-stage-contract.md) (D6a). The plan component is K1d.
+- This amendment adds no new ADR. It changes no decision of this record. It narrows the way that S3 holds for one class of stage.
+
 ## Consequences
 
 - Good: a `ready` verdict is a claim that anyone can recompute from the chain. A tamper shows at verify.
