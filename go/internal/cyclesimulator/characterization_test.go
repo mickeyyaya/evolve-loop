@@ -289,7 +289,7 @@ func TestAppendSimLedgerCharacterization_GitHeadAndTreeStateFromRepo(t *testing.
 	if want := `"git_head":"` + repo.Git("rev-parse", "HEAD") + `"`; !strings.Contains(line, want) {
 		t.Errorf("line %s lacks %s", line, want)
 	}
-	if want := `"tree_state_sha":"` + sha256Hex(diff) + `"`; !strings.Contains(line, want) {
+	if want := `"tree_state_sha":"` + sha256Hex(diff+"\n") + `"`; !strings.Contains(line, want) {
 		t.Errorf("line %s lacks %s", line, want)
 	}
 }
@@ -309,5 +309,13 @@ func TestAppendSimLedgerCharacterization_FailedTipWriteRemovesTempPath(t *testin
 	}
 	if _, err := os.Stat(tmp); !os.IsNotExist(err) {
 		t.Errorf("tip temp path still present: %v", err)
+	}
+}
+
+func TestGitTreeState_NotARepoKeepsUnknownHeadAndEmptyDigest(t *testing.T) {
+	t.Parallel()
+	head, tree := gitTreeState(t.TempDir())
+	if head != "unknown" || tree != sha256Hex("") {
+		t.Errorf("head %q tree %q, want unknown and the digest of no diff", head, tree)
 	}
 }

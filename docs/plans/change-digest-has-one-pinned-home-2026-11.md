@@ -1,6 +1,6 @@
 # Plan: the change digest has one home with pinned git diff settings
 
-- **Status:** step 1 built on 2026-11-21 (C1, C9, C12). Steps 2 and 3 are open. Revised after design review round 3.
+- **Status:** step 1 built on 2026-11-21 (C1, C9, C12). Step 2 (C7, C8) is built in this change. Step 3 is open. Revised after design review round 3.
 - **Inbox item:** `change-digest-has-one-pinned-home` (kind `pipeline-integrity`, owner console). **Decision:** no ADR, because the guarantee does not change: a binding names the exact change that was reviewed or audited.
 - **Related plan:** [train-commit-chain-attestation-2026-11.md](train-commit-chain-attestation-2026-11.md). Its round-2 design review found this gap, and its decision D5 left the pinning to this item.
 

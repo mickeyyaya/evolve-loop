@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -95,5 +96,13 @@ func TestDelta_KeepsWhitespaceAndArgsAreTheOneInvocation(t *testing.T) {
 	}
 	if got := strings.Join(Args("b", "t"), " "); got != "diff --binary --full-index --no-ext-diff --no-textconv --no-renames b t" {
 		t.Errorf("Args = %q", got)
+	}
+}
+
+func TestDeltaArgs_AreFrozen(t *testing.T) {
+	t.Parallel()
+	want := []string{"diff", "--binary", "--full-index", "--no-ext-diff", "--no-textconv", "--no-renames", "b", "t"}
+	if got := Args("b", "t"); !slices.Equal(got, want) {
+		t.Errorf("Args = %q, want the frozen legacy scheme %q", got, want)
 	}
 }

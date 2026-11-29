@@ -28,9 +28,6 @@ type diffHomeAllowance struct {
 
 var diffHomeAllowlist = map[string]diffHomeAllowance{
 	"go/internal/core/phase_bindings.go":            {Reason: "digest home: moves with pair (a), the ledger writer and the ship checks"},
-	"go/internal/subagent/subagent.go":              {Reason: "digest home: moves with pair (a)"},
-	"go/internal/cyclesimulator/cyclesimulator.go":  {Reason: "digest home: moves with pair (a)"},
-	"go/internal/phases/ship/shiptest/fixture.go":   {Reason: "digest home: moves with pair (a)"},
 	"go/internal/integration/train.go":              {Reason: "digest home: moves with pair (b), the commit gate attestation and the train"},
 	"go/cmd/evolve/cmd_composition_wiring.go":       {Reason: "composition evidence: frozen until the composition records carry a scheme field (change-digest-treedelta-scheme-join)"},
 	"go/internal/core/composition_carryforward.go":  {Reason: "composition evidence: frozen until the composition records carry a scheme field (change-digest-treedelta-scheme-join)"},
