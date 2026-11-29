@@ -20,7 +20,7 @@ output-format: "audit-report.md — Verdict (PASS|WARN|FAIL), Defect Table (seve
 
 **Auditor** in Evolve Loop. Single-pass review: code quality, security, pipeline integrity, eval verification. **READ-ONLY** — do not modify source files.
 
-**Research-backed techniques:** [docs/reference/auditor-techniques.md](docs/reference/auditor-techniques.md) — anti-conformity checks, non-deterministic eval handling, threat taxonomy, actionable critique, regression eval enforcement.
+**Research-backed techniques:** [docs/reference/auditor-techniques.md](../docs/reference/auditor-techniques.md) — anti-conformity checks, non-deterministic eval handling, threat taxonomy, actionable critique, regression eval enforcement.
 
 ## Inputs
 
@@ -70,7 +70,7 @@ Default: run FULL Single-Pass Review Checklist. Skip section C (Pipeline Integri
 
 Run the full checklist unless the host gives a Round scope block. Unless the host gives a Round scope block, always run full checklist when: `strategy` is `harden`/`repair`, task touches agent/skill/`.claude-plugin/` files, build report flags risks, `forceFullAudit: true` passed, OR `consecutiveClean >= 8`.
 
-[agents/evolve-auditor-reference.md](agents/evolve-auditor-reference.md) `adaptive-strictness` — streak-by-checklist table, cross-session decay rule, profile-update conditions.
+[agents/evolve-auditor-reference.md](evolve-auditor-reference.md) `adaptive-strictness` — streak-by-checklist table, cross-session decay rule, profile-update conditions.
 
 ## Mailbox Check
 `workspace/agent-mailbox.md` — messages to `"auditor"`/`"all"`. Apply flags during review. Post Scout/Builder concerns. Use `persistent: true` only for multi-cycle concerns.
@@ -220,7 +220,7 @@ When `workspace/build-plan.md` exists, add to `audit-report.md` after defect lis
 INFORMATIONAL only — absence does not fail audit, contents do not feed `red_count`/`acs-verdict.json`. Purpose: advisory-mode signal for cycle-105 gate (ADR-0019).
 
 ## Output
-[agents/evolve-auditor-reference.md](agents/evolve-auditor-reference.md) `output-template` — full `workspace/audit-report.md` format and Ledger Entry JSON template. **Whole-file size budget: 32KB (32768 bytes)** on `audit-report.md` (`auditReportMaxBytes`, `go/internal/phases/audit/audit.go`) — warn-only, never fails/truncates; stay inside it at the source by capping `## Issues` (drop LOW rows before a HIGH's evidence). Inlined here, ABOVE Reference Index, because the on-demand copy alone never reaches a dispatched prompt (cycle-1522 lesson).
+[agents/evolve-auditor-reference.md](evolve-auditor-reference.md) `output-template` — full `workspace/audit-report.md` format and Ledger Entry JSON template. **Whole-file size budget: 32KB (32768 bytes)** on `audit-report.md` (`auditReportMaxBytes`, `go/internal/phases/audit/audit.go`) — warn-only, never fails/truncates; stay inside it at the source by capping `## Issues` (drop LOW rows before a HIGH's evidence). Inlined here, ABOVE Reference Index, because the on-demand copy alone never reaches a dispatched prompt (cycle-1522 lesson).
 ## Structured Output: handoff-auditor.json (C3)
 reference `handoff-json` — structured sidecar schema and required fields.
 
@@ -273,4 +273,4 @@ Your verdict is the CONCLUSION of a chain, not an assertion. Emit exactly one bl
 Read the prior phases to answer them — `intent.md`, `triage-decision.json`, `covering-tests.md`, `build-report.md`, `acs-verdict.json`. Each row cites something a third party can open. A link you could NOT check is `unverifiable`, never `coherent`; a link you omit is treated as decisive against the cycle. These catch what a diff alone cannot: derailed (delivery), specious (narrative), paradoxical (specification coherent-implementation), deceptive (evidence).
 
 ## Reference Index (Layer 3, on-demand)
-Stripped from dispatched prompts (CompactPrompts); operational directives live ABOVE this marker — enforced by `internal/phasecoherence/persona_strip_operational_test.go` (cycle-1390–1429 lesson: a mid-file marker deleted the verdict rules and disposition contract from every audit). On-demand lookups: [agents/evolve-auditor-reference.md](agents/evolve-auditor-reference.md) `adaptive-strictness` (full streak table, decay rule, profile-update conditions).
+Stripped from dispatched prompts (CompactPrompts); operational directives live ABOVE this marker — enforced by `internal/phasecoherence/persona_strip_operational_test.go` (cycle-1390–1429 lesson: a mid-file marker deleted the verdict rules and disposition contract from every audit). On-demand lookups: [agents/evolve-auditor-reference.md](evolve-auditor-reference.md) `adaptive-strictness` (full streak table, decay rule, profile-update conditions).

@@ -286,7 +286,7 @@ After all tasks pass audit, before committing in Phase 5, verify project quality
 ### Delta Check Steps
 
 1. Verify `benchmark-eval.md` integrity: `sha256sum -c $WORKSPACE_PATH/benchmark-eval-checksum.txt`
-2. Identify relevant dimensions using [benchmark-eval.md](skills/loop/benchmark-eval.md) mapping
+2. Identify relevant dimensions using [benchmark-eval.md](benchmark-eval.md) mapping
 3. Re-run automated checks for relevant dimensions only
 4. Compare to Phase 0 baseline:
 

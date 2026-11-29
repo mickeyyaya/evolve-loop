@@ -220,6 +220,21 @@ func contractSteRoot(t *testing.T) map[string]string {
 	return vars
 }
 
+func contractCiteRoot(t *testing.T) map[string]string {
+	t.Helper()
+	vars := contractPlane(t)
+	contractWrite(t, vars["root"], "go/internal/docrefs/baseline.json", "{}\n")
+	contractWrite(t, vars["root"], "docs/architecture/a.md", "# A\n\nNothing is cited.\n")
+	return vars
+}
+
+func contractCiteBadRoot(t *testing.T) map[string]string {
+	t.Helper()
+	vars := contractCiteRoot(t)
+	contractWrite(t, vars["root"], "docs/architecture/bad.md", "# Bad\n\nIt cites `go/gone.go:1`.\n")
+	return vars
+}
+
 func contractCIRoot(t *testing.T) map[string]string {
 	t.Helper()
 	newCIFakeGH(t, map[string]string{"run.json": ciRunDoc(501, "completed", "success"), "compare.json": ciCompareDoc})

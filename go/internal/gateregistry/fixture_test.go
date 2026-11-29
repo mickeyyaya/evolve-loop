@@ -71,6 +71,12 @@ func seedFixtures() []seedFixture {
 				return map[string]string{"go/p/p_test.go": "package p\n\nfunc TestReal(t *testing.T) {}\n", "docs/architecture/a.md": "`TestReal` `TestGhost`\n"}
 			},
 		},
+		{
+			name: "doc-citations",
+			tree: func() map[string]string {
+				return map[string]string{"docs/architecture/a.md": "`go/gone.go:1`\n"}
+			},
+		},
 	}
 }
 
@@ -79,6 +85,7 @@ var baselineFiles = map[string]map[string]string{
 	"size-ratchet":    {"go/internal/sizeratchet/offenders.json": "{}"},
 	"raw-git-ratchet": {"go/internal/rawgitratchet/baseline.json": "{}"},
 	"named-tests":     {"go/internal/testrefs/baseline.json": "{}"},
+	"doc-citations":   {"go/internal/docrefs/baseline.json": "{}"},
 }
 
 var greenFiles = map[string]map[string]string{
@@ -86,4 +93,5 @@ var greenFiles = map[string]map[string]string{
 	"size-ratchet":    {"go/internal/sizeratchet/offenders.json": `{"p.F": 100}`},
 	"raw-git-ratchet": {"go/internal/rawgitratchet/baseline.json": `{"p/raw_test.go": 1}`},
 	"named-tests":     {"go/internal/testrefs/baseline.json": `{"docs/architecture/a.md":["TestGhost"]}`},
+	"doc-citations":   {"go/internal/docrefs/baseline.json": `{"docs/architecture/a.md":["go/gone.go:1"]}`},
 }

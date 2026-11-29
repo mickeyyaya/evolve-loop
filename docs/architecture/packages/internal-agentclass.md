@@ -1,6 +1,6 @@
 # internal/agentclass
 
-> Decision: [ADR-0156](../adr/0156-the-cli-is-the-service-contract-and-the-pipeline-reads-no-ambient-control-flags.md) rules 17 to 22. Spec of record: [cli-contract.md](../cli-contract.md) §4.1 to §4.5. Plan: [llm-isolation-2026-10](../../plans/llm-isolation-2026-10.md) component X17e, item `cli-agent-tool-surface`.
+> Decision: [ADR-0156](../adr/0156-the-cli-is-the-service-interface-and-the-pipeline-reads-no-ambient-control-flags.md) rules 17 to 22. Spec of record: [cli-contract.md](../cli-contract.md) §4.1 to §4.5. Plan: [llm-isolation-2026-10](../../plans/llm-isolation-2026-10.md) component X17e, item `cli-agent-tool-surface`.
 
 ## Purpose
 

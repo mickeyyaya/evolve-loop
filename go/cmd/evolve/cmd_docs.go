@@ -26,6 +26,9 @@ const (
 		"  ste-lint   check text against the ASD-STE100 house rules in " + stelint.StandardPath + "\n" +
 		"             ( " + steLintForm + " )\n" +
 		"             The findings are a WARN: the exit code is 0, or 1 with --strict.\n" +
+		"  cite-check check each path:line cite, relative link and anchor of the docs of record, plans and research\n" +
+		"             ( " + citeCheckForm + " )\n" +
+		"             Exit 1 on a miss that the baseline does not list.\n" +
 		"  index      write or check the dated entries of docs/research-index.md from docs/research-index/\n" +
 		"             ( docs index <generate|check> [--project-root P] )\n"
 )
@@ -66,6 +69,9 @@ func runDocs(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 	}
 	if args[0] == "ste-lint" {
 		return runSteLint(args[1:], stdout, stderr)
+	}
+	if args[0] == "cite-check" {
+		return runCiteCheck(args[1:], stdout, stderr)
 	}
 	if args[0] == "index" {
 		return docsIndexVerb.run(args[1:], stdout, stderr)

@@ -436,6 +436,7 @@ Limits:
 | `ci classify` | always | A unless `--rerun` (`--rerun` is D) | yes | yes | `evolve.ci.classify/1` | `--rerun` makes it `leased` |
 | `scan secrets` | always | A | yes | yes | `evolve.scan.secrets/1` | |
 | `docs ste-lint` | always | A | yes | yes | `evolve.docs.ste-lint/1` | |
+| `docs cite-check` | always | A | yes | yes | `evolve.docs.cite-check/1` | exit 1 on a cite, link or anchor that the baseline does not list |
 | `quality report` | leased | R (`quality-reading`) | yes | yes | `evolve.quality.report/1` | it publishes signals |
 | `quality compare` | leased | R (`quality-reading`) | yes | yes | `evolve.quality.compare/1` | it publishes one PQ3 reading |
 | `quality show` | always | A | yes | yes | `evolve.quality.show/1` | the readings of `quality report` with no publish (§4.1 D2); X17d |

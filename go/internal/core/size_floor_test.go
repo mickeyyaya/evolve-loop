@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/docrefs"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sizeratchet"
 	"github.com/mickeyyaya/evolve-loop/go/internal/testrefs"
@@ -24,6 +25,7 @@ func sizeFloorRepo(t *testing.T, module string, listed int) (*gittest.Repo, stri
 	if listed > 0 {
 		writeFile(t, filepath.Join(repo.Dir, module, filepath.FromSlash(sizeratchet.OffendersRelPath)), `{"p.F": 60}`+"\n")
 	}
+	writeFile(t, filepath.Join(repo.Dir, module, filepath.FromSlash(docrefs.BaselineRelPath)), `{"docs/architecture/a.md":["go/old.go:1"]}`+"\n")
 	repo.Git("add", "-A")
 	repo.Git("commit", "-q", "-m", "base")
 	return repo, repo.Git("rev-parse", "HEAD")

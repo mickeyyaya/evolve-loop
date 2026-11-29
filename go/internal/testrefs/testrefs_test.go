@@ -76,6 +76,7 @@ func TestCites_FindsBackticksInTheDocsOfRecordOnly(t *testing.T) {
 		"docs/research/r.md":         "`TestResearch`\n",
 		"docs/private/q.md":          "`TestPrivate`\n",
 		"docs/architecture/gen.md":   "`TestKept`\n<!-- GENERATED:x BEGIN `TestOnBegin` -->\n`TestGen`\n<!-- GENERATED:x END `TestOnEnd` -->\n`TestAfter`\n<!-- GENERATED:odd -->\n`TestOdd`\n",
+		"docs/architecture/fence.md": "```md\n`TestInFence`\n```\n",
 	})
 	got, err := Cites(root)
 	if err != nil {
@@ -90,14 +91,19 @@ func TestCites_FindsBackticksInTheDocsOfRecordOnly(t *testing.T) {
 		"docs/architecture/a.md:TestFoo_", "docs/architecture/a.md:TestBar*",
 		"docs/architecture/adr/b.md:TestDeep",
 		"docs/architecture/gen.md:TestKept", "docs/architecture/gen.md:TestAfter", "docs/architecture/gen.md:TestOdd",
+		"docs/architecture/fence.md:TestInFence",
 		"docs/incidents/i.md:TestInc", "docs/conventions/c.md:TestConv", "docs/operations/o.md:TestOps",
 		"skills/s/SKILL.md:TestSkill", "agents/x.md:TestAgent",
 	}
 	if !sameSet(names, want) {
 		t.Errorf("Cites = %q, want %q", names, want)
 	}
-	if got[0].Line != 1 || got[2].Line != 2 {
-		t.Errorf("lines = %d, %d, want 1, 2", got[0].Line, got[2].Line)
+	lines := map[string]int{}
+	for _, c := range got {
+		lines[c.Name] = c.Line
+	}
+	if lines["TestA"] != 1 || lines["TestFoo_"] != 2 {
+		t.Errorf("lines of TestA, TestFoo_ = %d, %d, want 1, 2", lines["TestA"], lines["TestFoo_"])
 	}
 }
 

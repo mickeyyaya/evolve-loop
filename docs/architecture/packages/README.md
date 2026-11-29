@@ -164,6 +164,8 @@ Each Go package directory has one page. The page holds what the code cannot say:
 | `internal/deliverable/gatesignal` | reports each contract gate decision to the Signal Center under module `gate.contract` | [internal-deliverable-gatesignal.md](internal-deliverable-gatesignal.md) |
 | `internal/systemprompt` | resolves the launch-time system prompt for an agent, with the env and profile precedence chain | [internal-systemprompt.md](internal-systemprompt.md) |
 | `internal/quotastate` | parses a CLI's usage pane into a structured quota snapshot in its native units | [internal-quotastate.md](internal-quotastate.md) |
+| `internal/docrefs` | proves that each `path:line` cite, relative link and anchor in a doc of record, plan or research note exists, with a shrink-only baseline | [internal-docrefs.md](internal-docrefs.md) |
+| `internal/docmd` | the shared reader of the Markdown fence, region and heading rules, and the list of the docs of record | [internal-docmd.md](internal-docmd.md) |
 | `internal/sizeratchet` | enforces the 50-line function limit across a Go module, with a shrink-only offender list | [internal-sizeratchet.md](internal-sizeratchet.md) |
 | `internal/phases/secretleakscan` | the native secret-leak-scan phase: a deterministic regex scan of the added lines of a diff | [internal-phases-secretleakscan.md](internal-phases-secretleakscan.md) |
 | `cmd/filter-stdout` | operator utility that writes a workspace's `<phase>-stdout.clean.txt` companion | [cmd-filter-stdout.md](cmd-filter-stdout.md) |
