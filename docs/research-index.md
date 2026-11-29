@@ -1029,4 +1029,16 @@ approaches / decision / results / retro) — lives at
 |---|---|
 | [research/agy-rule-file-probe-2026-11.md](research/agy-rule-file-probe-2026-11.md) | Probe of `agy` `1.5.18` rule discovery (`AGENTS.md`, `GEMINI.md`, `.agents/rules/*.md`) and its `24,000`-byte per-file cut, plus the `rule_budgets` check design. |
 
+## 2026-11-30 — Incident retrospective: practice for one incident and for a wave, restart rules and the limits of LLM analysis
+
+| Document | What it records |
+|---|---|
+| [research/incident-retrospective-2026-11.md](research/incident-retrospective-2026-11.md) | The research for a wave retrospective. It holds 8 local findings with `path:line` and the outside findings with links and evidence labels. They cover practice for one incident and across incidents, stop-the-line rules, action strength, LLM limits and CI failure classes. It maps the wave 194 observations onto those classes as a hypothesis. It ends with the refinements R1 to R16 and two open questions for the plan. |
+
+## 2026-11-30 — Plan: one checked investigation for each issue and each wave
+
+| Document | What it records |
+|---|---|
+| [plans/incident-retrospective-2026-11.md](plans/incident-retrospective-2026-11.md) | Plan: four designs scored; the extension of the record system wins. It fixes the silent loss of evidence and the two redaction rules, and adds citation checks. It adds a wave retrospective with a complete scope, causes confirmed only by stored interventions, action tiers and a restart gate after a brake. The incident skills become portable to four CLI families, with eval sets, a pass^k runner and a refusal of a skill with no eval set. Components I14 to I26 and a widened I10; wave 194 is the worked example. |
+
 <!-- GENERATED:research-index END -->

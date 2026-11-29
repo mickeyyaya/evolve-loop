@@ -1,0 +1,1 @@
+{"schema_version":"signal/1.0","seq":7,"ts":"2026-01-06T04:12:09Z","cycle":202,"module":"audit","code":"AUDIT_CIPARITY_GATE_FAILED","severity":"WARN","reason":"TestFloorA failed on this host only: gc read the go build cache at `go env GOCACHE` (61 GB) and ran out of time"}
