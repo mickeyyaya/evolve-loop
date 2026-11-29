@@ -1029,4 +1029,20 @@ approaches / decision / results / retro) — lives at
 |---|---|
 | [research/agy-rule-file-probe-2026-11.md](research/agy-rule-file-probe-2026-11.md) | Probe of `agy` `1.5.18` rule discovery (`AGENTS.md`, `GEMINI.md`, `.agents/rules/*.md`) and its `24,000`-byte per-file cut, plus the `rule_budgets` check design. |
 
+## 2026-11-29 — Architecture quality review and a performance budget for each module
+
+| Document | What it records |
+|---|---|
+| [research/architecture-quality-review-2026-11.md](research/architecture-quality-review-2026-11.md) | A review of nine attributes: scale, debug, modules, plug-ins, logs, concurrency, latency, performance monitors and robustness. Each attribute scores 3 of 5. The dossier holds 53 local findings with `path:line`, 26 gaps with a severity, and the drift between the documents and the code. It holds an index of 16 building blocks with the measurement, budget, enforcement and stage of each. It holds 42 outside findings with labels, 17 adopt-or-reject rows, 15 refinements and the gaps. The research ran at tier T1 and stopped with STOP-INCOMPLETE, and the open claims C5, C7, C9 and C11 are gaps. |
+| [plans/module-performance-budgets-2026-11.md](plans/module-performance-budgets-2026-11.md) | The plan. It scores five designs, among them the simpler alternative of the contrarian seat. Counters first, then a registry, wins the tie on the two words of the request. It lists 18 decisions, the components MB0 to MB8, the phases with their entry conditions and 5 open questions. MB0 is the open item `ratchet-cpu-baseline-seed`. |
+| [architecture/adr/0173-module-performance-budgets-gate-on-deterministic-counters-and-an-absent-reading-is-a-breach.md](architecture/adr/0173-module-performance-budgets-gate-on-deterministic-counters-and-an-absent-reading-is-a-breach.md) | ADR-0173, Proposed. It gives 22 decision rules, the confirmation, the good and bad consequences, what changes the decision and seven rejected options. |
+| [architecture/module-performance-budgets.md](architecture/module-performance-budgets.md) | The spec of record. It defines the registry rows of the 16 blocks, the counter budgets in CI and the readings file. It also defines the staged ceilings, the flow of a breach and the stage keys. It has two worked examples, the CPU judge and wave 185, and a table of guards. |
+
+## 2026-11-29 — Build-floor host time, and M4 of the cover-changed plan re-opened
+
+| Document | What it records |
+|---|---|
+| [research/build-floor-host-time-2026-11.md](research/build-floor-host-time-2026-11.md) | The attribution of 181 build gates in waves 187 to 194, 3420 minutes in all. The lock wait holds 26.3%, and the test runs between the two lock turns hold 51.6%. The cycles that change `cmd/evolve` hold 75% of the gate time outside the lock wait. Each changed package runs twice in a green floor pass, and a red `./cmd/evolve` runs four times. The note has 24 local findings with `path:line`, one outside source, and six ranked cuts with the estimated time that each cut removes. It shows that no build-floor cut brings the gate share below 25%. |
+| [plans/cover-changed-gate-2026-10.md](plans/cover-changed-gate-2026-10.md#10-m4-re-opened-2026-11-29-with-measured-evidence) | Section 10 re-opens M4 with the measured evidence. It scores four designs, and the cover run that feeds the self-check wins. It gives nine decisions, the guarantees that must stay, and seven components. The regression test fails at two `go test` runs of one package in a green pass. The expected cut is 440 to 950 minutes in 8 waves. |
+
 <!-- GENERATED:research-index END -->
