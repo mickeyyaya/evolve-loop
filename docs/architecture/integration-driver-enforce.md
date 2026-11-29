@@ -4,6 +4,9 @@
 > **Status:** Redesigned (2026-11-15): delivery is write-once through a WritePolicy strategy; review round 3 (final). This card has no code. The code follows in a later cycle, after the card passes review.
 > Decision record: [solutions/wave-integration-i14-driver-pr-c](../../solutions/wave-integration-i14-driver-pr-c/recommendation.md).
 
+> **Delivery note (2026-11-29):** this note is the one home of the open rows. The journey of §11 runs in `enforce_journey_test.go` and `enforce_journey_rows_test.go`. The package note lists the test of each row.
+> Open rows: row 6 (the F12 flush), rows 10c and 10f (the lane `Heads`), row 8 (no named test) and H6.5 (it waits for `evolve stage flip`). The record holds no lane ref, so the lane `Heads` needs a design decision first.
+
 **Terms used throughout:**
 - **EnforceActor:** the `Actor` that lands a pool at stage `enforce`. PR (b) has only `ShadowActor`.
 - **Delivered:** a lane shipped its patch to a wave record. The patch is not yet on `main`.
