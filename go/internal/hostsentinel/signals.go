@@ -57,16 +57,24 @@ type Mode struct {
 	EnforceRelease bool
 }
 
-func (p Publish) emit(code signalcenter.Code, kind signalcenter.Kind, sev signalcenter.Severity, reason string, fields map[string]string) {
+type signal struct {
+	Code     signalcenter.Code
+	Kind     signalcenter.Kind
+	Severity signalcenter.Severity
+	Reason   string
+	Fields   map[string]string
+}
+
+func (p Publish) emit(sig signal) {
 	if p == nil {
 		return
 	}
-	p(signalcenter.Event{Module: signalcenter.ModuleHost, Origin: origin, Kind: kind, Severity: sev, Code: code, Reason: reason, Fields: maps.Clone(fields)})
+	p(signalcenter.Event{Module: signalcenter.ModuleHost, Origin: origin, Kind: sig.Kind, Severity: sig.Severity, Code: sig.Code, Reason: sig.Reason, Fields: maps.Clone(sig.Fields)})
 }
 
 func (p Publish) Announce(d Decision, s Sample, c Config, m Mode) {
 	for _, f := range d.Findings {
-		p.emit(f.Code, signalcenter.KindHostSentinel, severityOf(f.Code), f.Reason, f.Fields)
+		p.emit(signal{Code: f.Code, Kind: signalcenter.KindHostSentinel, Severity: severityOf(f.Code), Reason: f.Reason, Fields: f.Fields})
 	}
 	switch {
 	case d.HoldChanged && d.Hold && m.EnforceHold:
@@ -92,36 +100,36 @@ func severityOf(code signalcenter.Code) signalcenter.Severity {
 }
 
 func (p Publish) WouldHold(would bool, free, floor uint64) {
-	p.emit(CodeWouldHold, signalcenter.KindHostSentinel, signalcenter.SeverityInfo, "shadow: enforce would change the hold on new lanes",
-		map[string]string{"would_hold": strconv.FormatBool(would), "free_bytes": utoa(free), "floor_bytes": utoa(floor)})
+	p.emit(signal{Code: CodeWouldHold, Kind: signalcenter.KindHostSentinel, Severity: signalcenter.SeverityInfo, Reason: "shadow: enforce would change the hold on new lanes",
+		Fields: map[string]string{"would_hold": strconv.FormatBool(would), "free_bytes": utoa(free), "floor_bytes": utoa(floor)}})
 }
 
 func (p Publish) WouldRelease(scopes []string, free uint64, cache int64) {
-	p.emit(CodeWouldRelease, signalcenter.KindHostSentinel, signalcenter.SeverityInfo, "shadow: enforce would run the mid-wave release",
-		map[string]string{"scopes": strings.Join(scopes, ","), "free_bytes": utoa(free), "cache_bytes": itoa(cache)})
+	p.emit(signal{Code: CodeWouldRelease, Kind: signalcenter.KindHostSentinel, Severity: signalcenter.SeverityInfo, Reason: "shadow: enforce would run the mid-wave release",
+		Fields: map[string]string{"scopes": strings.Join(scopes, ","), "free_bytes": utoa(free), "cache_bytes": itoa(cache)}})
 }
 
 func (p Publish) LaneHold(free, floor uint64) {
-	p.emit(CodeLaneHold, signalcenter.KindLoopWave, signalcenter.SeverityWarn, "free disk is under the floor, so no new lane starts",
-		map[string]string{"free_bytes": utoa(free), "floor_bytes": utoa(floor)})
+	p.emit(signal{Code: CodeLaneHold, Kind: signalcenter.KindLoopWave, Severity: signalcenter.SeverityWarn, Reason: "free disk is under the floor, so no new lane starts",
+		Fields: map[string]string{"free_bytes": utoa(free), "floor_bytes": utoa(floor)}})
 }
 
 func (p Publish) LaneHoldStuck(held time.Duration, free uint64) {
-	p.emit(CodeLaneHoldStuck, signalcenter.KindLoopWave, signalcenter.SeverityIncident, "the hold on new lanes lasted past gc.sentinel.hold_max_s and stays on",
-		map[string]string{"held_s": strconv.Itoa(int(held.Seconds())), "free_bytes": utoa(free)})
+	p.emit(signal{Code: CodeLaneHoldStuck, Kind: signalcenter.KindLoopWave, Severity: signalcenter.SeverityIncident, Reason: "the hold on new lanes lasted past gc.sentinel.hold_max_s and stays on",
+		Fields: map[string]string{"held_s": strconv.Itoa(int(held.Seconds())), "free_bytes": utoa(free)}})
 }
 
 func (p Publish) Released(freed, cache int64) {
-	p.emit(CodeReleased, signalcenter.KindHostSentinel, signalcenter.SeverityInfo, "the mid-wave release ran",
-		map[string]string{"freed_bytes": itoa(freed), "cache_bytes": itoa(cache)})
+	p.emit(signal{Code: CodeReleased, Kind: signalcenter.KindHostSentinel, Severity: signalcenter.SeverityInfo, Reason: "the mid-wave release ran",
+		Fields: map[string]string{"freed_bytes": itoa(freed), "cache_bytes": itoa(cache)}})
 }
 
 func (p Publish) ReleaseSkipped(reason string) {
-	p.emit(CodeReleaseSkipped, signalcenter.KindHostSentinel, signalcenter.SeverityInfo, "the mid-wave release was skipped: "+reason,
-		map[string]string{"reason": reason})
+	p.emit(signal{Code: CodeReleaseSkipped, Kind: signalcenter.KindHostSentinel, Severity: signalcenter.SeverityInfo, Reason: "the mid-wave release was skipped: " + reason,
+		Fields: map[string]string{"reason": reason}})
 }
 
 func (p Publish) Blind(reason string) {
-	p.emit(CodeBlind, signalcenter.KindHostSentinel, signalcenter.SeverityWarn, "the host sentinel cannot read the host: "+reason,
-		map[string]string{"reason": reason})
+	p.emit(signal{Code: CodeBlind, Kind: signalcenter.KindHostSentinel, Severity: signalcenter.SeverityWarn, Reason: "the host sentinel cannot read the host: " + reason,
+		Fields: map[string]string{"reason": reason}})
 }

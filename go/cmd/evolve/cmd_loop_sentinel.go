@@ -19,8 +19,37 @@ import (
 
 const sentinelFullEvery = 10
 
+type readScope int
+
+const (
+	readLight readScope = iota
+	readFull
+)
+
+type observeMode int
+
+const (
+	observeLight observeMode = iota
+	observeFull
+	observePrime
+)
+
+func (m observeMode) scope() readScope {
+	if m == observeFull {
+		return readFull
+	}
+	return readLight
+}
+
+func tickMode(tick int) observeMode {
+	if tick%sentinelFullEvery == 0 {
+		return observeFull
+	}
+	return observeLight
+}
+
 type sentinelPorts struct {
-	read    func(ctx context.Context, full bool) (hostsentinel.Sample, error)
+	read    func(ctx context.Context, scope readScope) (hostsentinel.Sample, error)
 	release func(ctx context.Context) gccmd.MidWaveOutcome
 	ticker  func(time.Duration) (<-chan time.Time, func())
 	record  func([]byte) error
@@ -74,8 +103,8 @@ func stageName(enforce bool) string {
 	return string(gcpolicy.SentinelStageShadow)
 }
 
-func (s *hostSentinel) observe(ctx context.Context, full, prime bool) {
-	sample, err := s.ports.read(ctx, full)
+func (s *hostSentinel) observe(ctx context.Context, mode observeMode) {
+	sample, err := s.ports.read(ctx, mode.scope())
 	if err != nil {
 		s.fail(err)
 		return
@@ -86,7 +115,7 @@ func (s *hostSentinel) observe(ctx context.Context, full, prime bool) {
 	s.publish.Announce(d, sample, s.cfg, s.mode)
 	s.applyHold(d)
 	if d.Release && s.mode.EnforceRelease {
-		s.releaseOrDefer(ctx, prime)
+		s.releaseOrDefer(ctx, mode)
 	}
 	s.record(sample)
 }
@@ -113,8 +142,8 @@ func (s *hostSentinel) applyHold(d hostsentinel.Decision) {
 	}
 }
 
-func (s *hostSentinel) releaseOrDefer(ctx context.Context, prime bool) {
-	if prime {
+func (s *hostSentinel) releaseOrDefer(ctx context.Context, mode observeMode) {
+	if mode == observePrime {
 		s.state = s.state.DeferRelease()
 		return
 	}
@@ -156,7 +185,7 @@ func (s *hostSentinel) run(ctx context.Context, ticks <-chan time.Time) {
 			return
 		case <-ticks:
 			s.ticks++
-			s.observe(ctx, s.ticks%sentinelFullEvery == 0, false)
+			s.observe(ctx, tickMode(s.ticks))
 		}
 	}
 }
@@ -216,7 +245,7 @@ func (b *loopBatchCoordinator) startSentinel(ctx context.Context) (*fleet.FloorH
 		ports: b.sentinelPortsFor(gcPol), hold: fleet.NewFloorHold(),
 		publish: hostsentinel.Publish(b.deps.Signals.Emit), now: b.clock, warn: b.sentinelWarn,
 	}
-	s.observe(ctx, false, true)
+	s.observe(ctx, observePrime)
 	ticks, stopTicker := s.ports.ticker(gcPol.Sentinel.Interval())
 	sentinelCtx, cancel := context.WithCancel(ctx)
 	var wg sync.WaitGroup
