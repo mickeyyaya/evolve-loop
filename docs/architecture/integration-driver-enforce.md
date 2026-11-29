@@ -76,7 +76,9 @@ The actor keeps the `Requeuer` and `BriefStore` ports for ejections (§4).
 
 `Driver.drain` loops `Flush` until `Hold` is empty. It is bounded by `maxFlushPass`. `Driver.finishWave` writes `Ended` and `LastCycle` after `actor.WaveEnd`. Both stay there, so one bound and one writer serve shadow and enforce. A member still `pending` after `MaxMoves` stays pending and raises `_DRIVER_FAILED` (row 5b of §10).
 
-**Lane Heads.** A lane has no PR, so `Train`'s `movedHeads` does not apply. The lane `Heads` computes the patch ids of each member from the lane ref (`base..laneref`, with the same `Repo.PatchID` that `buildDeliverable` uses). It compares them with the patch ids of the record. It does not compare SHAs, because a retry commits again with a new SHA and the same patch ids. `Merger.Heads` means "eject this member", and `Merger.recheck` sends each result to `Merger.Eject`.
+**Lane Heads.** A lane has no PR, so `Train`'s `movedHeads` does not apply. The lane `Heads` (`integration.LaneHeads`) computes the patch ids of each member from the lane ref (`base..laneref`, with the same `Repo.PatchID` that `buildDeliverable` uses). It compares them with the patch ids of the record. It does not compare SHAs, because a retry commits again with a new SHA and the same patch ids. `Merger.Heads` means "eject this member", and `Merger.recheck` sends each result to `Merger.Eject`.
+
+**The lane ref.** The record names the lane ref in its optional field `lane_ref`. Ship sets it from the cycle branch. A record with no `lane_ref` skips the check.
 
 `Merger.Heads` keeps its signature and its one outcome: `Ejections`. The delivery record is write-once (§10), so a fault is: the patch ids of the lane differ from the record. The lane `Heads` ejects that member. The brief names the fault. `Merger.Eject` requeues the item, and a new cycle builds it fresh. No second record of a member exists, so no check can miss a newer record.
 
@@ -290,6 +292,8 @@ A real git repo and a bare origin are the fixture. The CI port is a fake CI that
 | 10g | A console PR is recorded twice. | The second record replaces the first. |
 | 10h | At shadow, a second delivery with new patches. | The record is rewritten, and R-d or row 10e follows. |
 | 11 | A lane has one deferred id and one marker id. It merges at enforce. | The marker id is promoted. The deferred id stays open. |
+
+**Rows 10c, 10f and 8 in code.** The tests are `TestEnforceJourney_Row10c_*`, `TestEnforceJourney_Row10f_*`, `TestEnforceJourney_Row8_*` and `TestLaneHeads_*` in `go/internal/integration`. The inbox half of row 8 is in `go/internal/inboxmover`. At enforce, the first pool cannot end with a pending member, so the same pool continues in the next wave with a new holder. A later pool hands the member to the next pool.
 
 Each row is a red test first. Mutations: remove the `delivered` skip, remove the patch id compare in `WriteRecord`, swap the fake CI verdict, and remove the status check of R-c. One more: replace `os.Link` with `os.Rename` under `WriteOnce`. That mutation turns row 10b red, because a new patch set reaches the record.
 
