@@ -18,15 +18,15 @@ func stripANSI(s string) string {
 const volatileFallbackRows = 3
 
 type PaneProfile struct {
-	Name            string
-	BoundaryMarker  string
-	BoundaryExact   bool
-	IdlePlaceholder string
-	ExhaustedRegex  string
-	BusyLineRegex   string
-	TokenLineRegex  string
-	ModelLabelRegex string
-	ShellCountRegex string
+	Name                 string
+	BoundaryMarker       string
+	BoundaryExact        bool
+	IdlePlaceholder      string
+	ExhaustedRegex       string
+	BusyLineRegex        string
+	TokenLineRegex       string
+	ModelLabelRegex      string
+	BackgroundCountRegex string
 }
 
 const (

@@ -111,8 +111,8 @@ func namedGroup(re *syntax.Regexp, name string) *syntax.Regexp {
 	return nil
 }
 
-func RunningShells(rendered string, p PaneProfile) int {
-	re := compiledPattern(p.ShellCountRegex)
+func RunningBackgroundJobs(rendered string, p PaneProfile) int {
+	re := compiledPattern(p.BackgroundCountRegex)
 	if re == nil {
 		return 0
 	}

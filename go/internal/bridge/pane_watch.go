@@ -46,11 +46,11 @@ func (p *paneWatcher) observe(pane string, now time.Time) {
 		return
 	}
 	snap, changed := p.tracker.Observe(panewatch.Frame{
-		Hash:       panestream.ProgressHash(pane, p.profile),
-		Busy:       panestream.PaneBusy(pane, p.profile),
-		TokenLine:  panestream.LastTokenLine(pane, p.profile.TokenLineRegex),
-		ModelLabel: panestream.ModelLabel(pane, p.profile.ModelLabelRegex),
-		Shells:     panestream.RunningShells(pane, p.profile),
+		Hash:           panestream.ProgressHash(pane, p.profile),
+		Busy:           panestream.PaneBusy(pane, p.profile),
+		TokenLine:      panestream.LastTokenLine(pane, p.profile.TokenLineRegex),
+		ModelLabel:     panestream.ModelLabel(pane, p.profile.ModelLabelRegex),
+		BackgroundJobs: panestream.RunningBackgroundJobs(pane, p.profile),
 	}, now)
 	if !changed {
 		return

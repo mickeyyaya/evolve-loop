@@ -3,11 +3,11 @@ package panewatch
 import "time"
 
 type Frame struct {
-	Hash       string
-	Busy       bool
-	TokenLine  string
-	ModelLabel string
-	Shells     int
+	Hash           string
+	Busy           bool
+	TokenLine      string
+	ModelLabel     string
+	BackgroundJobs int
 }
 
 type Tracker struct {
@@ -24,7 +24,7 @@ func (t *Tracker) Observe(f Frame, now time.Time) (Snapshot, bool) {
 	if next.StartedAt.IsZero() {
 		next.StartedAt = now
 	}
-	next.Busy, next.TokenLine, next.ModelLabel, next.Shells = f.Busy, f.TokenLine, f.ModelLabel, f.Shells
+	next.Busy, next.TokenLine, next.ModelLabel, next.BackgroundJobs = f.Busy, f.TokenLine, f.ModelLabel, f.BackgroundJobs
 	progressed := !t.primed || f.Hash != t.last.ProgressHash
 	if progressed {
 		next.ProgressHash, next.ProgressAt = f.Hash, now
