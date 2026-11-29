@@ -23,6 +23,34 @@ func TestStaticPrefix_RoundTripsBaseCycleContext(t *testing.T) {
 	}
 }
 
+func TestStaticPrefix_DetectsDynamicByteAboveBoundary(t *testing.T) {
+	t.Parallel()
+	req := core.PhaseRequest{Cycle: 42, GoalHash: "cafe", ProjectRoot: "/proj", Workspace: "/ws/42"}
+	clean := BaseCycleContext("BODY", req)
+	mutated := "- cycle: 200\n" + clean
+
+	cleanPrefix := promptboundary.StaticPrefix(clean)
+	mutatedPrefix := promptboundary.StaticPrefix(mutated)
+	if mutatedPrefix == cleanPrefix {
+		t.Fatalf("StaticPrefix ignored a dynamic line injected above the boundary: %q", mutatedPrefix)
+	}
+	if !strings.Contains(mutatedPrefix, "- cycle: 200") {
+		t.Errorf("mutated prefix must keep the injected line, got %q", mutatedPrefix)
+	}
+}
+
+func TestStaticPrefix_EmptyBodyIsStableEmptyAcrossCycles(t *testing.T) {
+	t.Parallel()
+	reqA := core.PhaseRequest{Cycle: 1, GoalHash: "g1", ProjectRoot: "/p", Workspace: "/w1"}
+	reqB := core.PhaseRequest{Cycle: 2, GoalHash: "g2", ProjectRoot: "/p", Workspace: "/w2"}
+
+	prefixA := promptboundary.StaticPrefix(BaseCycleContext("", reqA))
+	prefixB := promptboundary.StaticPrefix(BaseCycleContext("", reqB))
+	if prefixA != "" || prefixB != "" {
+		t.Errorf("empty body must give an empty prefix, got %q and %q", prefixA, prefixB)
+	}
+}
+
 func TestStaticPrefix_NoBoundaryIsWholePrompt(t *testing.T) {
 	prompt := "free-form prompt with no cycle context block"
 	if got := promptboundary.StaticPrefix(prompt); got != prompt {
