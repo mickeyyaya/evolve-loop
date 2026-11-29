@@ -30,10 +30,10 @@ func TestCheck_ReportsEachOutcomeOfTheActivationTable(t *testing.T) {
 			mode:     stageevidence.ModeInactive,
 			findings: []string{"a.stage", "c.stage"},
 		},
-		"present genesis and not required is report-only": {
+		"present genesis and not required is active and names an unrecorded key": {
 			in: stageevidence.CheckInput{Effective: effective, GenesisRequired: false, Records: stageevidence.FlipSet{
 				Flips: []stageevidence.Flip{grandfather("a.stage")}, Genesis: genesisOf("a.stage", "c.stage")}},
-			mode:     stageevidence.ModeReportOnly,
+			mode:     stageevidence.ModeActive,
 			findings: []string{"c.stage"},
 		},
 		"present genesis and required is active": {

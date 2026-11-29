@@ -60,23 +60,29 @@ func (e *BrokenChainError) Unwrap() error {
 	return ErrBrokenChain
 }
 
-const ErrorCodeUntyped = "error"
+const (
+	ErrorCodeUntyped      = "error"
+	ErrorCodeBrokenChain  = "broken-chain"
+	ErrorCodeEmptyChain   = "empty-chain"
+	ErrorCodeLedgerBroken = "ledger-broken"
+	ErrorCodeCorruptStore = "corrupt-store"
+)
 
 func ErrorCode(err error) string {
 	if err == nil {
 		return ""
 	}
 	if errors.Is(err, ErrBrokenChain) {
-		return "broken-chain"
+		return ErrorCodeBrokenChain
 	}
 	if errors.Is(err, ErrEmptyChain) {
-		return "empty-chain"
+		return ErrorCodeEmptyChain
 	}
 	if errors.Is(err, ErrLedgerBroken) {
-		return "ledger-broken"
+		return ErrorCodeLedgerBroken
 	}
 	if errors.Is(err, ErrCorruptStore) {
-		return "corrupt-store"
+		return ErrorCodeCorruptStore
 	}
 	return ErrorCodeUntyped
 }

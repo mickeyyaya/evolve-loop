@@ -28,6 +28,25 @@ The cycle's production composition root, `wireOrchestratorDeps` in `cmd_cycle.go
   - A crash before the genesis leaves flip records, and the next run finishes the work without duplicates.
   - `--restore-genesis --reason TEXT` writes the genesis from the existing grandfather records and grandfathers no new key (D18).
   - The verb holds an exclusive lock file. It refuses with exit 3 when `genesis_required` is true and no genesis exists. No test runs it against a live policy.
+  - `evolve stage status` (`cmd_stage_status.go`; shadow-contract K5) lists every stage key of the registry.
+    - Each row has eight checks as `pass` or `fail`. It also has the flip state, the stage value and the verdict of `evolve stage verify`.
+    - Each check is named after what it tests. It is weaker than the spec rule that it supports. The checks read the registry entry and the verified result. They do not run tests.
+    - `S1.declared` is a registered signal code, a non-empty field list and a non-empty emit-site list. It does not read the emit site. `S2.decider` is a `Decide` function value.
+    - `S3.actor` is an `Enforce` function value. `S4.scorer+min` is a `Score` function value and a promotion `MinDecisions` above zero.
+    - `E1.chain-intact` is a verify result with no error other than the empty chain. `E2.scopes-complete` is no incomplete scope.
+    - `E3.scorer-named` is a non-empty scorer name. `E4.version` is a non-empty decision version.
+    - The status verb has no row for S5 (one rule, one home). No predicate for it exists yet.
+  - `evolve stage flip <key> enforce [--reason TEXT]` (`cmd_stage_flip.go`; shadow-contract K5) is an operator verb and nothing calls it.
+    - It refuses a key with no enforce actor. It also refuses a verdict that is not `ready`. Both refusals exit 3.
+    - Then it holds `stage-flip.lock` and appends the `verified` flip record. Last, it changes `policy.json` through a temporary file and an atomic rename.
+    - The record comes first. A failed second write leaves a `flip pending` key, and a second run finishes it. A flipped key never lacks its record.
+    - The verb checks the new file before the rename. It must parse and must resolve the key to `enforce`.
+    - A key that `policy.json` does not name is inserted. The verb finds the deepest object of the key path that exists and adds the missing members after its last member. Every other byte stays as it was.
+    - A value on the path that is not an object, or a stage value that is not a string, gives `ErrStagePolicyPathBlocked`.
+    - The new file keeps the mode of the old file.
+    - The latest record of a key decides the state. A later record that is not a verified flip sends a rerun through the full gate.
+    - `refuseFlip` is the one place where a further refusal joins.
+    - `cmd_stage_view.go` holds `stageView`: the root, the policy bytes, the effective stages, the flip records and the chain reader. `loadStageView` reads them once for `status` and for `flip`. `flip` reads `policy.json` under the lock before it builds the view.
   - `cmd_stage_preflight.go` builds the source of the `stage-contract` preflight check from the effective stages, the ledger and the ratchet file. `loopPreflightOptions` wires it.
 - **The queue of the curation verbs and the `gc` lease** (`cli_queue.go`, `cmd_gc.go`, component X17c, [cli-contract.md](../cli-contract.md) §4.6).
   - `midWaveCall.queueOrRefuse` is the one gate of the five inbox curation verbs and the `cli-routing` writers. With no live run lease it lets the verb run. Inside a phase pane it refuses with exit 3.

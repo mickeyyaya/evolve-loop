@@ -285,8 +285,7 @@
   ],
   "docs/architecture/harness-self-improvement.md": [
     "TestEnforceBranchActsAtEnforce",
-    "TestLessonRecordEntryHasScorer",
-    "TestStageGateRefusesEnforceWithoutActor"
+    "TestLessonRecordEntryHasScorer"
   ],
   "docs/architecture/interaction-protocol.md": [
     "TestAskBroker_AdvisorOutputSchemaValidated",
@@ -499,11 +498,7 @@
     "TestEnforceBranchActsAtEnforce",
     "TestHeadPolicyAccepted",
     "TestLateDecisionNotCounted",
-    "TestPreflightRefusesEnforceWithoutFlipRecord",
-    "TestSpendLimitWouldStopShippedCycles",
-    "TestStageGateRefusesEnforceWithoutActor",
-    "TestStageGateRefusesNotReadyVerdict",
-    "TestStageStatusListsEveryRow"
+    "TestSpendLimitWouldStopShippedCycles"
   ],
   "docs/architecture/test-system.md": [
     "TestEveryMutexHasStressTest"

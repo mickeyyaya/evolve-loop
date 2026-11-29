@@ -12,12 +12,13 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gatecontract"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gateregistry"
+	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/stageevidence"
 )
 
 func runStage(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "evolve stage: usage: evolve stage <verify <key>|report|migrate> [--chain PATH] [--project-root P] [--json]")
+		fmt.Fprintln(stderr, "evolve stage: usage: evolve stage <verify <key>|report|status|flip <key> enforce|migrate> [--chain PATH] [--project-root P] [--json]")
 		return cliExitUsage
 	}
 	switch args[0] {
@@ -25,6 +26,10 @@ func runStage(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 		return runStageVerify(args[1:], stdout, stderr)
 	case "report":
 		return runStageReport(args[1:], stdout, stderr)
+	case "status":
+		return runStageStatus(args[1:], stdout, stderr)
+	case "flip":
+		return runStageFlip(args[1:], stdout, stderr)
 	case "migrate":
 		return runStageMigrate(args[1:], stdout, stderr)
 	default:
@@ -67,7 +72,7 @@ func loadStagePolicy(projectRoot string, stderr io.Writer) (string, []byte, int)
 		fmt.Fprintf(stderr, "evolve stage: cwd: %v\n", err)
 		return "", nil, cliExitIO
 	}
-	policyBytes, err := os.ReadFile(filepath.Join(root, ".evolve", "policy.json"))
+	policyBytes, err := os.ReadFile(paths.PolicyPath(paths.EvolveDirOf(root)))
 	if err != nil {
 		fmt.Fprintf(stderr, "evolve stage: read policy.json: %v\n", err)
 		return "", nil, cliExitIO

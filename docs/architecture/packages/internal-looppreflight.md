@@ -100,7 +100,8 @@
 
 - **Stage contract check (K4c).** `CheckStageContract` reports the flip records of the stage keys at `enforce`. `Options.StageContract` is the source.
   - A source that is not set passes.
-  - A source error and a finding give a warning, so the loop starts.
-  - Only the `refuse` mode halts. In that mode `genesis_required` is true and no genesis record exists.
-  - K5 adds refusal for a key with no record.
+  - A source error gives a warning, so the loop starts.
+  - A finding in the `inactive` mode gives a warning. That mode holds while no genesis record exists.
+  - The check halts in two cases. The first is the `refuse` mode: `genesis_required` is true and no genesis record exists. The second is the `active` mode with a finding (K5): a key at `enforce` has no flip record of any kind. The error is `stageevidence.ErrEnforceWithoutFlipRecord`, read from `CheckResult.Err`.
+  - The `active` mode starts when the genesis record exists, so the operator must run `evolve stage migrate` before the refusal takes effect.
   - A test pins the wiring in `cmd/evolve`.

@@ -54,10 +54,9 @@ type FlipRecords interface {
 type Mode string
 
 const (
-	ModeInactive   Mode = "inactive"
-	ModeReportOnly Mode = "report-only"
-	ModeActive     Mode = "active"
-	ModeRefuse     Mode = "refuse"
+	ModeInactive Mode = "inactive"
+	ModeActive   Mode = "active"
+	ModeRefuse   Mode = "refuse"
 )
 
 type Finding struct {
@@ -132,10 +131,8 @@ func Check(in CheckInput) CheckResult {
 		return CheckResult{Mode: ModeRefuse, Findings: append([]Finding{{Key: GenesisFindingKey, Reason: "no stage-genesis record while genesis_required is true"}}, findings...)}
 	case genesis == nil:
 		return CheckResult{Mode: ModeInactive, Findings: findings}
-	case in.GenesisRequired:
-		return CheckResult{Mode: ModeActive, Findings: findings}
 	}
-	return CheckResult{Mode: ModeReportOnly, Findings: findings}
+	return CheckResult{Mode: ModeActive, Findings: findings}
 }
 
 func unrecorded(in CheckInput) []Finding {
