@@ -23,7 +23,7 @@ const (
 	manifestHashFile = "manifest.sha256"
 )
 
-var leafFileNames = []string{salvageHeadFile, salvagePatchFile, salvageUntrackedFile, salvageBundleFile}
+var leafFileNames = append([]string{salvageHeadFile, salvagePatchFile, salvageUntrackedFile, salvageBundleFile}, runFileNames...)
 
 type leafManifest struct {
 	Cycle  int               `json:"cycle"`

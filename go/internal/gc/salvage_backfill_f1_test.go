@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
@@ -91,6 +92,17 @@ func TestSalvageWorktreeBackfillF1_ACleanTreeLeavesOnlyItsHeadRecord(t *testing.
 	}
 	if want := []string{salvageHeadFile, manifestFile, manifestHashFile}; len(names) != len(want) || names[0] != want[0] || names[1] != want[1] || names[2] != want[2] {
 		t.Fatalf("a clean tree has no patch and no archive, got %v, want %v", names, want)
+	}
+}
+
+func TestSalvageWorktreeBackfillF1_AnUnreadableRunFileFailsTheSalvage(t *testing.T) {
+	o, evolve := salvageOptsF1(t, map[string]gitReplyF1{"rev-parse": {out: salvageShaF1}, "bundle": {out: salvageShaF1 + " refs/heads/cycle-b-55\n"}})
+	if err := os.MkdirAll(filepath.Join(evolve, "runs", "cycle-55", "acs-verdict.json"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	err := o.salvageWorktree(filepath.Join(t.TempDir(), "cycle-b-55"), "cycle-b-55")
+	if !errors.Is(err, syscall.EISDIR) {
+		t.Fatalf("err = %v, want a refusal that wraps the read failure of the run file", err)
 	}
 }
 

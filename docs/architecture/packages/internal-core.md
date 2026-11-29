@@ -2398,6 +2398,14 @@ The file is `main_red_park.go`. The design is in [gate-contract-g4-base-red-attr
 - **An identity that cannot be checked.** When the ledger cannot be read, the record cannot be decoded or the identity now cannot be computed, `shadow` prints a WARN and goes on. `enforce` refuses.
 - **The stage key.** `resume.identity.stage` is a typed stage key with the default `shadow` ([internal-policy](internal-policy.md)). The flip to `enforce` is an operator step.
 
+## The continuation and the resume read the archive leaf (X5)
+
+- **Why a seam.** `internal/gc` imports `internal/core`, so `core` cannot call `gc`. `LeafRestorer` is the seam, and `core.WithLeafRestorer` sets it. `cmd/evolve` wires `gc.RestoreRunFiles` and `gc.RestoreArchive` behind it.
+- **Adoption.** `cycleRun.inheritFindings` runs when the run dir of the prior cycle is gone. It restores the run files into the subdirectory `inherited-cycle-<N>` of the new workspace, and points `FindingsPath` there. The run files of the current cycle keep their names, so no reader credits a verdict of cycle N to the new cycle. The name of the findings file is `cyclefacts.FailReasonFile`. The repair-first directive and the findings then read the leaf copy.
+- **Loud failure.** A missing, tampered or empty leaf prints a WARN and serves no findings. The adoption goes on without them.
+- **Resume.** `rebuildMissingWorktree` runs in `RunCycleFromPhase` after the bootstrap. When the worktree is gone and a restorer is set, it rebuilds the branch and the worktree from the leaf. A failure returns `ErrWorktreeGone`.
+- **The stale check.** `ResumeOptions.HasLeaf` lets `loadResumeStateFrom` accept a checkpoint whose worktree is gone, when a verified leaf exists.
+
 ## The hop rule of the audited-change carry (ADR-0172)
 
 - **Hop.** One hop is one moved main that the lane carries. `recordCarryHop` counts it in `CycleState.Carry`, which keeps the hops, the audited base and the tree of the lane. `identityCarryForward` writes the tree through the shared `Carry` pointer.

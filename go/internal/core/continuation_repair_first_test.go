@@ -20,6 +20,11 @@ func adoptWithPriorVerdict(t *testing.T, cycle int, verdict string) PhaseRequest
 
 func adoptWithFindings(t *testing.T, cycle int, verdict, findings string) PhaseRequest {
 	t.Helper()
+	return adoptWithRelease(t, cycle, verdict, findings, nil)
+}
+
+func adoptWithRelease(t *testing.T, cycle int, verdict, findings string, release func(m continuation.Continuation) []Option) PhaseRequest {
+	t.Helper()
 	root, wt := initContinuationRepo(t, cycle)
 	m := stampedContinuation(t, root, wt, cycle)
 	predicate := filepath.Join(root, "go", "acs", "regression", "cache_key_test.go")
@@ -40,11 +45,15 @@ func adoptWithFindings(t *testing.T, cycle int, verdict, findings string) PhaseR
 		}
 	}
 	seedStampedInboxItem(t, root, cycle, "task-a")
+	opts := []Option{WithContinuationResolver(productionResolver(t))}
+	if release != nil {
+		opts = append(opts, release(m)...)
+	}
 
 	runners := buildRunners(nil)
 	buildR := runners[PhaseBuild].(*fakeRunner)
 	runners[PhaseTriage] = &claimingTriageRunner{fakeRunner: runners[PhaseTriage].(*fakeRunner), root: root, taskID: "task-a"}
-	o := NewOrchestrator(&fakeStorage{}, &fakeLedger{}, runners, WithContinuationResolver(productionResolver(t)))
+	o := NewOrchestrator(&fakeStorage{}, &fakeLedger{}, runners, opts...)
 	if _, err := o.RunCycle(context.Background(), CycleRequest{ProjectRoot: root, GoalHash: "g"}); err != nil {
 		t.Fatalf("RunCycle: %v", err)
 	}

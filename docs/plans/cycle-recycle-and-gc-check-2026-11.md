@@ -332,7 +332,7 @@ The patch check `agent-adversarial-review-20261120T004321Z-0bc6` verified the fi
 | X2 trim counts executable dirs | not started | none | `recycle-x2-gocache-counts-executable-dirs` |
 | X3 leaf writer and `evolve archive restore` | not started | none; no `archive restore` verb in `go/cmd/evolve` | `recycle-x3-archive-leaf-writer` |
 | X4 mandatory recycle step | not started | none | `recycle-x4-mandatory-recycle-step` |
-| X5 continuation reads the leaf | not started | none | `recycle-x5-continuation-reads-the-leaf` |
+| X5 continuation reads the leaf | built in this change | `go/internal/core/continuation_leaf.go`, `go/internal/gc/archive_runfiles.go` | `recycle-x5-continuation-reads-the-leaf` |
 | X6 size cap, migration, retention | not started | none | `recycle-x6-salvage-retention-and-migration` |
 | X7 temp shape registry | not started | none; `pipelineTempRe` is still in `go/internal/gc` | `recycle-x7-temp-shape-registry` |
 | X8 test tmux socket reap | not started | none; `ReapOrphanSockets` predates this plan (`go/internal/swarm/reap_orphans.go`) | `recycle-x8-test-tmux-socket-reap` |

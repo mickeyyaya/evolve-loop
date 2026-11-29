@@ -157,7 +157,7 @@ func loadBatchResumePoint(ctx context.Context, cfg loopConfig, stderr io.Writer)
 	if cfg.resumePoint != nil {
 		return cfg.resumePoint, nil
 	}
-	return core.LoadResumeState(ctx, cfg.ProjectRoot, cfg.EvolveDir, core.ResumeOptions{Log: stderr})
+	return core.LoadResumeState(ctx, cfg.ProjectRoot, cfg.EvolveDir, leafResumeOptions(cfg.ProjectRoot, stderr))
 }
 
 func legacyLaneCheckpointErr(cfg loopConfig, rp *core.ResumePoint, stderr io.Writer) error {

@@ -43,6 +43,9 @@ func newArchived(t *testing.T) *archived {
 	repo.Write(filepath.Join(".evolve", "worktrees", archiveBranchName, "sub", "new.txt"), "untracked\n")
 	now := time.Now()
 	closeOutCycle(t, repo.Dir, 1677, now.Add(-30*time.Hour))
+	for name, body := range seededRunFiles {
+		writeFile(t, filepath.Join(repo.Dir, ".evolve", "runs", "cycle-1677", name), body)
+	}
 	o := WorktreeOptions{ProjectRoot: repo.Dir, WorktreeBase: base, EvolveDir: filepath.Join(repo.Dir, ".evolve"),
 		Policy: WorktreesPolicy{SalvageAfterHours: 24}, Now: func() time.Time { return now }, Exec: sysexec.DefaultRunner}
 	a := &archived{repo: repo, o: o, tip: repo.Git("rev-parse", archiveBranchName), wt: wt}

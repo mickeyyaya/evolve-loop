@@ -226,6 +226,7 @@ type Orchestrator struct {
 	resumeIdentity ResumeIdentityConfig
 
 	continuationFor func(projectRoot string, cycle int, scopeIDs []string) *continuation.Continuation
+	leaf            LeafRestorer
 	scopePathFor    func(projectRoot, taskID string) string
 	acsPredicates   predicateLister
 

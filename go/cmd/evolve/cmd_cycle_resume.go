@@ -22,7 +22,7 @@ type cycleResumeResult struct {
 }
 
 var cycleResumeLoad = func(root string, log io.Writer) (*core.ResumePoint, error) {
-	return core.LoadResumeState(context.Background(), root, paths.EvolveDirOf(root), core.ResumeOptions{Log: log})
+	return core.LoadResumeState(context.Background(), root, paths.EvolveDirOf(root), leafResumeOptions(root, log))
 }
 
 func runCycleResume(args []string, stdout, stderr io.Writer) int {

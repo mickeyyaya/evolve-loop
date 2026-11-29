@@ -213,7 +213,7 @@ func preloadResumePoint(ctx context.Context, cfg *loopConfig, stderr io.Writer) 
 	if !cfg.Resume {
 		return nil
 	}
-	rp, err := core.LoadResumeState(ctx, cfg.ProjectRoot, cfg.EvolveDir, core.ResumeOptions{Log: stderr})
+	rp, err := core.LoadResumeState(ctx, cfg.ProjectRoot, cfg.EvolveDir, leafResumeOptions(cfg.ProjectRoot, stderr))
 	if err != nil {
 		return nil
 	}

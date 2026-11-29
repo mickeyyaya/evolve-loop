@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/cyclefacts"
 	"github.com/mickeyyaya/evolve-loop/go/internal/cyclestate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/dossier"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
@@ -138,7 +139,7 @@ func writeFailureDigestRecord(workspace string, b []byte) error {
 }
 
 func readAuditFailReason(workspace string) (phase string, reasons []string) {
-	raw, err := os.ReadFile(filepath.Join(workspace, "audit-fail-reason.json"))
+	raw, err := os.ReadFile(filepath.Join(workspace, cyclefacts.FailReasonFile))
 	if err != nil {
 		return "", nil
 	}
@@ -195,7 +196,7 @@ func (o *Orchestrator) ensureFailureDigest(cycle int, projectRoot, workspace, fa
 		fmt.Fprintf(os.Stderr, "[orchestrator] WARN: failure digest not written (cycle %d): missing workspace\n", cycle)
 		return
 	}
-	reasonPath := filepath.Join(workspace, "audit-fail-reason.json")
+	reasonPath := filepath.Join(workspace, cyclefacts.FailReasonFile)
 	if _, statErr := os.Stat(reasonPath); statErr != nil && fallbackReason != "" {
 		b, merr := json.Marshal(auditFailReason{SchemaVersion: 1, Phase: fallbackPhase, Reasons: []string{fallbackReason}})
 		if merr == nil {

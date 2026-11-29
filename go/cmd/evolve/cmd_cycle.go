@@ -678,7 +678,7 @@ func wireOrchestratorDeps(projectRoot, evolveDir string, console io.Writer, run 
 	opts = append(opts, core.WithFailureCountReader(failureCountReader(projectRoot)))
 	opts = append(opts, core.WithFailureClassReader(failureClassReader(projectRoot)))
 	opts = append(opts, core.WithScopePathResolver(scopePathResolver))
-	opts = append(opts, core.WithContinuationResolver(continuationForScope))
+	opts = append(opts, core.WithContinuationResolver(continuationForScope), core.WithLeafRestorer(newArchiveLeaf(projectRoot)))
 	opts = append(opts, core.WithContinuationShedder(hostContinuationShedder(signals)), core.WithBindingSettler(freshBindingSettler(projectRoot, evolveDir, console, signals)))
 	opts = append(opts, core.WithWorkflowConfig(wfCfg), core.WithResumeIdentity(resumeIdentityConfig(pol)))
 	opts = append(opts, core.WithChronicleConfig(pol.ChronicleConfig()))
