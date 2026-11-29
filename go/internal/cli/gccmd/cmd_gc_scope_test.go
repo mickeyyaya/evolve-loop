@@ -2,6 +2,7 @@ package gccmd
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os"
 	"strings"
@@ -15,6 +16,27 @@ func withDiskFree(t *testing.T, free uint64, err error) {
 	prev := gcDiskFreeBytes
 	gcDiskFreeBytes = func(string) (uint64, error) { return free, err }
 	t.Cleanup(func() { gcDiskFreeBytes = prev })
+}
+
+func TestSetGoCacheDir_TheCacheStepReadsTheNamedDirUntilTheRestore(t *testing.T) {
+	dir := t.TempDir()
+	restore := SetGoCacheDir(func(context.Context) (string, error) { return dir, nil })
+	if got, err := gcGoCacheDir(context.Background()); err != nil || got != dir {
+		t.Fatalf("gcGoCacheDir = %q, %v; want the named dir %q", got, err, dir)
+	}
+	restore()
+	if got, _ := gcGoCacheDir(context.Background()); got == dir {
+		t.Fatalf("after the restore gcGoCacheDir still names the test dir %q", dir)
+	}
+}
+
+func TestGoCacheSource_TheCheckReadsTheSeamDirNotGOCACHE(t *testing.T) {
+	seamDir := t.TempDir()
+	t.Setenv("GOCACHE", t.TempDir())
+	t.Cleanup(SetGoCacheDir(func(context.Context) (string, error) { return seamDir, nil }))
+	if got := (gcRun{ctx: context.Background()}).goCacheSource().Dir; got != seamDir {
+		t.Fatalf("gc check reads the go build cache at %q, want the seam dir %q", got, seamDir)
+	}
 }
 
 func TestRunGC_OnlyCacheTrimsWhileDiskFreeIsUnderTheFloor(t *testing.T) {

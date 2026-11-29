@@ -913,6 +913,7 @@ var serialTests = map[string]string{
 	"main.TestBranchSweep_OperatorRunKeepsAFreshUnlandedBranchAndMain":                                                     "swaps seams gcInjectedReapers and gcInjectedProcessHost",
 	"main.TestDiskFloorOneHome_NewKeyAloneIsOneFloorForEveryReader":                                                        "swaps seam gccmd.SetDiskFreeBytes",
 	"main.TestDiskFloorOneHome_GCNamesTheNewKeyWhenTheFloorIsBreached":                                                     "swaps seam gccmd.SetDiskFreeBytes",
+	"main.TestDiskFloorOneHome_GCReadsTheTestCacheNotTheHostCache":                                                         "swaps seam gccmd.SetGoCacheDir",
 	"main.TestDiskFloorOneHome_AnOldKeyStillSetsTheFloorAndWarnsNamingTheNewKey":                                           "swaps seam gccmd.SetDiskFreeBytes",
 	"main.TestDiskFloorOneHome_NoWarnWhenOnlyTheNewKeyIsSet":                                                               "swaps seam gccmd.SetDiskFreeBytes",
 	"main.TestDiskFloorOneHome_ConflictingOldAndNewValuesAreRefusedByGC":                                                   "swaps seam gccmd.SetDiskFreeBytes",
