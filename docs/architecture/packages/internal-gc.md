@@ -195,3 +195,14 @@ Three files grew without a bound, because the retention engine covered only the 
 ## Servers of a dead test process
 
 `evolve gc` runs `swarm.ExecReapOrphanSockets`. The reaper lists each socket that matches `evolve-bridge-t<pid>` or `evolve-bridge-t<pid>-own`. It stops the server and removes the socket file when `<pid>` is dead. It keeps the socket when `<pid>` is alive. A dry run stops nothing. The `-own` name was invisible to the reaper before 2026-11-14, so a test process that ended left its `-own` socket for good.
+
+## Check scopes and the cycle end
+
+Each registry check declares a scope, `cycle` or `host`. The test `TestCheckScopes_EveryDefaultCheckDeclaresItsScope` fails when a new check has no row in the scope table.
+
+- **Cycle scope.** The checks are worktrees, temp, processes and gocache. `RunCycleChecks` and `ApplyCycleChecks` run only these checks, with the cycle id in `CheckContext.CycleID`. An empty id returns `ErrCycleIDRequired`.
+- **Host scope.** The checks are branches and rundirs. They stay out of the cycle end. The operator plan names branches as host scope in its acceptance lines and cycle scope in its fix text. The acceptance lines win, because a branch sweep needs the remote and sees every lane.
+- **Temp.** A cycle run touches an entry only when its name carries the cycle id. The shapes cycle-temp, acs-temp, boundary-latency and loop-filed-lint declare a `cycleID` pattern. Two shapes have none, because the id and the random digits are not separable: cycle-short-c, and an acs-temp entry with no dash after the id. Only the host sweep reaps them. An id is compared whole, so cycle 7 never matches `cycle77-a`.
+- **Go cache.** The Go cache key follows the worktree path, so no entry belongs to one cycle. A cycle run trims only when `DiskFree` reports less than `gc.cache_trim_free_gb`. The held-open probe still spares an entry that a sibling lane reads. The rule lives in `gcpolicy.Policy.CacheTrimSkipped`, which this check and `evolve gc --only cache` both call. An unreadable probe, a missing probe or an unset floor trims, and the check probes the cache directory and the command probes the project root.
+- **Worktrees and processes.** These checks run whole at a cycle end. They do not filter by cycle id yet.
+- **Not built here.** The X4 step calls `ApplyCycleChecks`, injects `DiskFree` and stores the run dir size in the recycle record. The run dir stays, because the closeout reads it after the seal.

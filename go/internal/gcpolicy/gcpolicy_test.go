@@ -2,6 +2,7 @@ package gcpolicy_test
 
 import (
 	"encoding/json"
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -237,6 +238,31 @@ func TestCacheTrimFreeBytes_AnUnsetOrNonPositiveFloorIsOff(t *testing.T) {
 	for _, c := range cases {
 		if got := (gcpolicy.Policy{CacheTrimFreeGB: c.gb}).CacheTrimFreeBytes(); got != c.want {
 			t.Errorf("%s: CacheTrimFreeBytes() with cache_trim_free_gb=%d = %d, want %d", c.name, c.gb, got, c.want)
+		}
+	}
+}
+
+func TestCacheTrimSkipped_OnlyAReadableDiskAtOrAboveTheFloorSkips(t *testing.T) {
+	t.Parallel()
+	p := gcpolicy.Policy{CacheTrimFreeGB: 10}
+	floor := p.CacheTrimFreeBytes()
+	probeErr := errors.New("statfs failed")
+	cases := []struct {
+		name string
+		pol  gcpolicy.Policy
+		free uint64
+		err  error
+		want bool
+	}{
+		{"under the floor", p, floor - 1, nil, false},
+		{"exactly at the floor", p, floor, nil, true},
+		{"above the floor", p, floor + 1, nil, true},
+		{"unreadable probe above the floor", p, 50 * floor, probeErr, false},
+		{"no floor set", gcpolicy.Policy{}, 50 * floor, nil, false},
+	}
+	for _, c := range cases {
+		if got := c.pol.CacheTrimSkipped(c.free, c.err); got != c.want {
+			t.Errorf("%s: CacheTrimSkipped(%d, %v) = %v, want %v", c.name, c.free, c.err, got, c.want)
 		}
 	}
 }

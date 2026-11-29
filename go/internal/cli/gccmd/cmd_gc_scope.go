@@ -65,9 +65,8 @@ func (r gcRun) diskFreeAboveTrim(projectRoot string, pol gc.Policy) bool {
 	free, err := gcDiskFreeBytes(projectRoot)
 	if err != nil {
 		fmt.Fprintf(r.stderr, "evolve gc: WARN: disk free unreadable (%v); trimming the cache anyway\n", err)
-		return false
 	}
-	if free < floor {
+	if !pol.CacheTrimSkipped(free, err) {
 		return false
 	}
 	fmt.Fprintf(r.stdout, "evolve gc: go build cache trim skipped: disk free %s is at or above gc.cache_trim_free_gb (%s)\n", gcSize(int64(free)), gcSize(int64(floor)))

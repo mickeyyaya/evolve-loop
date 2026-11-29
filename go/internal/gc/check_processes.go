@@ -29,6 +29,8 @@ type processCheck struct{}
 
 func (processCheck) Name() string { return processCheckName }
 
+func (processCheck) Scope() CheckScope { return ScopeCycle }
+
 func (processCheck) Scan(ctx context.Context, cc CheckContext) ([]CheckItem, error) {
 	orphans, err := scanFinishedCycleOrphans(ctx, cc)
 	if err != nil {

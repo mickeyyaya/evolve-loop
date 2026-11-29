@@ -20,6 +20,15 @@ type tempShape struct {
 	id      string
 	creator string
 	pattern *regexp.Regexp
+	cycleID *regexp.Regexp
+}
+
+func (s tempShape) carriesCycleID(name, cycleID string) bool {
+	if s.cycleID == nil {
+		return false
+	}
+	m := s.cycleID.FindStringSubmatch(name)
+	return m != nil && m[1] == cycleID
 }
 
 var tempShapes = []tempShape{
@@ -27,13 +36,13 @@ var tempShapes = []tempShape{
 	{id: "go-test-tempdir", creator: "testing.T.TempDir", pattern: regexp.MustCompile(`^Test[\w.-]*\d{6,}$`)},
 	{id: "gittest", creator: "go/internal/gittest", pattern: regexp.MustCompile(`^gittest\d{6,}$`)},
 	{id: "release-dryrun", creator: "go/cmd/evolve/cmd_release.go", pattern: regexp.MustCompile(`^release-pipeline-dryrun-.+\.json$`)},
-	{id: "acs-temp", creator: "go/acs", pattern: regexp.MustCompile(`^acs(?:(?:-cycle|-c)?\d+(?:-.+|\d{6,})|-gitprobe-.+)$`)},
-	{id: "cycle-temp", creator: "go/acs", pattern: regexp.MustCompile(`^cycle\d+-.+$`)},
+	{id: "acs-temp", creator: "go/acs", pattern: regexp.MustCompile(`^acs(?:(?:-cycle|-c)?\d+(?:-.+|\d{6,})|-gitprobe-.+)$`), cycleID: regexp.MustCompile(`^acs(?:-cycle|-c)?(\d+)-`)},
+	{id: "cycle-temp", creator: "go/acs", pattern: regexp.MustCompile(`^cycle\d+-.+$`), cycleID: regexp.MustCompile(`^cycle(\d+)-`)},
 	{id: "evolve-temp", creator: "go/cmd/evolve;go/internal;go/acs", pattern: regexp.MustCompile(`^evolve-[A-Za-z0-9_.-]+\d{6,}$`)},
 	{id: "ev-isolated-home", creator: "go/cmd/evolve/main_test.go;go/internal/bridge/tmuxtest_main_test.go;go/internal/gittest/credentials.go", pattern: regexp.MustCompile(`^ev(?:codexhome|codeusage|tmux|ghconfig)\d{6,}$`)},
 	{id: "buildfloor-cover", creator: "go/internal/core/build_floor_reviewer.go", pattern: regexp.MustCompile(`^buildfloor-cover-\d{6,}$`)},
 	{id: "audit-generator-builds", creator: "go/internal/phases/audit/generator_builds_test.go", pattern: regexp.MustCompile(`^audit-generator-builds-\d{6,}$`)},
-	{id: "boundary-latency", creator: "go/acs/cycle2483/predicates_test.go", pattern: regexp.MustCompile(`^boundary-latency-c\d+-\d{6,}$`)},
+	{id: "boundary-latency", creator: "go/acs/cycle2483/predicates_test.go", pattern: regexp.MustCompile(`^boundary-latency-c\d+-\d{6,}$`), cycleID: regexp.MustCompile(`^boundary-latency-c(\d+)-`)},
 	{id: "cycle-short-c", creator: "go/acs/cycle1791;go/acs/cycle2237;go/acs/cycle2376;go/acs/cycle2616", pattern: regexp.MustCompile(`^c\d+(?:tmux)?\d{6,}$`)},
 	{id: "ciwatch-testjson", creator: "go/internal/ciwatch/classify_testjson.go", pattern: regexp.MustCompile(`^ciwatch-testjson-\d{6,}$`)},
 	{id: "core-seat-ws", creator: "go/internal/core/orchestrator_main_test.go", pattern: regexp.MustCompile(`^core-seat-ws-\d{6,}$`)},
@@ -43,7 +52,7 @@ var tempShapes = []tempShape{
 	{id: "gitexec-index", creator: "go/internal/gitexec", pattern: regexp.MustCompile(`^gitexec-(?:patch-)?index-\d{6,}$`)},
 	{id: "gotypes-fixture", creator: "go/internal/adapters/codeindex/gotypes/helpers_test.go", pattern: regexp.MustCompile(`^gotypes-fixture-\d{6,}$`)},
 	{id: "l2-checkout", creator: "go/internal/integration/train_l2_test.go", pattern: regexp.MustCompile(`^l2-checkout-\d{6,}$`)},
-	{id: "loop-filed-lint", creator: "go/acs/cycle2588/predicates_test.go", pattern: regexp.MustCompile(`^loop-filed-lint-c\d+-\d{6,}$`)},
+	{id: "loop-filed-lint", creator: "go/acs/cycle2588/predicates_test.go", pattern: regexp.MustCompile(`^loop-filed-lint-c\d+-\d{6,}$`), cycleID: regexp.MustCompile(`^loop-filed-lint-c(\d+)-`)},
 	{id: "modelquery-pin-acs", creator: "go/acs/cycle1882/predicates_test.go", pattern: regexp.MustCompile(`^modelquery-pin-acs-\d{6,}$`)},
 	{id: "runner-home", creator: "go/internal/phases/runner/runner_test.go", pattern: regexp.MustCompile(`^runner-home-\d{6,}$`)},
 	{id: "salvage-repack", creator: "go/internal/gc/salvage_repack.go", pattern: regexp.MustCompile(`^salvage-repack-\d{6,}$`)},
@@ -214,7 +223,12 @@ type TempReapReport struct {
 type TempOption func(*tempConfig)
 
 type tempConfig struct {
-	held func(path string) (bool, error)
+	held    func(path string) (bool, error)
+	cycleID string
+}
+
+func CycleOnly(cycleID string) TempOption {
+	return func(c *tempConfig) { c.cycleID = cycleID }
 }
 
 func SparingHeld(held func(path string) (bool, error)) TempOption {
@@ -245,7 +259,7 @@ func classifyTempDir(dir string, cutoff time.Time, cfg tempConfig) ([]tempClassi
 	var items []tempClassification
 	for _, e := range entries {
 		shape, ok := matchTempShape(e.Name())
-		if !ok {
+		if !ok || (cfg.cycleID != "" && !shape.carriesCycleID(e.Name(), cfg.cycleID)) {
 			continue
 		}
 		info, err := e.Info()

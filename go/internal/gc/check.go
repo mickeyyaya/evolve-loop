@@ -2,6 +2,7 @@ package gc
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -22,7 +23,17 @@ type CheckReport struct {
 	Checks []CheckResult `json:"checks"`
 }
 
+type CheckScope string
+
+const (
+	ScopeCycle CheckScope = "cycle"
+	ScopeHost  CheckScope = "host"
+)
+
+var ErrCycleIDRequired = errors.New("gc: a cycle-scoped run needs a cycle id")
+
 type CheckContext struct {
+	CycleID     string
 	ProjectRoot string
 	EvolveDir   string
 	Policy      Policy
@@ -33,6 +44,7 @@ type CheckContext struct {
 
 type Check interface {
 	Name() string
+	Scope() CheckScope
 	Scan(ctx context.Context, cc CheckContext) ([]CheckItem, error)
 	Apply(ctx context.Context, cc CheckContext) error
 }
@@ -72,4 +84,35 @@ func RunChecks(ctx context.Context, cc CheckContext, checks []Check) (CheckRepor
 		})
 	}
 	return CheckReport{Checks: results}, nil
+}
+
+func CycleChecks() []Check {
+	var out []Check
+	for _, chk := range DefaultChecks() {
+		if chk.Scope() == ScopeCycle {
+			out = append(out, chk)
+		}
+	}
+	return out
+}
+
+func RunCycleChecks(ctx context.Context, cc CheckContext, cycleID string) (CheckReport, error) {
+	if cycleID == "" {
+		return CheckReport{}, ErrCycleIDRequired
+	}
+	cc.CycleID = cycleID
+	return RunChecks(ctx, cc, CycleChecks())
+}
+
+func ApplyCycleChecks(ctx context.Context, cc CheckContext, cycleID string) error {
+	if cycleID == "" {
+		return ErrCycleIDRequired
+	}
+	cc.CycleID = cycleID
+	for _, chk := range CycleChecks() {
+		if err := chk.Apply(ctx, cc); err != nil {
+			return fmt.Errorf("gc: cycle check %s: %w", chk.Name(), err)
+		}
+	}
+	return nil
 }

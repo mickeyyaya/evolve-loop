@@ -434,6 +434,8 @@ type branchCheck struct {
 
 func (branchCheck) Name() string { return "branches" }
 
+func (branchCheck) Scope() CheckScope { return ScopeHost }
+
 func (b branchCheck) options(cc CheckContext, allowOffline bool) BranchSweepOptions {
 	execFn := cc.Worktrees.Exec
 	if execFn == nil {
