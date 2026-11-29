@@ -240,6 +240,7 @@ var treeReadingSelections = []TestSelection{
 	}},
 	{Package: "./internal/phases/ship", Tests: []string{
 		"TestLanding_OneConstructionSite",
+		"TestRepoContractPack_RejectsALaneThatAddsAnEmptyTest",
 	}},
 	{Package: "./internal/reachabilityprobe", Tests: []string{
 		"TestBuildImportGraph_Named",
