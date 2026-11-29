@@ -486,7 +486,7 @@ func TestBuildCodeBackends_OneAbsolutePathAndOneRelativePathResolveEachOnItsOwn(
 func TestUsage_ListsTheCodeVerb(t *testing.T) {
 	t.Parallel()
 
-	if !strings.Contains(usage, "code api <file>") {
+	if !usageListsVerb("code") {
 		t.Errorf("usage does not list the code verb")
 	}
 }

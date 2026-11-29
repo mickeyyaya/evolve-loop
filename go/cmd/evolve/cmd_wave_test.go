@@ -683,8 +683,8 @@ func TestRegistry_WaveIsAPublicVerb(t *testing.T) {
 
 	rc := cmd.Run(nil, strings.NewReader(""), &out, &errb)
 
-	if rc != exitUsage || !strings.Contains(errb.String(), "usage: evolve wave next") || !strings.Contains(usage, "( wave next") {
-		t.Errorf("wave with no sub-verb: rc = %d stderr %q, main usage lists wave: %t", rc, errb.String(), strings.Contains(usage, "( wave next"))
+	if rc != exitUsage || !strings.Contains(errb.String(), "usage: evolve wave next") || !usageListsVerb("wave") {
+		t.Errorf("wave with no sub-verb: rc = %d stderr %q, main usage lists wave: %t", rc, errb.String(), usageListsVerb("wave"))
 	}
 }
 

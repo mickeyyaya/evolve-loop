@@ -1,9 +1,14 @@
 {
   "acceptance": [
     "evolve cli lint checks registry, --help output, and docs/reference/evolve-commands.md against a shrink-only baseline",
-    "evolve --help lists every active non-alias verb from go/cmd/evolve/registry.go grouped by task with summaries <= 80 chars and -- flags",
+    "evolve --help lists every active non-alias verb from go/cmd/evolve/registry.go grouped by task with summaries \u003c= 80 chars and -- flags",
     "go test -count=1 ./cmd/evolve/... ./internal/cli/... passes"
   ],
+  "consumed": {
+    "at": "2026-11-29T10:07:02Z",
+    "cycle": "",
+    "via": "ship"
+  },
   "created_at": "2026-11-29T04:08:00Z",
   "deps": [],
   "files": [
@@ -12,7 +17,7 @@
     "docs/reference/evolve-commands.md",
     "docs/conventions/cli-design.md"
   ],
-  "fix": "Implement component CC-1 of docs/plans/cli-conformance-2026-11.md: add read-only evolve cli lint with a shrink-only deviation baseline and reference drift check, generate grouped top-level --help from the registry, trim summaries to <= 80 chars, and replace single-dash flags in top-level help.",
+  "fix": "Implement component CC-1 of docs/plans/cli-conformance-2026-11.md: add read-only evolve cli lint with a shrink-only deviation baseline and reference drift check, generate grouped top-level --help from the registry, trim summaries to \u003c= 80 chars, and replace single-dash flags in top-level help.",
   "id": "cli-conformance-c1-cli-lint",
   "kind": "feature",
   "origin": "cycle",

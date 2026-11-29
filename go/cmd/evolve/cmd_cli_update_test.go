@@ -208,7 +208,7 @@ func TestCLIUpdate_IsTheCLICommandGroup(t *testing.T) {
 	if c == nil || c.Run == nil || !strings.Contains(c.Summary, "update") {
 		t.Fatalf("evolve cli is registered with an update summary: %+v", c)
 	}
-	if !strings.Contains(usage, "cli update") {
+	if !usageListsVerb("cli") || !strings.Contains(c.Summary, "cli update") {
 		t.Errorf("the usage listing names evolve cli update")
 	}
 }

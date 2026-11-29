@@ -578,10 +578,8 @@ func TestHandoffVerbs_AreInTheRegistryTheUsageTextAndTheRuntimeReference(t *test
 			t.Errorf("registry summary lacks %q: %s", want, cmd.Summary)
 		}
 	}
-	for _, want := range []string{"handoff check --cycle N --pair", "handoff show --cycle N"} {
-		if !strings.Contains(usage, want) {
-			t.Errorf("usage text lacks %q", want)
-		}
+	if !usageListsVerb("handoff") {
+		t.Error("usage text does not list the handoff verb")
 	}
 	doc, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "operations", "runtime-reference.md"))
 	if err != nil {

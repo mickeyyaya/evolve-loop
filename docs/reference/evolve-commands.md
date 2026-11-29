@@ -1,6 +1,6 @@
 # The `evolve` command reference (reference, 2026-11)
 
-**Status:** hand-written from the registry · **Introduced:** 2026-11-24 · **Scope:** all 127 top-level verbs of the `evolve` binary
+**Status:** hand-written from the registry · **Introduced:** 2026-11-24 · **Scope:** all 128 top-level verbs of the `evolve` binary
 
 > The policy that this page measures against: [cli-design.md](../conventions/cli-design.md). The research behind the policy: [cli-interface-design-2026-11.md](../research/cli-interface-design-2026-11.md). The service contract for the envelope and the exit table: [cli-contract.md](../architecture/cli-contract.md).
 
@@ -67,11 +67,11 @@ The policy [cli-design.md](../conventions/cli-design.md) has rules `CD-01` to `C
 - "proposed, not built" marks a name that the policy approach (noun, then verb) suggests. No such name exists in the binary today. Do not type it.
 - The old name stays as an alias for one release after a rename (CD-80).
 
-The column "in --help?" says if `evolve --help` lists the verb. The rule CD-30 asks that it lists all of them.
+The column "in --help?" says if `evolve --help` lists the verb. The rule CD-30 asks that it lists all of them. Since cycle 2709, `evolve --help` lists every verb, and `evolve cli lint` keeps it so. The column keeps the state at the HEAD of the facts.
 
 ## 2. Command map
 
-Eleven groups cover all 127 verbs. Each verb is in one group only. The tables list the verbs in the order of the entries.
+Eleven groups cover all 128 verbs. Each verb is in one group only. The tables list the verbs in the order of the entries.
 
 ### 1. Run the loop and waves
 
@@ -176,6 +176,7 @@ Run the gates that keep the code and the tests honest: coverage, ratchets, test 
 | [`test`](#test) | Audit test quality against baselines | RO, WL | no | CD-05, CD-12, CD-30, CD-52 |
 | [`test-scoped`](#test-scoped) | Run tests of changed packages only | PROC | no | CD-04, CD-05, CD-30, CD-33, CD-52 |
 | [`treewalk`](#treewalk) | Detect files that a test leaked into a tree | RO, WL | yes | CD-12, CD-24, CD-41, CD-52 |
+| [`yaml`](#yaml) | Parse the YAML files and the workflow files of the tree | RO | yes | CD-41 |
 | [`comments`](#comments) | Audit and strip narrative code comments | RO, WL | yes | CD-06, CD-14, CD-20, CD-51, CD-61 |
 | [`names`](#names) | Find and fix dead old names | RO, WL | yes | CD-06, CD-08, CD-41, CD-61 |
 | [`solution`](#solution) | Check a document deliverable against its contract | RO | no | CD-30, CD-41, CD-51 |
@@ -1389,6 +1390,20 @@ evolve treewalk check --root DIR --baseline FILE [--allow PREFIX]...
 - **Exit codes:** 0 clean, 1 new paths or I/O error, 10 usage.
 - **Called by:** `go/Makefile` (`TREEWALK_SNAPSHOT`, `TREEWALK_CHECK`).
 - **Policy conformance:** CD-12: `snapshot` is not a standard verb. CD-24: uses `--root`. CD-41: no `--json`. CD-52: I/O error and a failed check both exit 1.
+
+#### `yaml`
+
+```
+evolve yaml check [--root DIR] [PATH...]
+```
+
+- **What it does:** Parses each `*.yml` and `*.yaml` file of the working tree. It holds each `.github/workflows` file to `on`, `jobs`, and a `runs-on` or `uses` key for each job.
+- **How it works:** It lists the tracked and the untracked files that are not deleted. It prints one `path:line: message` line for each finding.
+- **Effect and safety:** READ-ONLY.
+- **Output:** No `--json`.
+- **Exit codes:** 0 clean, 1 a finding, 2 a git failure, 10 usage.
+- **Called by:** the `yaml` tier of `floor`.
+- **Policy conformance:** CD-41: no `--json`.
 
 #### `comments`
 

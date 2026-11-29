@@ -1,0 +1,156 @@
+{
+ "entries": [
+  {
+   "rule": "CD-04",
+   "verb": "build-invocation-context"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "changelog-gen"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "cli-routing"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "commit-gate"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "commit-prefix-gate"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "consensus-dispatch"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "console-lease"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "context-fill"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "cycle-health"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "cycle-simulator"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "detect-cli"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "detect-nested-claude"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "estimate-quota-reset"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "fanout-dispatch"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "inbox-mover"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "loop-stop"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "marketplace-poll"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "phase-inventory"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "phase-observer"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "phase-order"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "phase-watchdog"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "plan-and-execute"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "postedit-validate"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "preflight-environment"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "prune-ephemeral"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "release-consistency"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "release-preflight"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "release-promote"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "release-verify-binaries"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "release-verify-clis"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "reset-sha"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "resolve-llm"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "serve-phase"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "skill-inventory"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "soak-report"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "sync-main"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "test-scoped"
+  },
+  {
+   "rule": "CD-04",
+   "verb": "version-bump"
+  }
+ ]
+}

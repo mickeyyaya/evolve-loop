@@ -924,3 +924,4 @@
 ./internal/cycleidentity
 ./internal/cli/gccmd
 ./internal/gctest
+./internal/cli/clilint

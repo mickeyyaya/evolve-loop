@@ -22,7 +22,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
 )
 
-const cliUsage = "usage: evolve cli update [--dry-run] [--json] [--project-root P]"
+const cliUsage = "usage: evolve cli update [--dry-run] [--json] [--project-root P] | evolve cli lint [--json] [--project-root P]"
 
 const liveCheckPaneLines = 6
 
@@ -43,6 +43,9 @@ type cliUpdateOptions struct {
 }
 
 func runCLICommand(args []string, _ io.Reader, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "lint" {
+		return cliLintVerb(args[1:], stdout, stderr)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	return cliUpdateVerb(ctx, args, stdout, stderr)
@@ -72,7 +75,7 @@ func cliUpdateVerb(ctx context.Context, args []string, stdout, stderr io.Writer)
 
 func parseCLIUpdateArgs(args []string, stderr io.Writer) (cliUpdateOptions, int) {
 	if len(args) == 0 || args[0] != "update" {
-		fmt.Fprintf(stderr, "evolve cli update: want the update subcommand (%s)\n", cliUsage)
+		fmt.Fprintf(stderr, "evolve cli update: want the update or lint subcommand (%s)\n", cliUsage)
 		return cliUpdateOptions{}, cliExitUsage
 	}
 	fs := flag.NewFlagSet("evolve cli update", flag.ContinueOnError)

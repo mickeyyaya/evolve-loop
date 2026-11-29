@@ -241,11 +241,6 @@ func TestFloorRun_RegistrySummaryAndRuntimeReferenceNameEveryTierInOrder(t *test
 		want = append(want, tier.name)
 	}
 
-	summary := lookupCommand("floor").Summary
-	if !strings.Contains(summary, "("+floorTierNames()+")") {
-		t.Errorf("floor summary = %q, want it to hold the tier list (%s)", summary, floorTierNames())
-	}
-
 	raw, err := os.ReadFile(filepath.Join(floorRepoRoot(t), "docs", "operations", "runtime-reference.md"))
 	if err != nil {
 		t.Fatal(err)
