@@ -188,6 +188,7 @@ func TestGCRunDevWorktrees_APlanFailureAndAnUnjudgedTreeAreFailures(t *testing.T
 	opts = gctest.MustDevOptions(t, func() (gc.DevOptions, error) {
 		return testDeps().devWorktreeGCOptions(h.Runtime, h.Evolve, gc.Policy{})
 	})
+	opts = withoutPullRequestSources(opts)
 	opts.OpenPRs = func(context.Context, string) (map[string][]time.Time, error) {
 		return nil, errors.New("gh rate limited")
 	}
@@ -208,6 +209,7 @@ func TestGCRunDevWorktrees_AnArchiveRefusalIsReportedAsAFailure(t *testing.T) {
 	opts := gctest.MustDevOptions(t, func() (gc.DevOptions, error) {
 		return testDeps().devWorktreeGCOptions(h.Runtime, h.Evolve, gc.Policy{})
 	})
+	opts = withoutPullRequestSources(opts)
 	opts.OpenPRs = func(context.Context, string) (map[string][]time.Time, error) { return nil, nil }
 	opts.Save = func(context.Context, wtcheckpoint.Worktree) (wtcheckpoint.SaveResult, error) {
 		return wtcheckpoint.SaveResult{}, errors.New("disk full")
@@ -369,6 +371,7 @@ func TestGCRunDevWorktrees_ATreeCutByTheSweepBudgetIsSkippedWithAWarnAndIsNotAFa
 	opts := gctest.MustDevOptions(t, func() (gc.DevOptions, error) {
 		return testDeps().devWorktreeGCOptions(h.Runtime, h.Evolve, oneSecondBudget())
 	})
+	opts = withoutPullRequestSources(opts)
 	opts.OpenPRs = func(context.Context, string) (map[string][]time.Time, error) { return nil, nil }
 	opts.Exec = blockingDevExec("symbolic-ref", "slow-lane", endSweep)
 	if r.devWorktreesWith(opts) {
@@ -417,6 +420,7 @@ func TestGCRunDevWorktrees_ASpentBudgetDefersTheArchiveOfTheTreesItJudged(t *tes
 	opts := gctest.MustDevOptions(t, func() (gc.DevOptions, error) {
 		return testDeps().devWorktreeGCOptions(h.Runtime, h.Evolve, oneSecondBudget())
 	})
+	opts = withoutPullRequestSources(opts)
 	opts.OpenPRs = func(context.Context, string) (map[string][]time.Time, error) { return nil, nil }
 	opts.Exec = blockingDevExec("symbolic-ref", "slow-lane", endSweep)
 	if r.devWorktreesWith(opts) {
@@ -440,6 +444,7 @@ func TestGCRunDevWorktrees_TheSweepBudgetIsIndependentOfTheReaperDeadline(t *tes
 	opts := gctest.MustDevOptions(t, func() (gc.DevOptions, error) {
 		return testDeps().devWorktreeGCOptions(h.Runtime, h.Evolve, gc.Policy{})
 	})
+	opts = withoutPullRequestSources(opts)
 	opts.OpenPRs = func(context.Context, string) (map[string][]time.Time, error) { return nil, nil }
 	if r.devWorktreesWith(opts) {
 		t.Errorf("an expired reaper context cut the sweep; stdout=%q stderr=%q", stdout.String(), stderr.String())
@@ -466,6 +471,7 @@ func TestGCRunDevWorktrees_ABudgetThatEndsMidApplyWarnsNamesTheTreeAndIsNotAFail
 	opts := gctest.MustDevOptions(t, func() (gc.DevOptions, error) {
 		return testDeps().devWorktreeGCOptions(h.Runtime, h.Evolve, gc.Policy{DevWorktrees: gc.DevWorktreesPolicy{SweepBudgetSeconds: 3}})
 	})
+	opts = withoutPullRequestSources(opts)
 	opts.OpenPRs = func(context.Context, string) (map[string][]time.Time, error) { return nil, nil }
 	var calls atomic.Int32
 	opts.Exec = func(ctx context.Context, name, d string, args, env []string, in io.Reader, out, errw io.Writer) (int, error) {
@@ -498,6 +504,7 @@ func TestGCRunDevWorktrees_ArchivesIdleDirtyTreeAndPrintsRestore(t *testing.T) {
 	opts := gctest.MustDevOptions(t, func() (gc.DevOptions, error) {
 		return testDeps().devWorktreeGCOptions(h.Runtime, h.Evolve, gc.Policy{})
 	})
+	opts = withoutPullRequestSources(opts)
 	opts.OpenPRs = func(context.Context, string) (map[string][]time.Time, error) { return nil, nil }
 	if r.devWorktreesWith(opts) {
 		t.Fatalf("devWorktreesWith failed: stderr=%q", stderr.String())

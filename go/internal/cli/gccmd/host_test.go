@@ -3,12 +3,14 @@ package gccmd
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
@@ -18,8 +20,57 @@ import (
 
 var processGetwd = os.Getwd
 
+var errRealGhInTest = errors.New("a gccmd test reached the real gh; GitHub is out of reach of a hermetic test")
+
+var hostGh, _ = exec.LookPath("gh")
+
+var hostGhRefusals atomic.Int64
+
+func resolvesToHostGh(name string) bool {
+	if hostGh == "" || filepath.Base(name) != "gh" {
+		return false
+	}
+	path, err := exec.LookPath(name)
+	return err == nil && path == hostGh
+}
+
+func refuseRealGh(run sysexec.RunFunc) sysexec.RunFunc {
+	return func(ctx context.Context, name, dir string, args, env []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+		if resolvesToHostGh(name) {
+			hostGhRefusals.Add(1)
+			return -1, errRealGhInTest
+		}
+		return run(ctx, name, dir, args, env, stdin, stdout, stderr)
+	}
+}
+
+func refuseRealGhLookup[T any](lookup func(context.Context, string) (T, error)) func(context.Context, string) (T, error) {
+	return func(ctx context.Context, dir string) (T, error) {
+		if resolvesToHostGh("gh") {
+			hostGhRefusals.Add(1)
+			var none T
+			return none, fmt.Errorf("%w: %w", gc.ErrPRLookupUnavailable, errRealGhInTest)
+		}
+		return lookup(ctx, dir)
+	}
+}
+
+func noPullRequestSource[T any](context.Context, string) (T, error) {
+	var none T
+	return none, fmt.Errorf("%w: a gccmd test gives no pull-request source", gc.ErrPRLookupUnavailable)
+}
+
+func withoutPullRequestSources(opts gc.DevOptions) gc.DevOptions {
+	opts.PRHeads = noPullRequestSource[map[string]bool]
+	opts.MergedPRs = noPullRequestSource[map[string][]string]
+	opts.ClosedPRs = noPullRequestSource[map[string][]string]
+	return opts
+}
+
 func testDeps() Deps {
+	run := refuseRealGh(sysexec.DefaultRunner)
 	return Deps{
+		Exec: run,
 		PrintVerbJSON: func(verb string, v any, stdout, stderr io.Writer) int {
 			enc := json.NewEncoder(stdout)
 			enc.SetEscapeHTML(false)
@@ -47,7 +98,7 @@ func testDeps() Deps {
 				WorktreeBase: filepath.Join(projectRoot, ".evolve", "worktrees"),
 				EvolveDir:    evolveDir,
 				Policy:       pol,
-				Exec:         sysexec.DefaultRunner,
+				Exec:         run,
 				Log:          log,
 			}
 		},
@@ -57,8 +108,8 @@ func testDeps() Deps {
 				return gc.DevOptions{}, fmt.Errorf("the caller's directory is unreadable, so no dev worktree can be proven free of the caller: %w", err)
 			}
 			return gc.DevOptions{
-				ProjectRoot: projectRoot, EvolveDir: evolveDir, Cwd: cwd, Policy: pol.DevWorktrees, Exec: sysexec.DefaultRunner,
-				OpenPRs: GhOpenPRUpdates, PRHeads: GhPullRequestHeads, MergedPRs: GhMergedPullRequestTips, ClosedPRs: GhClosedPullRequestTips,
+				ProjectRoot: projectRoot, EvolveDir: evolveDir, Cwd: cwd, Policy: pol.DevWorktrees, Exec: run,
+				OpenPRs: refuseRealGhLookup(GhOpenPRUpdates), PRHeads: refuseRealGhLookup(GhPullRequestHeads), MergedPRs: refuseRealGhLookup(GhMergedPullRequestTips), ClosedPRs: refuseRealGhLookup(GhClosedPullRequestTips),
 			}, nil
 		},
 		LastCycleNumber: func(ctx context.Context, st core.Storage) (int, error) {
