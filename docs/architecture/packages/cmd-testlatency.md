@@ -29,6 +29,11 @@
   - A package with fewer than 3 other reference packages appears in the section `## Package CPU against the recorded baseline` as reported only. It never fails.
   - The `class` field stays in the file and must be a known class. It no longer sets a wall limit.
   - Research: [ci-wall-variance-2026-11](../../research/ci-wall-variance-2026-11.md).
+- **Absent packages.** With `-ratchet`, the report has the section `## Packages absent from the CPU judge`. It lists each package that has 2 s or more of CPU in the rusage input and no cpu baseline for this OS.
+  - The judge examines only the packages that ran. A step that runs only the affected packages (ADR-0166) never reports a baseline outside its run.
+  - `-absent-stage` takes the values of `config.GateStage`. `shadow` (the default) prints each line and keeps the exit code. `enforce` adds each line to the failures and exits 1. `off` prints no section and never fails.
+  - Reason for the flag: `testlatency` is a standalone command that CI runs. It does not read `policy.json`, so the stage is a flag. The flag default is the safe stage.
+  - A value that `config.GateStage` rejects gives exit 2.
 - **p90 warning.** With `-ratchet`, the report lists each package whose wall time is above its recorded p90 by 50% and by more than 30 seconds, under `## Packages above their recorded p90`. A warning never changes the exit code.
 - **`tighten`.** `testlatency tighten -ratchet <file> [-rusage <ndjson>]` lowers the p90 of a recorded package that ran faster. With `-rusage`, it also lowers the CPU baseline of this OS, or seeds it when the package has none. It never raises a value and never adds a package. It does not rewrite the file when nothing is lower. Only a reviewed diff of the file raises a value.
 - **Timeout margin.** `-timeout-margin <duration>` adds the section `## Margin against the go test timeout`.
@@ -46,6 +51,16 @@
 - **A read error is surfaced.** `Parse` returns a stream read error. It never returns a silently partial report. The scanner error path is the only place a malformed pipe can be reported.
 - **An empty slow table has a placeholder.** When no package exceeds the threshold, the table shows the `_(none)_` row. Readers scan for that row.
 - **`Top` caps the slowest-tests table.**
+- **An absent package is named.** A run with no baseline is listed at shadow and enforce. Pinned by `TestAbsent_RunWithNoBaselineIsNamedAndShadowExitsZero`.
+- **A baseline outside the run is never reported.** Pinned by `TestAbsent_BaselineOutsideTheRunIsNeverReported`.
+- **Enforce exits 1 for an absent package.** Pinned by `TestAbsent_EnforceExitsNonzeroForARunWithNoBaseline`.
+- **Off prints no section and never fails.** Pinned by `TestAbsent_OffPrintsNoSectionAndNeverFails`.
+- **An unknown stage gives exit 2.** Pinned by `TestAbsent_RejectsAnUnknownStage`.
 - **`-package-budget` fails over the named budget.** It exits 1 when a package wall time exceeds `addedtests.PackageWallBudget`, and 0 at or under it. `TestRun_PackageBudgetFlagUsesNamedWallBudgetAndFailsOverIt` pins this.
+
+## Findings
+
+- **Stage vocabulary has two other homes.** This command parses `-absent-stage` with `config.GateStage`. The names `shadow` and `enforce` still live in `internal/cyclebudget/cyclebudget.go` and `internal/qualitypanel/index.go`. Follow-up: both packages use `internal/config`.
+- **A baseline with no run is not judged.** No CI step runs a full package set, so no caller uses it. The first step that runs a full package set adds this state, with its wiring proof.
 
 Design: [ci-telemetry-and-critical-path §4](../ci-telemetry-and-critical-path.md#4-level-1-and-level-2-the-test-stream). Plan: component C0 of [ci-wall-time-2026-10](../../plans/ci-wall-time-2026-10.md).

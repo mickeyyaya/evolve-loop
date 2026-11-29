@@ -45,7 +45,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if !ok {
 		return 2
 	}
-	gate, ok := loadGate(o.ratchetPath, o.testTimeout, o.rusagePath, stderr)
+	gate, ok := loadGate(o, stderr)
 	if !ok {
 		return 2
 	}
@@ -100,6 +100,7 @@ type options struct {
 	render        bool
 	timeoutMargin string
 	samplesPath   string
+	absentStage   string
 }
 
 func parseOptions(args []string, stderr io.Writer) (options, bool) {
@@ -118,6 +119,7 @@ func parseOptions(args []string, stderr io.Writer) (options, bool) {
 	fs.BoolVar(&o.render, "render", false, "write the Output field of each event to stdout (the plain go test text) and exit 0")
 	fs.StringVar(&o.timeoutMargin, "timeout-margin", "", "add a section with the margin of the slowest package against this go test timeout (for example 30m); LOW under 20%")
 	fs.StringVar(&o.samplesPath, "samples", "", "runner-samples.ndjson to read the host class from")
+	fs.StringVar(&o.absentStage, "absent-stage", "shadow", "off prints no absent section; shadow prints each absent package and exits 0; enforce exits 1 for each")
 	if err := fs.Parse(args); err != nil {
 		return options{}, false
 	}
