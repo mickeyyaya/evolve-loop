@@ -186,11 +186,6 @@
       "rule": "error-text-match"
     },
     {
-      "package": "acs/cycle1864",
-      "test": "TestC1864_005_AlwaysNilDetectorFlagsAnInvariantNilError",
-      "rule": "single-file-ast-pin"
-    },
-    {
       "package": "acs/cycle1920",
       "test": "TestC1920_004_VertexAIAddsNoCodeIdentifierOutsideSnapshot",
       "rule": "asserts-own-setup"
