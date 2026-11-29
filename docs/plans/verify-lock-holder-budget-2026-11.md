@@ -16,6 +16,7 @@
 8. [Verification](#8-verification)
 9. [Risks](#9-risks)
 10. [Open questions](#10-open-questions)
+11. [Addendum 2026-11-29: the budget of the integration tier](#11-addendum-2026-11-29-the-budget-of-the-integration-tier)
 
 ## 1. Request
 
@@ -88,7 +89,7 @@ Score each criterion from 1 (poor) to 3 (good).
 | D5 | The floor uses `ReviewInput.Signals`. The ACS suite takes `Options.Signals`, and the audit phase passes its own center. A center is built only at the two process roots, and a guard test pins that. A manual `evolve acs` run passes no center and emits no signal. | Review finding H2: a nil center emits nothing, and a unit test with an injected center passes. The test of the audit phase proves the wiring. | A center built inside `acssuite`: the root guard test refuses it. A new field from the composition root of `evolve acs`: no production lock holder runs there. |
 | D6 | The existing `verify-single-flight-unavailable` event stays. | The wave statistics of F6 read it. | Replace it: it breaks the baseline of the acceptance check. |
 | D7 | No shadow stage, and a measured wave with a revert threshold. See section 8. | The change can move a verdict through `-parallel` (review finding H3). | A shadow of the budget: a shadow compares verdicts, and the budget has no second verdict to compare. |
-| D8 | Three paths take a lock. Two take the verify lock: the floor coverage pass and the ACS suite. This change gives them the holder share. The third is the retake of the integration tier under `integration-tier.lock`, in the audit gate and in the build floor. It keeps the lane share, and a follow-up item owns it. | F8: the tier lock is a second lock with its own holder. A holder of each lock at the host budget asks for more than the host. The first try, which has the 601 s timeouts, runs without a lock, so the holder rule does not reach it. | The same rule for the tier lock now: two holders at 7 CPUs plus the other lanes ask for 20 CPUs on 14. One budget over both locks needs its own design. |
+| D8 | Three paths take a lock. Two take the verify lock: the floor coverage pass and the ACS suite. This change gives them the holder share. The third is the retake of the integration tier under `integration-tier.lock`, in the audit gate and in the build floor. It keeps the lane share, and a follow-up item owns it. | F8: the tier lock is a second lock with its own holder. A holder of each lock at the host budget asks for more than the host. The first try, which has the 601 s timeouts, runs without a lock, so the holder rule does not reach it. | The same rule for the tier lock now: two holders at 7 CPUs plus the other lanes ask for 20 CPUs on 14. One budget over both locks needs its own design. Amended by D11 (section 11.4). |
 
 *Consequence of D1:* the holder budget is never below the lane share. It is at most the host. A lane at width 8 gets 7 CPUs for the coverage pass, 7 times the old value. The share sets `-p`, `-parallel` and `GOMAXPROCS` to the same number. So the product of the flags is a cap per flag, not a CPU count. The same model holds today at width 2, where a lane gets 7.
 
@@ -140,3 +141,95 @@ The control is G5, plus one run of the floor and the ACS suite at the holder sha
 ## 10. Open questions
 
 1. Q1. Do the LLM sessions need a reserve? Measure the load during a locked run of wave 186 first.
+
+## 11. Addendum 2026-11-29: the budget of the integration tier
+
+This addendum closes decision D8 and the open follow-up for the inbox item `integration-tier-retake-budget`. The sections above stay as written on 2026-11-21. Status of this addendum: proposed.
+
+### 11.1 Request
+
+The inbox item, from the console on 2026-11-21: "Wave 185 had eight audit FAIL signals (10:46Z to 13:41Z) with the same text: go/cmd/evolve hit the 10 minute test timeout (601 s)." The item asks for one budget over the verify lock and the tier lock. Two holders must not ask for more than the host.
+
+### 11.2 Facts on origin/main (ade365123)
+
+| Id | Fact | Source |
+|---|---|---|
+| F11.1 | The tier argv carries `-timeout` equal to `addedtests.PackageTimeout` (20 minutes). Commits 175e22f9a and 43f0acdfc of 2026-11-22 added it, one day after the item. Wave 185 ran without the flag, so Go used its default of 10 minutes (601 s). | `go/internal/phases/audit/ciparitygate/tier.go:27-30`, `go/internal/addedtests/budget.go:3` |
+| F11.2 | The share of the tier is `lanebudget.Current()`, and 4 when no fleet width exists. At width 8 on 14 CPUs it is 1. Both tries use it for `-p`, `-parallel` and `GOMAXPROCS`. | `go/internal/phases/audit/ciparitygate/tier.go:20-30`, `go/internal/lanebudget/lanebudget.go:49-67` |
+| F11.3 | The first try takes no lock. The retake takes `integration-tier.lock`, then rebuilds its argv from the share at that moment. | `go/internal/phases/audit/ciparitygate/tier.go:51-62,97-103`, pinned by `TestRetake_RebuildsTheShareAfterTheLock` in `go/internal/phases/audit/ciparitygate/tier_retake_share_test.go:30` |
+| F11.4 | The deadline of each try is `TierAttempt`, which is `PackageTimeout` plus one minute (21 minutes). It is a fixed field and does not depend on the share. | `go/internal/phases/audit/ciparitygate/ciparitygate.go:69-84` |
+| F11.5 | The race suite took 984 s at `GOMAXPROCS=3` on 2026-11-14, and `cmd/evolve` took 568 s. The 20 minute timeout is 2.1 times that value. No measurement exists at `GOMAXPROCS=1`. | `docs/architecture/packages/internal-lanebudget.md:56` |
+| F11.6 | The holder rule of section 5 gives one holder `max(share, host - (width - 1) * share)`. Two holders of two locks each take that value. Width 8 on 14 CPUs gives 7 and 7. The 6 other lanes take 1 CPU each. The sum is 7 + 7 + 6 = 20 of 14. | `go/internal/lanebudget/lanebudget.go:69-77`, D8 above |
+| F11.7 | Outside source: the race detector raises execution time by 2 to 20 times for a typical program (Go documentation, [Data Race Detector](https://go.dev/doc/articles/race_detector), read 2026-11-29). So the time at one CPU is not a fixed multiple of the time at three CPUs. Synthesis: a linear scale is an estimate. | outside |
+
+*Implication of F11.1:* the 601 s symptom of wave 185 came from a missing flag. The 20 minute timeout already removed that exact text. A wave count of "601 s FAIL signals" now reads 0 even if the tier is still too slow. So acceptance 3 of the item needs a new baseline (see 11.7).
+
+*Implication of F11.2 to F11.5:* at share 1 the same `cmd/evolve` run has 3 times less CPU than at the 2026-11-14 measure. A linear estimate gives 568 s x 3 = 1704 s, which is 28 minutes and above the 20 minute timeout. The tier can still time out for a real reason. The timeout of the tier does not follow the share, and that is the defect.
+
+*Implication of F11.6:* the retake holder cannot take the holder share without a second rule, because two holders ask for more than the host.
+
+### 11.3 Candidate designs
+
+Score each criterion from 1 (poor) to 3 (good).
+
+| Criterion | A: tier holder takes `ShareFor(true)` when the verify lock is free | B: the package timeout scales with the share | C: the first try of `cmd/evolve` runs under a lock | D: no change, measure first |
+|---|---|---|---|---|
+| Covers the first try (no lock) | 1 | 3 | 3 | 1 |
+| Covers the retake | 3 | 3 | 1 | 1 |
+| No demand above the host | 1 | 3 | 3 | 3 |
+| One home in `lanebudget`, no new lock | 2 | 3 | 1 | 3 |
+| Testable without a real host | 2 | 3 | 2 | 3 |
+| Total | 9 | 15 | 10 | 11 |
+
+- **A.** The retake probes the verify lock without a wait. If the lock is free, the retake takes `Holder()`. Else it keeps the lane share. The probe is a race: after it, two holders can run at 7. The first try never gets the benefit.
+- **B.** `lanebudget.TimeoutFor(base, procs)` returns `base * ceil(ReferenceProcs / procs)`, with `ReferenceProcs` equal to 3, the share of the 2026-11-14 measure. At share 1 the 20 minute timeout becomes 60 minutes. At share 3 or more it stays 20 minutes. Every run that takes the lane share gets the same headroom as the measure had.
+- **C.** A lock around the first try serializes eight lanes. A run of 9.5 minutes (F11.1) times 8 lanes queues the last lane for about 76 minutes. `TierLockWait` is 5 minutes. The lock times out and the run goes unserialized. The item reports the same failure for the retake.
+- **D.** F11.1 shows that the timeout fix may be enough. But F11.5 gives an estimate of 28 minutes at share 1, which is above the fix. D keeps a known risk.
+
+### 11.4 Decisions
+
+| Id | Decision | Because (findings) | Rejected options and why |
+|---|---|---|---|
+| D9 | Choose B. Add `lanebudget.ReferenceProcs = 3` and `lanebudget.TimeoutFor(base time.Duration, procs int) time.Duration`. It returns `base * ceil(ReferenceProcs / procs)`. It returns `base` when `procs` is below 1 or above `ReferenceProcs`. | F11.2, F11.4, F11.5 | A: races on the probe and misses the first try. C: queue of 76 minutes against a wait bound of 5 minutes. D: leaves an estimated 28 minute run above a 20 minute bound. |
+| D10 | The tier and the retake read the share once for each try. They use that one value for `-p`, `-parallel`, `-timeout`, the environment and the deadline of the try. | F11.3: the retake rebuilds its share after the lock. A share read twice can disagree. | Read the share in each helper: the argv and the deadline can then use two values. |
+| D11 | The holders of the tier lock keep the lane share. This closes D8: the tier lock has no holder rule, and the verify lock keeps its own. | F11.6: two holder rules ask for 20 CPUs of 14. | The same holder rule for the tier lock: oversubscribes the host. A joint rule with a surplus split: needs a probe of both locks, which has the race of option A. |
+| D12 | The build floor passes its share to `TimeoutFor` in `coverTestArgs`, and the self-check argv builders do the same. The ship added-test backstop is out of scope (see Q3). | F11.1: the floor and the tier use one `PackageTimeout`, so they must scale together. | Scale only the tier: the floor retake at share 1 then times out for the same reason. |
+| D13 | Acceptance 3 of the item is a wave measurement with a new baseline. Count the `AUDIT_CIPARITY_TIER_DEADLINE_NO_VERDICT` warnings and the audit FAILs with the cause `deadline_with_markers`. Count them in the first wave after the build. | F11.1: the 601 s text no longer appears. | Compare with the 8 signals of wave 185: the baseline is void after 2026-11-22. |
+
+*Consequence of D9:* the worst-case wall time of one tier try grows from 21 to 63 minutes at share 1. A fast tier keeps its speed, because `-timeout` is a ceiling. The ceiling only gives a slow run room to finish.
+
+*Condition that changes D9:* a measure at `GOMAXPROCS=1` shows that the time grows by more than 3 times (F11.7). Then raise `ReferenceProcs` or the base. An outer deadline of the audit phase below 63 minutes plus the retake also changes D9. The 63 minute ceiling then does not fit. The builder must lower the base, or stop before the build (Q2).
+
+*Limit:* B does not make the tier faster. It stops a slow tier from reporting a deadline that the share caused. A tier that needs a speed-up needs a smaller scope or a larger share, which is another design.
+
+### 11.5 Components
+
+| Id | Component | Red test first | Owner |
+|---|---|---|---|
+| C7 | `lanebudget.ReferenceProcs` and `lanebudget.TimeoutFor` | `TestTimeoutFor_ScalesInverselyToTheShare`: base 20 minutes gives 60 minutes at 1, 40 minutes at 2, 20 minutes at 3, 20 minutes at 14. `TestTimeoutFor_ReturnsTheBaseWithoutAShare`: procs 0 gives the base. `TestTimeoutFor_RoundsTheRatioUp`: procs 2 gives 2 times, not 1.5 times. | `go/internal/lanebudget` |
+| C8 | `tierArgs` and the deadline of the try take one share per try. The argv `-timeout` is `TimeoutFor(PackageTimeout, share)`. The deadline is `TimeoutFor(TierAttempt, share)`. | Through `IntegrationTier` with width 8 on 14 CPUs: `TestIntegrationTier_FirstAttemptTimeoutFollowsTheShare` reads the argv and sees `-p 1` and `-timeout 1h0m0s`. `TestIntegrationTier_AttemptDeadlineFollowsTheShare` reads the deadline of the context in the fake runner and sees about 63 minutes. `TestRetake_TimeoutFollowsTheShareAfterTheLock` extends `tier_retake_share_test.go`. The first try has 1h0m0s at width 8. The retake, after the live width fell to 1, has the base `20m`, because the share is then 3 or more. The existing `TestIntegrationTier_FirstAttemptPassesTheSharedPackageTimeout` and `TestDefaultTimeouts_TierAttemptOutlivesThePackageTimeout` must stay green, with the base unchanged. | `go/internal/phases/audit/ciparitygate` |
+| C9 | The floor: `coverTestArgs`, `unitTestArgs` and `taggedTestArgs` scale the timeout by their share. | `TestCoverTestArgs_TimeoutFollowsTheShare`: share 1 gives `-timeout 1h0m0s`, share 7 gives `20m`. The same for the self-check builders. | `go/internal/core` |
+| C10 | The specs state the rule: `internal-lanebudget.md` gets `TimeoutFor`, and `internal-phases-audit-ciparitygate.md` (lines 65 and 76) states that the tier timeout follows the share. The generated signal and guard files stay unchanged. | `evolve docs ste-lint --strict` and the link check | `docs/architecture/packages` |
+| C11 | Follow-up item for the wave measurement of D13. Data, not code. | none | the console |
+
+Order: C7, then C8 and C9 (they only call C7), then C10. A builder runs the red tests of C8 before the change of `tier.go`. Each red test must fail on origin/main: the argv has `-timeout 20m` at share 1, so `TestIntegrationTier_FirstAttemptTimeoutFollowsTheShare` fails there.
+
+### 11.6 Verification
+
+| Goal | How it is measured |
+|---|---|
+| G6 timeout follows the share | The tests of C8 and C9 read the argv of the real gate and the real floor builder. |
+| G7 one home | `TimeoutFor` is the only place of the formula. A grep guard test pins that no caller computes the ratio. |
+| G8 effect on a wave | One wave at width 8, after the build. The count of `AUDIT_CIPARITY_TIER_DEADLINE_NO_VERDICT` and of `deadline_with_markers` FAILs is below the count of the last wave before the build. The audit wall time per cycle is the revert line: a median above the current median plus 20 minutes means revert. |
+
+### 11.7 Risks and open questions
+
+| Risk | Control |
+|---|---|
+| The linear scale is too small: the run at share 1 takes more than 3 times as long (F11.7). | The condition under D9, and G8. |
+| A 63 minute try holds the audit phase longer. | G8 revert line. See Q2. |
+| The retake lock `TierLockWait` of 5 minutes is below a longer try, so more retakes run unserialized. | The unserialized retake already exists (F11.3). The lock note in the log names it. Q2 covers a change. |
+
+- Q2. Does the audit phase or the cycle have an outer deadline below 63 minutes plus the retake? A builder must read the phase budget before the build and state it in the pull request. If the deadline is lower, D9 does not hold as written (see the condition under D9).
+- Q3. Does `repoContractTestTimeout` in `go/internal/phases/ship/repocontract.go:167` run under the lane share? If yes, add it to D12.
+- Q4. Measure `cmd/evolve` under `-race` at `GOMAXPROCS=1` once, on a quiet host, to replace the estimate of F11.5.
