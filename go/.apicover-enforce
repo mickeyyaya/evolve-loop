@@ -760,6 +760,8 @@
 ./internal/practicewatch
 # gotooltest — the one owner of how a test runs the go tool: the CPU limit of a nested run and one build for each test binary.
 ./internal/gotooltest
+# contractmutants - the mutant harness of the read-only rule of the always verbs, kept out of cmd/evolve so the macOS job does not recompile it for each mutant.
+./internal/contractmutants
 # runnertest — the shared settle-sleep and empty-artifact kit of the phase tests (plan T15).
 ./internal/phases/runner/runnertest
 # paralleltest — the one parallel-by-default guard of the package test trees: serial lists, helper and method following.
