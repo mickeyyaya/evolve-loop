@@ -10,12 +10,14 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gcpolicy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/goalhash"
+	"github.com/mickeyyaya/evolve-loop/go/internal/lanebudget"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
 	"github.com/mickeyyaya/evolve-loop/go/internal/wave"
 )
@@ -741,5 +743,33 @@ func TestParseMergedPRs_CountsSquashMergeSubjects(t *testing.T) {
 				t.Errorf("parseMergedPRs(%q) = %q, want %q", tc.log, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestWaveSuite_AHeldSlotRefusesWithTheRuleHolderAndWavePID(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	runDir := filepath.Join(root, ".evolve", "runs", "cycle-1")
+	if err := os.MkdirAll(runDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := runlease.Write(runDir, runlease.Lease{RunID: "01WAVE", OwnerPID: os.Getpid()}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	holder := os.Getppid()
+	slot := lanebudget.SuiteSlotPath(filepath.Join(root, ".evolve"))
+	if err := os.WriteFile(slot, []byte(fmt.Sprintf(`{"pid":%d}`, holder)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	env := defaultWaveEnv()
+	rc := runWaveWith(env, []string{"suite", "--project-root", root}, &stdout, &stderr)
+	if rc != cliExitRefused {
+		t.Fatalf("exit = %d, want %d\n%s", rc, cliExitRefused, stderr.String())
+	}
+	for _, want := range []string{"at most 1 console full suite", strconv.Itoa(holder), strconv.Itoa(os.Getpid())} {
+		if !strings.Contains(stderr.String(), want) {
+			t.Errorf("refusal lacks %q:\n%s", want, stderr.String())
+		}
 	}
 }

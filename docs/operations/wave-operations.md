@@ -12,6 +12,7 @@ This page tells the console (an operator or an LLM) how to run each wave through
 ## 2. During a wave
 
 - At each check-in, follow [console-checkin-sop.md](console-checkin-sop.md) Part A step by step.
+- Run each console full test suite with `evolve wave suite`. While a wave runs, at most 1 console full suite can hold the slot. A second request exits 3 and names the holder pid and the wave pid. A dead holder frees the slot. With no live wave, the suite runs with no slot.
 - To queue a fact for the next goal, run `evolve wave note add "<text>"`. Use one note for each fact. Write it in ASD-STE100. `evolve wave note list --json` shows the queue.
 - To choose which items lead a wave, give `evolve wave next` one of these parameters:
 

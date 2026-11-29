@@ -36,6 +36,7 @@ const (
        evolve wave watch [--json] [--project-root P]
        evolve wave note add TEXT | list [--json] | clear [--project-root P]
        evolve wave stop [--wait D] [--json] [--project-root P]
+       evolve wave suite [--project-root P]
        evolve wave checkin [--json] [--project-root P]
 one cycle in the foreground: evolve cycle run --goal-text G; resume a paused cycle: evolve cycle resume; stop at the next wave boundary: evolve wave stop --wait 10m`
 )
@@ -63,6 +64,7 @@ type waveEnv struct {
 	diskFree      func(path string) (uint64, error)
 	mainCI        func(root string) wavehealth.CIState
 	seatDeps      *bridgeSessionsDeps
+	suiteRun      sysexec.RunFunc
 }
 
 type wavePlaneDirs struct {
@@ -80,12 +82,12 @@ func defaultWaveEnv() waveEnv {
 		resolveRoot: loopStopRoot, executable: os.Executable, pidStarted: processStartTime,
 		dispatch: dispatchWaveVerb(sysexec.DefaultRunner), now: time.Now, sleep: time.Sleep,
 		pidAlive: runlease.PIDAlive, saveRecord: wave.Store.Save, mainHead: gitMainHead, mergedPRs: gitMergedPRs, openPRs: ghOpenPRCount, loadGraph: loadModuleGraph,
-		refreshBinary: bootBinaryRefresh, openEvents: openWaveEvents, diskFree: looppreflight.DiskFreeBytes, mainCI: mainCIFrom(statusMainCI),
+		refreshBinary: bootBinaryRefresh, openEvents: openWaveEvents, diskFree: looppreflight.DiskFreeBytes, mainCI: mainCIFrom(statusMainCI), suiteRun: sysexec.DefaultRunner,
 	}
 }
 
 var waveSubcommands = map[string]func(waveEnv, []string, io.Writer, io.Writer) int{
-	"next": runWaveNext, "status": runWaveStatus, "supply": runWaveSupply, "latency": runWaveLatency, "watch": runWaveWatch, "note": runWaveNote, "stop": runWaveStop, "checkin": runWaveCheckin,
+	"next": runWaveNext, "status": runWaveStatus, "supply": runWaveSupply, "latency": runWaveLatency, "watch": runWaveWatch, "note": runWaveNote, "stop": runWaveStop, "suite": runWaveSuite, "checkin": runWaveCheckin,
 }
 
 func runWaveWith(env waveEnv, args []string, stdout, stderr io.Writer) int {
