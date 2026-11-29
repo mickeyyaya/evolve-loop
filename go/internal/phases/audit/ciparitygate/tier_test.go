@@ -392,7 +392,7 @@ func TestTierLog_WritesTheFileThatTheCyclePassSealDeletes(t *testing.T) {
 	if err != nil || len(entries) != 1 {
 		t.Fatalf("workspace entries = %v (err %v), want the one tier log", entries, err)
 	}
-	if got, want := entries[0].Name(), gcpolicy.ToolOutputFiles()[1]; got != want {
+	if got, want := entries[0].Name(), gcpolicy.IntegrationTierLog; got != want {
 		t.Errorf("tier log file = %q, want the gcpolicy name %q", got, want)
 	}
 	if got, want := tierWhere(""), ciparity.TierLogName+" unavailable"; got != want {

@@ -205,6 +205,22 @@ func TestToolOutputFiles_AreTheExportedNamesThatTheWritersUse(t *testing.T) {
 	}
 }
 
+func TestToolOutputFiles_ListsEachWriterNameOnceWhateverTheOrder(t *testing.T) {
+	t.Parallel()
+	seen := map[string]int{}
+	for _, name := range gcpolicy.ToolOutputFiles() {
+		seen[name]++
+	}
+	for _, name := range []string{gcpolicy.ShipRepoContractScanLog, gcpolicy.IntegrationTierLog} {
+		if seen[name] != 1 {
+			t.Errorf("ToolOutputFiles() lists %q %d times, want once", name, seen[name])
+		}
+	}
+	if len(seen) != 2 {
+		t.Errorf("ToolOutputFiles() names %v, want only the two writer names", seen)
+	}
+}
+
 func TestRunIDGlobIsASupersetOfTheRunIDRegexAndAcceptsOnlyTheLegacySuffixDirs(t *testing.T) {
 	t.Parallel()
 	ids := []string{gcpolicy.LogRunID(time.Date(2026, 10, 8, 14, 25, 1, 0, time.UTC)), gcpolicy.LogRunID(time.Date(1999, 1, 2, 3, 4, 5, 0, time.UTC)), gcpolicy.LogRunID(time.Now())}
