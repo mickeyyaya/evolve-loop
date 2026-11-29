@@ -65,7 +65,7 @@ func TestInboxHubFilesStage_IsANamedStageKeyOfTheNamedType(t *testing.T) {
 	t.Parallel()
 	found := false
 	for _, f := range policy.StageFields() {
-		if f.Path == "inbox.curator.hub_files.stage" {
+		if f.Path == policy.InboxHubFilesStageKey {
 			found = true
 			if f.TypeName != reflect.TypeOf(policy.InboxHubFilesStage("")).String() {
 				t.Errorf("type name %q, want the named InboxHubFilesStage", f.TypeName)
@@ -73,7 +73,7 @@ func TestInboxHubFilesStage_IsANamedStageKeyOfTheNamedType(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Fatal("StageFields lacks inbox.curator.hub_files.stage")
+		t.Fatalf("StageFields lacks %s", policy.InboxHubFilesStageKey)
 	}
 }
 
