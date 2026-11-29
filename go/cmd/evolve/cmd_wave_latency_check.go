@@ -67,10 +67,7 @@ func checkWaves(records []wave.Record, cycles []lanetime.Cycle, stream lanetime.
 	verdicts := make([]lanetime.Verdict, 0, len(records))
 	for i, rec := range records {
 		span := wave.BoundsOf(records, i)
-		in := lanetime.WaveInput{Number: rec.Number, PID: rec.PID, Start: rec.StartedAt, Samples: stream.Samples, Marks: stream.Marks}
-		if rec.EndedAt != nil {
-			in.End = *rec.EndedAt
-		}
+		in := lanetime.WaveInput{Number: rec.Number, PID: rec.PID, Start: rec.StartedAt, End: rec.WindowEnd(), Samples: stream.Samples, Marks: stream.Marks}
 		for _, c := range cycles {
 			if span.Holds(c.ID) {
 				in.Cycles = append(in.Cycles, c)

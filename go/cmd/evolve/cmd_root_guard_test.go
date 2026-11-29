@@ -97,6 +97,7 @@ func TestRootSignalCenter_EveryRootSubscribesThePublisher(t *testing.T) {
 			"cmd/evolve/cmd_subagent.go:runSubagentRun",
 			"cmd/evolve/cmd_wave_latency_check.go:fileLatencyBreach",
 			"cmd/evolve/cmd_wave_next.go:runWaveNext",
+			"cmd/evolve/cmd_wave_stop.go:writeWaveReadings",
 			"cmd/evolve/dispatch_gate.go:emitDispatchViolation",
 		},
 		"attachRootEventsFn": {"cmd/evolve/cmd_cycle.go:newRoleSignalCenterWithAttach"},

@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
+	"github.com/mickeyyaya/evolve-loop/go/internal/perfreadings"
+	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
 func runWaveStop(env waveEnv, args []string, stdout, stderr io.Writer) int {
@@ -33,8 +35,25 @@ func runWaveStop(env waveEnv, args []string, stdout, stderr io.Writer) int {
 		rc = waitForIdleLoop(filepath.Join(plane.evolveDir, "runs"), *wait, loopStopWaitPoll, env.now, env.sleep, human, stderr)
 		result.Idle = rc == cliExitOK
 	}
+	writeWaveReadings(plane, stderr)
 	if *asJSON && rc == cliExitOK {
 		return printVerbJSON("wave stop", result, stdout, stderr)
 	}
 	return rc
+}
+
+func writeWaveReadings(plane wavePlaneDirs, stderr io.Writer) {
+	_, err := perfreadings.Write(plane.evolveDir)
+	if err == nil {
+		return
+	}
+	fmt.Fprintf(stderr, "%swarning: readings file: %v\n", wavePrefix, err)
+	signals, closeSignals := newRoleSignalCenter("latency", plane.root, plane.evolveDir, stderr)
+	defer closeSignals()
+	signals.Emit(signalcenter.Event{
+		Module: signalcenter.ModuleLatency, Origin: "writeWaveReadings", Kind: signalcenter.KindLoopWarning,
+		Severity: signalcenter.SeverityWarn, Code: signalcenter.CodeLatencyReadingsFailed, Reason: "the readings file of the wave was not written in full",
+		Fields: map[string]string{"error": err.Error()},
+	})
+	signals.Flush()
 }

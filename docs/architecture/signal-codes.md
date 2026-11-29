@@ -335,6 +335,7 @@ the ship phase's own `ship-error.json` and ledger entries keep the unprefixed sp
 | Code | Meaning |
 |---|---|
 | `LATENCY_BUDGET_EXCEEDED` | two waves in a row breached a bound of the wave latency check. fields.waves lists them, fields.reasons names the breached rules, and fields.item the filed item |
+| `LATENCY_READINGS_FAILED` | the wave stop could not read a source or write the readings file perf-readings.ndjson of the wave. fields.error holds the errors of the failed reads and writes. The wave stop keeps its exit code |
 
 ### ledger
 

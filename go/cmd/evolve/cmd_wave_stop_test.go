@@ -10,7 +10,10 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
+	"github.com/mickeyyaya/evolve-loop/go/internal/perfreadings"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
+	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
+	"github.com/mickeyyaya/evolve-loop/go/internal/wave"
 )
 
 func waveStopRoot(t *testing.T) string {
@@ -114,5 +117,51 @@ func TestWaveStop_EachFaultHasItsExitCode(t *testing.T) {
 				t.Errorf("rc = %d stderr = %q, want %d and a message", rc, h.stderr.String(), c.want)
 			}
 		})
+	}
+}
+
+func TestWaveStop_WritesTheReadingsFileOfTheNewestWave(t *testing.T) {
+	t.Parallel()
+	root := waveStopRoot(t)
+	p := wavePlane{t: t, root: root}
+	if err := p.store().Save(wave.Record{Number: 3, StartedAt: waveTestClock}); err != nil {
+		t.Fatal(err)
+	}
+	h := newWaveHarness()
+	rc := runWaveWith(h.env(root), []string{"stop", "--project-root", root}, &h.stdout, &h.stderr)
+	if rc != cliExitOK {
+		t.Fatalf("rc = %d stderr = %s", rc, h.stderr.String())
+	}
+	raw, err := os.ReadFile(perfreadings.Path(p.evolveDir(), 3))
+	if err != nil {
+		t.Fatalf("no readings file: %v", err)
+	}
+	if got := strings.Count(string(raw), "\n"); got < 16 {
+		t.Errorf("the file holds %d rows, want a row for each of 16 blocks", got)
+	}
+}
+
+func TestWaveStop_AFailedReadingsWriteWarnsEmitsASignalAndKeepsTheExitCode(t *testing.T) {
+	t.Parallel()
+	root := waveStopRoot(t)
+	p := wavePlane{t: t, root: root}
+	if err := p.store().Save(wave.Record{Number: 3, StartedAt: waveTestClock}); err != nil {
+		t.Fatal(err)
+	}
+	p.write(".evolve/waves/wave-3", "a file where the wave directory belongs")
+	h := newWaveHarness()
+	rc := runWaveWith(h.env(root), []string{"stop", "--project-root", root}, &h.stdout, &h.stderr)
+	if rc != cliExitOK {
+		t.Fatalf("rc = %d, want the exit code of the stop to stay 0; stderr = %s", rc, h.stderr.String())
+	}
+	if !strings.Contains(h.stderr.String(), wavePrefix+"warning: readings file: ") {
+		t.Errorf("stderr = %q, want a warning line", h.stderr.String())
+	}
+	raw, err := os.ReadFile(filepath.Join(p.evolveDir(), signalcenter.StreamFileName))
+	if err != nil || strings.Count(string(raw), string(signalcenter.CodeLatencyReadingsFailed)) != 1 {
+		t.Errorf("signal stream (err %v) = %s, want one %s", err, raw, signalcenter.CodeLatencyReadingsFailed)
+	}
+	if _, err := os.Stat(paths.LoopStopPath(p.evolveDir())); err != nil {
+		t.Errorf("the brake is gone: %v", err)
 	}
 }

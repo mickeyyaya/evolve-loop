@@ -222,6 +222,8 @@ const CodeCLIRatchetMergeDecision Code = "CLI_RATCHET_MERGE_DECISION"
 
 const CodeLatencyBudgetExceeded Code = "LATENCY_BUDGET_EXCEEDED"
 
+const CodeLatencyReadingsFailed Code = "LATENCY_READINGS_FAILED"
+
 const CodeHostDiskLow Code = "HOST_DISK_LOW"
 
 const CodeLogAccessShadow Code = "LOG_ACCESS_SHADOW"
