@@ -253,3 +253,146 @@ Each component has 100% coverage on each changed function, a red-first test and 
 | P3 debug verbs | partial: tracked by [debug-cli-2026-11.md](debug-cli-2026-11.md) (ADR-0162); the verbs `signals count` and `agent show` are not on main | see that plan | see that plan |
 
 The B fixes are mostly built. The R group (the redesign rung of the convergence ladder) and P2 are not built, and none has an open inbox item. Eight drafts are ready: R1 to R6, P2 and a B8 check. ADR-0161 reads Proposed, so its status line looks stale. This review did not change it. The operator ruling of 2026-11-06 (Q1) is on record, but the code does not show it yet.
+
+## Addendum 2026-11-29: design of R4 (failure events feed the count)
+
+This section adds to the plan. It does not change the text above. It is the design card of component R4 (ADR-0161 decision 1), so a builder can build R4 next. The facts come from `origin/main` at `ade365123`.
+
+- **Request.** The inbox item `pipeline-blockers-r4-failure-events-feed-the-count` says: "Failed cycles do not raise the block count. A lane can claim an item that already failed past the ceiling. That is a wasted cycle." It has three acceptance lines: "An item at the ceiling is not quarantined", "A quota wall and a logout add nothing to the count", "No lane claims the subject; a passed card returns it".
+- **Rules that already exist.** [ADR-0126](../architecture/adr/0126-every-iterative-loop-converges-or-escalates.md) decisions 13 to 16 and [convergence policy §3.3](../architecture/convergence-policy.md#33-one-escalation-path-the-redesign-rung) fix the count, the event table and the ceiling rule. They stay Proposed, and the operator has not ruled on them. This addendum adds no rule. It chooses how the code carries them.
+
+### A1. Cause
+
+| Id | Fact | Source |
+|---|---|---|
+| F-R4.1 | `convergence.Decide` escalates to `ActionRedesign` when `Input.Blocks` is above 3. A second count gives `ActionToOperator`. | `go/internal/convergence/decide.go:47`, `go/internal/convergence/decide.go:58` |
+| F-R4.2 | The only reader of the count is the verb `evolve convergence decide`. It reads `BlockCounts[subject]` from `state.json`. | `go/cmd/evolve/cmd_convergence.go:121`, `go/internal/cyclestate/state.go:15` |
+| F-R4.3 | No code writes `BlockCounts`. The type exists, and the writer of R1 does not. So `Blocks` is always 0 for a real subject. | `go/internal/cyclestate/state.go:18` (no non-test code writes it. The reader is `go/cmd/evolve/cmd_convergence.go:121`. The tests `go/acs/cycle2621/predicates_test.go:181,288` and `go/internal/cyclestate/state_test.go:21` use it, and R4.0 keeps them green) |
+| F-R4.4 | A failed cycle runs `ApplyFailure`. It never touches `state.json`. | `go/internal/cycleoutcome/cycleoutcome.go:58`, `go/cmd/evolve/cmd_cycle.go:353` |
+| F-R4.5 | The only count that failed cycles raise is the item field `failure_count`. `parkAtCeiling` raises it. It skips a system-level failure, so a host fault has no fingerprint count. | `go/internal/inboxmover/lifecycle/release.go:98`, `go/internal/inboxmover/lifecycle/item.go:167` |
+| F-R4.6 | At the ceiling the item goes to `quarantine/` unless `OnCeiling` is `console`. The compiled default is `quarantine`. | `go/internal/inboxmover/lifecycle/release.go:118`, `go/internal/inboxmover/lifecycle/release.go:121`, `go/internal/policy/policy_failure.go:76` |
+| F-R4.7 | A quarantined item leaves the lane queue and has no console route and no count. The console finds it only by a scan. | `go/internal/inboxmover/lifecycle/quarantine.go:12` |
+| F-R4.8 | A console route (`route: console-manual`) is the one fact that keeps lanes away from an item. `RouteLaneRequest` reverses it, and `admitToLanes` refuses when a console derivation still holds. | `go/internal/inboxbatch/consoleroute.go:26`, `go/internal/inboxmover/lifecycle/route.go:35`, `go/internal/inboxmover/lifecycle/route.go:128` |
+| F-R4.9 | The item keeps a capped digest of its findings in `last_failure_findings`. | `go/internal/inboxbatch/fieldowner.go:57`, `go/internal/inboxmover/lifecycle/release.go:101` |
+| F-R4.10 | A cycle state records each family end of a quota or login wall in `quota_wall`. `Wall.HasLogin` and `Wall.HasQuota` read it through typed patterns, not through text. | `go/internal/cyclestate/state.go:94`, `go/internal/core/wall.go:89`, `go/internal/core/wall.go:93` |
+| F-R4.11 | A halt files its item in one function. It does not carry a count or a rung. | `go/cmd/evolve/cmd_loop_blockerbreaker.go:87` (`haltPipelineBlocker`) |
+| F-R4.12 | The bump of `failure_count` skips a cycle that it already charged. A resume of one cycle adds once. | `go/internal/inboxmover/lifecycle/item.go:173` |
+
+*Implication.* The chain from cause to symptom has four links. Nothing writes the count (F-R4.3), so `Decide` never sees a block (F-R4.1). A task then fails again and again on the item counter alone (F-R4.5). At the ceiling the item is parked where the console does not look (F-R4.7). A failure with no task leaves no count.
+
+### A2. Terms
+
+- **Subject.** The key of a count: a task id, a failure fingerprint, or a halt code (ADR-0126 decision 13).
+- **Block.** One counted event on a subject. At most one block for each subject and cycle.
+- **Ceiling.** `TaskRetryCeiling`, now 2. It limits the attempts of one item. It is not the redesign limit of 3 blocks.
+- **Digest.** The text that the console reads first: the count, the rung, the class, the fingerprint and the findings.
+
+### A3. Approaches
+
+| Approach | Summary |
+|---|---|
+| A. Flip the default only | Set `on_task_retry_ceiling` to `console`. Keep `failure_count` as the one count. Write nothing to `state.json`. |
+| B. One host writer, called from `ApplyFailure` | A pure table maps a failed cycle to subjects. One writer adds the blocks to `state.json` with an idempotency key. The item `failure_count` becomes a copy of the task count. The ceiling reads that count. |
+| C. A ledger of events, and counts as a fold | Each event appends one line to a ledger. A reader folds the ledger into counts. `state.json` holds no count. |
+| D. Derive from `FailedRecord` | Count the existing `FailedRecord` entries of `state.json` by subject. Add no writer. |
+
+Each criterion scores 1 (poor) to 5 (good). "One count for one fact" counts twice, because ADR-0161 decision 7 ("each fact has one reader") names two readers of one fact as the cause of 9 of 38 findings (F1.17).
+
+| Criterion | A | B | C | D |
+|---|---:|---:|---:|---:|
+| One count for one fact (x2) | 1 (2) | 4 (8) | 5 (10) | 2 (4) |
+| Counts a failure with no task | 1 | 5 | 5 | 2 |
+| Safe on resume and on a double call | 3 | 4 | 5 | 2 |
+| Feeds `Decide` with no new reader | 1 | 5 | 2 | 1 |
+| Cost to build | 5 | 3 | 1 | 3 |
+| A machine can check each row | 3 | 5 | 4 | 2 |
+| **Total (of 35)** | **15** | **30** | **27** | **14** |
+
+Basis of the scores:
+- **A** meets only the first acceptance line. A quota wall adds nothing already, because `parkAtCeiling` skips a system-level failure (F-R4.5). A fingerprint still has no count, so the redesign never starts for a host fault.
+- **B** writes the counter that `Decide` already reads (F-R4.2), through `UpdateState`, which holds a file lock (`go/internal/adapters/storage/updatestate.go:18`).
+- **C** is the safest log, but it adds a second reader. `cmd_convergence.go` and the halt filer must then fold the ledger, so it costs a rewrite of the reader of F-R4.2.
+- **D** fails because the `FailedRecord` entries (json `failed_at`) expire and have no subject key (`go/internal/cyclestate/state.go:33`).
+
+**B wins.** The criterion that decided is "one count for one fact". C scores higher on it, but it fails "feeds `Decide` with no new reader" and costs the most. B takes one idea from C: the idempotency key. B takes one idea from A: the ceiling policy value `console`.
+
+### A4. Outside practice
+
+| Source | What it says | Use here |
+|---|---|---|
+| Kubernetes, [Pod failure policy](https://kubernetes.io/docs/tasks/job/pod-failure-policy) (read 2026-11-29) | A rule with action `Ignore` for a disruption does not count the failure toward `backoffLimit`. A failure that comes from the node and not from the workload is not charged to the workload. | A quota wall and a logout come from the host seat, not from the task. They add nothing (D-R4.3). The rule reads a typed condition, not text. |
+| Amazon SQS, [dead-letter queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html) (read 2026-11-29) | A message that is received `maxReceiveCount` times moves to a dead-letter queue. A redrive moves it back to the source queue. The AWS docs warn that a view in the console counts as a receive. | An item at the ceiling moves out of the work queue to an owner queue (the console route), and a verb moves it back. Only the pipeline writes the count, so a read never adds a block (D-R4.2). |
+| Temporal, [retry policies](https://docs.temporal.io/encyclopedia/retry-policies) (read 2026-11-29) | A policy lists error types as non-retryable, and a maximum number of attempts. Temporal recommends the non-retryable mark only when a retry is certain to fail. | The table of A5 is a list of non-counting classes beside a limit. It marks a class as non-counting only for a quota wall and a logout, where a retry cannot help the task. |
+
+*Synthesis.* All three sources split a failure by its cause before they count it, and all three move a spent item to an owner. That agrees with ADR-0126 decision 16. None of them has a redesign rung, so that part comes from the operator ruling of 2026-11-06 (Q1).
+
+### A5. Decisions
+
+| Id | Decision | Because | Rejected options and why |
+|---|---|---|---|
+| D-R4.1 | One writer, `blockcount.Add(subject, cycle)`, owns `BlockCounts`. It is idempotent for a subject and a cycle. It stores the last cycle for each subject. | F-R4.3, F-R4.12, ADR-0126 decision 13 | A second writer in `inboxmover`: it repeats the "two readers" fault. |
+| D-R4.2 | `ApplyFailure` is the one caller that adds failure events. It runs once for each failed cycle, before the item moves. | F-R4.4, F-R4.5 | The halt filer as a caller: a halt is not an event (ADR-0126 decision 16). |
+| D-R4.3 | A pure function maps a classified failure to subjects with the table below. It reads host facts (`cycle-state.json` `quota_wall`, the classification and its marker), never message text. | F-R4.10, ADR-0161 decision 6, source K8s | A match on the failure text: it gave a wrong class in F1.10. |
+| D-R4.4 | The item field `failure_count` becomes a copy of the task count. The writer sets it from the count that it just wrote, and stamps `last_failure_cycle` with the cycle. The host write goes first, because `ApplyFailure` runs before the item moves (D-R4.2). Then `parkAtCeiling` (`release.go:97`) calls `bumpWith`, which skips a cycle that is already charged (`item.go:173`). Thus it does not count the copy twice. If the host write fails, the item counter stands alone for that cycle and a signal names the cycle. | F-R4.5, ADR-0161 decision 7 | Two independent counts: they drift after a redesign restart. |
+| D-R4.5 | At the ceiling the item routes to the console with a digest. The quarantine stays only as a loud fallback when the route write fails. | F-R4.6, F-R4.7, F-R4.8, ADR-0126 decision 14 | A quarantine as the main path: no owner reads it. A silent release: a lane claims the item again. |
+| D-R4.6 | Each halt keeps its ceiling. The item that `haltPipelineBlocker` files gains the count and the rung of its subject. A zero-ship halt has no fingerprint. `haltPipelineBlocker` adds one block to the halt code through `blockcount.Add`, so the count of the halt item has one writer (ADR-0126 decision 16). | F-R4.11, plan R4 | A new halt rule: the breakers keep their ceilings (decision 16). |
+| D-R4.7 | The ceiling change rides `workflow.convergence.stage`. At `shadow` the item still quarantines, and a signal names what `enforce` does. At `enforce` the item routes. | ADR-0126 decision 11: the rollout goes through `workflow.convergence.stage`, first `shadow`, then `enforce` | A direct flip of the compiled default: no evidence yet that the route works. |
+
+**The event table (D-R4.3).** It is the table of [convergence policy §3.3](../architecture/convergence-policy.md#33-one-escalation-path-the-redesign-rung), made exact for the code.
+
+| Classified failure | Subjects that get one block |
+|---|---|
+| `quota_wall` has a login end or a quota end | none |
+| Class `integrity-breach` | none (goes to the operator at once) |
+| A phase refusal that routes to the console | none (the console owns it) |
+| Task-level class (`spec`, `capability`, `ship-gate-config`) with a task and a fingerprint | the task and the fingerprint |
+| Task-level class, no fingerprint | the task |
+| Infra class (host fault) with a fingerprint | the fingerprint only |
+| Any other class, a task, no fingerprint | the task, and the signal says "unknown" |
+| Any other class, no task | the fingerprint, else none |
+
+### A6. Components
+
+The order is the order of build. Each component has a red test first. R4 needs R1 (the one block count). If R1 is not on `main`, build R1 first. The plan already lists R1 as a dependency of this item.
+
+| Id | Component | Red test first | Acceptance |
+|---|---|---|---|
+| R4.0 | Read `blockcount.Add` from R1. If R1 gave no writer, R4.0 is the writer: `Add(subject, cycle)` through `UpdateState`, with `lastCycle` in `BlockCount`. | `TestAdd_TheSameSubjectAndCycleAddsOnce` and `TestAdd_ATwoProcessRaceKeepsBothSubjects` fail with no writer. | Two calls for one subject and cycle give one block. Two subjects written by two processes both stay. |
+| R4.1 | `BlockSubjects(cls, wall, task, fingerprint)` in `go/internal/cycleoutcome`. A pure function that returns the subjects of the table. | `TestBlockSubjects_EachRowOfTheTable` has one case for each row. `TestBlockSubjects_AQuotaWallAndALogoutAddNothing` uses a real `quota_wall` fixture for each. A hostile text that says "quota" in a task failure still counts. | Acceptance line 2. Each row of the table has a case. A mutant that drops the wall check fails a test. |
+| R4.2 | `ApplyFailure` calls R4.0 for each subject of R4.1, before `inboxmover.ApplyCycleOutcome`. The caller passes the writer as `FailureInputs.Blocks`, in the style of `WithLedger`. A write error emits a signal and the item still moves. | `TestApplyFailure_AFailedTaskCycleRaisesTheBlockCountOnTheTaskAndTheFingerprint`. `TestApplyFailure_AResumeOfTheSameCycleAddsOnce`. `TestApplyFailure_AStateWriteErrorSignalsAndStillReleasesTheItem`. | The count of `state.json` reads 1 after one failed cycle, and `evolve convergence decide` reads the same value. A wiring test shows that `applyResultFailureOutcome` in `cmd_cycle.go` passes the writer. |
+| R4.3 | The item `failure_count` is set from the task count, and `last_failure_cycle` holds the cycle. The ceiling test reads the same count. | `TestParkAtCeiling_ReadsTheHostCountNotTheItemCounter`. `TestFailureCount_AfterARestartTheItemCopyIsZero`. `TestParkAtCeiling_ACopiedCountIsNotBumpedTwiceInOneCycle`. | One reader of the task count. A test fails if the item counter and the host count differ after a failure. |
+| R4.4 | Ceiling route. `parkAtCeiling` routes the item to the console with the digest when the stage is `enforce`. The route text has the six parts of decision D3 in section 5 of this plan. Its parts: operation, item, cause or "unknown", evidence (the cycle and `audit-fail-reason.json`), impact and next step. At `shadow` the item quarantines, and `CONVERGENCE_CEILING_SHADOW` names the `enforce` route. A failed route write quarantines the item with a signal. | `TestParkAtCeiling_EnforceRoutesToTheConsoleAndDoesNotQuarantine` replaces the three quarantine tests that today assert the old result (`cycleoutcome_test.go:63`, `failure_record_test.go:67`, `refusal_route_test.go:119`). `TestParkAtCeiling_TheRouteTextHasSixParts` reads the whole text with equality, and `TestParkAtCeiling_ARouteWriteErrorQuarantinesLoudly` covers the fallback. | Acceptance line 1 holds only at the stage `enforce`. At the default stage `shadow` the item still quarantines (D-R4.7). The operator flips the stage after a green shadow record, and has not ruled on it yet (ADR-0126, paragraph "Console proposals"). A mutant that restores the quarantine fails the first test. |
+| R4.5 | Lane journey. An item that the ceiling routed is not claimed by a lane, and a route to `lane` returns it. | `TestJourney_AnItemAtTheCeilingIsNotClaimedByAnyLane` goes through `PartitionConsole` and the real claim with an item that production wrote. `TestJourney_RouteLaneReturnsTheItemToTheLanes`. | Acceptance line 3, first half, and the return path. The proof that a design card passed is R5. This component does not build it. |
+| R4.6 | A halt item carries the count and the rung of its subject. `haltPipelineBlocker` reads the count of the fingerprint, and the filed item names it. | `TestHaltPipelineBlocker_TheFiledItemCarriesTheCountAndTheRung`. `TestHaltPipelineBlocker_TheCeilingStillHalts` (preservation). | The halt keeps its ceiling, and its item has the count. |
+
+**Rows of the six-row check (ADR-0161 decision 2).**
+
+| Row | Test |
+|---|---|
+| Red proof | R4.2 and R4.4: the first test of each fails on `main` for the reason of F-R4.3 and F-R4.6. |
+| Journey | R4.5 runs through the real triage and claim path with the item shape that `RouteConsoleRequest` writes. |
+| Preservation | `TestApplyFailureSystemLevelDoesNotQuarantine` (`cycleoutcome_test.go:88`) stays green. A halt still halts at its ceiling. |
+| Wiring | One test for each entry that calls `ApplyFailure`: the cycle-run path (`cmd_cycle.go:316`) and the post-cycle path (`cmd_cycle.go:343`). |
+| Mutation | R4.1 and R4.4 name the mutants above. |
+| Signal | R4.4 reads each whole text with equality. P2 (the helper) can replace the plain comparison when it lands. |
+
+### A7. Limits
+
+- This design does not decide that a design card passed. R5 owns that proof, and it depends on trust root PR 2.
+- A write error of `state.json` loses one block for one cycle. The signal names the cycle, so the console can add it. A test cannot prove that the file lock holds across hosts.
+- The shadow stage proves the count and the digest. It does not prove that the console acts on a routed item. The ceiling flip needs a green shadow record first.
+- The count of a subject is not reset by a delivered item. ADR-0126 decision 15 restarts it at the redesign only.
+
+### A8. Open questions
+
+| Id | Question | Our proposal |
+|---|---|---|
+| Q-R4.1 | Does the stage `shadow` also hold the count writer, or only the route? | The writer runs at both stages, because the count is data, not an action. Only the route follows the stage. |
+| Q-R4.2 | Which marker of the classification names a logout in a failed cycle? Today `retryladder.Class` has `quota` and no logout class (`go/internal/retryladder/classify.go:13`). | R4.1 reads `quota_wall` through `Wall.HasLogin`. Confirm that a logged-out seat writes that field before R4.1 is built. |
+| Q-R4.3 | Is the item `failure_count` still needed for the retry plan (`PlanRound`)? | Yes. R4.3 keeps the field and changes only its writer. |
+
+### A9. Status
+
+| Component | Status |
+|---|---|
+| R4 failure events feed the count; an item at the ceiling routes to the console | Designed 2026-11-29, not built. Components R4.0 to R4.6 are ready for a builder, after R1. Acceptance line 1 holds only at `enforce`; the default stage `shadow` still quarantines until the operator flips it. The names `blockcount.Add`, `BlockSubjects`, `FailureInputs.Blocks` and `CONVERGENCE_CEILING_SHADOW` are proposed and do not exist yet. |
