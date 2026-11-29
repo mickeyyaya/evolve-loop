@@ -27,6 +27,7 @@ type CheckContext struct {
 	EvolveDir   string
 	Policy      Policy
 	Worktrees   WorktreeOptions
+	Processes   ProcessSource
 }
 
 type Check interface {
@@ -36,7 +37,7 @@ type Check interface {
 }
 
 func DefaultChecks() []Check {
-	return []Check{worktreeCheck{}, tempCheck{}, branchCheck{}, runDirCheck{}}
+	return []Check{worktreeCheck{}, tempCheck{}, branchCheck{}, runDirCheck{}, processCheck{}}
 }
 
 func SelectChecks(only string) ([]Check, error) {

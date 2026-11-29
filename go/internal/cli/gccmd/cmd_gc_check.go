@@ -55,6 +55,7 @@ func runGCCheckWith(args []string, getwdFn func() (string, error), abs func(stri
 		EvolveDir:   evolveDir,
 		Policy:      gcPol,
 		Worktrees:   deps.worktreeGCOptions(resolved, evolveDir, gcPol.Worktrees, io.Discard),
+		Processes:   r.processSource(resolved, gcPol.TempTTLHours),
 	}
 	report, err := gc.RunChecks(context.Background(), cc, checks)
 	if err != nil {

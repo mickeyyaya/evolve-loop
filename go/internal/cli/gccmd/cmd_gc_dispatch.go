@@ -49,6 +49,14 @@ func (h ProcessHost) reaper() proctree.Reaper {
 	return proctree.Reaper{List: h.List, Signal: h.Signal, Sleep: h.Sleep, Grace: gcDispatchGrace, Self: os.Getpid()}
 }
 
+func (r gcRun) processSource(projectRoot string, tempTTLHours int) gc.ProcessSource {
+	host := Processes()
+	return gc.ProcessSource{
+		Reaper:   host.reaper(),
+		Dispatch: r.dispatchOptions(host, projectRoot, time.Duration(tempTTLHours)*time.Hour),
+	}
+}
+
 func ReapDispatches(ctx context.Context, projectRoot string, ids []string, stderr io.Writer) proctree.Report {
 	return newGCRun(ctx, false, stderr, stderr, Deps{}).reapDispatches(projectRoot, ids)
 }
