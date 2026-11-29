@@ -7,6 +7,8 @@ import (
 	"io/fs"
 	"path"
 	"strings"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/gotreeskip"
 )
 
 func measured(rel string) bool {
@@ -14,7 +16,7 @@ func measured(rel string) bool {
 		return false
 	}
 	for _, seg := range strings.Split(path.Dir(rel), "/") {
-		if seg != "." && skipDir(seg) {
+		if gotreeskip.SkipDir(seg) {
 			return false
 		}
 	}

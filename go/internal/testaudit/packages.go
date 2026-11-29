@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/gotreeskip"
 )
 
 func CheckPackages(root string, pkgs []string, cfg Config) error {
@@ -51,7 +53,7 @@ func skippedPackage(pkg string) bool {
 		return false
 	}
 	for _, seg := range strings.Split(pkg, "/") {
-		if skippedDir(seg) {
+		if gotreeskip.SkipDir(seg) {
 			return true
 		}
 	}

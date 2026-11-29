@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/gotreeskip"
 )
 
 type Finding struct {
@@ -111,7 +113,7 @@ func testDirs(root string, recursive bool) ([]string, error) {
 		if !d.IsDir() {
 			return nil
 		}
-		if path != root && (!recursive || skippedDir(d.Name())) {
+		if path != root && (!recursive || gotreeskip.SkipDir(d.Name())) {
 			return filepath.SkipDir
 		}
 		if hasTestFile(path) {
@@ -120,10 +122,6 @@ func testDirs(root string, recursive bool) ([]string, error) {
 		return nil
 	})
 	return dirs, err
-}
-
-func skippedDir(name string) bool {
-	return name == "testdata" || name == "vendor" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")
 }
 
 func hasTestFile(dir string) bool {

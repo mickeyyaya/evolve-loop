@@ -17,6 +17,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/gotreeskip"
 	"github.com/mickeyyaya/evolve-loop/go/internal/stelint"
 )
 
@@ -61,7 +62,7 @@ func Defined(goRoot string) ([]string, error) {
 			return err
 		}
 		if d.IsDir() {
-			if path != goRoot && skipDir(d.Name()) {
+			if path != goRoot && gotreeskip.SkipDir(d.Name()) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -75,10 +76,6 @@ func Defined(goRoot string) ([]string, error) {
 		return nil, fmt.Errorf("testrefs: walk %s: %w", goRoot, err)
 	}
 	return sortedKeys(seen), nil
-}
-
-func skipDir(name string) bool {
-	return name == "vendor" || name == "testdata" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")
 }
 
 func collectTests(fset *token.FileSet, path string, seen map[string]bool) error {
