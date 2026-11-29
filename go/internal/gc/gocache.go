@@ -212,22 +212,55 @@ func sparedByHolder(path string, held func(string) (bool, error), errs *[]string
 	return isHeld
 }
 
-func selectOverCap(leastRecentFirst []goCacheEntry, b GoCacheBounds, held func(string) (bool, error), errs *[]string) []goCacheEntry {
+type goCacheDecision struct {
+	entry  goCacheEntry
+	action tempAction
+	err    error
+}
+
+func decideHold(path string, held func(string) (bool, error)) (tempAction, error) {
+	if held == nil {
+		return tempActionRemove, nil
+	}
+	isHeld, err := held(path)
+	switch {
+	case err != nil:
+		return tempActionSpareUnknown, err
+	case isHeld:
+		return tempActionSpareHeld, nil
+	}
+	return tempActionRemove, nil
+}
+
+func decideOverCap(leastRecentFirst []goCacheEntry, b GoCacheBounds, held func(string) (bool, error)) []goCacheDecision {
 	total := totalSize(leastRecentFirst)
 	if b.MaxBytes <= 0 || total <= b.MaxBytes {
 		return nil
 	}
 	inUseSince := b.Now.Add(-GoCacheInUseWindow)
-	var victims []goCacheEntry
+	var decisions []goCacheDecision
 	for _, e := range leastRecentFirst {
 		if total <= b.MaxBytes || !e.mtime.Before(inUseSince) {
 			break
 		}
-		if sparedByHolder(e.path(), held, errs) {
-			continue
+		action, err := decideHold(e.path(), held)
+		decisions = append(decisions, goCacheDecision{entry: e, action: action, err: err})
+		if action == tempActionRemove {
+			total -= e.size
 		}
-		victims = append(victims, e)
-		total -= e.size
+	}
+	return decisions
+}
+
+func selectOverCap(leastRecentFirst []goCacheEntry, b GoCacheBounds, held func(string) (bool, error), errs *[]string) []goCacheEntry {
+	var victims []goCacheEntry
+	for _, d := range decideOverCap(leastRecentFirst, b, held) {
+		switch d.action {
+		case tempActionRemove:
+			victims = append(victims, d.entry)
+		case tempActionSpareUnknown:
+			*errs = append(*errs, fmt.Sprintf("spared %s: liveness unknown: %v", d.entry.path(), d.err))
+		}
 	}
 	return victims
 }

@@ -56,6 +56,7 @@ func runGCCheckWith(args []string, getwdFn func() (string, error), abs func(stri
 		Policy:      gcPol,
 		Worktrees:   deps.worktreeGCOptions(resolved, evolveDir, gcPol.Worktrees, io.Discard),
 		Processes:   r.processSource(resolved, gcPol.TempTTLHours),
+		GoCache:     r.goCacheSource(),
 	}
 	report, err := gc.RunChecks(context.Background(), cc, checks)
 	if err != nil {
@@ -76,4 +77,13 @@ func printGCCheckReport(report gc.CheckReport, asJSON bool, stdout, stderr io.Wr
 		}
 	}
 	return exitOK
+}
+
+func (r gcRun) goCacheSource() gc.GoCacheSource {
+	dir, err := GoCacheDir(r.ctx)
+	if err != nil {
+		fmt.Fprintf(r.stderr, "evolve gc check: go build cache check skipped: %v\n", err)
+		return gc.GoCacheSource{}
+	}
+	return gc.GoCacheSource{Dir: dir, Held: gc.LiveHolderProbe(r.ctx, r.exec)}
 }

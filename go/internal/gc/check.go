@@ -28,6 +28,7 @@ type CheckContext struct {
 	Policy      Policy
 	Worktrees   WorktreeOptions
 	Processes   ProcessSource
+	GoCache     GoCacheSource
 }
 
 type Check interface {
@@ -37,7 +38,7 @@ type Check interface {
 }
 
 func DefaultChecks() []Check {
-	return []Check{worktreeCheck{}, tempCheck{}, branchCheck{}, runDirCheck{}, processCheck{}}
+	return []Check{worktreeCheck{}, tempCheck{}, branchCheck{}, runDirCheck{}, processCheck{}, gocacheCheck{}}
 }
 
 func SelectChecks(only string) ([]Check, error) {

@@ -2,8 +2,10 @@ package gccmd
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,7 +16,7 @@ import (
 )
 
 func TestRunGCCheck_CLIModesAndErrors(t *testing.T) {
-	t.Parallel()
+	t.Setenv("GOCACHE", t.TempDir())
 	hub := gittest.Fixture(t)
 	hub.Write("README.md", "hub\n")
 	hub.Git("add", "-A")
@@ -37,7 +39,7 @@ func TestRunGCCheck_CLIModesAndErrors(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &rep); err != nil {
 		t.Fatalf("decode report: %v\n%s", err, stdout.String())
 	}
-	if len(rep.Checks) != 5 || rep.Checks[0].Name != "worktrees" || len(rep.Checks[0].Items) != 1 || rep.Checks[1].Name != "temp" || rep.Checks[2].Name != "branches" || rep.Checks[3].Name != "rundirs" || rep.Checks[4].Name != "processes" {
+	if len(rep.Checks) != 6 || rep.Checks[0].Name != "worktrees" || len(rep.Checks[0].Items) != 1 || rep.Checks[1].Name != "temp" || rep.Checks[2].Name != "branches" || rep.Checks[3].Name != "rundirs" || rep.Checks[4].Name != "processes" || rep.Checks[5].Name != "gocache" {
 		t.Fatalf("unexpected report: %+v", rep)
 	}
 
@@ -83,5 +85,19 @@ func TestRunGCCheck_CLIModesAndErrors(t *testing.T) {
 	stderr.Reset()
 	if rc := runGCCheckWith([]string{"--project-root", hub.Dir, "--json"}, os.Getwd, func(string) (string, error) { return "", errors.New("bad abs") }, &stdout, &stderr, testDeps()); rc != exitFailed {
 		t.Errorf("failing abs rc=%d, want %d", rc, exitFailed)
+	}
+}
+
+func TestGCRunGoCacheSource_AnUnresolvableCacheIsSkippedWithANotice(t *testing.T) {
+	e2FakeGoOnPath(t, "sleep 5\necho /late\n")
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	var stderr strings.Builder
+	r := newGCRun(ctx, true, io.Discard, &stderr, Deps{})
+
+	src := r.goCacheSource()
+
+	if src.Dir != "" || src.Held != nil || !strings.Contains(stderr.String(), "go build cache check skipped") {
+		t.Fatalf("src = %+v, stderr = %q, want an empty source and a skip notice", src, stderr.String())
 	}
 }

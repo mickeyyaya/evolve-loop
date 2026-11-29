@@ -3,6 +3,11 @@
     "Red first: the report of a fixture cache lists each entry with its rule",
     "The existing gocache tests pass unchanged"
   ],
+  "consumed": {
+    "at": "2026-11-29T07:17:58Z",
+    "cycle": "",
+    "via": "ship"
+  },
   "created_at": "2026-11-20T00:51:01Z",
   "deps": [
     "recycle-x1a-check-registry-worktrees",
