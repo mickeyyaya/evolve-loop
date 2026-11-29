@@ -32,6 +32,7 @@ The operator verbs:
 - `evolve landing list` prints each record.
 - `evolve landing approve --cycle N --tree SHA [--audit-report P] --operator` approves a held tree. It refuses in a process that does not hold the dispatch credential, whatever the credential stage. It also refuses with no `--operator`, no `held-for-operator` record or a different tree. It reads the audit report of the hold (`--audit-report` is optional but must name that file) and calls `VerifyAudit`. It refuses a report that is absent, is not PASS, names a builder family or did not run at the deep tier. It also refuses a report for another tree or diff, or with a body that differs from its digest.
 - `evolve landing audit --cycle N` runs the audit dispatch of a held cycle again (the same function that the ship calls). It needs the dispatch credential.
+- `evolve landing audit --waiting` retries each held cycle whose audit report is a WAIT with the reason `ship_window_held` or `port_not_wired`. It uses `heldaudit.Sweep`. A sweep skips each record while a live ship window or the `ship.lock` is held, and keeps the WAIT report. Otherwise it runs the same dispatch, which is idempotent per tree. It prints the counts retried, skipped and failed. The boundary runs it as an advisory step before the quality report, so a held audit gets a real report without an operator command.
 - `evolve landing reject --cycle N --tree SHA --operator` rejects it.
 - `evolve wave status` prints a `held:` line for each `held-for-operator` record, and its JSON has the `held` list.
 

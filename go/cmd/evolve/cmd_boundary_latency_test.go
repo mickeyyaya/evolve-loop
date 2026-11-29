@@ -12,7 +12,7 @@ import (
 
 var boundaryFullVerbs = []string{
 	"loop-stop", "pr", boundaryRatchetVerb, "sync-main", queueApplyVerb, waveBuildVerb, "inbox", "selfheal", "selfheal",
-	"quality", "wave", "gc", "code", "loop-stop", boundaryLogVerb, "loop",
+	"landing", "quality", "wave", "gc", "code", "loop-stop", boundaryLogVerb, "loop",
 }
 
 const latencyTestRoot = "/plane"
@@ -196,7 +196,7 @@ func TestWaveNext_AFailedLatencyCheckWarnsAndTheWaveLaunches(t *testing.T) {
 		failAt int
 		verb   string
 	}{
-		{"wave latency check fails", 12, "wave"},
+		{"wave latency check fails", 13, "wave"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

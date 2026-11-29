@@ -70,6 +70,18 @@ func Held(ctx context.Context) bool {
 	return l != nil
 }
 
+func Busy(evolveDir string, opts Options) (bool, error) {
+	o := opts.normalized()
+	rec, ok, err := readRecord(PathIn(evolveDir))
+	if !ok {
+		return false, err
+	}
+	if err != nil {
+		return false, nil
+	}
+	return runlease.OwnerLive(runlease.Lease{OwnerPID: rec.OwnerPID, HeartbeatAt: rec.HeartbeatAt}, o.Now(), o.TTL, o.Alive), nil
+}
+
 func (o Options) normalized() Options {
 	if o.TTL <= 0 {
 		o.TTL = DefaultTTL

@@ -203,7 +203,7 @@ func TestBoundarySteps_ApplyTheQueueRightAfterSyncMain(t *testing.T) {
 		verbs = append(verbs, s.verb)
 	}
 	got := strings.Join(verbs, " ")
-	if !strings.Contains(got, "sync-main "+queueApplyVerb+" "+waveBuildVerb+" inbox selfheal selfheal quality") {
+	if !strings.Contains(got, "sync-main "+queueApplyVerb+" "+waveBuildVerb+" inbox selfheal selfheal landing quality") {
 		t.Fatalf("steps = %s, want %s right after sync-main", got, queueApplyVerb)
 	}
 }
