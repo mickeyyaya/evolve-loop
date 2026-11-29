@@ -171,7 +171,7 @@ func newGCRun(ctx context.Context, dryRun bool, stdout, stderr io.Writer, deps D
 	r := gcRun{ctx: ctx, dryRun: dryRun, stdout: stdout, stderr: stderr, deps: deps,
 		reapers: ActiveReapers(),
 		kill:    func(pid int) error { return syscall.Kill(pid, syscall.SIGTERM) },
-		remove:  os.Remove, removeAll: os.RemoveAll, abs: filepath.Abs, exec: sysexec.DefaultRunner}
+		remove:  os.Remove, removeAll: os.RemoveAll, abs: filepath.Abs, exec: deps.exec()}
 	if dryRun {
 		noop := func(string) error { return nil }
 		r.kill, r.remove, r.removeAll = func(int) error { return nil }, noop, noop
