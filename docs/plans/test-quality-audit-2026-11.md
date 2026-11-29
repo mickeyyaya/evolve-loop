@@ -241,3 +241,137 @@ The date and the owner of goal 3 follow the count. The console sets the date in 
 The tooling and the first fix batches are on main. T6 for `go/cmd/evolve`, T8 and T10 have open items. The build floor now runs the test-audit ratchet ([#1597](https://github.com/mickeyyaya/evolve-loop/pull/1597)). The ship backstop does not run it yet, and the item `ship-backstop-runs-the-test-audit-ratchet` tracks that. The operator dropped T9 on 2026-11-22.
 
 The follow-up draft `followups/test-audit-t9-apicover-named-tests-remaining.json` stays unfiled.
+
+## Addendum 2026-11-29: design of T10, the admission checks of a fix item
+
+Item: `test-audit-t10-fix-item-checks`. This addendum does not change the history above. It corrects three premises of the T10 row of section 7, and it gives a builder the components, red tests and acceptance. Commit `ade365123` of `origin/main` is the base for each `path:line` below.
+
+### A.1 Facts that change the T10 row
+
+**F-A1.** `AgentOwedFiles` is a list on the contract of a phase, not of an item (`go/internal/phasecontract/contract_registry.go:62`). `FromSpec` copies it from the phase spec (`go/internal/phasecontract/contract_from_spec.go:22`). The gate reads it (`go/internal/deliverable/secondaries.go:14`).
+
+*Implication:* if `build` owes `mutation.json` through this list, every build owes it, including a feature item. The text of D9 ("T10 adds `mutation.json` to `AgentOwedFiles`", section 4) cannot be built as written. The owed file must depend on the item.
+
+**F-A2.** No inbox field marks a fix item. The item struct has `Kind`, `Files`, `ProtectedFiles` and `DeliverableKind` (`go/internal/inboxbatch/item.go:28,35,36,47`). The item of T10 has `"kind": "feature"`. `DeliverableKind` drives routing with two values, `code` and `document` (`go/internal/router/signals.go:137-150`, `go/internal/config/domain.go:36-42`).
+
+*Implication:* a third `deliverable_kind` changes the router and the registry. A new field costs less.
+
+**F-A3.** `scope.json` does not exist. The package embeds `fakes.json` and `guards.json` only (`go/internal/testaudit/config.go:32-36`). `Fake` has a `SuiteDir` and no fake location (`go/internal/testaudit/config.go:19-24`). `AuditScope` scopes the ratchet by changed package (`go/internal/testaudit/scope.go:19`). It does not refuse a diff.
+
+*Implication:* T10 adds `scope.json` and its check as new code, in the style of `fakes.json`.
+
+**F-A4.** The changed paths already reach the build verify step. `verifyDeliverable` passes them to `VerifyBuildWithChangedPathsStage` (`go/internal/cli/phasecmd/phase_verify.go:117-121`). The TDD floor adds violations in the same file (`go/internal/cli/phasecmd/phase_verify.go:132`). The architecture-docs check is a precedent for a diff-based violation (`go/internal/deliverable/architecture_docs.go:14-24`).
+
+*Implication:* the diff check needs no new plumbing. It is one more function in this chain.
+
+**F-A5.** The harness already knows the claimed item in the build and audit phases. `taskItemRefs` resolves each bound item (`go/internal/core/task_contract.go:91`), and `deliverableBlock` already writes per-item lines into the task contract (`go/internal/core/task_contract.go:169`). The facts block of the audit has a fixed heading (`go/internal/core/auditfacts/auditfacts.go:15`), and the persona says the gates in it are host data (`agents/evolve-auditor.md:91`).
+
+*Implication:* the host can run the replay and write the result as a fact. The auditor persona then needs one line, not a procedure.
+
+**F-A6.** The auditor persona has no text about mutants on main (`git grep -n -i mutant agents/evolve-auditor.md` finds nothing). The reviewer persona shows the practice: up to ten `go test -overlay` mutants in a scratch copy (`agents/evolve-code-reviewer.md:68`). The triage of the item reports that an open PR claims `agents/evolve-auditor.md`. I did not verify the PR number.
+
+*Implication:* the persona edit is the last component, and it waits for that PR.
+
+**F-A7.** Outside practice agrees with D9. Guides from 2026 call a mutation score a gate for AI-written tests. Such tests can reach full line coverage and still miss most mutants ([Augment Code guide](https://www.augmentcode.com/guides/mutation-testing-ai-generated-code), found 2026-11-29, undated page; [QA Bash](https://www.qabash.com/blog/mutation-testing-ai-written-tests), found 2026-11-29, undated page).
+
+The same search found no source on the replay of one recorded mutant, or on an edit allowlist for an agent. The Go tool `gremlins` generates its own mutants ([gremlins](https://github.com/go-gremlins/gremlins), found 2026-11-29). Synthesis: the replay and the path check are our own small code.
+
+*Implication:* D9 stays. The mutant is data in `mutation.json`, and plain code replays it.
+
+### A.2 Candidate designs
+
+Scoring key: 0 = fails the criterion, 1 = meets it in part, 2 = meets it.
+
+**How the harness identifies a fix item (question Q1).**
+
+| Design | Item-specific (F-A1) | No router change (F-A2) | Author sets it once | Total |
+|---|---|---|---|---|
+| I1. New `deliverable_kind: "test-fix"` | 2 | 0 | 2 | 4 |
+| I2. New optional boolean field `test_fix` on the inbox item | 2 | 2 | 2 | 6 |
+| I3. Derive it: every path in `files` is inside `scope.json` | 2 | 2 | 1 | 5 |
+| I4. Match on the id prefix `test-audit-` | 1 | 2 | 0 | 3 |
+
+I3 loses by one point. An item with an empty or wide `files` list gives a wrong answer (the item of T10 lists only `agents/evolve-auditor.md`). A feature item with test files only matches by mistake. I4 breaks when a name changes.
+
+**Who replays the recorded mutants (question Q2).**
+
+| Design | Deterministic (rule 5) | Cost for the auditor | Protected-file edit stays small | Total |
+|---|---|---|---|---|
+| E1. The auditor persona tells the model to re-run each mutant | 0 | 0 | 0 | 0 |
+| E2. A host function replays each mutant, and the audit reads the result in its facts block | 2 | 2 | 2 | 6 |
+| E3. Adopt `gremlins` or `go-mutesting` and gate its score | 1 | 1 | 2 | 4 |
+
+E1 asks a model for work that a ten-line loop does, and the model can skip it. E3 adds a module that D9 already rejected: no gate reads the output of those tools for a lane item. E2 wins.
+
+**Where the owed file is declared (question Q3).**
+
+| Design | Item-specific | Reuses the existing check | Prompt tells the builder | Total |
+|---|---|---|---|---|
+| O1. Add `mutation.json` to `agent_owed` of `build` | 0 | 2 | 2 | 4 |
+| O2. A second phase spec for fix items | 2 | 1 | 1 | 4 |
+| O3. A host check in the verify chain, plus a line in the task contract of a fix item | 2 | 1 | 2 | 5 |
+
+O3 wins. It reuses the violation code `CodeMissingSecondary` and the JSON parse rule of `secondaryParseError` (`go/internal/deliverable/secondaries.go:21,36`). It tells the builder the exact path through the task contract block.
+
+### A.3 Decisions
+
+| Id | Decision | Because | Rejected options |
+|---|---|---|---|
+| D-A1 | The inbox item gets an optional boolean `test_fix`. The author sets it. | F-A2 (I2) | I1 ripples into the router. I3 and I4 guess. |
+| D-A2 | `scope.json` is embedded data in `internal/testaudit`. It lists the allowed suffixes, directories and the fake directories. A pure function `CheckFixScope` refuses each path outside it. | F-A3 | A hard-coded list in Go hides the scope from a reviewer. |
+| D-A3 | `mutation.json` has one schema, checked by `ReadMutations`. A host function `ReplayMutants` re-runs each mutant in a scratch copy with `go test -overlay`. A live mutant is a violation. | F-A5, F-A7 (E2) | E1 and E3, above. |
+| D-A4 | One function `withTestFixViolations` joins the verify chain of `build` and `audit`. It runs only for a bound item with `test_fix` true. It starts at stage shadow and flips to enforce after a verified green shadow record. | F-A1, F-A4 (O3) | O1 charges every build. |
+| D-A5 | The auditor persona gets one rule: a `test_fix_mutant_live` fact means FAIL. | F-A5, F-A6 | A re-run procedure in the persona. |
+
+*Consequences.* Good: the deterministic parts are code with red tests. The model judges only the quality of the tests. Bad: the replay costs one `go test` for each mutant.
+
+The ten-mutant limit of the reviewer persona caps the cost (`agents/evolve-code-reviewer.md:68`). One package for each fix item also caps it (section 7). *What changes our mind:* more than 2 false live-mutant violations in 20 shadow items. Then weaken the replay to a report-only fact.
+
+*Limits.* The replay proves that a recorded mutant is killed. It does not prove that the author chose a good mutant. The auditor still judges that, as D9 says. A rewrite with no mutable statement records `no_mutable_reason`, and the auditor judges the reason.
+
+### A.4 Worked example
+
+A fix item for `internal/bridge` sets `"test_fix": true` and `"files": ["go/internal/bridge/completion_test.go"]`. The builder rewrites one test. It writes `mutation.json` in its workspace:
+
+```json
+{"schema": 1, "mutants": [
+  {"id": "m1", "package": "internal/bridge", "test": "TestPoll_NonZeroExit",
+   "file": "completion.go", "find": "if code != 0 {", "replace": "if code != 99 {"}
+]}
+```
+
+Verify runs three checks. First, `mutation.json` exists and parses. Second, the diff holds `completion_test.go` only, so `CheckFixScope` returns no path.
+
+Third, `ReplayMutants` swaps the `find` text for the `replace` text in a copy of `completion.go`. It then runs `go test -overlay <json> -run '^TestPoll_NonZeroExit$' ./internal/bridge`. The test fails, so the mutant is killed. If the test passes, the result is `test_fix_mutant_live` and the audit gives FAIL. If the builder also edits `completion.go`, the diff check returns that path as outside the scope.
+
+### A.5 Components
+
+Each component has its own red test, written before the code. The builder runs T10a to T10e in the lane. T10f goes through the console, because `agents/evolve-auditor.md` is a protected surface.
+
+| Id | Component | Red test first | Home |
+|---|---|---|---|
+| T10a | Field `test_fix` on the inbox item: struct field, clean and field-owner row (author-owned). | `LoadFile` of an item with `"test_fix": true` gives `Item.TestFix == true`. An item with no field gives false. The field-owner table test fails until the row exists. | `go/internal/inboxbatch/item.go`, `go/internal/inboxbatch/fieldowner.go` |
+| T10b | `scope.json`, its embed and `validate` rows, and `CheckFixScope(changed []string, cfg Config) []string`. | A production `.go` file is returned. `x_test.go`, a `testdata` file and a file under a fake directory are not. A path with `..` is returned. A `scope.json` row with no reason fails `validate`. | `go/internal/testaudit/scope.json`, `go/internal/testaudit/config.go`, new `go/internal/testaudit/fixscope.go` |
+| T10c | The `mutation.json` schema with `ReadMutations`: a mutant needs `id`, `package`, `test`, `file`, `find` and `replace`. A file with no mutant needs `no_mutable_reason`. | A file with no `mutants` and no reason is refused. A mutant with an empty `find` is refused. A `file` outside the package is refused. | new `go/internal/testaudit/mutation.go` |
+| T10d | `ReplayMutants(ctx, worktree, m, runner)`. The `runner` is a seam, so the test needs no `go test`. It writes the overlay in a temp directory and returns one result for each mutant. | A runner that exits 1 gives killed. A runner that exits 0 gives live. A `find` text that is absent from the file gives an error, not killed. A temp directory stays out of the worktree. | new `go/internal/testaudit/replay.go` |
+| T10e | `withTestFixViolations` in the verify chain of `build` and `audit`, and one owed-file line in `deliverableBlock`. Violation codes: `test_fix_mutation_missing`, `test_fix_scope`, `test_fix_mutant_live`. The audit writes the live-mutant fact in its facts block. | A bound item with `test_fix` and no `mutation.json` gives `test_fix_mutation_missing`. A diff with a production `.go` file gives `test_fix_scope`. A live mutant gives `test_fix_mutant_live`. A bound item without `test_fix` gives no violation. At stage shadow the violation is a warning. | `go/internal/cli/phasecmd/phase_verify.go`, `go/internal/core/task_contract.go`, `go/internal/core/auditfacts/auditfacts.go` |
+| T10f | Persona rule in `agents/evolve-auditor.md`: a `test_fix_mutant_live` fact means FAIL. Console build, after the PR that claims the file lands. | A test reads the persona text and asserts that the fact name is present. A replay fixture with a live mutant ends in FAIL through the audit gate. | `agents/evolve-auditor.md` |
+
+Order: T10a, T10b and T10c can start together. T10d needs T10c. T10e needs T10a to T10d. T10f is last.
+
+### A.6 Acceptance
+
+One named test for each criterion of the item. The builder names them before the code.
+
+| Criterion of the item | Test (builder names it) | Proof of fail first |
+|---|---|---|
+| A fix item with no `mutation.json` fails phase verify. | `TestVerifyBuild_TestFixItemWithoutMutationJSON_Fails` | Run before T10e: the verify result is OK, so the test fails. |
+| The auditor re-runs a recorded mutant, and a live mutant gives FAIL. | `TestReplayMutants_LiveMutantIsReported` and `TestAuditorPersona_LiveMutantFactMeansFail` | Run before T10d and T10f: the symbol and the persona text are absent. |
+| A fix item whose diff leaves `scope.json` is refused. | `TestCheckFixScope_ProductionFileRefused` and `TestCheckFixScope_FakeDirAccepted` | Run before T10b: the symbol is absent. |
+
+Whole-tree checks before ship: the `evolve test audit` ratchet, `apicover-check`, the protected-surface check and `-race`. Also run one mutant of the scope function: add `.go` to the allowed suffixes. `TestCheckFixScope_ProductionFileRefused` must fail.
+
+### A.7 Open questions
+
+- **Q-A1.** The PR that claims `agents/evolve-auditor.md` is unverified. The console checks the claim before T10f.
+- **Q-A2.** The date to flip shadow to enforce is not set. The rule of the operator (shadow, then a verified record, then enforce) decides it. The record needs 20 fix items, and today three fix batches are open (T6, T8a to T8c), so the first record can exist after T8.
