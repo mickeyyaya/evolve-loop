@@ -228,3 +228,109 @@ A reviewer seat reviews the patch of each step, and the commit gate binds the fi
 1. **Name.** The item says `evolve console land`. This plan says `evolve pr submit` (D1). Does the operator want the `console` namespace? The engine does not change. *Default:* `evolve pr submit`.
 2. **Step B3.** Must the verb run `evolve floor run` and `evolve cover changed` for Go changes? It makes the guarantee complete. It costs one full suite, and A8 of the SOP limits suites during a wave. *Default:* this plan leaves B3 out of the first build.
 3. **Seats of B4.** Closed. The capability rule of the gate (`go/internal/commitgate/reviewers.go:19`, `:28`, `:29`) is the single home of the seat list (F2.25). C8 removes the second list from SOP B4 and links to the gate. The verb follows the gate.
+
+## 11. Addendum of 2026-11-29: the build brief
+
+This addendum does not change sections 1 to 10. It adds what a builder needs to start. The sections above stay as the record of the third revision.
+
+**Why now.** Three things changed since the plan cited `eaa0cf56a`. First, `origin/main` moved to `ade365123`, and 37 files in the paths of this plan changed. Second, the inbox item `console-land-verb-runs-the-static-check-in` still lists a clean-checkout recovery for `SELF_SHA_TAMPERED` (acceptance row 3), and D9 refused that recovery. Nothing records which side wins.
+
+Third, the item lists `go/cmd/evolve/cmd_integration_batch.go`, which in-flight work already claims. The builder needs an order that avoids that file at the start.
+
+### 11.1 Facts, refreshed
+
+Each line below was read on `origin/main` at `ade365123` on 2026-11-29. A cite in sections 2 to 10 that differs from a line here is out of date, and this table wins.
+
+| Id | Fact | Source |
+|---|---|---|
+| F11.1 | No `prsubmit` package, no `pr submit` arm and no `console` verb exist. The plan is still unbuilt. | `go/internal/cli/landcmd/cmd_pr.go:74` to `:83` (arms: `window`, `boundary`, `refresh`, `merge`), `go/cmd/evolve/registry.go:55`, `:69` |
+| F11.2 | The `pr` family runs on `landcmd.Deps` with five fields. The exit constants of that package are 0 ok, 1 refused, 2 io, 3 boundary, 10 usage. The new verb must use 0, 2, 3 and 10 and never 1. | `go/internal/cli/landcmd/deps.go:14` to `:18`, `:21` to `:27`, `go/cmd/evolve/cmd_pr.go:12` |
+| F11.3 | `ensurePullRequest` still prints the PR number and returns only an error. | `go/cmd/evolve/cmd_ship_pr.go:87`, `:93`, `:106` |
+| F11.4 | `evolve ship` has `--auto-confirm` (the value is the reason) and two bypass flags. Ship runs through `shipRunFn`. A test can swap `shipRunFn`. | `go/cmd/evolve/cmd_ship.go:37`, `:40`, `:41`, `go/cmd/evolve/cmd_ship_root_test.go:20` |
+| F11.5 | Ship gives `COMMIT_GATE_STALE` when the attested tree differs from the staged tree. | `go/internal/phases/ship/commitgate.go:85` to `:93`, `go/internal/shiperr/shiperr.go:69` |
+| F11.6 | `SELF_SHA_TAMPERED` is a typed code. The ship repair registry heals the pin only when the running binary equals the binary that `HEAD` commits. Otherwise it returns `repairNone`. | `go/internal/shiperr/shiperr.go:43`, `go/internal/phases/ship/repair.go:30`, `:31`, `:87`, `:103` to `:106` |
+| F11.7 | The ship text for the tampered pin still says to remove `expected_ship_sha`. C7 is not done. | `go/internal/phases/ship/verify.go:60`, `:91` |
+| F11.8 | `reset-sha` accepts a build commit that is an ancestor of `HEAD` of the root. A commit is an ancestor of itself. `--operator` skips the proof. | `go/cmd/evolve/cmd_resetsha.go:32`, `:54`, `:63` |
+| F11.9 | The gate still denies a review run with log text only. `Result` has no typed refusal. | `go/internal/commitgate/review_runs.go:40`, `:45`, `go/internal/commitgate/commitgate.go:57` |
+| F11.10 | The pull-ref wait is `Train.waitPullRef`. `Record` calls it with the host head. Its refusal text names the pull ref and the head branch. | `go/internal/integration/train.go:502`, `:512`, `:536` to `:548` |
+| F11.11 | `recordPRVerb` and `recordPR` stay in `cmd_integration_batch.go`. Another change claims that file now. | `go/cmd/evolve/cmd_integration_batch.go:335`, `:451` |
+| F11.12 | The SOP still lists the item as unbuilt. | `docs/operations/console-checkin-sop.md:294` |
+
+*Implication:* the plan is still the right base. Only the cites moved. C7 and C3 are free of the claimed file. Only C5 touches it.
+
+### 11.2 The item acceptance rows against the plan
+
+The item has five acceptance rows. Four match a red test of section 6. One conflicts with D9.
+
+| Row of the item | Red test of the plan | Status |
+|---|---|---|
+| 1. A file that changed after the gate gives exit 3 `COMMIT_GATE_STALE` with the next action. | T6 | Matches. |
+| 2. `refs/pull/N/head` differs from the branch head: refuse, and `record-pr` runs 0 times. | T11 | Matches. |
+| 3. `SELF_SHA_TAMPERED`: build from a clean detached checkout, require `authorized: provenance`, remove the checkout. A provenance that is not verified exits 3 and never passes `--operator`. | T7 | **Conflict.** D9 stops and reports. See 11.3. |
+| 4. A skipped step exits 3 and names the step. | T1 | Matches. The verb reads facts, not a log. A fixture with a PR and no attestation exits `CHAIN_BROKEN`, and the refusal line names L3. |
+| 5. No flag skips the commit gate or the prefix gate. | T13 | Matches. |
+
+### 11.3 Decision R1: the recovery of `SELF_SHA_TAMPERED`
+
+The conflict needs a decision before a build. The first candidate is the item as written. The next three are the options that the facts leave.
+
+| Criterion (weight) | A. Stop and report (D9) | B. The item as written: clean checkout of the branch head, build, `reset-sha` | C. Same, but build from a clean checkout of `origin/main`, inside the ship repair registry | D. `evolve rebuild --repin` |
+|---|---|---|---|---|
+| The proof means something (3) | 5. No proof is claimed. | 0. The build commit is `HEAD`, and `cmd_resetsha.go:54` accepts it by self-ancestry (F11.8). The check passes for any branch content. | 4. The binary comes from reviewed `main` source, not from the branch. A branch cannot change the binary that ships it. | 1. Its provenance is the commit of the running binary (F2.13). |
+| Adds no authority (3) | 5 | 1. It adds a build-and-pin path with a vacuous proof. | 3. It adds a path, but under the one repair registry (F11.6) and with a real proof. | 2 |
+| One home for the repin rule (1) | 5 | 1. A second healer in the verb. | 5. The one registry. | 3 |
+| Removes the manual stop (1) | 1 | 5 | 5 | 2. It cannot repair a worktree pin (F2.13). |
+| Build size (1) | 5. Text only (C7). | 2 | 1. It changes ship, a protected surface. | 3 |
+| **Weighted score (max 45)** | 15 + 15 + 5 + 1 + 5 = **41** | 0 + 3 + 1 + 5 + 2 = **11** | 12 + 9 + 5 + 5 + 1 = **32** | 3 + 6 + 3 + 2 + 3 = **17** |
+
+**Decision R1.** Keep D9 for the first build. Row 3 of the item is superseded for this build: `SELF_SHA_TAMPERED` that the repair registry does not heal exits 3 with the stop-and-report text (T7). Option C is the right automated recovery, and it ships as its own item with its own design review, because it changes ship. The item text of that follow-up is in 11.6.
+
+*Why not B.* It is the item as written, and its proof cannot fail. A check that cannot fail does not guard anything. The plan of 2026-11-23 reached the same result (F2.22), and F11.8 confirms the code did not change.
+
+*Outside practice.* The SLSA FAQ separates a reproducible build from a verified one. Only a second, independent rebuild of the source corroborates the claim ([slsa.dev FAQ](https://slsa.dev/spec/v1.0-rc2/faq), read 2026-11-29). A rebuild by the same party from the same checkout that holds the change is not independent.
+
+This supports C over B: C rebuilds a source that the branch cannot alter. The same query found a usual manual flow: check a signed tag, build, then compare the hash. It also found that a stable toolchain is a need, so C must pin the Go version (vendor project pages, read 2026-11-29, low weight).
+
+*What changes our mind.* If the operator wants the item row 3 as written, B can ship with `origin/main` as the build source. That is C under the verb, with a second home of the repin rule. The cost is the second home (F2.21).
+
+### 11.4 Decision R2: the build order around the overlap
+
+The item says the build waits until the overlap on `cmd_integration_batch.go` clears. Three orders are possible.
+
+| Criterion (weight) | A. Wait for the whole overlap to clear | B. Build all components in the order of section 7 and rebase at the end | C. Build in slices; the one slice that needs the claimed file goes last |
+|---|---|---|---|
+| Delay before the first slice (2) | 0 | 5 | 5 |
+| Rebase conflict risk (2) | 5 | 1. A late conflict hits the largest patch. | 4. Only C5 conflicts, and its change there is small. |
+| Fit with the rule of linear PRs (1) | 5 | 3 | 5. One PR for each slice, each rebuilt linear from `origin/main`. |
+| Each slice proves itself (1) | 5 | 2 | 5 |
+| **Weighted score (max 30)** | 0 + 10 + 5 + 5 = **20** | 10 + 2 + 3 + 2 = **17** | 10 + 8 + 5 + 5 = **28** |
+
+**Decision R2.** Build in slices, with C5 last. Slice 1 is C7 and C3.
+
+Slice 2 is C1, C2 and C4 with the verb entry point. Slice 3 is C5, the only slice that edits `cmd_integration_batch.go` (the shared binder, F11.11). Slice 4 is C6 and C8.
+
+The builder runs `git diff --name-only origin/main...origin/<branch>` for each open PR before slice 3, as SOP B8 requires.
+
+### 11.5 Build brief
+
+Each slice is a PR. A slice has red tests first, and each test runs through `evolve pr submit` or the named verb, not through a unit seam. A fixture swaps `shipRunFn` (F11.4) and a fake `gh`.
+
+| Slice | Components | Red tests first | Acceptance |
+|---|---|---|---|
+| 1 | C7, C3 | T15; T4, T5, T5b | The ship text for the tampered pin holds no `remove .evolve/state.json`. `commitgate.Result` carries `REVIEW_STALE` and `REVIEW_RUN_UNKNOWN` as typed values, and a lint failure carries none. Each test fails on `origin/main` for the reason it names. |
+| 2 | C1, C2, C4, the arm `submit` in `landcmd` and the registry entry | T1, T1b to T1e, T2, T3, T6, T7, T9, T10, T18 | A stale gate exits 3 with `COMMIT_GATE_STALE` and a next action. A tampered pin that the registry does not heal exits 3 and starts no build. An empty `--ship-reason` exits 10. T18 is new: no path of the verb returns exit 1. |
+| 3 | C5 | T11, T11b, T12 | A fixture where `refs/pull/N/head` differs from `HEAD` exits 3 `PR_HEAD_MISMATCH` and runs `Train.Record` 0 times. `errors.As` still finds the `*Refusal` in a `Record` timeout. |
+| 4 | C6, C8 | T13, T14, T16, T17 | The flag list holds no `bypass`, `force`, `operator` or `skip` name. `evolve docs sop check` refuses a stale region. The SOP row of the follow-up table loses this item. |
+
+*Mutant check for each slice.* A reviewer removes one guard at a time (the staged-path check, the head compare, the `CHAIN_BROKEN` arm) and runs the slice tests. Each removal must turn at least one test red. A guard that no test catches is a defect of the test set.
+
+*Limit.* The tests use fakes for `gh` and for the remote. They cannot prove how GitHub orders `refs/pull/N/head` against the head of the branch in real time. T11b covers the wait and its refusal only.
+
+### 11.6 Follow-up item to file
+
+The console files this item through the inbox PR, as SOP B8 requires. Subject: *the ship repair registry heals `SELF_SHA_TAMPERED` from a clean checkout of `origin/main`.* It needs a design review first, because it changes ship (option C of 11.3). It must state the Go version pin, the removal of the checkout on every path and the refusal when the proof does not read `authorized: provenance`. It never passes `--operator`.
+
+### 11.7 Open questions for this addendum
+
+1. **Row 3 of the item.** R1 supersedes it for the first build. Does the operator accept the follow-up item in its place? *Default:* yes. The 2026-11-27 rule "follow your recommendation, full speed" covers this default, so the build can start without a new inbox item.
+2. **Item text.** The inbox file still says `evolve console land` and row 3 as written. The console edits it at a boundary, not during a wave. *Default:* the builder follows this addendum and the plan, and the PR body names the two differences.
