@@ -151,3 +151,71 @@ The plan audit of 2026-10-27 filed one inbox item for each component, and each i
 | T7 boundary runs T5 and T6 | partial | cycle commit [`c33a0ee`](https://github.com/mickeyyaya/evolve-loop/commit/c33a0ee552aebe2ec3dfe72f4307ae363b00a4ee); `go/cmd/evolve/cmd_boundary.go:237-238`. The T5 step calls a verb that does not exist | `boundary-step-ci-latency-check-calls-a-missing-verb` |
 
 T5 is the one missing part. The boundary step for it is advisory, so it prints a WARN and the boundary goes on. T5 has no open inbox item, and its item is not in the consumed folder. A draft is written. It is unverified here if the T4 ratchet runs in CI.
+
+## Addendum 2026-11-29: the host gate share breach after the scope fix
+
+Item `latency-wave-breach-from-wave-161-ac-1-console` has one acceptance line: `evolve wave latency --check` reports the newest wave ok or left out. This addendum settles what that line means as a build task. It does not change the text above.
+
+### Findings
+
+**F8.1** The serial-scope cause is fixed. `runScopes` starts one goroutine for each predicate scope, bounded by `l.slots` (`go/internal/acssuite/golane.go:101-112`). The test `go/internal/acssuite/acssuite_scope_concurrency_test.go` landed in commit `6a3ef65ca` on 2026-11-21. The wave 158 and 159 console items ask for this change, so they are already built.
+*Implication:* a golane change cannot meet AC 1 again.
+
+**F8.2** The breach continued after the fix. Command `evolve wave latency --check` on 2026-11-29 reports waves 186 to 192 in breach with a host gate share of 57.9%, 41.5%, 48.7%, 67.8%, 40.0%, 40.7% and 46.5%. The ceiling is 25% (`go/internal/policy/wave_latency.go:16-22`).
+*Implication:* the host time has more than one source.
+
+**F8.3** The gate share is every non-model second, not only gates. `Host` is phase time minus model time (`go/internal/lanetime/phases.go:117-118`). `Check` divides host minus lock wait by the lane span (`go/internal/lanetime/check.go:138-140`). The ship phase has no model call, so all of its time counts as host.
+
+Measured with `evolve wave latency --wave 184` on 2026-11-29: ship 4h14m of 26h34m (16%), build host 6h04m (23%), audit host 3h35m (13%). Wave 183: ship 14h31m (25%).
+*Implication:* ship alone uses most of the 25% ceiling in some waves. No gate speed-up can bring those waves under it.
+
+**F8.4** The audit gate stays long. The audit gate median is 10m22s in wave 184 and 13m11s in wave 187. The build gate median is 12m12s in wave 184 and 6m36s in wave 187. The build floor checks run from `DefaultBuildFloorChecks` (`go/internal/core/build_floor_reviewer.go:28-33`).
+
+**F8.5** The family is an ignored alert. Eight breach items sit in the inbox (`git ls-tree origin/main .evolve/inbox`), and the plan `wave-stall-detection-and-verification-capacity-2026-11.md` already holds the one-alert design as component C6 (line 126). `.evolve/policy.json` has no `wave_latency` key, so the defaults apply.
+
+**F8.6** Outside practice agrees. Datadog advises to rank CI jobs by exclusive time on the critical path. A cut below a parallel job gains nothing ([Datadog CI guide](https://docs.datadoghq.com/continuous_integration/guides/identify_highest_impact_jobs_with_critical_path/), read 2026-11-29). GitLab warns that a local optimization can move the bottleneck ([GitLab pipeline efficiency](https://docs.gitlab.com/ci/pipelines/pipeline_efficiency/), read 2026-11-29).
+*Implication:* name the largest source in each breach before you cut one gate.
+
+### Candidate designs
+
+Each criterion scores 1 (poor) to 5 (good).
+
+| Design | Gain | Risk | Change | Total |
+|---|---|---|---|---|
+| H1. Change `golane.go` again, as the item says | 1 | 4 | 4 | 9 |
+| H2. Raise `wave_latency.max_gate_share` in policy | 2 | 1 | 5 | 8 |
+| H3. Split the metric: report ship host time and gate host time apart, and name the largest source in each breach | 4 | 4 | 4 | **12** |
+| H4. H3, then cut the largest measured source (audit suite and build floor) one at a time | 5 | 3 | 2 | 10 |
+
+H1 is rejected by F8.1 and F8.2. H2 loosens a gate to pass the check, and a policy bound change needs the operator. H4 is the end state, but it needs the split of H3 to pick its target. H3 is chosen as the first step.
+
+It changes the report only, so its risk is low, and it gives H4 a measured target. H2 stays an operator decision after H3 data. The ceiling counts ship time as host time, and the operator decides if that is the intended meaning.
+
+### Decisions
+
+| Id | Decision | Because | Rejected |
+|---|---|---|---|
+| D6 | AC 1 is not a build acceptance test. It is a post-wave check, run after the next closed wave. | F8.2 | A test on live data: no test can prove it. |
+| D7 | Supersede this item, and the wave 158 and 159 console items, with the components below. | F8.1 | Build golane again: it is built. |
+| D8 | The one-alert part is component C6 of the stall plan. Do not build it here. | F8.5 | A second alert design. |
+| D9 | The 25% ceiling is not changed in a build. | F8.3 | H2. |
+
+### Components
+
+| Id | Change | Home | Red tests | Acceptance |
+|---|---|---|---|---|
+| L1 | `Check` returns the host time of each phase and its share. A breach reason names the largest phase. | `go/internal/lanetime/check.go`, `go/internal/lanetime/phases.go` | `TestCheck_BreachReasonNamesTheLargestHostPhase`, `TestCheck_ShipHostTimeIsReportedApartFromGates` | A fixture of wave 184 gives a reason that names build, with ship at 16%. The ok and left-out verdicts do not change. |
+| L2 | `evolve wave latency --check` prints the split. | `go/cmd/evolve/cmd_wave_latency_check.go` | `TestWaveLatencyCheck_PrintsTheHostSplit` | The output has one line for each phase and the existing exit codes stay. |
+| L3 | A report of the longest audit gate, by predicate scope, written to the run directory. | `go/internal/acssuite` | `TestRunGoTest_RecordsTheWallTimeOfEachScope` | The record lists each scope with its seconds, in scope-list order. |
+| L4 | After one wave of L1 to L3 data, file one item for the largest source. | inbox | none | The item cites the measured split. |
+
+L1 and L2 change no protected path, so a lane can build them. L3 touches `go/internal/acssuite`, and `golane.go` is protected, so the console owns it. `build_floor_reviewer.go` is claimed by in-flight work (claimed list line 174 on 2026-11-29). Do not touch it before that claim ends.
+
+### Proof after the build
+
+Run `evolve wave latency --check` after the next closed wave. The split must name a source. A drop below 25% is the aim of L4, not of L1 to L3. Write the numbers into this table at the next boundary.
+
+### Limits
+
+- The data comes from one host and waves 183 to 192. A quiet wave can differ.
+- This design does not reduce the gate share by itself.
