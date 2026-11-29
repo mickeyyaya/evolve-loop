@@ -156,10 +156,10 @@ The before and after table has this shape:
 
 | Persona | Cycles | Ship rate | Retries | Contract blocks | Tokens | Loud capitals | Lines |
 |---|---|---|---|---|---|---|---|
-| `evolve-scout.md` before | 10 | | | | | | |
-| `evolve-scout.md` after | 10 | | | | | | |
+| `evolve-scout.md` before | 10 | 6/10 | 0 scout (8 total) | 0 scout (4 total) | 28924 total (2892 avg) | 8 | 197 |
+| `evolve-scout.md` after | pending (10-cycle window) | pending | pending | pending | pending | 0 | 166 |
 
-The cells are empty on purpose. Each step fills them from a command that prints the numbers.
+The before row reads `evolve status --json` and `.evolve/ledger.jsonl` across the ten closed scout cycles before cycle 2691 (2679 to 2685, 2687, 2689, 2690). The after row records the rewrite counts and marks the runtime metrics pending the 10-cycle window.
 
 ## 9. Risks
 

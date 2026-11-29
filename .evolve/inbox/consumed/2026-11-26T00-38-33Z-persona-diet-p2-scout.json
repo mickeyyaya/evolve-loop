@@ -4,6 +4,11 @@
     "The plan records the before reading of ship rate, retries, contract blocks and tokens, and the loud-capital and line counts of the persona before and after.",
     "The scout persona keeps every contract field that the scout report parser reads."
   ],
+  "consumed": {
+    "at": "2026-11-29T08:22:37Z",
+    "cycle": "",
+    "via": "ship"
+  },
   "created_at": "2026-11-26T00:45:00Z",
   "files": [
     "agents/evolve-scout.md",
@@ -16,6 +21,18 @@
   "kind": "refactor",
   "origin": "console",
   "priority_class": "maintainability",
+  "released_continuations": [
+    {
+      "base_sha": "3a8da2bbd56137ca9afdd5a964b5bb619d9e3de1",
+      "branch": "cycle-cd3ae73e-2691",
+      "cycle": 2691,
+      "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2691/audit-fail-reason.json",
+      "reason": "ship-consume-",
+      "released_at": "2026-11-29T08:22:37Z",
+      "snapshot_sha": "b63a8fed9a9369419c440127ee14c0e321b8b3fe",
+      "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2691"
+    }
+  ],
   "source": "docs/plans/persona-diet-2026-11.md (landed with PR #1799); filed by the console at the boundary 189 on 2026-11-26 as the plan section 6 and 7 say",
   "summary": "Step P2 of the persona diet: rewrite evolve-scout.md, evolve-scout-reference.md and evolve-scout-scan.md (rank 1, 200 launches) to the persona standard of docs/conventions, with the before and after reading of ADR-0133.",
   "title": "The scout persona follows the persona standard (persona diet step P2)",
