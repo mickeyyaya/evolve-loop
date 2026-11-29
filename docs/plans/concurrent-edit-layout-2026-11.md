@@ -18,6 +18,7 @@
 10. [Open questions](#10-open-questions)
 11. [Amendment of 2026-11-17](#11-amendment-of-2026-11-17)
 12. [Amendment of 2026-11-18: C2 starts again](#12-amendment-of-2026-11-18-c2-starts-again)
+13. [Addendum of 2026-11-29: C5 returns, and the ship floor tests the composed tree](#13-addendum-of-2026-11-29-c5-returns-and-the-ship-floor-tests-the-composed-tree)
 
 ## 1. Request
 
@@ -303,3 +304,155 @@ The train is protected, so the console builds C2. The red tests above are the ga
 | C8 mergiraf in shadow | dropped (section 11) | none | none |
 
 The train regeneration of C2 is on main. The split of `cmd/evolve` runs one group for each boundary, and four of its items are open. C3, C4 and C5 are not built, and each has an open item. Admission K1 landed in [`295d242`](https://github.com/mickeyyaya/evolve-loop/commit/295d242043582038be26009b7a4bc164683c7287) (item `admission-file-cells-for-leaf-packages`, consumed), so C3 is now the next step of the new order. Every unfinished component has an open item or was dropped, so no follow-up draft is needed.
+
+## 13. Addendum of 2026-11-29: C5 returns, and the ship floor tests the composed tree
+
+Inbox item `union-merge-files-silence-pr-ci` (2026-11-24) reopens C5, which section 11 deferred. This addendum does not change sections 1 to 12. It replaces the C5 row of section 11 and adds components U1 to U3.
+
+### 13.1 Request
+
+The item reports the batch of 2026-11-24, which ejected 21 of 23 console PRs:
+
+> "GitHub's mergeability check does not honour it: when main and a PR both changed go/.apicover-enforce, GitHub sets mergeable_state=dirty and creates no pull_request run."
+
+Its three acceptance criteria:
+
+1. Two branches that each enroll one package change disjoint files. `git merge-tree` reports no conflict.
+2. `evolve integration batch --dry-run` names `dirty` and the conflicting paths for a dirty PR.
+3. The console ship floor fails when a ratchet is red on `origin/main` plus the PR diff.
+
+### 13.2 Terms used here
+
+- **Union file:** a file that `.gitattributes` marks `merge=union`. Git keeps the lines of both sides.
+- **Dirty PR:** a PR that GitHub reports with `mergeStateStatus` `DIRTY`.
+- **Composed tree:** `origin/main` plus the diff of the PR. CI tests this tree.
+- **Fragment:** one small file that holds one enrollment.
+
+### 13.3 Facts
+
+**F13.1** `.gitattributes` marks `go/.apicover-enforce`, `go/.cover-strict` and `docs/history/code-comments/*.md` as `merge=union` (`.gitattributes:25-28`). The train merges with `--attr-source` set to main (`go/internal/integration/compose.go:305`), so it reads the union rule and composes these PRs with no conflict.
+*Implication:* the train and GitHub disagree about the same two branches.
+
+**F13.2** The item names 8 PRs with no CI run on their heads: 1723, 1729, 1730, 1737, 1743, 1752, 1753 and 1756. A close and reopen did not start a run. Other hosts also ignore the rule. Bitbucket Cloud does not run merge drivers from `.gitattributes` ([Atlassian BCLOUD-20234](https://jira.atlassian.com/browse/BCLOUD-20234), read 2026-11-29). GitLab.com does not support custom drivers ([GitLab, Git attributes](https://docs.gitlab.com/user/project/repository/files/git_attributes), read 2026-11-29).
+
+*Implication:* synthesis: a hosted mergeability check runs its own merge. A repository rule that depends on a local merge driver cannot bind it. The 8 PRs are the proof for GitHub. No GitHub page that I found states it.
+
+**F13.3** The two registries are hot. `go/.apicover-enforce` has 400 package lines and `go/.cover-strict` has 116 (counted on `origin/main` at `ade365123`, 2026-11-29). `go/.apicover-enforce` took 44 commits since 2026-10-30. `docs/history/code-comments` took 1.
+*Implication:* the code-comment archive is not a collision risk now. It is out of scope.
+
+**F13.4** The readers of the two files are many. The list is the work of any registry change:
+
+| Reader | Where |
+|---|---|
+| `make apicover-enforce` and `make apicover-check` (`sed` over the file) | `go/Makefile:287,301` |
+| `make cover-strict` and the darwin variant, through `evolve cover strict` | `go/Makefile:268,280`; `go/cmd/evolve/cmd_cover_strict.go:32` |
+| CI steps (they call the make targets) | `.github/workflows/go.yml:130,149` |
+| Scope filter for the composed gate | `go/internal/changedpkgs/gatescope.go:7` and `go/cmd/evolve/cmd_composition_wiring.go:77` |
+| Build floor, base plus tree | `go/internal/core/floor_lists_base.go:16,66`; `go/internal/core/cover_changed_floor.go:93` |
+| Build floor, regression of a dropped line | `go/internal/core/floor_lists_regression.go:26-27` |
+| Graduation check | `go/internal/core/phase_bindings_graduation.go:18` and `go/internal/ciparity/graduation_prescription.go:12` |
+| Audit apicover gate | `go/internal/phases/audit/ciparitygate/apicover.go:141,153` |
+| Item splitter | `go/internal/inboxsplit/split.go:34` |
+| Gate registry `Verified` inputs | `go/internal/gateregistry/seed_floors.go:29,35` |
+
+*Implication:* 10 read paths parse the file text on their own. A new layout without one shared reader leaves 10 places to fix, and one miss weakens a gate.
+
+**F13.5** The train checks the CI of each PR head. A PR with no run waits `DefaultRegisterWithin`, which is 5 minutes (`go/internal/integration/ghci.go:25`). It then ejects as `head ci` with the `ErrNoRun` text (`go/internal/integration/train.go:126-127`). The `PRHost` interface reads `state` and `headRefOid` only (`go/internal/integration/train.go:23-30`, `go/internal/integration/ghci.go:331,361`). No code in `go/internal/integration`, `ciwatch` or `commitgate` reads `mergeable` or `mergeStateStatus`.
+*Implication:* a dirty PR costs 5 minutes, and the eject text does not say why.
+
+**F13.6** The console floor runs in the staged worktree of the PR: `evolve floor run --root W` runs each tier with `go/` of W as the directory (`go/cmd/evolve/cmd_floor.go:47-57,148-160`). The `ratchet` tier runs `rawgitratchet` and `sizeratchet` (`go/cmd/evolve/cmd_ratchet.go:24-27`). The test duplicate ratchet and the git starts ceiling are Go tests (`go/internal/repocontract/testdup_gate_realtree_test.go:31`, `go/internal/core/git_starts_ceiling_test.go:10`). The SOP puts the base of the floor at the PR branch, so a PR that sits on an old base passes (`docs/operations/console-checkin-sop.md:219`). The train L2 pack already runs on the composed tree, but only at the batch (`go/internal/integration/l2pack.go:33`).
+*Implication:* the composed reds of 2026-11-24 (testdup 332>330, git starts 746>730, sizeratchet 63>62) surface at the batch, not at ship.
+
+**F13.7** Merge queues test the merge of the PR with the target and the entries ahead of it. Their stated reason is that a PR can pass alone and break the combined state ([Mergify, two-step CI](https://mergify.com/learn/merge-queue/two-step-ci), read 2026-11-29). GitHub drops a queued PR that fails checks or conflicts after the group is built ([GitHub merge queue app page](https://www.Github.com/apps/github-merge-queue), read 2026-11-29). Both sources are vendor text. No independent benchmark was found.
+
+*Implication:* a composed-tree check before ship is standard practice. Its cost is the open question, not its value.
+
+### 13.4 Candidate designs for criterion 1
+
+| Design | What it does |
+|---|---|
+| A. Fragment files in a gate directory | One file per package under `go/.gates/apicover/` and `go/.gates/cover-strict/`. One reader library loads them. The two old files go. |
+| B. Fragment files in each package directory | A marker file next to the code of each package. |
+| C. Fragments plus a tracked generated aggregate | The readers keep the old file. A generator writes it from the fragments. |
+| D. Remove the union rule | Keep one file, and let git report a real conflict on adjacent lines. |
+
+| Criterion | A | B | C | D |
+|---|---|---|---|---|
+| Two PRs never edit one file (F13.1, F13.2) | 2 | 2 | 0: both PRs regenerate the aggregate, so GitHub reports dirty again | 0 |
+| Protected surface stays small (D8) | 2: one directory entry (`go/internal/guards/integrity_surface.go:157` has directory entries) | 0: one entry for each of 500 package directories | 2 | 2 |
+| Readers change (F13.4) | 1: a shared loader, then 10 call sites | 1 | 2: none | 2: none |
+| Base-versus-tree check keeps working (`go/internal/core/floor_lists_regression.go:26`) | 1: the loader reads a tree at a ref | 1 | 1 | 2 |
+| Lane conflicts return | 2 | 2 | 0 | 0: the cause of wave 21 |
+| **Total** | 8 | 6 | 5 | 6 |
+
+D is the cheapest, and it brings back the conflicts that the union rule hid. C moves the conflict to a generated file that GitHub still sees. B spreads a protected gate input over the whole tree.
+
+### 13.5 Decisions
+
+| Id | Decision | Because (findings) | Rejected options and why |
+|---|---|---|---|
+| D15 | Design A. An enrollment is one file: `go/.gates/apicover/<slug>` and `go/.gates/cover-strict/<slug>`. The content is the old line (`./internal/x`, or `./internal/x 100`). The slug is the package path with `./` removed and each `/` written `__`. A loader refuses a file whose slug does not match its line. | F13.1, F13.2, F13.3 | B, C and D (section 13.4). |
+| D16 | One package, `go/internal/gatelists`, reads both registries from a work tree or from a git ref. All 10 readers of F13.4 call it. The `Makefile` calls it through `evolve gatelists print apicover` and `evolve gatelists print cover-strict`. | F13.4 | A `sed` over a directory in the `Makefile`: it forks the parse rules again. |
+| D17 | The manifest protects the directory `go/.gates/`. The ACS test for the protected surface covers it. If a directory entry does not deny a new file in it, the gate keeps one protected index file instead. A red test decides this (Q4). | D8, `go/internal/guards/integrity_surface.go:157` | A manifest entry for each file: each new enrollment needs a manifest change. |
+| D18 | The train reads `mergeStateStatus` of each PR before it watches the CI. `DIRTY` ejects with the cause `dirty`, the conflicting paths and no wait. `UNKNOWN` is retried a bounded number of times, then falls through to the CI watch. The paths come from `git merge-tree` with an empty attribute source, so the union rule does not hide them. | F13.2, F13.5 | Print the paths from the train compose: its merge honours the union rule, so it finds none. |
+| D19 | `evolve floor run --composed` runs the whole-tree tiers on the composed tree. When the HEAD of W already contains the tip of `origin/main`, the composed tree is W, and no extra work runs. Otherwise the floor builds a temporary detached worktree at the merge of the two and removes it on every return path. | F13.6, F13.7 | Run the tiers in W only: the status quo, which let 6 composed reds pass. Run the full CI floor on the composed tree: the cost is the full suite for each ship. |
+| D20 | The `--composed` tier set is `ratchet` plus a new tier `treeguards`. `treeguards` runs the two Go tests of F13.6 and the `stageevidence` routed-source guard. It does not run the whole suite. | F13.6 | Add the whole `integration` tier: 10 minutes or more for each ship (section 8 of `docs/architecture/composed-gate-scope.md`). |
+
+D19 and D20 change what the console ship floor gates on. **The operator must approve them before U3 starts.** A gate change is a protected change. Until then U1 and U2 proceed.
+
+Consequences:
+
+- Good: two PRs that enroll two packages change two files, so GitHub and the train agree.
+- Good: a dirty PR ejects in one call, with the paths, not after 5 minutes with an empty state.
+- Bad: a reader finds the list through a loader, not in one file. `evolve gatelists print` gives the old view.
+- Bad: 516 small files replace 2. A one-time migration writes them.
+- Bad: `--composed` adds one `git merge-tree` and, for a stale base, one temporary worktree.
+
+What changes our mind: if `evolve gatelists print` takes more than 2 seconds on `origin/main`, the loader caches one aggregate in `.evolve/ephemeral`. If composed floors still miss a red that CI finds, D20 widens to the failed tier.
+
+### 13.6 Components
+
+The order is U1, U2, U3. Each is a slice that a builder can take alone. All three touch a protected surface, so the console builds them.
+
+| Id | Component | Files | Red test first | Acceptance |
+|---|---|---|---|---|
+| U1 | A dirty PR ejects with `dirty` and its paths (D18). `PRHost` gains `MergeState(ctx, pr)`. `GhHost` reads `gh pr view --json mergeStateStatus`. `checkHeadCI` asks first. A new cause `CauseDirty` joins `CauseHeadCI`. | `go/internal/integration/train.go`, `go/internal/integration/ghci.go`, `go/internal/integration/compose.go` (a `conflictPaths` method next to `mergeTree`) | Tests U1-a to U1-d below. | Criterion 2. `evolve integration batch --dry-run` prints `dirty` and the paths. The existing `head ci` tests stay green. |
+| U2 | The registry becomes fragments (D15 to D17). Steps a to e: loader, readers, migration, delete, manifest (list below). | `go/internal/gatelists/` (new), the files of F13.4, `.gitattributes`, `go/internal/guards/integrity_surface.go` | Tests U2-a to U2-e below. | Criterion 1. `make apicover-enforce`, `make cover-strict` and `go.yml` keep their meaning. A test compares the enforced sets before and after the migration, and they are equal. |
+| U3 | The composed floor (D19, D20), after approval. `evolve floor run --composed [--onto origin/main]` and the tier `treeguards`. | `go/cmd/evolve/cmd_floor.go`, `docs/operations/console-checkin-sop.md` (B3 step 7), `docs/operations/runtime-reference.md` | A fixture repository whose `main` raised a ratchet baseline after the PR branch left it. The PR passes `floor run`, and it fails `floor run --composed` with the name of the red ratchet. A second test: a PR on the tip of main runs no temporary worktree. A third: the temporary worktree is gone after a red run. | Criterion 3. The SOP step 7 names `--composed`. The floor exit codes stay 0, 1 and 2. |
+
+Steps of U2:
+
+- **a.** Add `go/internal/gatelists` with the loader and the slug rule.
+- **b.** Move the 10 readers one by one.
+- **c.** Run a one-time migration. It writes 516 files from the two old files and checks that the sets are equal.
+- **d.** Delete the two files and their union lines in `.gitattributes`.
+- **e.** Add `go/.gates/` to the manifest.
+
+Red tests of U1 and U2:
+
+- **U1-a.** A fake host returns `DIRTY`. `Train.Plan` ejects the PR with the cause `dirty`. The path list holds `go/.apicover-enforce`. The fake `HeadCI.Watch` is never called.
+- **U1-b.** `MERGEABLE` still calls `Watch`.
+- **U1-c.** `UNKNOWN` three times, then `Watch` runs.
+- **U1-d.** A fixture repository has two branches that both append to a union file. The train compose is clean. `conflictPaths` returns that file.
+- **U2-a.** A fixture repository: two branches from one base each add one fragment. `git merge-tree` reports no conflict.
+- **U2-b.** The loader returns the same sets as the old parser for a copy of the old files.
+- **U2-c.** A fragment whose slug does not match its line fails.
+- **U2-d.** A dropped fragment is found by the regression check through `go/internal/gatelists`.
+- **U2-e.** The ACS test of the protected surface fails when `go/.gates/` leaves the manifest.
+
+### 13.7 Limits
+
+- U2 does not change the gate rules, only where the enrollments live.
+- U1 cannot name a conflict that GitHub finds and `git merge-tree` does not. The eject then names `dirty` with an empty path list.
+- U3 does not run the whole suite. A red that only the full suite finds still surfaces at the batch.
+- The claim in F13.2 about GitHub rests on the 8 PRs of the item, not on a GitHub page.
+
+### 13.8 Open questions
+
+- **Q4.** Does a directory entry in the protected manifest deny a new file in that directory? D17 states the fallback. The ACS test answers it before U2 merges.
+- **Q5.** Does the operator approve D19 and D20? U3 waits for the answer.
+- **Q6.** Does the item need `docs/history/code-comments` changed? F13.3 says no, with 1 commit in 30 days. A later hot spot reopens it.
+
+### 13.9 Status of the C5 row
+
+The item `edit-layout-c5-gate-lists-as-fragments` and `union-merge-files-silence-pr-ci` describe U2. Build U2 once, and consume both items with that change.
