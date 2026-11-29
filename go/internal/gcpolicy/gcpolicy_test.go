@@ -322,3 +322,29 @@ func TestSalvageMaxBytes_UnsetOrNonPositiveMeansNoCapAndPositiveScalesByMiB(t *t
 		t.Errorf("decoded salvage_max_mb=%d (%d bytes), want 3 (%d bytes)", p.SalvageMaxMB, p.SalvageMaxBytes(), 3<<20)
 	}
 }
+
+func TestRunsPolicyArchiveRetention_DefaultsToNinetyDaysAndDecodes(t *testing.T) {
+	const day = 24 * time.Hour
+	cases := []struct {
+		name string
+		days int
+		want time.Duration
+	}{
+		{"unset", 0, 90 * day},
+		{"negative", -5, 90 * day},
+		{"explicit", 30, 30 * day},
+		{"one", 1, day},
+	}
+	for _, c := range cases {
+		if got := (gcpolicy.RunsPolicy{ArchiveRetentionDays: c.days}).ArchiveRetention(); got != c.want {
+			t.Errorf("%s: archive_retention_days=%d ArchiveRetention() = %s, want %s", c.name, c.days, got, c.want)
+		}
+	}
+	var p gcpolicy.Policy
+	if err := json.Unmarshal([]byte(`{"runs":{"archive_retention_days":45}}`), &p); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if p.Runs.ArchiveRetentionDays != 45 || p.Runs.ArchiveRetention() != 45*day {
+		t.Errorf("decoded archive_retention_days=%d (%s), want 45 (45d)", p.Runs.ArchiveRetentionDays, p.Runs.ArchiveRetention())
+	}
+}

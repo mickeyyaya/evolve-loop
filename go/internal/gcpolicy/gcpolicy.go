@@ -43,9 +43,20 @@ type Policy struct {
 }
 
 type RunsPolicy struct {
-	KeepFull         int `json:"keep_full,omitempty"`
-	ArchiveAfterDays int `json:"archive_after_days,omitempty"`
-	DeleteAfterDays  int `json:"delete_after_days,omitempty"`
+	KeepFull             int `json:"keep_full,omitempty"`
+	ArchiveAfterDays     int `json:"archive_after_days,omitempty"`
+	DeleteAfterDays      int `json:"delete_after_days,omitempty"`
+	ArchiveRetentionDays int `json:"archive_retention_days,omitempty"`
+}
+
+const defaultArchiveRetentionDays = 90
+
+func (r RunsPolicy) ArchiveRetention() time.Duration {
+	days := r.ArchiveRetentionDays
+	if days <= 0 {
+		days = defaultArchiveRetentionDays
+	}
+	return time.Duration(days) * 24 * time.Hour
 }
 
 type WorktreesPolicy struct {

@@ -65,7 +65,7 @@ func (a *x11CandidateAPI) DeleteBranch(_ context.Context, branch string) error {
 }
 
 func TestX11_SelectChecksAndBranchCheckScanApply(t *testing.T) {
-	if all, err := SelectChecks(""); err != nil || len(all) != 3 {
+	if all, err := SelectChecks(""); err != nil || len(all) != 4 {
 		t.Fatalf("SelectChecks(\"\") = %v, %v", all, err)
 	}
 	if sel, err := SelectChecks("branches"); err != nil || len(sel) != 1 || sel[0].Name() != "branches" {

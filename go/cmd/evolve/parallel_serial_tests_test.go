@@ -1,6 +1,9 @@
 package main
 
 var serialTests = map[string]string{
+	"main.TestX1b_GCCheckNamesTheRunDirCheckAmongTheValidOnes":                                                        "TDD-owned test calling gcWorktreeEnv which sets env and swaps gccmd.InjectedReapers and gccmd.InjectedProcessHost",
+	"main.TestX1b_GCCheckOnlyRunDirsListsEachRunDirWithItsRule":                                                       "TDD-owned test calling gcWorktreeEnv which sets env and swaps gccmd.InjectedReapers and gccmd.InjectedProcessHost",
+	"main.TestX1b_RunGCKeepsTheRunDirOfAContinuationBoundCycleOnBothBranches":                                         "TDD-owned test calling gcWorktreeEnv which sets env and swaps gccmd.InjectedReapers and gccmd.InjectedProcessHost",
 	"main.TestLoopTick_MainCIPollWiredToOriginMainAndGH":                                                              "sets the process PATH through t.Setenv",
 	"main.TestHandoffJudgeRunner_ASeatThatExitsNonZeroWithNoErrorIsAFault":                                            "calls process-global setter SetModelCatalogDirFn",
 	"main.TestHandoffJudgeRunner_AFileThatCannotBeClearedIsAnErrorAndLaunchesNothing":                                 "calls process-global setter SetModelCatalogDirFn",

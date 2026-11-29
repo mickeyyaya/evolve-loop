@@ -1,6 +1,8 @@
 package gc
 
 import (
+	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -553,5 +555,54 @@ func TestGCPolicyModeRecognized(t *testing.T) {
 		if pol.Mode != mode {
 			t.Errorf("Policy{Mode: %q}.Mode = %q, want %q", mode, pol.Mode, mode)
 		}
+	}
+}
+
+func TestPlanAndApply_ContinuationRegistryErrorsAndLateBinding(t *testing.T) {
+	root := t.TempDir()
+	evolveDir := filepath.Join(root, ".evolve")
+	run := mkRun(t, evolveDir, "cycle-96", daysAgo(90))
+	regPath := filepath.Join(evolveDir, "continuation-registry.json")
+	if err := os.WriteFile(regPath, []byte("{torn"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var synErr *json.SyntaxError
+	if _, err := Plan(Options{
+		EvolveDir: evolveDir,
+		Policy:    Policy{Runs: RunsPolicy{KeepFull: 1, DeleteAfterDays: 30}},
+		Runs:      []RunDir{run},
+		Now:       nowT0,
+	}); !errors.As(err, &synErr) {
+		t.Fatalf("Plan with torn continuation registry = %v, want *json.SyntaxError", err)
+	}
+
+	m := Manifest{Items: []Item{{Path: run.Path, Action: ActionDelete, Rule: "runs.delete_after_days"}}}
+	if err := Apply(evolveDir, m); !errors.As(err, &synErr) {
+		t.Fatalf("Apply with torn continuation registry = %v, want *json.SyntaxError", err)
+	}
+	if _, err := os.Stat(run.Path); err != nil {
+		t.Fatalf("run must survive torn registry refusal: %v", err)
+	}
+
+	if err := os.WriteFile(regPath, []byte(`{"scope-96":{"branch":"cycle-96","cycle":96}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Apply(evolveDir, m); err == nil {
+		t.Fatal("Apply on late-bound run succeeded, want refusal")
+	}
+	if _, err := os.Stat(run.Path); err != nil {
+		t.Fatalf("bound run must survive Apply: %v", err)
+	}
+}
+
+func TestRunDirCycleNumber_RejectsInvalidNames(t *testing.T) {
+	for _, base := range []string{"not-a-cycle", "cycle-abc", "cycle-0", "cycle--3"} {
+		if n, ok := runDirCycleNumber(base); ok || n != 0 {
+			t.Errorf("runDirCycleNumber(%q) = (%d, %v), want (0, false)", base, n, ok)
+		}
+	}
+	if n, ok := runDirCycleNumber("cycle-42"); !ok || n != 42 {
+		t.Errorf("runDirCycleNumber(%q) = (%d, %v), want (42, true)", "cycle-42", n, ok)
 	}
 }

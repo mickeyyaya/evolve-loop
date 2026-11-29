@@ -36,7 +36,7 @@ type Check interface {
 }
 
 func DefaultChecks() []Check {
-	return []Check{worktreeCheck{}, tempCheck{}, branchCheck{}}
+	return []Check{worktreeCheck{}, tempCheck{}, branchCheck{}, runDirCheck{}}
 }
 
 func SelectChecks(only string) ([]Check, error) {
