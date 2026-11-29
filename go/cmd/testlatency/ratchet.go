@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/config"
 )
 
 const (
@@ -165,29 +167,34 @@ type ratchetGate struct {
 	rf      *ratchetFile
 	timeout float64
 	usage   map[string]float64
+	stage   config.Stage
 }
 
-func loadGate(path, rawTimeout, rusagePath string, stderr io.Writer) (*ratchetGate, bool) {
-	if path == "" {
+func loadGate(o options, stderr io.Writer) (*ratchetGate, bool) {
+	if o.ratchetPath == "" {
 		return nil, true
 	}
-	timeout, err := parseTimeout(rawTimeout)
-	if err == nil && rusagePath == "" {
+	timeout, err := parseTimeout(o.testTimeout)
+	if err == nil && o.rusagePath == "" {
 		err = fmt.Errorf("-ratchet needs -rusage")
+	}
+	var stage config.Stage
+	if err == nil {
+		stage, err = parseAbsentStage(o.absentStage)
 	}
 	var rf *ratchetFile
 	if err == nil {
-		rf, err = loadRatchet(path)
+		rf, err = loadRatchet(o.ratchetPath)
 	}
 	var usage map[string]float64
 	if err == nil {
-		usage, err = loadRusage(rusagePath)
+		usage, err = loadRusage(o.rusagePath)
 	}
 	if err != nil {
 		fmt.Fprintf(stderr, "testlatency: %v\n", err)
 		return nil, false
 	}
-	return &ratchetGate{rf: rf, timeout: timeout, usage: usage}, true
+	return &ratchetGate{rf: rf, timeout: timeout, usage: usage, stage: stage}, true
 }
 
 func (g *ratchetGate) failed(stdout, stderr io.Writer, rep *Report) bool {
@@ -198,6 +205,13 @@ func (g *ratchetGate) failed(stdout, stderr io.Writer, rep *Report) bool {
 	verdicts := g.rf.judgeCPU(g.usage, runtime.GOOS)
 	writeCPUSection(stdout, verdicts)
 	failures := append(timeoutFailures(rep, g.timeout), cpuFailures(verdicts)...)
+	if g.stage != config.StageOff {
+		absent := g.rf.runsWithoutBaseline(g.usage, runtime.GOOS)
+		writeAbsentSection(stdout, absent, g.stage)
+		if absentFails(g.stage) {
+			failures = append(failures, absent...)
+		}
+	}
 	if len(failures) > 0 {
 		fmt.Fprint(stderr, sortedFailures(failures))
 	}
