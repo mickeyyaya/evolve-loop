@@ -357,7 +357,7 @@ The wave 194 values below are console captures, and the repository does not hold
 
 | Id | Proposed cause | The proof that confirms it | Status |
 |---|---|---|---|
-| C1 | A gc floor test read the host Go build cache of 67.12 GB, so `evolve gc` ran out of time on this host only. | the proof of ADR-0175 decision 8 on `TestDiskFloorOneHome_GCReadsTheTestCacheNotTheHostCache` with the fix `5a2c4acaf`, each run stored | `hypothesis`: the runs are prose in a commit message, not bundle entries |
+| C1 | A gc floor test read the host Go build cache of 67.12 GB, so `evolve gc` ran out of time on this host only. | the proof of ADR-0175 decision 8 on the regression test of PR #1929, with the fix `5a2c4acaf`, each run stored | `hypothesis`: the runs are prose in a commit message, not bundle entries |
 | C2 | The floor retry treated a repeated host-state failure as transient. Cycle 2707 ran its build floor 14 times. | a replay of the retry policy, and a controlled rerun with a private `GOCACHE` and `HOME` that passes | `hypothesis` |
 | C3 | The console suites oversubscribed the host and starved the verify lock. The load fell from about 65 to 11 after the console stopped its suites. | one floor with and without one console suite, with load samples; the lock-wait rows of the retrospective record beside them | `hypothesis`: no source row holds the load samples, so the claim cannot enter the timeline |
 | C4 | A gc test called the real GitHub 587 times and added load. | the red-first test of the fix, and a load sample with and without the gc test | the count is a console capture (plan F2.22); its part in the load is a `hypothesis` |
