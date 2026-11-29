@@ -1028,6 +1028,12 @@ This section holds the durable reasons that the strip removed from the group 4 f
   - Pinned by `TestRecordPR_ATwoCommitPRReviewedPerCommitIsRecorded`, `TestRecordPR_AnUnreviewedSecondCommitIsRefusedWithItsNextStep`, `TestRecordPR_AWholeChangeReviewStillBindsAMultiCommitPR` and `TestRecordPR_ATwoCommitPRWithNoRecordNamesItsFirstCommit`.
 - **`--focus IDS`** (2026-11-27): `evolve loop`, `evolve wave next` and `evolve boundary run` take `--focus`. `focusWithOnly` is true for `--focus` with `--only`, which is a usage error with exit 10 (`errFocusWithOnly`). `warnFocusIDs` prints one WARN line for each absent, consumed or inert focus id, and the launch goes on. `loopConfig.Focus` reaches `loopwave.Selector.Focus`. `wave next` puts the focus ids in the goal text (`wave.GoalInput.Focus`), in the wave record (`wave.Record.Focus`) and in the `focus:` line of `evolve wave status`. A sequential batch ignores the focus ids and `warnSelectorIgnored` says so.
 
+## The mutant harness left the package
+
+`TestCLIContract_HarnessKillsEachMutantOfDossierShow` now lives in [internal/contractmutants](internal-contractmutants.md). It ran `go test -overlay` on `./cmd/evolve` once for each of seven mutants. Each run recompiled the test binary of this package inside the package run.
+
+The measurements and the reasons are in the package note. The new package is not in `go/.darwin-set`. `TestCmdEvolveTests_StartNoNestedGoTestOfThePackage` fails when a test of this package runs an overlay build of it again. The test `TestCLIContract_AlwaysVerbsWriteNothing` and the other contract tests stay here.
+
 ## The resume identity parameter (W2.2)
 
 `evolve cycle resume` and `evolve loop --resume` take `--accept-identity-change`. The parameter lets a resume go on when the phase graph, the phase contracts or the policy changed since the cycle started. The ledger records the override. `resumeIdentityConfig` reads `resume.identity.stage` from the policy and wires the identity computer into the orchestrator ([internal-core](internal-core.md#resume-identity-w22)).
