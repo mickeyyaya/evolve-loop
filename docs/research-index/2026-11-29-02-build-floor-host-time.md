@@ -1,0 +1,6 @@
+## 2026-11-29 — Build-floor host time, and M4 of the cover-changed plan re-opened
+
+| Document | What it records |
+|---|---|
+| [research/build-floor-host-time-2026-11.md](research/build-floor-host-time-2026-11.md) | The attribution of 181 build gates in waves 187 to 194, 3420 minutes in all. The lock wait holds 26.3%, and the test runs between the two lock turns hold 51.6%. The cycles that change `cmd/evolve` hold 75% of the gate time outside the lock wait. Each changed package runs twice in a green floor pass, and a red `./cmd/evolve` runs four times. The note has 24 local findings with `path:line`, one outside source, and six ranked cuts with the estimated time that each cut removes. It shows that no build-floor cut brings the gate share below 25%. |
+| [plans/cover-changed-gate-2026-10.md](plans/cover-changed-gate-2026-10.md#10-m4-re-opened-2026-11-29-with-measured-evidence) | Section 10 re-opens M4 with the measured evidence. It scores four designs, and the cover run that feeds the self-check wins. It gives nine decisions, the guarantees that must stay, and seven components. The regression test fails at two `go test` runs of one package in a green pass. The expected cut is 440 to 950 minutes in 8 waves. |
