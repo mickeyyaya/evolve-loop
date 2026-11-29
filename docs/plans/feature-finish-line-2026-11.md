@@ -19,6 +19,7 @@
 - [8. Verification](#8-verification)
 - [9. Risks](#9-risks)
 - [10. Open questions: the operator decision list](#10-open-questions-the-operator-decision-list)
+- [11. Addendum 2026-11-29: the batched operator decision list](#11-addendum-2026-11-29-the-batched-operator-decision-list)
 
 ## Terms used throughout
 
@@ -613,3 +614,41 @@ The item `boundary-step-ci-latency-check-calls-a-missing-verb` was filed on 2026
 3. These 21 pull requests map to no open plan row: `#1616 #1626 #1627 #1629 #1633 #1638 #1639 #1640 #1641 #1647 #1648 #1650 #1653 #1661 #1662 #1664 #1666 #1667 #1670 #1671 #1672`.
 
 They are blocker fixes, tests and documents. They close no piece of the queue.
+
+## 11. Addendum 2026-11-29: the batched operator decision list
+
+This addendum adds to sections 1 to 10. It changes no earlier text. The swarm of 2026-11-29 triaged the inbox items that the console takes. Six items got the verdict `operator-decision`. Four more switches wait on built pull requests. This section lists all 10 in one table so the operator answers them in one pass.
+
+### 11.1 The decisions
+
+The shadow record column says `none` when no sealed record exists on `origin/main`. Today `evolve stage verify <key>` reads an empty chain for such a key (section 10.1).
+
+| # | Item | Decision the operator makes | Evidence | Shadow record | Recommendation | Risk |
+|---|---|---|---|---|---|---|
+| 1 | `handoff-h12-enforce-by-pair` | Move `triage-tdd`, then `tdd-build`, to enforce, once H10 and H11 land. | `docs/plans/phase-handoff-contract-2026-10.md:145` and `:170` need two shadow waves with no false block. `:204-208` list H10 as in review and H11 as not started. `.evolve/policy.json` has no handoff pair stage block. | none. The pair keys have no registry entry. | Wait. Decide per pair after H10, H11 and two shadow waves. Do `triage-tdd` first. | A false block stops a shipped cycle. The flip is on the protected surface. |
+| 2 | `sandboxed-seats-cannot-save-a-refreshed-login` | (a) Accept ADR-0163. (b) Mint a `claude setup-token` token and run the L2 parameter seat across a login expiry. (c) Schedule `evolve auth seat-token set` at a boundary. | `docs/architecture/adr/0163-a-seat-holds-a-narrow-token-in-its-own-directory-and-the-token-file-is-the-stage.md:3` says Proposed. `docs/plans/seat-login-isolation-2026-11.md` shows L2 not started and L3 partial. `go/internal/bridge/seat_launch.go:20` and `:90` hold the token variable and the stage gate. | none. Only a live run of more than 24 hours with no logout can show it. | Accept the ADR now. Run L2 at the next quiet boundary. File L3 (the contract row for the sandbox deny) as a separate small item. | A bad token logs the fleet out. Do (c) only after (b) passes. |
+| 3 | `shadow-contract-f7-spend-limit-retune` | (a) Approve extraction of the rounds and minutes of the shipped cycles 2200 to 2390 with `evolve stage report`. (b) Approve the rule: stop at most 2 percent of the last 100 shipped cycles. | `docs/architecture/shadow-stage-contract.md:518` says F7 is incomplete for lack of ledger values. `go/internal/policy/workflow_cycle_spend.go:10` holds the old limits, 90 minutes and 2 rounds. `go/internal/gateregistry/seed_stages.go:61` has no promotion values. | none. The test `TestSpendLimitWouldStopShippedCycles` and its fixture do not exist. | Approve both. The rule is the smallest limit that meets the false-stop bound, so the data picks the number. | New limits change policy and gate config. A limit that is too high lets a runaway cycle spend more. |
+| 4 | `main-branch-protection-in-two-steps` | Apply step 2 (one required check) after I9. | `docs/plans/wave-integration-2026-10.md:3` says I9 is not done. Step 1 is applied. | none. | Wait for I9. Apply step 2 in the same boundary as the I9 flip, then record both steps in `docs/operations/wave-operations.md`. | An early required check blocks every lane that lands itself. |
+| 5 | `agy-neon-names-launch-proof` | Run `evolve doctor live agy-tmux` for Neon (High) and Neon (XHigh) after the Gemini quota reset of about 2026-11-25. | The inbox item routes it to the console by hand. Both acceptance rows need a footer label from a live launch. | none. A static test cannot show it. | Do it now. The reset date has passed. Fix `model_tier_map` only if a name is refused. | The test message names a name that agy refuses. Small. |
+| 6 | `edit-layout-c5-gate-lists-as-fragments` | Answer Q3 (one manifest entry per fragment, or one for the directory) and approve the gate-input change. | `docs/plans/concurrent-edit-layout-2026-11.md:151` leaves Q3 open. `:176` says no lane conflicts on the lists. `go/internal/guards/integrity_surface.go:110` and `:114` read the lists as a guarantee. | none. | Defer. No lane conflict exists, so the L-size change has no measured need. If the operator wants it, choose one protected index file. | A gate-list change can weaken a gate. Diff each baseline for growth. |
+| 7 | M4 `cover_changed.single_run` | Flip the stage to enforce when the PR that builds it merges. | `docs/plans/cover-changed-gate-2026-10.md:116` defines M4: one test run feeds the floor checks. `:139` marks the old M4 row dropped on 2026-11-22. The new work is a new build on branch `cl/m4-one-floor-test-run`. | none. No PR is in `open-prs.txt` and no sealed record is on `origin/main`. | Hold. Flip only on a verified shadow record (the standing rule of 2026-11-22). | The single run can hide a failing package, so the floor passes a bad change. |
+| 8 | MB1 `-absent-stage` | Flip the flag from `shadow` (default) to `enforce` after PR #1898 merges. | `open-prs.txt` lists #1898 (`cl/mb1-cpu-absent-states`). Its commit text says `enforce` exits 1 for each absent package, and the flag is parsed with `config.GateStage`. | none. | Hold at `shadow` for two waves, then flip. Seed the baselines first (PR #1897, MB0). | An unseeded OS baseline fails each run at enforce. |
+| 9 | MB4 `perf_budgets.breach.stage` | Flip the stage to enforce after the breach code merges. | The breach code is on branch `cl/mb4-breach-code`. The readings writer (MB3) is PR #1899, named in the commit text of `cl/mb3-perf-readings`. | none. | Hold. The breach needs the readings (MB3) and the baselines (MB0, MB1) first. | A breach with wrong readings stops a good wave. |
+| 10 | The train, `fleet.integration.stage` | Flip to enforce after the checklist of 11.2 is true. | `docs/architecture/wave-orchestrator.md:745` says the key starts at `shadow`. Item `train-rollout-gate-and-enforce-journey` lists five dependencies. PR #1889 (journey), #1892 (lane Heads check) and #1894 (F12 flush) are open. | Not verified. Shadow showed 31 cycles with 0 ejects at the flip of 2026-11-14 (`docs/incidents/2026-11-14-a-shadow-feature-flipped-to-enforce-had-no-enforce-path.md:28`). That flip had no enforce path. | Hold until each box of 11.2 is true. Then the console flips it at a boundary. | The flip of 2026-11-14 shows the cost of a flip with no enforce path. |
+
+### 11.2 The train checklist
+
+Flip `fleet.integration.stage` only when each line is true on `origin/main`.
+
+- The five items `train-production-eject-ports`, `train-production-promoter`, `train-write-once-defence`, `train-checkpoint-lane-identity` and `train-batch-gate-adapter` are consumed.
+- The item `wave-integration-i0-hardening-before-enforce` is consumed.
+- The item `enforce-evidence-for-integration` is consumed.
+- The item `train-rollout-gate-and-enforce-journey` is built: the clean-wave count, the early-flip refusal, the second-pool hold and the card section 11 journey with `Missing()` empty.
+- PR #1889, #1892 and #1894 are merged.
+- `evolve integration status` reports a clean-wave count at or above the need (`go/cmd/evolve/cmd_integration_status.go:40`, `:54`).
+
+### 11.3 Notes
+
+- Rows 7, 8 and 9 do not exist as sealed shadow records. Rule: no flip without a verified record (section 10.1). Row 7 has no PR number in the data that the swarm held. Check it before the operator decides.
+- The recommendation to wait on rows 1, 4, 6, 7, 8, 9 and 10 needs no operator action today. Rows 2, 3 and 5 need an answer now.
+- A flip that sets a stage key is a gate-config change. The operator decides it (the standing rule of 2026-11-22). No builder sets it.
