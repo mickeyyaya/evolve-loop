@@ -469,3 +469,116 @@ On 2026-11-22 the operator closed three questions of the first draft. They are t
 - The seal commits to a file that the process wrote. It does not prove that a decider was right when it wrote the record. The scorer tests cover that.
 - A party that rewrites the ledger tail and the stored copies together can forge evidence. The protected paths and the ship gate limit who can.
 - The file counts, the test counts, the key count of 48 and the read cost are estimates. They come from the code read on 2026-11-22 at the HEAD of `origin/main`.
+
+## Addendum 2026-11-29: the handoff-pair emitters (inbox item `handoff-pair-stages-emit-their-shadow-signals`)
+
+This addendum closes the part of Q4 that names "the emitter item of each key" for the five `handoff.<pair>.stage` keys. It does not change an earlier section.
+
+**Status: superseded.** The addendum of the same date in `docs/plans/shadow-stage-evidence-2026-11.md` is the one design of this item. It uses three signal codes (`HANDOFF_BUILD_AUDIT_SHADOW`, `HANDOFF_TRIAGE_TDD_SHADOW`, `HANDOFF_TDD_BUILD_SHADOW`). It adds a new file `go/internal/core/handoff_shadow.go`. Its decision fields are `would_reject`, `would_block` and `would_fail`. Do not build from design A below.
+
+The findings F-A1 to F-A5 agree with that addendum. The ids F-A, D-A, A and Q in the two files are separate: cite them with the file name. The open question is Q-A1 in the other file, and it replaces Q6 below. That addendum also names the follow-up item `handoff-pair-stages-record-stage-evidence`. The signal gives the scorer a count, not an evidence record. So the scorer comment in A8 below holds only for the count.
+
+### A1. Request
+
+The inbox item says: "Give each handoff-pair stage key a signal emitter at its decision site, with the decision fields the shadow contract needs. Then remove the 5 no-signal rows and lower baselineCeiling back to 82." Its file path `go/internal/gateregistry/testdata/stage_violations.json` is stale. On `origin/main` the rows and the ceiling live in `go/internal/gateregistry/stage_contract_ratchet.json`. The ceiling is 87 (line 3). The five `no-signal` rows are at lines 1429 to 1447.
+
+### A2. Terms
+
+- **Decision site:** the code line that reads the pair stage and then acts, or only records, by that stage.
+- **Decision field:** a field of the shadow signal that tells the scorer what enforce mode does.
+
+### A3. Findings
+
+**F-A1** The triage of this item said that only `build-audit` has a decision site. That is wrong.
+
+Three pairs read their stage in code. `build-audit` reads it in `walkLedgers` (`go/internal/phases/audit/chain_ledgers.go:55-65`). `triage-tdd` and `tdd-build` read it in `HandoffReviewer.Review` (`go/internal/core/handoff_reviewer.go:75`). A stage other than enforce returns approve (line 82). An unmet check returns a rejection (line 84).
+
+*Implication:* three of the five keys already have a decision site. The builder adds an emit call there and adds no new control flow.
+
+**F-A2** `scout-triage` has a ledger stamp but no check. `handoffLedgerPairOf` maps the triage phase to it (`go/internal/core/handoff_persona.go:20-24`). `handoffPairEndingAt` has only the TDD and Build phases (`go/internal/core/handoff_reviewer.go:43-46`). So `Review` returns approve for the triage phase at line 72, before it reads a stage.
+
+A request builder `request.ScoutTriage` exists (`go/internal/handoff/request/request.go:43`). No non-test code calls it.
+*Implication:* the `scout-triage` stage can never change a decision today. A shadow signal has no decision to compare.
+
+**F-A3** `intent-scout` has no code at all. The pair name is in `knownHandoffPairs` (`go/internal/policy/handoff.go:15-21`) and in the stage key list (`go/internal/policy/stage_keys.go:215`). `go/internal/handoff/request/request.go:20-23` has constants for three pairs only, and no `intent-scout` constant exists. The spec row at `docs/architecture/phase-handoff-contract.md:96` is the only other mention.
+*Implication:* a signal for this key has no site to live in. It needs a request builder, a ledger and a check first.
+
+**F-A4** The conformance rules need three things for each key. The key needs a registered signal code. It needs a non-test emit site that names the code. That site must hold each decision field (`go/internal/gateregistry/stage_conformance_test.go:20-26`, `239-247`).
+
+The model seed is `gates.scan_cache_gate` (`go/internal/gateregistry/seed_stage_keys.go:10-16`). The baseline test fails when the file lists fewer violations than the ceiling (`stage_conformance_test.go:249-277`). So the rows and the ceiling must fall in one change.
+
+**F-A5** Both decision sites have a signal path already. `ReviewInput` carries `Signals *signalcenter.Center` (`go/internal/core/reviewer.go:27`). The audit hooks carry a `shadowEmitter` (`go/internal/phases/audit/audit.go:51`) that `recordCascadeShadow` uses (`go/internal/phases/audit/disposition.go:83`). The builder wires no new dependency.
+
+**F-A6** Outside practice agrees on the shape. Amazon documents a `LOG_ONLY` mode. It evaluates each request and records the result. It reports which policies change the outcome when active ([AWS Bedrock AgentCore policy enforcement modes](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-enforcement-modes.html), read 2026-11-29).
+
+Practitioner guides say to compare the normalized decision, not the raw output. They say to promote only on thresholds ([shadow deployments write-up](https://dev.to/sahan/how-we-replaced-a-critical-data-path-without-a-flag-day-1n2) and [shadow mode for AI rollouts](https://negiadventures.github.io/blog/shadow-mode-ai-feature-rollouts.html), both read 2026-11-29). These are blog sources. Treat their thresholds as examples.
+
+*Implication:* the decision field is the normalized decision (`would_stop`), not the ledger body. Synthesis.
+
+### A4. Candidate designs
+
+| Id | Design | Sites covered | Cost | Risk | Fit with F-A1 to F-A5 |
+|---|---|---|---|---|---|
+| A | Emit at the 3 real sites. Retire the keys `handoff.scout-triage.stage` and `handoff.intent-scout.stage` from `StageKeys()`. | 3 of 5 | small: 2 emit calls, 2 seeds-in-place, 2 key removals | An operator who sets those pairs in `policy.json` gets a different message | high: each key left has a decision |
+| B | Build the missing checks (`scout-triage` check, `intent-scout` request builder and ledger), then emit for all 5. | 5 of 5 | large: a new request builder and a new gate for 2 pairs | new gates in enforce path with no evidence that they are wanted | low: builds product scope to satisfy a registry rule |
+| C | Emit one signal per pair from the policy loader, not from the decision site. | 5 of 5 | small | The signal says the stage is set, not what the gate decided. It breaks the decision-field rule. | low: the contract wants a decision |
+| D | Keep 5 keys. Seed the 2 inert keys as `inert` with a reason field. | 3 real, 2 declared | medium: a new registry concept | K5 must learn to skip them; one more state to test | medium |
+
+| Criterion | A | B | C | D |
+|---|---|---|---|---|
+| Evidence is a real decision | yes | yes | no | partly |
+| Ceiling reaches 82 | yes (see A5) | yes | yes | no, 2 rows stay |
+| Scope matches the inbox item | yes | no | yes | no |
+| Reversible | yes | yes | yes | yes |
+
+**Pick A.** It is the only design where each key left in the list has a real decision behind it and the ceiling falls. C fails the contract by its own text: a decision field without a decision is empty.
+
+B is a product decision (two new gates) that no one asked for. The inbox item is a stability fix. D adds a state to the contract so that the registry keeps two keys that do nothing.
+
+*What changes our mind:* the operator can ask for the `scout-triage` check or the `intent-scout` check. Then build B for that pair alone, and re-add its key in the same change. Design A removes the keys, so the re-add is one line in `knownHandoffPairs`.
+
+### A5. Decisions
+
+| Id | Decision | Because | Rejected |
+|---|---|---|---|
+| D-A1 | `build-audit` emits `HANDOFF_BUILD_AUDIT_SHADOW` from `walkLedgers` after the stage read. | F-A1, F-A5 | Emit inside `auditchain.WalkLedgers`: it is a pure function with no stage and no emitter. |
+| D-A2 | `triage-tdd` and `tdd-build` emit one code, `HANDOFF_CHECK_SHADOW`, from `HandoffReviewer.Review` after line 75, with a `pair` field. Two seeds name the same code and site. | F-A1, F-A5 | Two codes: the site is one function, so two codes double the registry for no new fact. |
+| D-A3 | The emit runs for each stage value (`shadow` and `enforce`), so K5 reads a record of every decision. | F-A4, F-A6 | Emit in shadow only: after a flip, the false-stop count stops. |
+| D-A4 | Retire `handoff.intent-scout.stage` and `handoff.scout-triage.stage` from `StageKeys()` and from `knownHandoffPairs`. An existing `policy.json` that names them gets a load error that names the retirement (as `decodeStrict` does for any unknown pair, `go/internal/policy/handoff.go:49-52`). | F-A2, F-A3 | Keep them: a key with no decision can never collect evidence, which is the defect of the item. |
+| D-A5 | The emit never changes the verdict, the retry or the stage. | F-A6 | none |
+| D-A6 | `baseline_ceiling` falls from 87 to 82 in the same change that removes the 5 rows. | F-A4 | A later change: the baseline test fails in between. |
+
+D-A4 is the one decision that an operator can see. It is open as Q6 below.
+
+### A6. Decision fields
+
+| Code | Site | Fields | Source of each |
+|---|---|---|---|
+| `HANDOFF_BUILD_AUDIT_SHADOW` | `walkLedgers` | `stage`, `findings`, `would_stop`, `unreadable` | `stage` from `HandoffStageFor`; `findings` is `len(a.ledgerFindings)`; `would_stop` is `findings > 0`; `unreadable` is true when the stage read failed (line 56-58) |
+| `HANDOFF_CHECK_SHADOW` | `HandoffReviewer.Review` | `stage`, `pair`, `outcome`, `unmet`, `blocked`, `would_stop` | `check.Stage`, `pair`, `check.Outcome`, `len(check.Unmet)`, `len(check.Blocked)`; `would_stop` is `outcome != pass` |
+
+`would_stop` is the normalized decision that F-A6 asks for. The scorer counts a false stop when `would_stop` is true and the next audit passes.
+
+### A7. Components
+
+| Id | Component | Red test first | Acceptance |
+|---|---|---|---|
+| H1 | Register `HANDOFF_BUILD_AUDIT_SHADOW`; emit in `walkLedgers`; fill the `build-audit` seed with signal, site and fields. | `TestWalkLedgers_EmitsWouldStopWhenFindingsAndStageShadow` in `go/internal/phases/audit`: a ledger with one finding, stage `shadow`, expects one event with `would_stop=true` and an approved verdict. A second case with stage `enforce` expects the same event and an override. A third case with an unreadable policy expects `unreadable=true`. | Event fields equal the A6 row. The verdict in shadow is unchanged. |
+| H2 | Register `HANDOFF_CHECK_SHADOW`; emit in `Review`; fill the `triage-tdd` and `tdd-build` seeds. | `TestHandoffReviewer_EmitsCheckShadowForEachPair` in `go/internal/core`: table over both pairs and stages `shadow` and `enforce`, with outcome pass and unmet. Expects one event each, with `pair` and `would_stop` right, and an approve in shadow. A fifth case for the triage phase expects no event (no pair ends there). | One event per check. No event for a phase with no pair. |
+| H3 | Retire the two keys. | `TestStageKeys_HaveNoKeyWithoutADecisionSite` in `go/internal/policy`: each key of `handoff.*.stage` is a pair in `handoffPairEndingAt` or is `build-audit`. Red today for the two pairs. Also `TestHandoffPolicy_RetiredPairIsRejectedWithAMessage` for `intent-scout` and `scout-triage`. | The list holds three handoff keys. The load error names the pair and says it is retired. |
+| H4 | Remove the five rows and set `baseline_ceiling` to 82. | The existing `TestViolationBaselineOnlyShrinks` and `TestBaselineCeiling_EqualsTheBaselineFile` are the red tests. They fail with the 5 seeds filled and the file unchanged. | `go test ./internal/gateregistry/...` passes. The file lists 82 rows. |
+
+Order: H3, H1, H2, then H4 in the last commit of the change. The baseline test fails after each seed until the rows go.
+
+The builder prints the live count. The count of 82 is the design value from the inbox item. Only the run of the builder proves it.
+
+### A8. Limits and risks
+
+- The item overlaps in-flight work on `seed_stages.go`, `stage_conformance_test.go` and `stage_contract_ratchet.json`. The builder rebases onto those changes first. Without that, H4 conflicts.
+- The emit proves the decision was recorded. It does not prove that the decision was right. The scorer covers that.
+- Retirement (D-A4) can break an operator `policy.json` that names the two pairs. Check `.evolve/policy.json` in this repository before the change. This design did not read it.
+- The two retired pairs have spec rows at `docs/architecture/phase-handoff-contract.md:93-96`. The builder adds a status note there and does not delete the rows.
+
+### A9. Open questions
+
+- **Q6** Retire the keys of `scout-triage` and `intent-scout` (design A), or build their checks (design B)? This addendum picks A. The operator can overrule it.
