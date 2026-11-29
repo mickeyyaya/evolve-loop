@@ -188,3 +188,14 @@ func (g stampGit) Capture(ctx context.Context, args ...string) (string, string, 
 	exit, err := g.opts.run(ctx, "git", args, &stdout, &stderr)
 	return stdout.String(), stderr.String(), exit, err
 }
+
+func ProveBookkeeping(ctx context.Context, projectRoot string, shas []string) []string {
+	opts := &Options{ProjectRoot: projectRoot}
+	var unproven []string
+	for _, sha := range shas {
+		if !isBookkeepingCommit(ctx, opts, sha) {
+			unproven = append(unproven, sha)
+		}
+	}
+	return unproven
+}

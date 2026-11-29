@@ -1,6 +1,7 @@
 package flock
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -38,16 +39,20 @@ func (h *handoff) offer(g grant, onSettled func()) bool {
 	return true
 }
 
-func (h *handoff) await(expired <-chan time.Time) (grant, bool) {
+func (h *handoff) await(ctx context.Context, expired <-chan time.Time) (grant, error) {
+	var stopped error
 	select {
 	case g := <-h.granted:
-		return g, true
+		return g, nil
 	case <-expired:
+		stopped = ErrLockDeadline
+	case <-ctx.Done():
+		stopped = ctx.Err()
 	}
 	if h.state.CompareAndSwap(stateWaiting, stateAbandoned) {
-		return grant{}, false
+		return grant{}, stopped
 	}
-	return <-h.granted, true
+	return <-h.granted, nil
 }
 
 func (h *handoff) lockFor(f *os.File, path string, onSettled func()) {
@@ -67,6 +72,10 @@ var after = func(d time.Duration) (<-chan time.Time, func() bool) {
 }
 
 func LockWithin(path string, wait time.Duration, onSettled func()) (release func(), err error) {
+	return LockWithinContext(context.Background(), path, wait, onSettled)
+}
+
+func LockWithinContext(ctx context.Context, path string, wait time.Duration, onSettled func()) (release func(), err error) {
 	f, err := openLockFile(path)
 	if err != nil {
 		onSettled()
@@ -76,9 +85,9 @@ func LockWithin(path string, wait time.Duration, onSettled func()) (release func
 	go h.lockFor(f, path, onSettled)
 	expired, stop := after(wait)
 	defer stop()
-	g, owned := h.await(expired)
-	if !owned {
-		return nil, fmt.Errorf("flock %s: %w", path, ErrLockDeadline)
+	g, err := h.await(ctx, expired)
+	if err != nil {
+		return nil, fmt.Errorf("flock %s: %w", path, err)
 	}
 	return g.release, g.err
 }

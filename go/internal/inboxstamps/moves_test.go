@@ -89,10 +89,10 @@ func TestCommitMoves_RecordsBothHalvesOfEachMoveInOneCommit(t *testing.T) {
 	quarantineCurated(t, w, routeStamp("curated"))
 	ctx := context.Background()
 
-	if err := CommitMoves(ctx, git(w.plane), nil); err != nil {
+	if err := CommitMoves(ctx, git(w.plane), freeLock, nil); err != nil {
 		t.Fatalf("no moves: %v", err)
 	}
-	err := CommitMoves(ctx, git(w.plane), []Move{{Path: curatedItem, QuarantinePath: quarantinedCurated}})
+	err := CommitMoves(ctx, git(w.plane), freeLock, []Move{{Path: curatedItem, QuarantinePath: quarantinedCurated}})
 
 	if err != nil {
 		t.Fatalf("CommitMoves: %v", err)
@@ -108,7 +108,7 @@ func TestCommitMoves_RecordsBothHalvesOfEachMoveInOneCommit(t *testing.T) {
 func TestCommitMoves_NamesTheGitCommandThatFailed(t *testing.T) {
 	moves := []Move{{Path: curatedItem, QuarantinePath: quarantinedCurated}}
 	for _, failing := range []string{"add", "commit"} {
-		err := CommitMoves(context.Background(), scriptedGit{failsOn: failing}, moves)
+		err := CommitMoves(context.Background(), scriptedGit{failsOn: failing}, freeLock, moves)
 
 		if err == nil || !strings.Contains(err.Error(), "git "+failing) {
 			t.Errorf("git %s failing: err = %v", failing, err)
@@ -166,7 +166,7 @@ func TestCommitMoves_CommitsOnlyTheDeletionForAnIgnoredProcessedDestination(t *t
 	dest := ".evolve/inbox/processed/cycle-0/curated.json"
 	write(t, w.plane, dest, `{"id":"curated","weight":0.5,"failure_count":1}`)
 
-	err := CommitMoves(context.Background(), git(w.plane), []Move{{Path: curatedItem, QuarantinePath: dest}})
+	err := CommitMoves(context.Background(), git(w.plane), freeLock, []Move{{Path: curatedItem, QuarantinePath: dest}})
 
 	if err != nil {
 		t.Fatalf("CommitMoves: %v", err)

@@ -17,12 +17,18 @@
 - **Dead owner.** The OS releases the flock when the holder dies, even on SIGKILL, so the lock of a dead owner can be taken at once.
 - **Sidecar convention.** `PathLock` locks `<dataPath>.lock`, never the data file. The atomic writers replace the data file by rename, under any descriptor held on it. A lock on the data inode then protects the wrong object after the first write. `state.json`, `cycle-state.json` and the map update of ship all take their lock from `PathLock` and `WithPathLock`. None re-spells `Lock(path + ".lock")`.
 - **`WithPathLock`.** It runs a function under `PathLock` and releases the lock on every exit path, a panic included.
+- **`LockWithin` and `LockWithinContext` wait for a bounded time.** A program cannot cancel the kernel `flock` call, so a goroutine makes the blocking call. The caller waits for the grant until the deadline passes or the context is done. Then one compare-and-swap picks the owner: the caller abandons the wait, or it takes a grant that came first.
+  - An abandoned goroutine releases the lock when the lock arrives, and then it calls `onSettled`. So `onSettled` runs once, after the goroutine is done with the lock.
+  - The call opens the lock file before the wait starts. So no write to the directory comes after the call returns.
+  - `LockWithin` is `LockWithinContext` with a background context. A caller with a context gives it, so a cancel and a deadline share one abandon step.
 
 ## Invariants
 
 - Concurrent `WithPathLock` sections lose no update. Pinned by `withpath_test.go`.
 - The lock never opens or truncates the data file. Pinned by `withpath_test.go`.
 - A second `TryLock` of the same path in one process reports held on macOS and Linux alike. Pinned by `trylock_test.go`.
+- A done context ends a `LockWithinContext` wait with the context error, and the abandoned goroutine releases the lock when it arrives. Pinned by `TestLockWithinContext_ACancelledWaitReleasesTheLockWhenItArrives`.
+- A cancelled plane write lock settles only after it releases the lock. Pinned by `TestPlaneWriteLockWithin_ACancelledContextEndsTheWaitAndLeaksNoLock`.
 
 ## Findings
 

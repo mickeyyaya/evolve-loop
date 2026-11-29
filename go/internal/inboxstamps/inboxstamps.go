@@ -35,6 +35,10 @@ type Git interface {
 	Capture(ctx context.Context, args ...string) (stdout, stderr string, exitCode int, err error)
 }
 
+var ErrNoPlaneLock = errors.New("inboxstamps: the inbox commit has no plane write lock")
+
+type PlaneLock func(ctx context.Context) (release func(), err error)
+
 type Stamp struct {
 	Path    string
 	Set     map[string]json.RawMessage
@@ -211,7 +215,7 @@ func (w worktree) processedCopies(base string) []string {
 	return copies
 }
 
-func CommitMoves(ctx context.Context, g Git, moves []Move) error {
+func CommitMoves(ctx context.Context, g Git, lock PlaneLock, moves []Move) error {
 	if len(moves) == 0 {
 		return nil
 	}
@@ -223,12 +227,14 @@ func CommitMoves(ctx context.Context, g Git, moves []Move) error {
 			paths = append(paths, move.QuarantinePath)
 		}
 	}
-	if len(added) > 0 {
-		if err := run(ctx, g, append([]string{"add", "--"}, added...)...); err != nil {
-			return err
+	return withPlaneLock(ctx, lock, func() error {
+		if len(added) > 0 {
+			if err := run(ctx, g, append([]string{"add", "--"}, added...)...); err != nil {
+				return err
+			}
 		}
-	}
-	return commitPaths(ctx, g, moveMessage, paths)
+		return commitUnlocked(ctx, g, moveMessage, paths)
+	})
 }
 
 func grows(before, after json.RawMessage) bool {
@@ -363,8 +369,8 @@ func (p Plan) Prepare(ctx context.Context, g Git) error {
 	return run(ctx, g, append([]string{"restore", "--source=HEAD", "--staged", "--worktree", "--"}, paths...)...)
 }
 
-func (p Plan) CommitKept(ctx context.Context, g Git) error {
-	return commitPaths(ctx, g, keptMessage, Paths(p.Kept))
+func (p Plan) CommitKept(ctx context.Context, g Git, lock PlaneLock) error {
+	return commitPaths(ctx, g, lock, keptMessage, Paths(p.Kept))
 }
 
 func (p Plan) ApplyReplay(root string) error {
@@ -410,8 +416,8 @@ func holdStamps(sink core.BookkeepingSink, paths []string, message string) error
 	return nil
 }
 
-func (p Plan) CommitReplay(ctx context.Context, g Git) error {
-	return commitPaths(ctx, g, replayMessage, Paths(p.Replay))
+func (p Plan) CommitReplay(ctx context.Context, g Git, lock PlaneLock) error {
+	return commitPaths(ctx, g, lock, replayMessage, Paths(p.Replay))
 }
 
 func ChangedOnRemote(ctx context.Context, g Git, remoteRef string) (map[string]bool, error) {
@@ -436,11 +442,27 @@ func Paths(stamps []Stamp) []string {
 	return paths
 }
 
-func commitPaths(ctx context.Context, g Git, message string, paths []string) error {
+func commitPaths(ctx context.Context, g Git, lock PlaneLock, message string, paths []string) error {
 	if len(paths) == 0 {
 		return nil
 	}
+	return withPlaneLock(ctx, lock, func() error { return commitUnlocked(ctx, g, message, paths) })
+}
+
+func commitUnlocked(ctx context.Context, g Git, message string, paths []string) error {
 	return run(ctx, g, append([]string{"commit", "-q", "-m", message, "--"}, paths...)...)
+}
+
+func withPlaneLock(ctx context.Context, lock PlaneLock, fn func() error) error {
+	if lock == nil {
+		return ErrNoPlaneLock
+	}
+	release, err := lock(ctx)
+	if err != nil {
+		return fmt.Errorf("take the plane write lock for the inbox commit: %w", err)
+	}
+	defer release()
+	return fn()
 }
 
 func itemAt(ctx context.Context, g Git, rev, path string) (map[string]json.RawMessage, bool, error) {

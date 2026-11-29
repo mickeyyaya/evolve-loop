@@ -159,7 +159,7 @@ func (b *loopBatchCoordinator) productionEnforceActor(repo integration.Repo, poo
 		Repo:    repo,
 		Merger:  env.enforceMerger(b.cfg.ProjectRoot, b.stderr),
 		Batcher: integration.LaneBatcher{Repo: ports.Repo, Composer: composer, Wave: "p" + strconv.Itoa(pool)},
-		Plane:   integration.PlaneOf(repo),
+		Plane:   flushingPlaneOf(repo, b.stderr, shipRunFn),
 		Requeue: inboxmover.Requeuer{Options: inboxOpts},
 		Briefs:  integration.FileBriefStore{Dir: integration.WaveDir(b.cfg.ProjectRoot, strconv.Itoa(pool))},
 		Promote: inboxmover.Promoter{Options: inboxOpts},

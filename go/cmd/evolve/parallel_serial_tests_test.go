@@ -947,4 +947,7 @@ var serialTests = map[string]string{
 	"main.TestLaneIdentity_ASequentialCheckpointAtEnforceStillResumesWithoutAPool":                                         "TDD-owned test calling resumeLaneIdentityCheckpoint which swaps wireOrchestratorDepsFn and sets PATH",
 	"main.TestLaneIdentity_AnEnforceLaneWiredWithAPoolAndAScopeBuildsItsOrchestrator":                                      "TDD-owned test calling wireOrchestratorDeps which sets SetModelCatalogDirFn and runner.DefaultRouter",
 	"main.TestLaneIdentity_AnEnforceLaneWiredWithAScopeAndNoPoolStopsBeforeAnyDispatch":                                    "TDD-owned test calling wireOrchestratorDeps which sets SetModelCatalogDirFn and runner.DefaultRouter",
+	"main.TestSyncMain_AQuarantineMoveRecordWaitsForThePlaneLockAndRefusesOnTimeout":                                       "replaces the process-wide seam planeWriteLockWait",
+	"main.TestSyncMain_TheStampCommitWaitsForThePlaneLockAndRefusesOnTimeout":                                              "replaces the process-wide seam planeWriteLockWait",
+	"main.TestSyncMain_TheReplayCommitWaitsForThePlaneLockAndCommitsNothing":                                               "replaces the process-wide seam planeWriteLockWait",
 }

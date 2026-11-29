@@ -161,6 +161,19 @@ Any other `Diverged` raises `_DRIVER_FAILED`. The plane sync refuses `Ahead` onl
 
 **Consequence.** Plane `main` equals `origin/main` after each merge. Zero-ship reads 1 in the journey.
 
+**Built.** `integration.FlushingPlane` wraps `PlaneOf` behind the `PlaneSync` port. It acts only when the first sync reads `Diverged`.
+
+1. It takes the plane write lock. This is the lock of `.evolve/ship.lock`, which ship, the dossier publisher and gc already take. The wait is at most 30 seconds. A done context ends the wait at once through `flock.LockWithinContext`.
+2. It refuses when the tracked tree is dirty, when HEAD is not `main`, or when a rebase is in progress. The error is `ErrPlaneBusy`. The driver records it as a failure.
+3. It lists the local-only commits and asks `ship.ProveBookkeeping` for a content proof of each one. Any other commit gives `ErrNotBookkeeping` before any rebase.
+4. It rebases onto `origin/main`. A conflict aborts the rebase and gives `ErrFlushConflict`. Any other git rebase failure gives `ErrFlushRebaseFailed`.
+5. It pushes through `ship --push-only`. A refusal gives `ErrFlushPushRefused`. A moved origin gives `ErrOriginMovedAgain`.
+6. It runs the plane sync again. An `Ahead` result after a flush gives `ErrAheadAfterFlush`.
+
+A failed flush leaves the rebased commits ahead of origin. The next merge retries. Ship counts nothing for a flush: push-only writes no journal entry. Zero-ship reads the wave record, so the merged member still counts 1.
+
+`recoveryretro` commits `retrospective: <base>` on the plane. The flush refuses that commit with `ErrNotBookkeeping`, because no content predicate exists for it. A retrospective commit on the plane makes the flush fail loudly. The content predicate for it is a follow-up before the enforce flip.
+
 ## 7. Finding 3: promotion at merged
 
 **Fact.** `rec.Scope` is not the promotion set. A deferred id must stay open. At delivery, ship moves only the committed ids of `committedset` into `delivered/`, so a deferred id never enters `delivered/`. `Mover.Promote` searches `processing/cycle-N/` and the inbox root only, so it cannot move a `delivered/` item.
