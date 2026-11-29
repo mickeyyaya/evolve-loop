@@ -3,8 +3,17 @@
     "No ModeCharDevice terminal predicate remains outside internal/term (guard test)",
     "The two named tests pass using a real pty or an injected seam, not /dev/null"
   ],
+  "continuation": {
+    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2718",
+    "branch": "cycle-cd3ae73e-2718",
+    "snapshot_sha": "dd2a2389606d8597b6db95f8667eeb69485ab2e0",
+    "base_sha": "ade3651237b4410d3d4a277c3f109f62885a7e81",
+    "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2718/audit-fail-reason.json",
+    "cycle": 2718
+  },
   "created_at": "2026-11-23T23:22:33Z",
   "deps": [],
+  "failure_count": 1,
   "files": [
     "go/internal/cli/agentcmd/input.go",
     "go/internal/phases/ship/verify.go",
@@ -14,8 +23,15 @@
   "fix": "Add a small pty test helper (or a terminal seam in each caller's deps), switch the three callers to term.IsTerminal, and rewrite the two tests to use the helper instead of /dev/null. Decide and document the /dev/null meaning once.",
   "id": "one-terminal-predicate",
   "kind": "refactor",
+  "last_failure_class": "unknown",
+  "last_failure_cycle": 2718,
+  "last_failure_findings": "review gate: phase \"build\" deliverable rejected after 1 correction(s): build handoff floor: 3 deterministic check failure(s) — fix these exactly before handoff:\n  4 of 6 changed function(s) are below 100% statement coverage (go test -tags integration -coverprofile); test each one:\n    REFUSED internal/cli/agentcmd/input.go:47 internal/cli/agentcmd.primaryInput 85.7% (6/7)\n    REFUSED internal/cli/phasecmd/phase_cycle.go:73 internal/cli/phasecmd.stdinCarriesRequest 87.5% (7/8)\n    REFUSED internal/term/termtest/termtest_darwin.go:18 internal/term/termtest.ioctl 66.7% (2/3)\n    REFUSED internal/term/termtest/termtest_unix.go:10 internal/term/termtest.OpenPTY 84.6% (11/13)\n  changed package(s) listed in go/.cover-strict are below their floor; test each uncovered block below, unless its note says a test cannot reach it:\n    cover strict: internal/cli/agentcmd: 99.8% < 100.0% FAIL\n      uncovered go/internal/cli/agentcmd/input.go:53-54 (1 statement(s))\n  repo-contract scanner pack RED: github.com/mickeyyaya/evolve-loop/go/internal/repocontract.TestPackages_HoldEveryTestThatReadsTheWholeTree, github.com/mickeyyaya/evolve-loop/go/internal/coversplit.TestEverySplitTestPackageHasItsCoverEntry — ship runs these repo-wide suites before it pushes and refuses a red one. Reproduce each from go/ with `go test -count=1 <package>` (for a named test add `-run '^<Test>$'`) and fix the change before handoff:\n--- FAIL: TestPackages_HoldEveryTestThatReadsTheWholeTree (4.13s)\n--- FAIL: TestEverySplitTestPackageHasItsCoverEntry (1.31s)\n…geHasItsCoverEntry\n=== CONT  TestEverySplitTestPackageHasItsCoverEntry\n    detect_test.go:113: ./internal/term/termtest tests ./internal/term but .cover-split has no `./internal/term/termtest ./internal/term` line\n--- FAIL: TestEverySplitTestPackageHasItsCoverEntry (1.31s)\n",
+  "last_failure_fingerprint": "text:69987460adf5",
+  "last_failure_reason": "cycle-failure-release",
+  "last_failure_rung": "R2",
   "origin": "console",
   "priority_class": "maintainability",
+  "retry_plan": "fresh-deep-plan",
   "source": "console",
   "summary": "Rank 38 added internal/term (ioctl IsTerminal, where /dev/null is not a terminal) and moved wake and evolve auth to it. Three older ModeCharDevice predicates remain, and they report /dev/null as a terminal: agentcmd/input.go:19, ship/verify.go:237 and phasecmd/phase_cycle.go:77. Moving them broke TestAgentRun_InputErrors and TestVerifyManualConfirmCoverfix_ConfirmationFollowsWhatTheOperatorTypes, which use /dev/null as a stand-in terminal. The phasecmd terminal-true branch needs a pty to cover.",
   "title": "One terminal predicate: agentcmd, ship and phasecmd use internal/term",

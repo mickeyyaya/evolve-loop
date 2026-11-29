@@ -11,6 +11,7 @@
   "fix": "Thread an error sink through startCPUFeed and newSource so a dead iostat stream is reported, not silent.",
   "id": "hostsampler-reports-a-dead-iostat-stream",
   "kind": "fix",
+  "landed_sha": "4e6c6b96a",
   "origin": "console",
   "priority_class": "stability",
   "source": "code review r2 of ci-wall-time C13 part A, 2026-11-23",

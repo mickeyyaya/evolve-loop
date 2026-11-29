@@ -4,6 +4,14 @@
     "The per-run resumable-reason rule has one home in core",
     "evolve inbox claims shows parked origin conflicts"
   ],
+  "continuation": {
+    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2711",
+    "branch": "cycle-cd3ae73e-2711",
+    "snapshot_sha": "4cdb71c0378d28e6d9c64c9d1015216bee3ac006",
+    "base_sha": "905d4babfd9f47e9bf8734fe8ac168cd47717b12",
+    "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2711/audit-fail-reason.json",
+    "cycle": 2711
+  },
   "created_at": "2026-10-09T00:30:00Z",
   "files": [
     "go/internal/recurrence/apply.go",

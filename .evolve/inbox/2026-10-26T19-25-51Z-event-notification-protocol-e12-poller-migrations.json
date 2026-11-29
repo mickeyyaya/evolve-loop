@@ -1,11 +1,17 @@
 {
   "acceptance": [
     "the E12 tests of plan section 11 pass, from TestSignalsTail_FollowIsAViewOverTheSignalsChannel to TestCycleRecord_EqualsTheSignalsChannelForTheCycle",
-    "TestNoPollTimerInTheEventChannelSources includes the migrated files and passes",
     "a live wave drives the watch through events watch --channel loop,cycle, with no replay on a new arm and no duplicate",
-    "each new and changed function has 100% coverage",
-    "Also move loop-stop --wait, the detach boot wait, the dashboard and the bridge and phase pollers to the wake package, and extend the AST no-poll guard to them (E14)."
+    "each new and changed function has 100% coverage"
   ],
+  "continuation": {
+    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2717",
+    "branch": "cycle-cd3ae73e-2717",
+    "snapshot_sha": "b5549a24efeefa36439700d0d4202f7d5282c8e8",
+    "base_sha": "ade3651237b4410d3d4a277c3f109f62885a7e81",
+    "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2717/audit-fail-reason.json",
+    "cycle": 2717
+  },
   "created_at": "2026-10-26T19:23:03Z",
   "deps": [
     "event-notification-protocol-e11-remaining-producers"
@@ -23,8 +29,9 @@
   "notes": "Plan: docs/plans/event-notification-protocol-2026-10.md sections 11 and 12, E12. The surface includes bridge watch code, not a gate file. Admission decides; the narrowed protected fence lands soon.",
   "priority_class": "performance",
   "route": "lane",
-  "routed_at": "2026-10-26T19:25:51Z",
-  "routed_reason": "plan audit 2026-10-27: the plan owner is a lane, or the surface is not a gate file",
+  "routed_at": "2026-11-29T23:21:49Z",
+  "routed_by": "loop",
+  "routed_reason": "reintent done: AC 2 and AC 5 moved to their console items, the rest is lane work; earlier reason: cycle 2717 ended by a defer-or-quarantine decision: category intent-malformed, fix_type reintent",
   "source": "console, 2026-10-27, plan audit: track unfinished components",
   "summary": "Plan docs/plans/event-notification-protocol-2026-10.md, component E12. Spec: docs/architecture/event-channels.md. Section 2 of the plan lists the poll timers. They are signals tail --follow (1 s), wave watch (5 s), bridge watch --follow (500 ms) and the phase watchdog (15 s).",
   "title": "Event channels E12: signals tail, wave watch, bridge watch and the phase watchdog read the channels, and .evolve/signals.ndjson retires",

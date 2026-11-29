@@ -5,6 +5,14 @@
     "A new manifest with a known picker format id lists its models with no Go change",
     "Changed functions at 100% coverage; spec §11.1 and the llmroute and modelquery package notes updated"
   ],
+  "continuation": {
+    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2719",
+    "branch": "cycle-cd3ae73e-2719",
+    "snapshot_sha": "f38784aedd01bf6f88c2ad181ac9f45ca625a6ba",
+    "base_sha": "ade3651237b4410d3d4a277c3f109f62885a7e81",
+    "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2719/audit-fail-reason.json",
+    "cycle": 2719
+  },
   "created_at": "2026-10-27T12:00:00Z",
   "deps": [
     "isolation-manifest-parsers-and-collectors"

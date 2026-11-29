@@ -4,7 +4,16 @@
     "The fresh loop and the resume loop call one reroute decision; no second copy of the rule exists.",
     "The one-reroute-per-cycle cap holds across the resume."
   ],
+  "continuation": {
+    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2703",
+    "branch": "cycle-cd3ae73e-2703",
+    "snapshot_sha": "c7e480fc37048e2c7eaa92177d3c5b84c4cac160",
+    "base_sha": "4b3f76dd1044a27b3f64ce7e4a74b882ab76daed",
+    "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2703/audit-fail-reason.json",
+    "cycle": 2703
+  },
   "created_at": "2026-11-23T02:55:40Z",
+  "failure_count": 1,
   "files": [
     "go/internal/core/resume.go",
     "go/internal/core/predicate_reroute.go"
@@ -12,8 +21,15 @@
   "fix": "Route the resume path's correction through the same tddOwnedFailures and tddReroute decision as the fresh loop, so one rule decides for both.",
   "id": "resumed-build-reroutes-a-tdd-owned-finding",
   "kind": "bug",
+  "last_failure_class": "capability",
+  "last_failure_cycle": 2703,
+  "last_failure_findings": "phase audit verdict FAIL routed to retro (agent-graded; see the audit report artifact) defect=H1 acceptance 1 undelivered: go/internal/core/resume.go:511 returns tddHandback but go/internal/core/resume_execution.go:186-200 (protected, ADR-0064) has no co",
+  "last_failure_fingerprint": "text:775e85fc7123",
+  "last_failure_reason": "cycle-failure-release",
+  "last_failure_rung": "R3",
   "origin": "console",
   "priority_class": "correctness",
+  "retry_plan": "fresh-deep-plan",
   "source": "console 2026-11-23: accepted risk of item build-floor-finding-in-a-tdd-file-routes-to-tdd (design section 7)",
   "summary": "The fix for build-floor-finding-in-a-tdd-file-routes-to-tdd reroutes a test-audit finding in this cycle's acs/cycle<N> package to TDD at the first rejection, but only in the fresh correction loop (cyclerun_correction.go). The resume path (resume.go:438-474) has no reroute, so a resumed Build that meets the same finding still gives the Builder a correction it may not apply, and the cycle fails as cycles 2599 and 2606 did.",
   "title": "A resumed Build reroutes a TDD-owned floor finding to TDD, as a fresh Build does",

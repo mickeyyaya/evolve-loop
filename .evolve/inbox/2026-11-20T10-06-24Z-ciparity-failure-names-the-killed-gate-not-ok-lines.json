@@ -14,6 +14,14 @@
   "kind": "bug",
   "origin": "console",
   "priority_class": "debuggability",
+  "protected_files": [
+    "/go/internal/phases/audit/ciparitygate/"
+  ],
+  "route": "console-manual",
+  "routed_at": "2026-11-29T07:21:29Z",
+  "routed_by": "loop",
+  "routed_cycle": 2715,
+  "routed_reason": "lane triage (cycle 2715) dropped: protected-surface: /go/internal/phases/audit/ciparitygate/",
   "summary": "Wave 182: the first symptom of the disk-full hang was AUDIT_CIPARITY_GATE_FAILED whose reason listed passing 'ok' lines: go/internal/ciparitygate/offenders.go:30-60 falls back to the first 6 output lines when a gate is killed (exit=-1).",
   "title": "a killed gate reports passing ok lines as its offenders, so the failure signal hides the cause",
   "weight": 0.55

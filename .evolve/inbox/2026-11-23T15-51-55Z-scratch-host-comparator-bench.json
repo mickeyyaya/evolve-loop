@@ -9,6 +9,7 @@
     "kb-recall-gold-set-and-score",
     "code-index-second-independent-truth-set"
   ],
+  "failure_count": 1,
   "files": [
     "docs/research/qmd-knowledge-base-2026-11.md",
     "docs/research/code-intelligence-tools-2026-11.md"
@@ -16,6 +17,9 @@
   "fix": "Run the external comparators on a scratch host only and record the measured numbers in the dossiers.",
   "id": "scratch-host-comparator-bench",
   "kind": "research",
+  "last_failure_class": "unknown",
+  "last_failure_cycle": 2692,
+  "last_failure_reason": "cycle-failure-release",
   "origin": "console",
   "priority_class": "stability",
   "source": "operator decision 2026-11-23 (comparator runs allowed on a scratch host only)",

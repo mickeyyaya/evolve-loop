@@ -25,6 +25,11 @@
   "kind": "feature",
   "origin": "console",
   "priority_class": "stability",
+  "route": "console-manual",
+  "routed_at": "2026-11-29T05:45:52Z",
+  "routed_by": "loop",
+  "routed_cycle": 2713,
+  "routed_reason": "lane triage (cycle 2713) dropped: out-of-scope: plan pipeline-blockers-2026-11.md:134 marks R4 console-manual, design first; premise holds (not started)",
   "summary": "Plan pipeline-blockers R4 and R5 are not built. Failed cycles do not raise the block count. A lane can claim an item that already failed past the ceiling. That is a wasted cycle.",
   "title": "Failure events feed the block count; an item at the ceiling routes to the console and leaves the lane queue",
   "weight": 0.5

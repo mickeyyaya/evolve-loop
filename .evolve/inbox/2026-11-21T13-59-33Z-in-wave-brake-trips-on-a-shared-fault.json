@@ -18,6 +18,11 @@
   "kind": "bug",
   "origin": "console",
   "priority_class": "stability",
+  "route": "console-manual",
+  "routed_at": "2026-11-29T01:00:24Z",
+  "routed_by": "loop",
+  "routed_cycle": 2704,
+  "routed_reason": "lane triage (cycle 2704) dropped: requires-split: design review first; thresholds and shadow-stage rules are a console decision",
   "summary": "Operator 2026-11-21: on consistent failure, pause all tasks and fix the blocking issue first. Today no breaker can see a fault that slows every lane. The zero-ship breaker counts whole waves in fleet mode and runs only at the wave boundary (go/cmd/evolve/cmd_loop_window.go, zeroShipHalt before the next wave), so a wave that keeps running is never counted. The pipeline-blocker breaker counts completed cycle failures. The system-failure halt needs a cycle to signal one. Wave 185 ran 5.5 hours with 8 lanes and 0 of 9 cycles shipped. In that time the host verification lock timed out 73 times (verify-single-flight-unavailable abnormal events, cycles 2582 to 2590), LOOP_ORCH_LANE_STALLED fired 9 times and the shadow fleet window voted to widen (LOOP_ORCH_HOST_PRESSURE cap 7 to 8, 13:55Z). No signal fed a brake, and the operator engaged it by hand. The same build-floor guard failure also recurred in cycles 2466, 2508 and 2583 across three waves with no brake.",
   "title": "A shared fault across lanes engages the brake mid-wave and routes the blocker to the console",
   "weight": 0.8
