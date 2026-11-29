@@ -7,8 +7,10 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gatecontract"
 	"github.com/mickeyyaya/evolve-loop/go/internal/hostsentinel"
+	"github.com/mickeyyaya/evolve-loop/go/internal/inboxmover"
 	"github.com/mickeyyaya/evolve-loop/go/internal/orchestrator"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phases/ship"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/selfheal"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
@@ -24,6 +26,13 @@ type stageSeed struct {
 var stageSeeds = []stageSeed{
 	{key: "inbox.curator.stage"},
 	{key: "inbox.curator.trailer.stage"},
+	{
+		key:     policy.InboxHubFilesStageKey,
+		signal:  inboxmover.CodeHubFilesUnnamed,
+		site:    gatecontract.EmitSite{Path: "internal/inboxmover/hub_intake.go", Func: "emitUnnamedHubFiles", Ref: "CodeHubFilesUnnamed"},
+		fields:  []string{"stage", "task_id", "hub", "family", "step"},
+		closure: []string{"internal/inboxmover"},
+	},
 	{key: "gc.remote_sweep.stage"},
 	{
 		key:     "gc.sentinel.hold.stage",

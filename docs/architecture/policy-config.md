@@ -261,6 +261,16 @@ The similarity is the token Jaccard of the title and the acceptance of two items
 
 `inbox.curator.trailer.stage` sets the stage of `evolve inbox trailer-check --range`. `shadow` (the default) prints violations and exits 0. `enforce` prints violations and exits 1. Any other value or unknown key fails `policy.Load`.
 
+### Inbox hub files (`inbox.curator.hub_files`)
+
+`inbox.curator.hub_files.stage` sets what `evolve inbox add` does with an item that declares a whole hub directory (`go/cmd/evolve` or `go/internal/core`) in `files`. The words are `off`, `shadow` and `enforce`. An absent key means `shadow`.
+
+- `off` emits nothing and files the item.
+- `shadow` files the item and emits the warning `INBOX_HUB_FILES_UNNAMED`.
+- `enforce` refuses the item with exit code 3 and files nothing. The operator sets this word.
+
+Any other value or unknown key fails `policy.Load`.
+
 ## Boundary ratchet record (`boundary.ratchet_merge`)
 
 `boundary.ratchet_merge.stage` sets what the boundary step `ratchet-tighten` does with its pull request. The words are `off`, `shadow` and `enforce`. An absent key or an empty word means `shadow`.

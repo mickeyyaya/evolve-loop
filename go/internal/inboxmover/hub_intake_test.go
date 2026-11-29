@@ -6,8 +6,11 @@ import (
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxbatch"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
+
+var shadowStage = string(policy.InboxHubFilesShadow)
 
 func TestCodeHubFilesUnnamed_IsRegisteredUnderInbox(t *testing.T) {
 	t.Parallel()
@@ -23,7 +26,7 @@ func TestCodeHubFilesUnnamed_IsRegisteredUnderInbox(t *testing.T) {
 	}
 }
 
-func TestWarnUnnamedHubFiles_EmitsTypedWarningForWholeHubDirectories(t *testing.T) {
+func TestEmitUnnamedHubFiles_EmitsTypedWarningForWholeHubDirectories(t *testing.T) {
 	t.Parallel()
 	cases := map[string]struct {
 		id         string
@@ -56,10 +59,10 @@ func TestWarnUnnamedHubFiles_EmitsTypedWarningForWholeHubDirectories(t *testing.
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			rc := newRecordingCenter()
-			got := WarnUnnamedHubFiles(inboxbatch.Item{ID: tc.id, Files: tc.files}, rc.c)
+			got := emitUnnamedHubFiles(inboxbatch.Item{ID: tc.id, Files: tc.files}, shadowStage, rc.c)
 			rc.c.Flush()
 			if !slices.Equal(got, tc.wantHubs) {
-				t.Fatalf("WarnUnnamedHubFiles = %v, want %v", got, tc.wantHubs)
+				t.Fatalf("emitUnnamedHubFiles = %v, want %v", got, tc.wantHubs)
 			}
 			if len(rc.events) != 1 {
 				t.Fatalf("events = %+v, want exactly 1", rc.events)
@@ -80,7 +83,7 @@ func TestWarnUnnamedHubFiles_EmitsTypedWarningForWholeHubDirectories(t *testing.
 	}
 }
 
-func TestWarnUnnamedHubFiles_SkipsNamedFilesNonHubsAndNilSignals(t *testing.T) {
+func TestEmitUnnamedHubFiles_SkipsNamedFilesNonHubsAndNilSignals(t *testing.T) {
 	t.Parallel()
 	cases := map[string][]string{
 		"named cmd hub file":  {"go/cmd/evolve/cmd_inbox.go"},
@@ -93,14 +96,14 @@ func TestWarnUnnamedHubFiles_SkipsNamedFilesNonHubsAndNilSignals(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			rc := newRecordingCenter()
-			got := WarnUnnamedHubFiles(inboxbatch.Item{ID: "clean-item", Files: files}, rc.c)
+			got := emitUnnamedHubFiles(inboxbatch.Item{ID: "clean-item", Files: files}, shadowStage, rc.c)
 			rc.c.Flush()
 			if len(got) != 0 || len(rc.events) != 0 {
 				t.Fatalf("got hubs=%v events=%+v, want none", got, rc.events)
 			}
 		})
 	}
-	if got := WarnUnnamedHubFiles(inboxbatch.Item{ID: "nil-signals", Files: []string{"go/cmd/evolve"}}, nil); !slices.Equal(got, []string{"go/cmd/evolve"}) {
+	if got := emitUnnamedHubFiles(inboxbatch.Item{ID: "nil-signals", Files: []string{"go/cmd/evolve"}}, shadowStage, nil); !slices.Equal(got, []string{"go/cmd/evolve"}) {
 		t.Fatalf("nil signals returned %v, want [go/cmd/evolve]", got)
 	}
 }

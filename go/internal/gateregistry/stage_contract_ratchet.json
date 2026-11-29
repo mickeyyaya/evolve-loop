@@ -35,6 +35,40 @@
       }
     },
     {
+      "key": "inbox.curator.hub_files.stage",
+      "rules": [
+        "no-registry-entry",
+        "string-typed-stage",
+        "no-signal",
+        "signal-unregistered",
+        "no-emit-site",
+        "no-would-fields",
+        "would-field-missing"
+      ],
+      "signal": "INBOX_HUB_FILES_UNNAMED",
+      "fields": [
+        "stage",
+        "task_id",
+        "hub",
+        "family",
+        "step"
+      ],
+      "emit_sites": [
+        {
+          "path": "internal/inboxmover/hub_intake.go",
+          "func": "emitUnnamedHubFiles",
+          "ref": "CodeHubFilesUnnamed"
+        }
+      ],
+      "promotion": {
+        "max_escapes": 0,
+        "max_false_stops": 0,
+        "min_decisions": 0,
+        "window_cycles": 0,
+        "max_false_stop_pct": 0
+      }
+    },
+    {
       "key": "gc.remote_sweep.stage",
       "rules": [
         "no-registry-entry"

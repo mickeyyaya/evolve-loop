@@ -163,6 +163,7 @@ func integrityStage(p Policy) string {
 var stageReaders = map[string]stageReader{
 	"inbox.curator.stage":                        plainStage(func(p Policy) string { return p.InboxCuratorConfig().Stage }),
 	"inbox.curator.trailer.stage":                plainStage(Policy.InboxTrailerStage),
+	InboxHubFilesStageKey:                        plainStage(func(p Policy) string { return string(p.InboxHubFilesStage()) }),
 	"gc.remote_sweep.stage":                      plainStage(gcRemoteStage),
 	"gc.sentinel.hold.stage":                     plainStage(gcSentinelStage(func(s gcpolicy.SentinelPolicy) gcpolicy.SentinelStageBlock { return s.Hold })),
 	"gc.sentinel.release.stage":                  plainStage(gcSentinelStage(func(s gcpolicy.SentinelPolicy) gcpolicy.SentinelStageBlock { return s.Release })),

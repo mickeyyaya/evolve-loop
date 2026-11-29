@@ -32,13 +32,14 @@ type InboxTrailerPolicy struct {
 }
 
 type InboxCuratorPolicy struct {
-	Stage                 string              `json:"stage,omitempty"`
-	OverlapRefuse         *float64            `json:"overlap_refuse,omitempty"`
-	OverlapWarn           *float64            `json:"overlap_warn,omitempty"`
-	ConsumeMinShare       *float64            `json:"consume_min_share,omitempty"`
-	Kinds                 []string            `json:"kinds,omitempty"`
-	RerouteBuildableKinds []string            `json:"reroute_buildable_kinds,omitempty"`
-	Trailer               *InboxTrailerPolicy `json:"trailer,omitempty"`
+	Stage                 string               `json:"stage,omitempty"`
+	OverlapRefuse         *float64             `json:"overlap_refuse,omitempty"`
+	OverlapWarn           *float64             `json:"overlap_warn,omitempty"`
+	ConsumeMinShare       *float64             `json:"consume_min_share,omitempty"`
+	Kinds                 []string             `json:"kinds,omitempty"`
+	RerouteBuildableKinds []string             `json:"reroute_buildable_kinds,omitempty"`
+	Trailer               *InboxTrailerPolicy  `json:"trailer,omitempty"`
+	HubFiles              *InboxHubFilesPolicy `json:"hub_files,omitempty"`
 }
 
 type InboxCuratorConfig struct {
@@ -84,6 +85,9 @@ func (b InboxCuratorPolicy) validate() error {
 		return errors.New("kinds is empty; every new item would be refused")
 	case b.RerouteBuildableKinds != nil && len(b.RerouteBuildableKinds) == 0:
 		return errors.New("reroute_buildable_kinds is empty")
+	}
+	if err := b.HubFiles.validate(); err != nil {
+		return err
 	}
 	if err := checkDistinctNames("kinds", b.Kinds); err != nil {
 		return err

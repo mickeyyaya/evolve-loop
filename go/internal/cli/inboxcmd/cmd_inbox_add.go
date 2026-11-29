@@ -15,6 +15,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/evalgate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxbatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxcurator"
+	"github.com/mickeyyaya/evolve-loop/go/internal/inboxmover"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
 
@@ -140,6 +141,9 @@ func intakeFailure(err error, stderr io.Writer) int {
 	case errors.As(err, &overlap):
 		reportRefusedOverlap(refused, overlap, stderr)
 		return exitOverlap
+	case errors.Is(err, inboxmover.ErrHubFilesUnnamed):
+		fmt.Fprintf(stderr, "inbox add: %s\n", refused.Cause)
+		return exitRefused
 	case errors.Is(err, errOriginConflict):
 		fmt.Fprintf(stderr, "inbox add: %s\n", refused.Cause)
 		return exitUsage
