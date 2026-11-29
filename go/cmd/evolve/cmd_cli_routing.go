@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	cliRoutingUsage    = "usage: evolve cli-routing show [--static] [--json] | check | explain <agent> [--phase P] [--static] | init --clis a,b | set <key> [<a,b>] [--model T] [--effort L] [--share-pct N] | unset <key>[.effort|.share_pct] | migrate [--dry-run]  (all take --project-root DIR)"
+	cliRoutingUsage    = "usage: evolve cli-routing show [--static] [--json] | check | explain <agent> [--phase P] [--static] | init --clis a,b | set <key> [<a,b>] [--model T] [--effort L] [--share-pct N] | unset <key>[.effort|.share_pct] | migrate [--dry-run]  (all take --project-root DIR; init, set, unset and migrate write policy.json, show, check and explain are read-only)"
 	exitRoutingUsage   = cliExitUsage
 	exitRoutingFinding = 1
 )
