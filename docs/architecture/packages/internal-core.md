@@ -1210,7 +1210,7 @@ The reasons that the comments of the orchestrator, phase advisor, phase binding,
 - **The repo-contract floor rejects only a named red.**
   - `packOutcome.realRed` splits named test/build failures from unnamed toolchain exits.
   - Named reds produce one floor line with failing tests, reproduction commands, and `floorFailureDiagnostic` tails.
-  - Unnamed non-zero exits WARN with error, deadline, and output tail without blocking; `repoContractFloorDeadline` (120 s) bounds the pack.
+  - Unnamed non-zero exits WARN with error, deadline, and output tail without blocking; `repoContractPackDeadline` (120 s) bounds the pack.
   - The pack keeps `-timeout 20m` internally; green runs, missing worktrees, and `off` dials stay silent.
   - Pinned by `TestRepoContractFloorChecks_ARawGitFixtureIsCorrectedAtBuildExitByTheRatchetsName`, `TestRepoContractFloorChecks_GreenOrAnUnnamedExitPassesTheHandoff`, `TestRepoContractFloorChecks_AnyNamedRedCorrectsTheBuild`, `TestRepoContractFloorChecks_RunsThePackUnderItsOwnDeadline` and `TestRepoContractFloorChecks_ADeadlineKillWarnsAndPassesTheHandoff`.
   - Pinned also by `TestRepoContractFloorChecks_FollowsTheShipGatesDial`, `TestRepoContractFloorChecks_WithoutAProjectRootTheWorktreesPolicyDecides`, `TestRepoContractPack_ShipAndTheBuildFloorMakeOneDecision` and `TestRepoContractFloor_ARedPackCorrectsTheBuildAndNeverReachesTheAudit`.

@@ -14,7 +14,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/repocontract"
 )
 
-const repoContractFloorDeadline = 120 * time.Second
+const repoContractPackDeadline = 120 * time.Second
 
 type RepoContractPackFn func(ctx context.Context, projectRoot, root string, changed []string) (reds []string, diagnostic string, err error)
 
@@ -66,7 +66,7 @@ func RepoContractJudge(stage RepoContractStage, run RepoContractPackFn) FloorJud
 		if !runs {
 			return nil, nil
 		}
-		runCtx, cancel := context.WithTimeout(ctx, repoContractFloorDeadline)
+		runCtx, cancel := context.WithTimeout(ctx, repoContractPackDeadline)
 		defer cancel()
 		started := time.Now()
 		reds, diagnostic, err := run(runCtx, in.ProjectRoot, in.Worktree, changedOrUnknown(ctx, in, stage))
@@ -97,7 +97,7 @@ type PackExitError struct {
 }
 
 func (e *PackExitError) Error() string {
-	return fmt.Sprintf("scanner pack exited nonzero naming no test (%v; the pack ran %s; the %s's deadline is %s); %s:\n%s", e.Cause, e.Elapsed.Round(time.Millisecond), e.Stage.Subject, repoContractFloorDeadline, e.Stage.Rerun, floorFailureDiagnostic(e.Diagnostic))
+	return fmt.Sprintf("scanner pack exited nonzero naming no test (%v; the pack ran %s; the %s's deadline is %s); %s:\n%s", e.Cause, e.Elapsed.Round(time.Millisecond), e.Stage.Subject, repoContractPackDeadline, e.Stage.Rerun, floorFailureDiagnostic(e.Diagnostic))
 }
 
 func (e *PackExitError) Unwrap() error { return e.Cause }
@@ -110,7 +110,7 @@ type PackDeadlineError struct {
 }
 
 func (e *PackDeadlineError) Error() string {
-	return fmt.Sprintf("scanner pack did not finish inside the %s deadline (%v; the pack ran %s), so no test result is known; %s:\n%s", repoContractFloorDeadline, e.Cause, e.Elapsed.Round(time.Millisecond), e.Stage.Rerun, floorFailureDiagnostic(e.Diagnostic))
+	return fmt.Sprintf("scanner pack did not finish inside the %s deadline (%v; the pack ran %s), so no test result is known; %s:\n%s", repoContractPackDeadline, e.Cause, e.Elapsed.Round(time.Millisecond), e.Stage.Rerun, floorFailureDiagnostic(e.Diagnostic))
 }
 
 func (e *PackDeadlineError) Unwrap() error { return e.Cause }

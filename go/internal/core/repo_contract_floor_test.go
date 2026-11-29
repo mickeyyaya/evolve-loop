@@ -136,10 +136,10 @@ func TestRepoContractFloorChecks_RunsThePackUnderItsOwnDeadline(t *testing.T) {
 		return nil, "", nil
 	}
 	RepoContractFloorChecks(run)(context.Background(), ReviewInput{Phase: string(PhaseBuild), Worktree: worktreeWithModule(t)})
-	if repoContractFloorDeadline != 120*time.Second {
-		t.Fatalf("the floor's deadline follows the floor's go test convention (120s), not ship's 20m; got %s", repoContractFloorDeadline)
+	if repoContractPackDeadline != 120*time.Second {
+		t.Fatalf("the floor's deadline follows the floor's go test convention (120s), not ship's 20m; got %s", repoContractPackDeadline)
 	}
-	if !hasDeadline || remaining <= 0 || remaining > repoContractFloorDeadline {
+	if !hasDeadline || remaining <= 0 || remaining > repoContractPackDeadline {
 		t.Fatalf("the pack runs under the floor's own deadline even when the caller set none; deadline=%v remaining=%s", hasDeadline, remaining)
 	}
 }
@@ -160,7 +160,7 @@ func TestRepoContractFloorChecks_ADeadlineKillWarnsAndPassesTheHandoff(t *testin
 	if len(got) != 0 {
 		t.Fatalf("a kill names nothing, so the floor passes the handoff and ship stays the authority; got %v", got)
 	}
-	for _, want := range []string{"WARN repo-contract scanner pack", "context deadline exceeded", repoContractFloorDeadline.String(), "partial output before the kill"} {
+	for _, want := range []string{"WARN repo-contract scanner pack", "context deadline exceeded", repoContractPackDeadline.String(), "partial output before the kill"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("the deadline WARN names %q; stderr=%q", want, stderr)
 		}
