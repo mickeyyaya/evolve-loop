@@ -69,8 +69,16 @@ func TestRunGCCheck_CLIModesAndErrors(t *testing.T) {
 
 	stdout.Reset()
 	stderr.Reset()
-	if rc := runGCWith([]string{"check", "--json"}, nil, &stdout, &stderr); rc != exitOK {
+	fixtureCwd := func() (string, error) { return hub.Dir, nil }
+	if rc := runGCCheckWith([]string{"--json"}, fixtureCwd, filepath.Abs, &stdout, &stderr, testDeps()); rc != exitOK {
 		t.Errorf("cwd fallback rc=%d stderr=%q", rc, stderr.String())
+	}
+	var fallback gc.CheckReport
+	if err := json.Unmarshal(stdout.Bytes(), &fallback); err != nil {
+		t.Fatalf("decode cwd fallback report: %v\n%s", err, stdout.String())
+	}
+	if items := fallback.Checks[0].Items; len(items) != 1 || !strings.Contains(items[0].Subject, "cycle-cli-1") {
+		t.Errorf("cwd fallback must report the fixture worktree, got %+v", items)
 	}
 
 	stdout.Reset()
