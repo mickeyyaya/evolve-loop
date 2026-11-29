@@ -125,3 +125,32 @@ func TestCmd_InboxList_RefusesABadFilter(t *testing.T) {
 		}
 	}
 }
+
+func TestCmd_InboxList_TextNamesTheResolvedRootBeforeTheCount(t *testing.T) {
+	t.Parallel()
+	root := menuRoot(t)
+	var stdout, stderr bytes.Buffer
+
+	rc := runInboxCmd([]string{"list", "--project-root", root}, nil, &stdout, &stderr)
+
+	lines := strings.Split(stdout.String(), "\n")
+	if rc != 0 || lines[0] != "root: "+root || !strings.HasSuffix(lines[1], "item(s)") {
+		t.Errorf("rc = %d stdout = %q, want %q then the count", rc, stdout.String(), "root: "+root)
+	}
+}
+
+func TestCmd_InboxList_JSONNamesTheRootOnStderrAndKeepsStdoutABareArray(t *testing.T) {
+	t.Parallel()
+	root := menuRoot(t)
+	var stdout, stderr bytes.Buffer
+
+	rc := runInboxCmd([]string{"list", "--project-root", root, "--json"}, nil, &stdout, &stderr)
+
+	var out []listedJSON
+	if err := json.Unmarshal(stdout.Bytes(), &out); err != nil || rc != 0 || len(out) == 0 {
+		t.Fatalf("rc = %d err = %v stdout = %q, want a bare array", rc, err, stdout.String())
+	}
+	if stderr.String() != "root: "+root+"\n" {
+		t.Errorf("stderr = %q, want %q", stderr.String(), "root: "+root+"\n")
+	}
+}
