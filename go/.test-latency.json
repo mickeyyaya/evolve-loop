@@ -6,1407 +6,2539 @@
     },
     "cmd/commentaudit": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "darwin": 0.005331,
+        "linux": 0.017617
+      }
     },
     "cmd/coversplit": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "darwin": 0.004506,
+        "linux": 0.016316999999999998
+      }
     },
     "cmd/darwinset": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "darwin": 0.004735,
+        "linux": 0.019531999999999997
+      }
     },
     "cmd/e2elist": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "darwin": 0.004704,
+        "linux": 0.018168999999999998
+      }
     },
     "cmd/evolve": {
       "class": "medium",
-      "p90": 178.07
+      "p90": 178.07,
+      "cpu": {
+        "darwin": 1088.535856,
+        "linux": 629.247613
+      }
     },
     "cmd/evolve-fake-cli": {
       "class": "small",
-      "p90": 0.31
+      "p90": 0.31,
+      "cpu": {
+        "darwin": 0.009852,
+        "linux": 0.065148
+      }
     },
     "cmd/evolve/cmdutil": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "darwin": 0.005829,
+        "linux": 0.046619
+      }
     },
     "cmd/filter-stdout": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "darwin": 0.005473,
+        "linux": 0.016183999999999997
+      }
     },
     "cmd/hostsampler": {
       "class": "small",
-      "p90": 3.73
+      "p90": 3.73,
+      "cpu": {
+        "darwin": 0.523447,
+        "linux": 0.366982
+      }
     },
     "cmd/testlatency": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "darwin": 0.16392299999999999,
+        "linux": 0.17934
+      }
     },
     "cmd/testrusage": {
       "class": "small",
-      "p90": 1.09
+      "p90": 1.09,
+      "cpu": {
+        "darwin": 0.120479,
+        "linux": 0.291983
+      }
     },
     "cmd/vulnfilter": {
       "class": "small",
-      "p90": 0.62
+      "p90": 0.62,
+      "cpu": {
+        "darwin": 0.0054269999999999995,
+        "linux": 0.02199
+      }
     },
     "internal/acspathscan": {
       "class": "small",
-      "p90": 0.67
+      "p90": 0.67,
+      "cpu": {
+        "linux": 0.024855
+      }
     },
     "internal/acsrunner": {
       "class": "small",
-      "p90": 0.83
+      "p90": 0.83,
+      "cpu": {
+        "linux": 0.44258
+      }
     },
     "internal/acssuite": {
       "class": "small",
-      "p90": 5.45
+      "p90": 5.45,
+      "cpu": {
+        "linux": 2.951957
+      }
     },
     "internal/acsverdict": {
       "class": "small",
-      "p90": 0.61
+      "p90": 0.61,
+      "cpu": {
+        "linux": 0.014403
+      }
     },
     "internal/adapters/bridge": {
       "class": "small",
-      "p90": 0.54
+      "p90": 0.54,
+      "cpu": {
+        "linux": 0.274977
+      }
     },
     "internal/adapters/codeindex/gotypes": {
       "class": "small",
-      "p90": 0.88
+      "p90": 0.88,
+      "cpu": {
+        "linux": 2.0366150000000003
+      }
     },
     "internal/adapters/codeindex/trail": {
       "class": "small",
-      "p90": 0.24
+      "p90": 0.24,
+      "cpu": {
+        "linux": 0.027616
+      }
     },
     "internal/adapters/flock": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "linux": 0.062745
+      }
     },
     "internal/adapters/ledger": {
       "class": "small",
-      "p90": 21.87
+      "p90": 21.87,
+      "cpu": {
+        "linux": 74.376593
+      }
     },
     "internal/adapters/observer": {
       "class": "small",
-      "p90": 2.75
+      "p90": 2.75,
+      "cpu": {
+        "linux": 1.439479
+      }
     },
     "internal/adapters/sandbox": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "darwin": 0.356653,
+        "linux": 0.19108599999999998
+      }
     },
     "internal/adapters/statemap": {
       "class": "small",
-      "p90": 0.8
+      "p90": 0.8,
+      "cpu": {
+        "linux": 0.044771
+      }
     },
     "internal/adapters/storage": {
       "class": "small",
-      "p90": 5.38
+      "p90": 5.38,
+      "cpu": {
+        "linux": 0.25049899999999997
+      }
     },
     "internal/adapters/yamlcodec": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.020139999999999998
+      }
     },
     "internal/addedtests": {
       "class": "small",
-      "p90": 0.42
+      "p90": 0.42,
+      "cpu": {
+        "linux": 0.027544
+      }
     },
     "internal/admission": {
       "class": "small",
-      "p90": 0.31
+      "p90": 0.31,
+      "cpu": {
+        "linux": 0.45779899999999996
+      }
     },
     "internal/agentclass": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.019462
+      }
     },
     "internal/agentmsg": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.015816
+      }
     },
     "internal/agentmsg/address": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.015174
+      }
     },
     "internal/agentmsg/boot": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.012438999999999999
+      }
     },
     "internal/agentmsg/broker": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.054585999999999996
+      }
     },
     "internal/agentmsg/channelstore": {
       "class": "small",
-      "p90": 0.31
+      "p90": 0.31,
+      "cpu": {
+        "linux": 0.065799
+      }
     },
     "internal/agentmsg/delivery": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.015041999999999998
+      }
     },
     "internal/agentmsg/envelope": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.016718
+      }
     },
     "internal/agentmsg/identity": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.023939
+      }
     },
     "internal/agentmsg/memstore": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.015175999999999999
+      }
     },
     "internal/agentmsg/outbox": {
       "class": "small",
-      "p90": 0.69
+      "p90": 0.69,
+      "cpu": {
+        "linux": 0.052715
+      }
     },
     "internal/agentmsg/policy": {
       "class": "small",
-      "p90": 0.24
+      "p90": 0.24,
+      "cpu": {
+        "linux": 0.016784
+      }
     },
     "internal/aggregator": {
       "class": "small",
-      "p90": 0.43
+      "p90": 0.43,
+      "cpu": {
+        "linux": 0.095307
+      }
     },
     "internal/apicover": {
       "class": "small",
-      "p90": 0.61
+      "p90": 0.61,
+      "cpu": {
+        "linux": 0.08516299999999999
+      }
     },
     "internal/atomicwrite": {
       "class": "small",
-      "p90": 0.6
+      "p90": 0.6,
+      "cpu": {
+        "linux": 0.029544
+      }
     },
     "internal/attemptpostmortem": {
       "class": "small",
-      "p90": 0.71
+      "p90": 0.71,
+      "cpu": {
+        "linux": 1.039173
+      }
     },
     "internal/auditcalibration": {
       "class": "small",
-      "p90": 0.53
+      "p90": 0.53,
+      "cpu": {
+        "linux": 0.035254
+      }
     },
     "internal/auditcascade": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "linux": 0.017748
+      }
     },
     "internal/auditchain": {
       "class": "small",
-      "p90": 0.36
+      "p90": 0.36,
+      "cpu": {
+        "linux": 0.029117999999999998
+      }
     },
     "internal/auditfix": {
       "class": "small",
-      "p90": 0.4
+      "p90": 0.4,
+      "cpu": {
+        "linux": 0.071357
+      }
     },
     "internal/auditledger": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 33.042276
+      }
     },
     "internal/backfill": {
       "class": "small",
-      "p90": 0.35
+      "p90": 0.35,
+      "cpu": {
+        "linux": 0.017287
+      }
     },
     "internal/bedrock": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "darwin": 0.022706999999999998,
+        "linux": 0.022605
+      }
     },
     "internal/binaryguard": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.018878
+      }
     },
     "internal/bridge": {
       "class": "medium",
-      "p90": 64.42
+      "p90": 64.42,
+      "cpu": {
+        "darwin": 256.805109,
+        "linux": 177.149632
+      }
     },
     "internal/bridge/capabilities": {
       "class": "small",
-      "p90": 0.3
+      "p90": 0.3,
+      "cpu": {
+        "linux": 0.020996
+      }
     },
     "internal/bridge/channel": {
       "class": "small",
-      "p90": 0.67
+      "p90": 0.67,
+      "cpu": {
+        "linux": 0.3026
+      }
     },
     "internal/bridge/clicontrol": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.016751000000000002
+      }
     },
     "internal/bridge/inbox": {
       "class": "small",
-      "p90": 0.4
+      "p90": 0.4,
+      "cpu": {
+        "linux": 0.030472999999999997
+      }
     },
     "internal/bridge/keyspec": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.015830999999999998
+      }
     },
     "internal/bridge/launchoutcome": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.063482
+      }
     },
     "internal/bridge/panestream": {
       "class": "small",
-      "p90": 0.39
+      "p90": 0.39,
+      "cpu": {
+        "linux": 7.083805
+      }
     },
     "internal/bridge/phaseidentity": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.015545
+      }
     },
     "internal/bridge/recipe": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.031045999999999997
+      }
     },
     "internal/bridgechain": {
       "class": "small",
-      "p90": 0.89
+      "p90": 0.89,
+      "cpu": {
+        "linux": 0.305517
+      }
     },
     "internal/budgethistory": {
       "class": "small",
-      "p90": 0.47
+      "p90": 0.47,
+      "cpu": {
+        "linux": 0.029477
+      }
     },
     "internal/builddiff": {
       "class": "small",
-      "p90": 4.42
+      "p90": 4.42,
+      "cpu": {
+        "linux": 0.37915
+      }
     },
     "internal/bypass": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.030854
+      }
     },
     "internal/campaign": {
       "class": "small",
-      "p90": 0.55
+      "p90": 0.55,
+      "cpu": {
+        "linux": 0.066609
+      }
     },
     "internal/capability": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "darwin": 0.020803999999999996,
+        "linux": 0.026146
+      }
     },
     "internal/changedpkgs": {
       "class": "small",
-      "p90": 24.01
+      "p90": 24.01,
+      "cpu": {
+        "linux": 24.229136999999998
+      }
     },
     "internal/changeloggen": {
       "class": "small",
-      "p90": 2.68
+      "p90": 2.68,
+      "cpu": {
+        "linux": 0.19921699999999998
+      }
     },
     "internal/checkpoint": {
       "class": "small",
-      "p90": 10.91
+      "p90": 10.91,
+      "cpu": {
+        "linux": 1.02196
+      }
     },
     "internal/ciparity": {
       "class": "small",
-      "p90": 2.01
+      "p90": 2.01,
+      "cpu": {
+        "linux": 271.151749
+      }
     },
     "internal/ciwatch": {
       "class": "small",
-      "p90": 1.17
+      "p90": 1.17,
+      "cpu": {
+        "linux": 1.017627
+      }
     },
     "internal/cli/agentcmd": {
       "class": "small",
-      "p90": 17.14
+      "p90": 17.14,
+      "cpu": {
+        "linux": 6.109384
+      }
     },
     "internal/cli/contextcmd": {
       "class": "small",
-      "p90": 0.4
+      "p90": 0.4,
+      "cpu": {
+        "linux": 0.033153
+      }
+    },
+    "internal/cli/gccmd": {
+      "class": "medium",
+      "p90": 51.91,
+      "cpu": {
+        "linux": 20.841054
+      }
     },
     "internal/cli/guardcmd": {
       "class": "small",
-      "p90": 1.81
+      "p90": 1.81,
+      "cpu": {
+        "linux": 0.624145
+      }
+    },
+    "internal/cli/inboxcmd": {
+      "class": "small",
+      "p90": 6.83,
+      "cpu": {
+        "linux": 5.631861000000001
+      }
     },
     "internal/cli/opscmd": {
       "class": "small",
-      "p90": 7.6
+      "p90": 7.6,
+      "cpu": {
+        "linux": 2.175234
+      }
     },
     "internal/cli/phasecmd": {
       "class": "small",
-      "p90": 11.3
+      "p90": 11.3,
+      "cpu": {
+        "linux": 1.042996
+      }
     },
     "internal/cliadmit": {
       "class": "small",
-      "p90": 1.6
+      "p90": 1.6,
+      "cpu": {
+        "linux": 0.039777999999999994
+      }
     },
     "internal/clihealth": {
       "class": "small",
-      "p90": 0.48
+      "p90": 0.48,
+      "cpu": {
+        "linux": 0.138457
+      }
     },
     "internal/cliroute": {
       "class": "small",
-      "p90": 3.21
+      "p90": 3.21,
+      "cpu": {
+        "linux": 7.974041
+      }
     },
     "internal/cliroute/cliroutetest": {
       "class": "small",
-      "p90": 0.38
+      "p90": 0.38,
+      "cpu": {
+        "linux": 0.30244499999999996
+      }
     },
     "internal/cliupdate": {
       "class": "small",
-      "p90": 1.62
+      "p90": 1.62,
+      "cpu": {
+        "linux": 0.233877
+      }
     },
     "internal/codeindex": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.033419
+      }
     },
     "internal/codeindex/codeindextest": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.017619999999999997
+      }
     },
     "internal/codeindex/usagelog": {
       "class": "small",
-      "p90": 0.34
+      "p90": 0.34,
+      "cpu": {
+        "linux": 0.110974
+      }
     },
     "internal/codequality": {
       "class": "small",
-      "p90": 0.55
+      "p90": 0.55,
+      "cpu": {
+        "linux": 0.10478299999999999
+      }
     },
     "internal/codereview": {
       "class": "small",
-      "p90": 0.38
+      "p90": 0.38,
+      "cpu": {
+        "linux": 0.063751
+      }
     },
     "internal/codeshape": {
       "class": "small",
-      "p90": 1.45
+      "p90": 1.45,
+      "cpu": {
+        "linux": 0.292475
+      }
     },
     "internal/coherence": {
       "class": "small",
-      "p90": 0.62
+      "p90": 0.62,
+      "cpu": {
+        "linux": 0.069879
+      }
     },
     "internal/commentaudit": {
       "class": "small",
-      "p90": 2.76
+      "p90": 2.76,
+      "cpu": {
+        "linux": 0.48899899999999996
+      }
     },
     "internal/commitgate": {
       "class": "small",
-      "p90": 4.33
+      "p90": 4.33,
+      "cpu": {
+        "linux": 3.13765
+      }
     },
     "internal/commitprefixgate": {
       "class": "small",
-      "p90": 0.42
+      "p90": 0.42,
+      "cpu": {
+        "linux": 0.57456
+      }
     },
     "internal/committedset": {
       "class": "small",
-      "p90": 0.59
+      "p90": 0.59,
+      "cpu": {
+        "linux": 3.555657
+      }
     },
     "internal/config": {
       "class": "small",
-      "p90": 0.48
+      "p90": 0.48,
+      "cpu": {
+        "linux": 0.10164499999999999
+      }
     },
     "internal/consensusdispatch": {
       "class": "small",
-      "p90": 0.72
+      "p90": 0.72,
+      "cpu": {
+        "linux": 0.43152199999999996
+      }
     },
     "internal/contextfill": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.013964
+      }
     },
     "internal/contextfillcorrelate": {
       "class": "small",
-      "p90": 0.3
+      "p90": 0.3,
+      "cpu": {
+        "linux": 0.020211
+      }
     },
     "internal/continuation": {
       "class": "small",
-      "p90": 0.56
+      "p90": 0.56,
+      "cpu": {
+        "linux": 0.052357999999999995
+      }
     },
     "internal/convergence": {
       "class": "small",
-      "p90": 0.42
+      "p90": 0.42,
+      "cpu": {
+        "linux": 1.5321529999999999
+      }
     },
     "internal/core": {
       "class": "medium",
-      "p90": 124.39
+      "p90": 124.39,
+      "cpu": {
+        "darwin": 623.24269,
+        "linux": 162.967665
+      }
     },
     "internal/core/advisor": {
       "class": "small",
-      "p90": 0.74
+      "p90": 0.74,
+      "cpu": {
+        "linux": 0.741366
+      }
     },
     "internal/core/carryover": {
       "class": "small",
-      "p90": 0.34
+      "p90": 0.34,
+      "cpu": {
+        "linux": 0.039073
+      }
     },
     "internal/core/defectledger": {
       "class": "small",
-      "p90": 1.1
+      "p90": 1.1,
+      "cpu": {
+        "linux": 0.205123
+      }
     },
     "internal/core/evidence": {
       "class": "small",
-      "p90": 0.24
+      "p90": 0.24,
+      "cpu": {
+        "linux": 0.015314999999999999
+      }
     },
     "internal/core/failurediag": {
       "class": "small",
-      "p90": 0.34
+      "p90": 0.34,
+      "cpu": {
+        "linux": 0.020509
+      }
     },
     "internal/core/failurelearning": {
       "class": "small",
-      "p90": 0.73
+      "p90": 0.73,
+      "cpu": {
+        "linux": 0.15817599999999998
+      }
     },
     "internal/core/outcome": {
       "class": "small",
-      "p90": 0.33
+      "p90": 0.33,
+      "cpu": {
+        "linux": 0.024495
+      }
     },
     "internal/covchanged": {
       "class": "small",
-      "p90": 0.47
+      "p90": 0.47,
+      "cpu": {
+        "linux": 0.13206199999999998
+      }
     },
     "internal/coversplit": {
       "class": "small",
-      "p90": 2.54
+      "p90": 2.54,
+      "cpu": {
+        "linux": 0.8519729999999999
+      }
     },
     "internal/coverstrict": {
       "class": "small",
-      "p90": 0.76
+      "p90": 0.76,
+      "cpu": {
+        "linux": 0.332353
+      }
     },
     "internal/cyclebudget": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.013038
+      }
     },
     "internal/cycleclassify": {
       "class": "small",
-      "p90": 0.92
+      "p90": 0.92,
+      "cpu": {
+        "darwin": 0.18409899999999998,
+        "linux": 0.126433
+      }
     },
     "internal/cyclecost": {
       "class": "small",
-      "p90": 0.4
+      "p90": 0.4,
+      "cpu": {
+        "linux": 0.04962
+      }
     },
     "internal/cyclehealth": {
       "class": "small",
-      "p90": 0.71
+      "p90": 0.71,
+      "cpu": {
+        "linux": 0.10567199999999999
+      }
     },
     "internal/cycleoutcome": {
       "class": "small",
-      "p90": 2.42
+      "p90": 2.42,
+      "cpu": {
+        "linux": 1.5841129999999999
+      }
     },
     "internal/cyclesimulator": {
       "class": "small",
-      "p90": 4.21
+      "p90": 4.21,
+      "cpu": {
+        "linux": 0.635377
+      }
     },
     "internal/cyclespend": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "linux": 0.030617
+      }
     },
     "internal/cyclestate": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "linux": 0.025721
+      }
     },
     "internal/dag": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.017915
+      }
     },
     "internal/dashboard": {
       "class": "small",
-      "p90": 0.79
+      "p90": 0.79,
+      "cpu": {
+        "linux": 0.408763
+      }
     },
     "internal/deliverable": {
       "class": "small",
-      "p90": 54.35
+      "p90": 54.35,
+      "cpu": {
+        "linux": 5.506854000000001
+      }
     },
     "internal/deliverable/gatesignal": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "linux": 0.017412
+      }
     },
     "internal/derived": {
       "class": "small",
-      "p90": 0.3
+      "p90": 0.3,
+      "cpu": {
+        "linux": 0.287527
+      }
     },
     "internal/detectcli": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.014688
+      }
     },
     "internal/detectnested": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.012972000000000001
+      }
     },
     "internal/digest": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.013253
+      }
     },
     "internal/directives": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.017554
+      }
     },
     "internal/dispatchcred": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "linux": 0.038153
+      }
     },
     "internal/dispatchevents": {
       "class": "small",
-      "p90": 0.3
+      "p90": 0.3,
+      "cpu": {
+        "linux": 0.054934
+      }
     },
     "internal/dispositionrouter": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.026186
+      }
     },
     "internal/docsfloor": {
       "class": "small",
-      "p90": 0.24
+      "p90": 0.24,
+      "cpu": {
+        "linux": 0.014453
+      }
     },
     "internal/doctor": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.013795
+      }
     },
     "internal/dossier": {
       "class": "small",
-      "p90": 10.18
+      "p90": 10.18,
+      "cpu": {
+        "linux": 1.039049
+      }
+    },
+    "internal/emptytests": {
+      "class": "small",
+      "p90": 18.53,
+      "cpu": {
+        "linux": 10.525347
+      }
     },
     "internal/envchain": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.016076
+      }
     },
     "internal/envscope": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.015113
+      }
     },
     "internal/evalgate": {
       "class": "small",
-      "p90": 1.27
+      "p90": 1.27,
+      "cpu": {
+        "linux": 0.2468
+      }
     },
     "internal/evalqualitycheck": {
       "class": "small",
-      "p90": 1.53
+      "p90": 1.53,
+      "cpu": {
+        "linux": 6.380571
+      }
     },
     "internal/events/channel": {
       "class": "small",
-      "p90": 0.42
+      "p90": 0.42,
+      "cpu": {
+        "linux": 0.324237
+      }
     },
     "internal/events/filter": {
       "class": "small",
-      "p90": 0.3
+      "p90": 0.3,
+      "cpu": {
+        "linux": 0.039048
+      }
     },
     "internal/events/publisher": {
       "class": "small",
-      "p90": 0.49
+      "p90": 0.49,
+      "cpu": {
+        "linux": 0.09361
+      }
     },
     "internal/events/reader": {
       "class": "small",
-      "p90": 0.61
+      "p90": 0.61,
+      "cpu": {
+        "darwin": 0.22695699999999996,
+        "linux": 0.21667799999999998
+      }
     },
     "internal/events/rootwire": {
       "class": "small",
-      "p90": 0.33
+      "p90": 0.33,
+      "cpu": {
+        "linux": 0.07778199999999999
+      }
     },
     "internal/events/wake": {
       "class": "small",
-      "p90": 0.39
+      "p90": 0.39,
+      "cpu": {
+        "darwin": 0.037559999999999996,
+        "linux": 0.044559999999999995
+      }
+    },
+    "internal/evidencex": {
+      "class": "small",
+      "p90": 8.9,
+      "cpu": {
+        "linux": 6.560637
+      }
     },
     "internal/explanationdocs": {
       "class": "medium",
-      "p90": 91.09
+      "p90": 91.09,
+      "cpu": {
+        "linux": 8.805359
+      }
     },
     "internal/faillearn": {
       "class": "small",
-      "p90": 0.65
+      "p90": 0.65,
+      "cpu": {
+        "linux": 0.141337
+      }
     },
     "internal/failureadapter": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.017991
+      }
     },
     "internal/failuregrade": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.015090999999999999
+      }
     },
     "internal/failurelog": {
       "class": "small",
-      "p90": 0.63
+      "p90": 0.63,
+      "cpu": {
+        "linux": 0.08880099999999999
+      }
     },
     "internal/fakeclitest": {
       "class": "small",
-      "p90": 0.54
+      "p90": 0.54,
+      "cpu": {
+        "linux": 0.095244
+      }
     },
     "internal/faketmux": {
       "class": "small",
-      "p90": 10.61
+      "p90": 10.61,
+      "cpu": {
+        "darwin": 1.122797,
+        "linux": 0.649818
+      }
     },
     "internal/fanoutdispatch": {
       "class": "small",
-      "p90": 2.51
+      "p90": 2.51,
+      "cpu": {
+        "linux": 0.419416
+      }
     },
     "internal/fixability": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "linux": 0.037534
+      }
     },
     "internal/flagregistry": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.016188
+      }
     },
     "internal/fleet": {
       "class": "small",
-      "p90": 5.16
+      "p90": 5.16,
+      "cpu": {
+        "linux": 4.032837
+      }
     },
     "internal/fleetbudget": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.015765
+      }
+    },
+    "internal/gateregistry": {
+      "class": "small",
+      "p90": 14.89,
+      "cpu": {
+        "linux": 15.972152999999999
+      }
     },
     "internal/gc": {
       "class": "medium",
-      "p90": 88.21
+      "p90": 88.21,
+      "cpu": {
+        "linux": 46.398538
+      }
     },
     "internal/gcpolicy": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.021068999999999997
+      }
     },
     "internal/gitexec": {
       "class": "small",
-      "p90": 7.37
+      "p90": 7.37,
+      "cpu": {
+        "linux": 0.699877
+      }
     },
     "internal/gittest": {
       "class": "small",
-      "p90": 14.47
+      "p90": 14.47,
+      "cpu": {
+        "linux": 1.669821
+      }
     },
     "internal/goalhash": {
       "class": "small",
-      "p90": 0.4
+      "p90": 0.4,
+      "cpu": {
+        "linux": 0.148639
+      }
     },
     "internal/gopkgpattern": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.014936999999999999
+      }
     },
     "internal/gotooltest": {
       "class": "small",
-      "p90": 0.31
+      "p90": 0.31,
+      "cpu": {
+        "linux": 0.023536
+      }
     },
     "internal/guards": {
       "class": "small",
-      "p90": 16.95
+      "p90": 16.95,
+      "cpu": {
+        "linux": 52.271412
+      }
     },
     "internal/guards/treediff": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.013144
+      }
     },
     "internal/guardslog": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.014501
+      }
     },
     "internal/guidance": {
       "class": "small",
-      "p90": 0.37
+      "p90": 0.37,
+      "cpu": {
+        "linux": 0.156001
+      }
     },
     "internal/handoff": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.032192
+      }
     },
     "internal/handoff/evidence": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "linux": 0.031153
+      }
     },
     "internal/handoff/exit": {
       "class": "small",
-      "p90": 0.32
+      "p90": 0.32,
+      "cpu": {
+        "linux": 0.051695
+      }
     },
     "internal/handoff/request": {
       "class": "small",
-      "p90": 0.4
+      "p90": 0.4,
+      "cpu": {
+        "linux": 0.16222999999999999
+      }
     },
     "internal/heldproposal": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.035676
+      }
     },
     "internal/inboxbatch": {
       "class": "small",
-      "p90": 1.17
+      "p90": 1.17,
+      "cpu": {
+        "linux": 2.6918719999999996
+      }
     },
     "internal/inboxcurator": {
       "class": "small",
-      "p90": 1.57
+      "p90": 1.57,
+      "cpu": {
+        "linux": 1.547999
+      }
     },
     "internal/inboxfile": {
       "class": "small",
-      "p90": 1.05
+      "p90": 1.05,
+      "cpu": {
+        "linux": 0.071525
+      }
     },
     "internal/inboxmover": {
       "class": "small",
-      "p90": 2.93
+      "p90": 2.93,
+      "cpu": {
+        "linux": 4.6769289999999994
+      }
     },
     "internal/inboxmover/lifecycle": {
       "class": "small",
-      "p90": 1.42
+      "p90": 1.42,
+      "cpu": {
+        "linux": 0.830015
+      }
     },
     "internal/inboxrank": {
       "class": "small",
-      "p90": 1.28
+      "p90": 1.28,
+      "cpu": {
+        "linux": 3.849595
+      }
     },
     "internal/inboxrank/rankinputs": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "linux": 0.049123
+      }
     },
     "internal/inboxsplit": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "linux": 0.076551
+      }
     },
     "internal/inboxstamps": {
       "class": "small",
-      "p90": 28.55
+      "p90": 28.55,
+      "cpu": {
+        "linux": 4.930324
+      }
     },
     "internal/inputindex": {
       "class": "small",
-      "p90": 0.48
+      "p90": 0.48,
+      "cpu": {
+        "linux": 0.11102999999999999
+      }
     },
     "internal/installer": {
       "class": "small",
-      "p90": 0.49
+      "p90": 0.49,
+      "cpu": {
+        "linux": 0.057066
+      }
     },
     "internal/integration": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 40.13664
+      }
     },
     "internal/interaction": {
       "class": "small",
-      "p90": 1.69
+      "p90": 1.69,
+      "cpu": {
+        "linux": 0.631167
+      }
     },
     "internal/ipcenv": {
       "class": "small",
-      "p90": 2.51
+      "p90": 2.51,
+      "cpu": {
+        "linux": 20.771034
+      }
     },
     "internal/isolation": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.039309
+      }
     },
     "internal/kbgraph": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "linux": 0.031125
+      }
     },
     "internal/kerneltest": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.024321
+      }
     },
     "internal/landed": {
       "class": "small",
-      "p90": 2.04
+      "p90": 2.04,
+      "cpu": {
+        "linux": 0.7746529999999999
+      }
     },
     "internal/lanebudget": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.025611
+      }
     },
     "internal/lanerouting": {
       "class": "small",
-      "p90": 0.3
+      "p90": 0.3,
+      "cpu": {
+        "linux": 0.045212999999999996
+      }
     },
     "internal/lanetime": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "linux": 0.049629
+      }
     },
     "internal/launchrecord": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.02736
+      }
     },
     "internal/ledgerartifacts": {
       "class": "small",
-      "p90": 0.64
+      "p90": 0.64,
+      "cpu": {
+        "linux": 0.03143
+      }
     },
     "internal/ledgertip": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.013003999999999998
+      }
     },
     "internal/ledgerverify": {
       "class": "small",
-      "p90": 0.32
+      "p90": 0.32,
+      "cpu": {
+        "linux": 0.041576
+      }
     },
     "internal/llmcalls": {
       "class": "small",
-      "p90": 0.35
+      "p90": 0.35,
+      "cpu": {
+        "linux": 1.397732
+      }
     },
     "internal/llmroute": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "linux": 0.03655
+      }
     },
     "internal/log": {
       "class": "small",
-      "p90": 0.3
+      "p90": 0.3,
+      "cpu": {
+        "linux": 0.030745999999999996
+      }
     },
     "internal/logfilter": {
       "class": "small",
-      "p90": 0.39
+      "p90": 0.39,
+      "cpu": {
+        "linux": 0.530822
+      }
     },
     "internal/loopchain": {
       "class": "small",
-      "p90": 2.12
+      "p90": 2.12,
+      "cpu": {
+        "linux": 0.24595099999999998
+      }
     },
     "internal/looppreflight": {
       "class": "small",
-      "p90": 5.92
+      "p90": 5.92,
+      "cpu": {
+        "darwin": 2.300846,
+        "linux": 1.679575
+      }
     },
     "internal/loopwave": {
       "class": "small",
-      "p90": 0.98
+      "p90": 0.98,
+      "cpu": {
+        "linux": 0.718209
+      }
     },
     "internal/marketplacepoll": {
       "class": "small",
-      "p90": 0.31
+      "p90": 0.31,
+      "cpu": {
+        "linux": 0.028574999999999996
+      }
     },
     "internal/mergegate": {
       "class": "small",
-      "p90": 0.32
+      "p90": 0.32,
+      "cpu": {
+        "linux": 0.015954999999999997
+      }
     },
     "internal/mergewindow": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.119633
+      }
     },
     "internal/mintregistry": {
       "class": "small",
-      "p90": 0.31
+      "p90": 0.31,
+      "cpu": {
+        "linux": 0.039092999999999996
+      }
     },
     "internal/modelcatalog": {
       "class": "small",
-      "p90": 0.55
+      "p90": 0.55,
+      "cpu": {
+        "linux": 0.041288
+      }
     },
     "internal/modelquery": {
       "class": "small",
-      "p90": 0.3
+      "p90": 0.3,
+      "cpu": {
+        "linux": 0.10517699999999999
+      }
     },
     "internal/observerengine": {
       "class": "small",
-      "p90": 1.49
+      "p90": 1.49,
+      "cpu": {
+        "linux": 0.935403
+      }
     },
     "internal/orchestrator": {
       "class": "small",
-      "p90": 1.29
+      "p90": 1.29,
+      "cpu": {
+        "linux": 0.650578
+      }
     },
     "internal/overlap": {
       "class": "small",
-      "p90": 1.47
+      "p90": 1.47,
+      "cpu": {
+        "linux": 0.7356369999999999
+      }
     },
     "internal/panetrust": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.032036999999999996
+      }
     },
     "internal/panewatch": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "linux": 0.0194
+      }
     },
     "internal/paralleltest": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.03196
+      }
     },
     "internal/paths": {
       "class": "small",
-      "p90": 0.24
+      "p90": 0.24,
+      "cpu": {
+        "linux": 0.015958
+      }
     },
     "internal/phaseblock": {
       "class": "small",
-      "p90": 0.24
+      "p90": 0.24,
+      "cpu": {
+        "linux": 0.015144
+      }
     },
     "internal/phasecoherence": {
       "class": "small",
-      "p90": 1.68
+      "p90": 1.68,
+      "cpu": {
+        "linux": 5.027335
+      }
     },
     "internal/phaseconfig": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.018902000000000002
+      }
     },
     "internal/phasecontract": {
       "class": "small",
-      "p90": 0.31
+      "p90": 0.31,
+      "cpu": {
+        "linux": 0.14049099999999998
+      }
     },
     "internal/phaseintegrity": {
       "class": "small",
-      "p90": 0.79
+      "p90": 0.79,
+      "cpu": {
+        "linux": 0.201042
+      }
     },
     "internal/phaseinventory": {
       "class": "small",
-      "p90": 0.37
+      "p90": 0.37,
+      "cpu": {
+        "linux": 0.026993999999999997
+      }
     },
     "internal/phaseio": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "linux": 0.027303
+      }
     },
     "internal/phaseobserver": {
       "class": "small",
-      "p90": 2.52
+      "p90": 2.52,
+      "cpu": {
+        "linux": 0.411837
+      }
     },
     "internal/phaseorder": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.014934
+      }
     },
     "internal/phaseoutputs": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.027424999999999998
+      }
     },
     "internal/phaseregistrar": {
       "class": "small",
-      "p90": 0.42
+      "p90": 0.42,
+      "cpu": {
+        "linux": 0.064523
+      }
     },
     "internal/phases/audit": {
       "class": "small",
-      "p90": 7.79
+      "p90": 7.79,
+      "cpu": {
+        "linux": 166.455109
+      }
     },
     "internal/phases/audit/ciparitygate": {
       "class": "small",
-      "p90": 0.37
+      "p90": 0.37,
+      "cpu": {
+        "linux": 0.102322
+      }
     },
     "internal/phases/build": {
       "class": "small",
-      "p90": 3.5
+      "p90": 3.5,
+      "cpu": {
+        "linux": 0.094204
+      }
     },
     "internal/phases/buildplanner": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "linux": 0.035927
+      }
     },
     "internal/phases/debugger": {
       "class": "small",
-      "p90": 0.3
+      "p90": 0.3,
+      "cpu": {
+        "linux": 0.050055
+      }
     },
     "internal/phases/flakererunscan": {
       "class": "small",
-      "p90": 0.24
+      "p90": 0.24,
+      "cpu": {
+        "linux": 0.012459999999999999
+      }
     },
     "internal/phases/intent": {
       "class": "small",
-      "p90": 6.56
+      "p90": 6.56,
+      "cpu": {
+        "linux": 0.118534
+      }
     },
     "internal/phases/registry": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.037616
+      }
     },
     "internal/phases/retro": {
       "class": "small",
-      "p90": 2.9
+      "p90": 2.9,
+      "cpu": {
+        "linux": 0.46164099999999997
+      }
     },
     "internal/phases/runner": {
       "class": "small",
-      "p90": 27.06
+      "p90": 27.06,
+      "cpu": {
+        "linux": 30.916404
+      }
     },
     "internal/phases/runner/runnertest": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.035429999999999996
+      }
     },
     "internal/phases/runner/verdict": {
       "class": "small",
-      "p90": 0.45
+      "p90": 0.45,
+      "cpu": {
+        "linux": 0.114151
+      }
     },
     "internal/phases/scout": {
       "class": "small",
-      "p90": 3.51
+      "p90": 3.51,
+      "cpu": {
+        "linux": 0.117515
+      }
     },
     "internal/phases/secretleakscan": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "linux": 0.02033
+      }
     },
     "internal/phases/ship": {
       "class": "small",
-      "p90": 27.89
+      "p90": 27.89,
+      "cpu": {
+        "darwin": 362.57599700000003,
+        "linux": 168.34633
+      }
     },
     "internal/phases/ship/landing": {
       "class": "small",
-      "p90": 0.36
+      "p90": 0.36,
+      "cpu": {
+        "linux": 0.071213
+      }
     },
     "internal/phases/ship/shiptest": {
       "class": "small",
-      "p90": 21.9
+      "p90": 21.9,
+      "cpu": {
+        "darwin": 54.674662,
+        "linux": 15.542646999999999
+      }
     },
     "internal/phases/specrunner": {
       "class": "small",
-      "p90": 0.49
+      "p90": 0.49,
+      "cpu": {
+        "linux": 0.111284
+      }
     },
     "internal/phases/swarmplan": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "linux": 0.04262
+      }
     },
     "internal/phases/swarmrunner": {
       "class": "small",
-      "p90": 0.5
+      "p90": 0.5,
+      "cpu": {
+        "linux": 0.140018
+      }
     },
     "internal/phases/tdd": {
       "class": "small",
-      "p90": 6.56
+      "p90": 6.56,
+      "cpu": {
+        "linux": 0.11365700000000001
+      }
     },
     "internal/phases/triage": {
       "class": "small",
-      "p90": 25.07
+      "p90": 25.07,
+      "cpu": {
+        "linux": 4.055655
+      }
     },
     "internal/phasespec": {
       "class": "small",
-      "p90": 13.53
+      "p90": 13.53,
+      "cpu": {
+        "linux": 3.344279
+      }
     },
     "internal/phasestream": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "darwin": 0.141911,
+        "linux": 0.129404
+      }
     },
     "internal/phasetiming": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.01821
+      }
     },
     "internal/phasewatchdog": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "linux": 0.048121
+      }
     },
     "internal/pipelinerates": {
       "class": "small",
-      "p90": 0.93
+      "p90": 0.93,
+      "cpu": {
+        "linux": 0.38537
+      }
     },
     "internal/plane": {
       "class": "small",
-      "p90": 0.32
+      "p90": 0.32,
+      "cpu": {
+        "linux": 0.018834999999999998
+      }
     },
     "internal/policy": {
       "class": "small",
-      "p90": 0.96
+      "p90": 0.96,
+      "cpu": {
+        "linux": 3.4073079999999996
+      }
     },
     "internal/posteditvalidate": {
       "class": "small",
-      "p90": 1.02
+      "p90": 1.02,
+      "cpu": {
+        "linux": 0.154497
+      }
     },
     "internal/practicewatch": {
       "class": "small",
-      "p90": 11.52
+      "p90": 11.52,
+      "cpu": {
+        "linux": 7.929018
+      }
     },
     "internal/preflight": {
       "class": "small",
-      "p90": 0.57
+      "p90": 0.57,
+      "cpu": {
+        "darwin": 0.24557199999999996,
+        "linux": 0.21684599999999998
+      }
     },
     "internal/proctree": {
       "class": "small",
-      "p90": 0.42
+      "p90": 0.42,
+      "cpu": {
+        "darwin": 0.26164,
+        "linux": 0.230814
+      }
     },
     "internal/profiles": {
       "class": "small",
-      "p90": 2.72
+      "p90": 2.72,
+      "cpu": {
+        "linux": 1.533309
+      }
     },
     "internal/projecthash": {
       "class": "small",
-      "p90": 0.46
+      "p90": 0.46,
+      "cpu": {
+        "linux": 0.12925799999999998
+      }
     },
     "internal/prompts": {
       "class": "small",
-      "p90": 1.71
+      "p90": 1.71,
+      "cpu": {
+        "linux": 0.71452
+      }
     },
     "internal/pruneephemeral": {
       "class": "small",
-      "p90": 0.59
+      "p90": 0.59,
+      "cpu": {
+        "linux": 0.025448
+      }
     },
     "internal/qualityindex": {
       "class": "small",
-      "p90": 0.34
+      "p90": 0.34,
+      "cpu": {
+        "linux": 0.026950999999999996
+      }
     },
     "internal/qualitypanel": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 2.077484
+      }
     },
     "internal/quotareset": {
       "class": "small",
-      "p90": 0.45
+      "p90": 0.45,
+      "cpu": {
+        "linux": 0.02683
+      }
     },
     "internal/quotastate": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.055702999999999996
+      }
     },
     "internal/rawgitratchet": {
       "class": "small",
-      "p90": 7.56
+      "p90": 7.56,
+      "cpu": {
+        "linux": 13.167327
+      }
     },
     "internal/reachabilityprobe": {
       "class": "small",
-      "p90": 1.56
+      "p90": 1.56,
+      "cpu": {
+        "linux": 0.280918
+      }
     },
     "internal/recovery": {
       "class": "small",
-      "p90": 1.4
+      "p90": 1.4,
+      "cpu": {
+        "linux": 0.221007
+      }
     },
     "internal/recoveryguard": {
       "class": "small",
-      "p90": 1.69
+      "p90": 1.69,
+      "cpu": {
+        "linux": 0.126191
+      }
     },
     "internal/recoveryretro": {
       "class": "small",
-      "p90": 0.44
+      "p90": 0.44,
+      "cpu": {
+        "linux": 0.22815799999999997
+      }
     },
     "internal/recurrence": {
       "class": "small",
-      "p90": 0.58
+      "p90": 0.58,
+      "cpu": {
+        "linux": 0.08242
+      }
     },
     "internal/redteamcheck": {
       "class": "small",
-      "p90": 0.42
+      "p90": 0.42,
+      "cpu": {
+        "linux": 0.056402999999999995
+      }
     },
     "internal/reflection": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.029947
+      }
     },
     "internal/regressiontia": {
       "class": "small",
-      "p90": 9.79
+      "p90": 9.79,
+      "cpu": {
+        "linux": 5.545861
+      }
     },
     "internal/releaseconsistency": {
       "class": "small",
-      "p90": 0.41
+      "p90": 0.41,
+      "cpu": {
+        "linux": 0.057907
+      }
     },
     "internal/releasepipeline": {
       "class": "small",
-      "p90": 37.06
+      "p90": 37.06,
+      "cpu": {
+        "linux": 53.059858
+      }
     },
     "internal/releasepreflight": {
       "class": "small",
-      "p90": 6.1
+      "p90": 6.1,
+      "cpu": {
+        "linux": 1.21655
+      }
     },
     "internal/releasetargets": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "linux": 0.029838
+      }
     },
     "internal/repocontract": {
       "class": "small",
-      "p90": 8.09
+      "p90": 8.09,
+      "cpu": {
+        "linux": 72.202461
+      }
     },
     "internal/reportdoc": {
       "class": "small",
-      "p90": 1.97
+      "p90": 1.97,
+      "cpu": {
+        "darwin": 2.8208469999999997,
+        "linux": 1.54212
+      }
     },
     "internal/repostate": {
       "class": "small",
-      "p90": 1.0
+      "p90": 1,
+      "cpu": {
+        "linux": 0.225639
+      }
     },
     "internal/research": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "linux": 53.322468
+      }
     },
     "internal/researchindex": {
       "class": "small",
-      "p90": 1.58
+      "p90": 1.58,
+      "cpu": {
+        "linux": 0.124994
+      }
     },
     "internal/resolvellm": {
       "class": "small",
-      "p90": 0.33
+      "p90": 0.33,
+      "cpu": {
+        "linux": 0.049152999999999995
+      }
     },
     "internal/retrofile": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "linux": 0.030946
+      }
     },
     "internal/retryladder": {
       "class": "small",
-      "p90": 0.31
+      "p90": 0.31,
+      "cpu": {
+        "linux": 0.148845
+      }
     },
     "internal/rollback": {
       "class": "small",
-      "p90": 1.32
+      "p90": 1.32,
+      "cpu": {
+        "linux": 1.908691
+      }
     },
     "internal/router": {
       "class": "small",
-      "p90": 0.72
+      "p90": 0.72,
+      "cpu": {
+        "linux": 0.500485
+      }
     },
     "internal/routingeval": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.035286
+      }
     },
     "internal/routingtest": {
       "class": "small",
-      "p90": 14.49
+      "p90": 14.49,
+      "cpu": {
+        "linux": 1.2383989999999998
+      }
     },
     "internal/runlease": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "linux": 0.024085
+      }
     },
     "internal/runscope": {
       "class": "small",
-      "p90": 0.23
+      "p90": 0.23,
+      "cpu": {
+        "linux": 0.013205999999999999
+      }
     },
     "internal/scopedelta": {
       "class": "small",
-      "p90": 0.23
+      "p90": 0.23,
+      "cpu": {
+        "linux": 0.029586
+      }
     },
     "internal/selfheal": {
       "class": "small",
-      "p90": 0.31
+      "p90": 0.31,
+      "cpu": {
+        "linux": 0.21934299999999998
+      }
     },
     "internal/selfsha": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.026313999999999997
+      }
     },
     "internal/semvercheck": {
       "class": "small",
-      "p90": 0.23
+      "p90": 0.23,
+      "cpu": {
+        "linux": 0.013135
+      }
     },
     "internal/sessionreaper": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "linux": 0.039254
+      }
     },
     "internal/sessionrecord": {
       "class": "small",
-      "p90": 0.35
+      "p90": 0.35,
+      "cpu": {
+        "linux": 0.019117
+      }
     },
     "internal/setup": {
       "class": "small",
-      "p90": 16.99
+      "p90": 16.99,
+      "cpu": {
+        "linux": 1.6092
+      }
     },
     "internal/shiperr": {
       "class": "small",
-      "p90": 0.24
+      "p90": 0.24,
+      "cpu": {
+        "linux": 0.02273
+      }
     },
     "internal/shipmanifest": {
       "class": "small",
-      "p90": 2.27
+      "p90": 2.27,
+      "cpu": {
+        "linux": 0.250402
+      }
     },
     "internal/shipwindow": {
       "class": "small",
-      "p90": 1.09
+      "p90": 1.09,
+      "cpu": {
+        "linux": 0.11706599999999999
+      }
     },
     "internal/signalcenter": {
       "class": "small",
-      "p90": 0.3
+      "p90": 0.3,
+      "cpu": {
+        "linux": 0.120584
+      }
     },
     "internal/sizeratchet": {
       "class": "small",
-      "p90": 1.38
+      "p90": 1.38,
+      "cpu": {
+        "linux": 2.7241750000000002
+      }
     },
     "internal/skillcheck": {
       "class": "small",
-      "p90": 9.23
+      "p90": 9.23,
+      "cpu": {
+        "linux": 3.267101
+      }
     },
     "internal/skillinventory": {
       "class": "small",
-      "p90": 0.33
+      "p90": 0.33,
+      "cpu": {
+        "linux": 0.02745
+      }
     },
     "internal/skilloverlay": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.016264999999999998
+      }
     },
     "internal/soakreport": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.025769
+      }
     },
     "internal/solutioncheck": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "linux": 0.035718
+      }
     },
     "internal/stelint": {
       "class": "small",
-      "p90": 0.36
+      "p90": 0.36,
+      "cpu": {
+        "linux": 0.310709
+      }
     },
     "internal/subagent": {
       "class": "small",
-      "p90": 2.06
+      "p90": 2.06,
+      "cpu": {
+        "linux": 0.811788
+      }
     },
     "internal/subagent/subagentrun": {
       "class": "small",
-      "p90": 0.63
+      "p90": 0.63,
+      "cpu": {
+        "linux": 0.144
+      }
     },
     "internal/swarm": {
       "class": "small",
-      "p90": 13.08
+      "p90": 13.08,
+      "cpu": {
+        "linux": 0.9561379999999999
+      }
     },
     "internal/sysexec": {
       "class": "small",
-      "p90": 5.33
+      "p90": 5.33,
+      "cpu": {
+        "linux": 10.298235
+      }
     },
     "internal/systemprompt": {
       "class": "small",
-      "p90": 0.29
+      "p90": 0.29,
+      "cpu": {
+        "linux": 0.01759
+      }
+    },
+    "internal/testaudit": {
+      "class": "medium",
+      "p90": 105.19,
+      "cpu": {
+        "linux": 102.82898
+      }
     },
     "internal/testhost": {
       "class": "small",
-      "p90": 0.23
+      "p90": 0.23,
+      "cpu": {
+        "darwin": 0.015781999999999997,
+        "linux": 0.014549
+      }
     },
     "internal/testkey": {
       "class": "small",
-      "p90": 0.28
+      "p90": 0.28,
+      "cpu": {
+        "linux": 0.168864
+      }
     },
     "internal/testmainexit": {
       "class": "small",
-      "p90": 2.67
+      "p90": 2.67,
+      "cpu": {
+        "linux": 10.846515
+      }
     },
     "internal/testverdict": {
       "class": "small",
-      "p90": 0.46
+      "p90": 0.46,
+      "cpu": {
+        "linux": 0.092362
+      }
     },
     "internal/textcap": {
       "class": "small",
-      "p90": 0.24
+      "p90": 0.24,
+      "cpu": {
+        "linux": 0.014006
+      }
     },
     "internal/textutil": {
       "class": "small",
-      "p90": 0.24
+      "p90": 0.24,
+      "cpu": {
+        "linux": 0.013125
+      }
     },
     "internal/tmuxtest": {
       "class": "small",
-      "p90": 2.87
+      "p90": 2.87,
+      "cpu": {
+        "linux": 10.207655
+      }
     },
     "internal/tokenusage": {
       "class": "small",
-      "p90": 1.03
+      "p90": 1.03,
+      "cpu": {
+        "linux": 0.434612
+      }
     },
     "internal/topngate": {
       "class": "small",
-      "p90": 0.51
+      "p90": 0.51,
+      "cpu": {
+        "linux": 0.085452
+      }
     },
     "internal/treedelta": {
       "class": "small",
-      "p90": 1.06
+      "p90": 1.06,
+      "cpu": {
+        "linux": 0.087769
+      }
     },
     "internal/treefence": {
       "class": "small",
-      "p90": 14.23
+      "p90": 14.23,
+      "cpu": {
+        "linux": 2.137985
+      }
     },
     "internal/treestate": {
       "class": "small",
-      "p90": 0.4
+      "p90": 0.4,
+      "cpu": {
+        "linux": 1.3166259999999999
+      }
     },
     "internal/treewalk": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.014962
+      }
     },
     "internal/triagecap": {
       "class": "small",
-      "p90": 1.66
+      "p90": 1.66,
+      "cpu": {
+        "linux": 0.826892
+      }
     },
     "internal/triagedecision": {
       "class": "small",
-      "p90": 0.25
+      "p90": 0.25,
+      "cpu": {
+        "linux": 0.030573
+      }
     },
     "internal/usageevidence": {
       "class": "small",
-      "p90": 0.51
+      "p90": 0.51,
+      "cpu": {
+        "linux": 0.262209
+      }
     },
     "internal/usageprobe": {
       "class": "small",
-      "p90": 0.81
+      "p90": 0.81,
+      "cpu": {
+        "linux": 0.22357
+      }
     },
     "internal/verdictcache": {
       "class": "small",
-      "p90": 0.33
+      "p90": 0.33,
+      "cpu": {
+        "linux": 0.07408999999999999
+      }
     },
     "internal/verifyeval": {
       "class": "small",
-      "p90": 0.38
+      "p90": 0.38,
+      "cpu": {
+        "linux": 15.601167
+      }
     },
     "internal/verifylock": {
       "class": "small",
-      "p90": 1.49
+      "p90": 1.49,
+      "cpu": {
+        "linux": 0.027549999999999998
+      }
     },
     "internal/versionbump": {
       "class": "small",
-      "p90": 0.53
+      "p90": 0.53,
+      "cpu": {
+        "linux": 0.04939299999999999
+      }
     },
     "internal/wave": {
       "class": "small",
-      "p90": 0.47
+      "p90": 0.47,
+      "cpu": {
+        "linux": 0.20337
+      }
     },
     "internal/wavemeasure": {
       "class": "small",
-      "p90": 0.27
+      "p90": 0.27,
+      "cpu": {
+        "linux": 0.019338
+      }
     },
     "internal/wtcheckpoint": {
       "class": "small",
-      "p90": 9.6
+      "p90": 9.6,
+      "cpu": {
+        "linux": 4.36167
+      }
     },
     "pkg/acsassert": {
       "class": "small",
-      "p90": 0.76
+      "p90": 0.76,
+      "cpu": {
+        "linux": 4.19993
+      }
     },
     "pkg/naminguard": {
       "class": "small",
-      "p90": 3.72
+      "p90": 3.72,
+      "cpu": {
+        "linux": 0.16411499999999998
+      }
     },
     "pkg/phaseproto": {
       "class": "small",
-      "p90": 0.81
+      "p90": 0.81,
+      "cpu": {
+        "linux": 0.225765
+      }
     },
     "pkg/version": {
       "class": "small",
-      "p90": 0.26
+      "p90": 0.26,
+      "cpu": {
+        "linux": 0.014182
+      }
     },
     "test/component": {
       "class": "small",
-      "p90": 0.3
+      "p90": 0.3,
+      "cpu": {
+        "linux": 0.030557
+      }
+    },
+    "test/e2e": {
+      "class": "small",
+      "p90": 2.05,
+      "cpu": {
+        "darwin": 3.037905,
+        "linux": 2.525231
+      }
     },
     "test/fixtures": {
       "class": "small",
-      "p90": 0.43
+      "p90": 0.43,
+      "cpu": {
+        "linux": 0.045971
+      }
     },
     "test/structure": {
       "class": "small",
-      "p90": 7.66
+      "p90": 7.66,
+      "cpu": {
+        "linux": 27.218166
+      }
     },
     "test/trustkernel": {
       "class": "small",
-      "p90": 3.82
+      "p90": 3.82,
+      "cpu": {
+        "linux": 0.8245359999999999
+      }
     }
   }
 }

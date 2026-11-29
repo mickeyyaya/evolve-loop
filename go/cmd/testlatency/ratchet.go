@@ -127,7 +127,8 @@ func (rf *ratchetFile) save(path string) error {
 func runTighten(args []string, stdin io.Reader, stderr io.Writer) int {
 	fs := newFlagSet("testlatency tighten", stderr)
 	path := fs.String("ratchet", "", "path of the ratchet file to lower")
-	rusagePath := fs.String("rusage", "", "test-rusage.ndjson whose package CPU lowers or seeds the baseline of this OS")
+	rusagePath := fs.String("rusage", "", "test-rusage.ndjson whose package CPU lowers or seeds the baseline of the OS")
+	goos := fs.String("goos", runtime.GOOS, "OS name that keys the CPU baseline; the default is the host OS")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -152,7 +153,7 @@ func runTighten(args []string, stdin io.Reader, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "testlatency: %v\n", err)
 		return 1
 	}
-	if rf.tighten(rep, usage, runtime.GOOS) {
+	if rf.tighten(rep, usage, *goos) {
 		if err := rf.save(*path); err != nil {
 			fmt.Fprintf(stderr, "testlatency: %v\n", err)
 			return 2

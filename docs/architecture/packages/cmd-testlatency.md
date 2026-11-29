@@ -31,6 +31,11 @@
   - Research: [ci-wall-variance-2026-11](../../research/ci-wall-variance-2026-11.md).
 - **p90 warning.** With `-ratchet`, the report lists each package whose wall time is above its recorded p90 by 50% and by more than 30 seconds, under `## Packages above their recorded p90`. A warning never changes the exit code.
 - **`tighten`.** `testlatency tighten -ratchet <file> [-rusage <ndjson>]` lowers the p90 of a recorded package that ran faster. With `-rusage`, it also lowers the CPU baseline of this OS, or seeds it when the package has none. It never raises a value and never adds a package. It does not rewrite the file when nothing is lower. Only a reviewed diff of the file raises a value.
+- **CPU seed.** `go/.test-latency.json` holds a `cpu` value for linux and darwin on each package with 2 s or more of CPU.
+  - The seed comes from the `test-rusage.ndjson` artifact of run 46225371705 on main at 905d4babf. Each OS ran `tighten` once.
+  - `tighten -goos <os>` keys the baseline by a named OS. The default is the host OS, so a macOS host can seed linux.
+  - A package that is not in the file gets no baseline, because `tighten` never adds a package. Seven heavy packages were added with a class and a p90 from the same run.
+  - The seeded darwin set gives the judge at least `minReferences` (3) reference packages, so each judged package has a speed index. Pinned by `TestCommittedRatchet_JudgesAtLeastThreeReferencesOnTheDarwinSet`.
 - **Timeout margin.** `-timeout-margin <duration>` adds the section `## Margin against the go test timeout`.
   - The section has one row for the slowest package with a terminal summary: wall, timeout and margin in seconds and percent.
   - It has one row for each package with no terminal summary.
@@ -46,6 +51,9 @@
 - **A read error is surfaced.** `Parse` returns a stream read error. It never returns a silently partial report. The scanner error path is the only place a malformed pipe can be reported.
 - **An empty slow table has a placeholder.** When no package exceeds the threshold, the table shows the `_(none)_` row. Readers scan for that row.
 - **`Top` caps the slowest-tests table.**
+- **The committed file seeds both OS.** Each package with 2 s or more of CPU in the fixture runs has a `cpu` value for linux and darwin. Pinned by `TestCommittedRatchet_SeedsCPUOnEveryHeavyPackage`.
+- **The darwin set is judged.** The seeded file gives at least 3 judged packages for the darwin run, and none fails. Pinned by `TestCommittedRatchet_JudgesAtLeastThreeReferencesOnTheDarwinSet`.
+- **`tighten` keys by the named OS.** Pinned by `TestTighten_GoosFlagSeedsTheNamedOSAndDefaultsToTheHost`. It seeds, lowers and never raises: `TestTighten_SeedsAndLowersCPUNeverRaisesAndSkipsUnlisted`.
 - **`-package-budget` fails over the named budget.** It exits 1 when a package wall time exceeds `addedtests.PackageWallBudget`, and 0 at or under it. `TestRun_PackageBudgetFlagUsesNamedWallBudgetAndFailsOverIt` pins this.
 
 Design: [ci-telemetry-and-critical-path §4](../ci-telemetry-and-critical-path.md#4-level-1-and-level-2-the-test-stream). Plan: component C0 of [ci-wall-time-2026-10](../../plans/ci-wall-time-2026-10.md).
