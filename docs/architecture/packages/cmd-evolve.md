@@ -1031,3 +1031,10 @@ This section holds the durable reasons that the strip removed from the group 4 f
 ## The resume identity parameter (W2.2)
 
 `evolve cycle resume` and `evolve loop --resume` take `--accept-identity-change`. The parameter lets a resume go on when the phase graph, the phase contracts or the policy changed since the cycle started. The ledger records the override. `resumeIdentityConfig` reads `resume.identity.stage` from the policy and wires the identity computer into the orchestrator ([internal-core](internal-core.md#resume-identity-w22)).
+
+## The in-wave brake seat
+
+- **The seat.** `startInWaveBrake` in `cmd_loop_inwavebrake.go` starts beside the host sentinel in `dispatchPool`, so it covers the rolling pool and the orchestrator pool. It stops when the pool dispatch returns. `loopBatchCoordinator.inWaveTicker` injects the ticker in tests.
+- **The tick.** Each tick reads the open wave record, the wave read and the snapshot as `evolve wave checkin` does. It calls `wavehealth.InWaveVerdict`. An unreadable ship source, cycle file or record gives a warning and no verdict, so a data gap never trips the brake.
+- **The trip.** At shadow the seat only announces the trip. At enforce it engages the brake with `engageLoopStop`, files the item `in-wave-brake-<wave>-<rule>`, calls `Claims().Park` (the route to the console) and announces the trip. A failed engage or a failed item write is not latched, so the next tick retries. A failed route is a warning, and the item stays in the inbox.
+- **The latch.** The coordinator keeps the latch for each wave number and rule, so a second pool dispatch in the same wave never trips again.

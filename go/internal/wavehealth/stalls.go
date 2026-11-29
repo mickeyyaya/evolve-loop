@@ -59,7 +59,7 @@ func silentStallLaneNames(s Snapshot) []string {
 	}
 	seen := map[string]bool{}
 	var lanes []string
-	for _, l := range stillSilent(stallsInWave(s)) {
+	for _, l := range stillSilent(stallsInWave(s), s.Now) {
 		if l.Lane != "" && !seen[l.Lane] {
 			seen[l.Lane] = true
 			lanes = append(lanes, l.Lane)

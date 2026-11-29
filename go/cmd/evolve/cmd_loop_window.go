@@ -185,6 +185,7 @@ func (b *loopBatchCoordinator) poolRunner(fleetConfig policy.FleetConfig, poolLa
 func (b *loopBatchCoordinator) dispatchPool(iteration int, fleetConfig policy.FleetConfig, launch cycleLaunch) forkOutcome {
 	hold, stopSentinel := b.startSentinel(b.ctx)
 	defer stopSentinel()
+	defer b.startInWaveBrake(b.ctx)()
 	b.floorHold = hold
 	run, mode := b.poolRunner(fleetConfig, launch.LaunchFn(), iteration)
 	ran, results, err := planAndRunPool(

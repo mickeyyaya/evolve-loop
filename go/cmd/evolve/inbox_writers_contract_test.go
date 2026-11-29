@@ -24,6 +24,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/recurrence"
 	"github.com/mickeyyaya/evolve-loop/go/internal/triagecap"
+	"github.com/mickeyyaya/evolve-loop/go/internal/wavehealth"
 	"github.com/mickeyyaya/evolve-loop/go/test/fixtures"
 )
 
@@ -44,6 +45,7 @@ var autofilers = []autofiler{
 	{"triage-cap demotion", []string{"internal/triagecap.autoFileDemotionDefect"}, inboxbatch.ClassCorrectness, inboxbatch.OriginCycle, demotionItem},
 	{"goal-stall escalation", []string{"cmd/evolve.writeTo"}, inboxbatch.ClassStability, inboxbatch.OriginCycle, goalStallInboxItem},
 	{"ADR-0072 halt writer", []string{"cmd/evolve.writeHaltEscalation"}, inboxbatch.ClassStability, inboxbatch.OriginCycle, haltItem},
+	{"in-wave brake blocker item", []string{"cmd/evolve.fileItem"}, inboxbatch.ClassStability, inboxbatch.OriginCycle, inWaveBrakeItem},
 	{"unexplained-outcome classifier", []string{"cmd/evolve.fileUnexplainedOutcomeDefect"}, inboxbatch.ClassDebuggability, inboxbatch.OriginCycle, unexplainedOutcomeItem},
 	{"gc repeated-flag filer", nil, inboxbatch.ClassHygiene, inboxbatch.OriginCycle, gcFlagItem},
 }
@@ -92,7 +94,7 @@ func TestInboxWriters_EveryAutofiledItemCarriesAKnownClass(t *testing.T) {
 
 func TestInboxWriters_EveryAutofiledItemDeclaresSurface(t *testing.T) {
 	t.Parallel()
-	consoleFilers := []string{"ADR-0072 halt writer", "recurrence boundary applier, retro autofile"}
+	consoleFilers := []string{"ADR-0072 halt writer", "in-wave brake blocker item", "recurrence boundary applier, retro autofile"}
 	for _, name := range consoleFilers {
 		at := slices.IndexFunc(autofilers, func(w autofiler) bool { return w.name == name })
 		if at < 0 {
@@ -277,6 +279,18 @@ func haltItem(t *testing.T) inboxbatch.Item {
 	sf := &cyclestate.SystemFailureSignal{Category: "verdict-incoherence", Level: "system", Evidence: "recorded FAIL, audit PASS", Halt: true}
 	rec := writePipelineEscalation(evolveDir, root, 899, filepath.Join(evolveDir, "runs", "cycle-899"), sf, io.Discard)
 	return itemAt(t, rec.InboxItemPath)
+}
+
+func inWaveBrakeItem(t *testing.T) inboxbatch.Item {
+	t.Helper()
+	root := t.TempDir()
+	brake := &inWaveBrake{plane: wavePlaneDirs{root: root, evolveDir: filepath.Join(root, ".evolve")}, now: time.Now}
+	finding := wavehealth.InWaveFinding{Rule: wavehealth.RuleSharedFault, Kind: "verify-single-flight-unavailable", Evidence: "lock in 3 cycles", Lanes: []string{"lane-a"}, Cycles: []int{2582, 2583, 2584}}
+	id, err := brake.fileItem(185, finding)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return itemAt(t, filepath.Join(root, ".evolve", "inbox", id+".json"))
 }
 
 func unexplainedOutcomeItem(t *testing.T) inboxbatch.Item {

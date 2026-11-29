@@ -11,6 +11,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/phases/ship"
 	"github.com/mickeyyaya/evolve-loop/go/internal/selfheal"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
+	"github.com/mickeyyaya/evolve-loop/go/internal/wavehealth"
 )
 
 type stageSeed struct {
@@ -95,6 +96,13 @@ var stageSeeds = []stageSeed{
 		site:    gatecontract.EmitSite{Path: "internal/orchestrator/host_pressure.go", Func: "HostPressure", Ref: "CodeHostPressure"},
 		fields:  []string{"old", "new", "sized", "cause", "stage", "applied", "cpus", "load1", "load_per_core", "mem_available_pct", "swap_used_mb", "score"},
 		closure: []string{"internal/hostpressure"},
+	},
+	{
+		key:     "failure_policy.in_wave_brake.stage",
+		signal:  wavehealth.CodeInWaveBrakeTrip,
+		site:    gatecontract.EmitSite{Path: "internal/wavehealth/inwave_signal.go", Func: "TripEvent", Ref: "CodeInWaveBrakeTrip"},
+		fields:  []string{"rule", "kind", "lanes", "cycles", "evidence", "stage", "applied", "wave", "item"},
+		closure: []string{"internal/wavehealth"},
 	},
 	{key: "audit_cascade.stage", signal: "AUDIT_CASCADE_SHADOW", closure: []string{"internal/auditcascade"}},
 	{key: "isolation.i2.stage"},

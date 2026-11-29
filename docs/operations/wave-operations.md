@@ -74,6 +74,17 @@ When a wave has zero ships, read `evolve wave watch` first. The watch prints one
 
 Each `stall` line prints once for each trigger and kind in a wave. Follow Part A of [console-checkin-sop.md](console-checkin-sop.md) when a wake fires.
 
+### In-wave brake
+
+The loop checks the running wave every `failure_policy.thresholds.in_wave_check_interval_seconds`. It trips when one WARN or ERROR abnormal-event kind sits in `in_wave_shared_fault_lanes` cycles, with `in_wave_stall_lines` silent lane stalls in the window and no ship. It also trips on `in_wave_no_ship_minutes` of wave age with live lanes and no ship. The numbers are in [policy-config.md](../architecture/policy-config.md#in-wave-brake-failure_policyin_wave_brake).
+
+| Stage | A trip does |
+|---|---|
+| `shadow` (default) | Emits one `LOOP_INWAVE_BRAKE_TRIP` with `applied=false`. Nothing else changes. |
+| `enforce` | Engages the loop-stop brake, so the pool launches no new lane. Files one inbox item `in-wave-brake-<wave>-<rule>` and routes it to the console (`INBOX_ITEM_ROUTED_CONSOLE`). Emits one signal with `applied=true`. |
+
+The signal names the rule, the kind, the lanes, the cycles and the evidence. One trip happens for each wave and rule. Fix the named fault, then run `evolve loop-stop --release`. Wave 182 gives a shadow trip for the same lock fault, and it recovered. Treat it as a known false trip when you read the shadow record.
+
 ## 3. At the boundary
 
 Run the plane's own binary, `<plane>/go/bin/evolve`. The build step rebuilds that file, `reset-sha` pins the running binary, and the loop starts the running binary. Only the plane binary makes these three one binary. With another binary, `wave next` gives a warning that names both paths.

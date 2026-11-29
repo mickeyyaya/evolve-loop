@@ -50,6 +50,9 @@ type loopBatchCoordinator struct {
 	startHooks        cycleStartHooks
 	sentinel          sentinelPorts
 	floorHold         fleet.Hold
+	inWaveTicker      func(time.Duration) (<-chan time.Time, func())
+	inWavePark        func(id, reason string) error
+	inWaveLatched     map[string]bool
 }
 
 func (b *loopBatchCoordinator) run() int {
