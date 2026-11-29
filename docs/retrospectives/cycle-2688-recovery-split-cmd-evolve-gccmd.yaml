@@ -1,0 +1,11 @@
+- id: "cycle-2688-recovery-split-cmd-evolve-gccmd"
+  pattern: "recovery of split-cmd-evolve-gccmd"
+  description: "The item `split-cmd-evolve-gccmd` failed in 2 tries with the classes `gate-block`. Cycle 2688 shipped it. Before a new try of a similar item, read the difference above."
+  source: "docs/retrospectives/cycle-2688-recovery-split-cmd-evolve-gccmd.md"
+  type: "recovery"
+  category: "retrospective"
+  preventiveAction: "Before a new try of a similar item, read the retrospective cycle-2688-recovery-split-cmd-evolve-gccmd in docs/retrospectives"
+  confidence: 0.8
+  failureContext:
+    failedStep: ""
+    errorCategory: "gate-block"
