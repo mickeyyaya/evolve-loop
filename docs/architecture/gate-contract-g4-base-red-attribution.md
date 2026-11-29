@@ -612,7 +612,8 @@ In `cmd/evolve` (the composition root):
 - The wiring test reads the inner ports before the wrap. `integrationEnv.ports()` returns the bare `GhCI` and `GitMain`, and `train` wraps them.
   - `TestIntegrationProductionEnvSetsEveryPort` keeps its assertion of `Gh` and `Settle` on the result of `ports()`.
 - `train` builds one `StopHold` and one `StopRelease`, and wraps `CI` and `Main` with one `StopGate`.
-  - The `Admit` closure calls `StopHold.Admit`. Its `landed` function calls `StopRelease.Keys` with the green keys and `"batch main <tip>"`.
+  - The `Admit` closure first calls `StopRelease.OnMainGreen` when the check-runs of the main head are green, and it then calls `StopHold.Admit`. Its `landed` function calls `StopRelease.Keys` with the green keys and `"batch main <tip>"`.
+  - A CI key is never green in a key run (`core.CIKeysStayRed`). Only a green read of the check-runs of `origin/main` releases it, from the loop poll or from the `Admit` closure.
 - `refusalExit` gets a second arm, after the arm of `*integration.Refusal`: `errors.Is(err, selfheal.ErrMainRedHold)` gives the refused code.
   - The two arms give the same code, so the new arm cannot change the result of the first one.
 

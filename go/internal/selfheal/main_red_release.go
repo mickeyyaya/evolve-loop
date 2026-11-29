@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/baseattr"
+	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/mainstop"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
@@ -49,6 +50,22 @@ func (r StopRelease) Keys(green []baseattr.Key, by string) error {
 	itemErr := r.Consume(next.FixItem)
 	r.Emit(r.released(next, itemErr))
 	return itemErr
+}
+
+func (r StopRelease) HeldCIKeys() ([]baseattr.Key, error) {
+	stop, _, err := mainstop.Read(r.EvolveDir)
+	if err != nil || !stop.Holds() {
+		return nil, err
+	}
+	return core.StopCIKeys(stop), nil
+}
+
+func (r StopRelease) OnMainGreen(sha string) error {
+	keys, err := r.HeldCIKeys()
+	if err != nil {
+		return err
+	}
+	return r.Keys(keys, "origin/main CI green at "+sha)
 }
 
 func (r StopRelease) released(stop mainstop.Stop, itemErr error) signalcenter.Event {

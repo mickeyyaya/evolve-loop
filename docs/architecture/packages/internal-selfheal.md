@@ -191,6 +191,8 @@ The file is `main_red_release.go`. The design is in [gate-contract-g4-base-red-a
 
 - `ReadStop` reads the record and tells if the stop holds. A record that cannot be read gets one WARN line and does not hold.
 - `StopRelease.Keys` is the one release of a stop. Ship and the train call it, so the two landing paths have one rule.
+- `StopRelease.OnMainGreen` is the one release of the CI keys. It reads the stop, and it releases only the keys of `core.StopCIKeys` with `released_by` set to `origin/main CI green at <sha>`. The loop poll and the train call it, so the two paths have one rule.
+- `OnMainGreen` writes nothing when no stop holds. It returns the read error of a record that cannot be read, and the consume error when the stop empties.
 - The caller gives the directory, the time, the base event, the emit function and the consume function of the fix item.
 - A release with no green key writes nothing. A release when no stop holds writes nothing and is no error.
 - The release calls `Stop.Released` in one `mainstop.Update`, so the lock of the stop record makes the decision.
@@ -201,7 +203,7 @@ The file is `main_red_release.go`. The design is in [gate-contract-g4-base-red-a
 - A fix item that did not move makes the signal a warning, and `Keys` returns that error. The stop stays released.
 - The package imports no inbox package. The caller injects the move, so the package changes no inbox item itself.
 - Built deviation from the design: `Keys` returns only the error, because no caller reads the stop after the release.
-- Pinned by `TestReadStop_OnlyAReadableStopThatHoldsHolds` and the `TestStopRelease_*` tests, with 100% of the statements of the file.
+- Pinned by `TestReadStop_OnlyAReadableStopThatHoldsHolds` and the `TestStopRelease_*` tests (`TestStopRelease_OnMainGreen*` for the CI keys), with 100% of the statements of the file.
 
 ## The hold of a landing on a red main
 
