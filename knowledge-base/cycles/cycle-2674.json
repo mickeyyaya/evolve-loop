@@ -1,0 +1,282 @@
+{
+  "schema_version": 2,
+  "cycle": 2674,
+  "run_id": "01M8G5M6E1S2VZFX4ZFNB7ZSW6",
+  "goal": "Wave 193.\n\nWork the highest-weight lane-eligible inbox items from start to end: claim, tdd, build, audit and ship. Keep full phase integrity.\n\nEvery cycle must:\n- commit to a claimed inbox item (an empty top_n must not run the spine);\n- bind its audit to the changes tree that it ships;\n- disposition its own defect ledger and the inherited ids;\n- record a terminal outcome on every exit;\n- never change a protected control-plane file with a tool;\n- leave no stale worktree.\n\nRouting:\n- An item whose declared fix surface is a protected file is console work. A pipeline-integrity item that the operator did not route to the lanes is also console work.\n- An item that has `route: lane` is lane work. ADR-0099 document deliverables are lane work.\n- A card on a protected surface is a route, not a verdict. The cycle ends as planned no-work, and the item goes to the console.\n\nCraft:\n- New and changed code has no comments. Names, types and tests give the intent.\n- Write each new document and each new log text in ASD-STE100.\n- A git-backed test fixture uses internal/gittest. It never uses a raw `git init`.\n- A lane never changes go/internal/sizeratchet/offenders.json or the deadline of a gate.\n\nEvidence:\n- To know what a cycle did, read the cycle state and the signals (`evolve wave status`). Do not read the text log.\n\nThe measure of this wave is the number of shipped cycles. Keep each cycle shipping.\n\nWave 192 facts (run 20261127T055022Z): 5 of 5 cycles shipped.\n- Cycle 2660: final verdict PASS. It shipped.\n- Cycle 2661: final verdict PASS. It shipped.\n- Cycle 2662: final verdict PASS. It shipped.\n- Cycle 2663: final verdict PASS. It shipped.\n- Cycle 2664: final verdict PASS. It shipped.\n- Pull requests merged at this boundary: none.\n\nFocus items for wave 193: persona-diet-c1-debugger-reasoning-field, queue-authority-b1-breaker-charges-prebuild-failures, dashboard-queue-counts-delivered-items, split-cmd-evolve-gccmd, code-index-second-independent-truth-set. These items take the first lanes; other items fill each free lane.\n\nOperator notes for wave 193:\n- Boundary 192: batch landed 1850-1853 1855-1858 1860; #1862 ejected for rebuild (stale baseline rows after K4).\n\nEarlier waves:\n- Wave 189 (run 20261125T020616Z): 15 of 20 cycles shipped.\n- Wave 190 (run 20261126T115446Z): 2 of 4 cycles shipped.\n- Wave 191 (run 20261126T214239Z): 3 of 3 cycles shipped.",
+  "final_verdict": "PASS",
+  "commit_sha": "d9e11a5ff3e8a71d3d61d070f29f79b8022f8731",
+  "tree_sha": "40a949546a5656a4f41fa45cd3d3f196240c9cb1",
+  "tasks": [
+    "persona-diet-c3-agents-md-size-for-agy"
+  ],
+  "phases": [
+    {
+      "name": "scout",
+      "verdict": "PASS",
+      "duration_ms": 34372,
+      "started_at": "2026-11-28T04:12:19Z",
+      "ended_at": "2026-11-28T04:12:55Z",
+      "archetype": "plan",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 8,
+        "output": 2702,
+        "cache_read": 226530,
+        "cache_write": 22592
+      }
+    },
+    {
+      "name": "triage",
+      "verdict": "PASS",
+      "duration_ms": 31208,
+      "started_at": "2026-11-28T04:13:23Z",
+      "ended_at": "2026-11-28T04:13:56Z",
+      "archetype": "plan",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 6,
+        "output": 1291,
+        "cache_read": 161736,
+        "cache_write": 82533
+      }
+    },
+    {
+      "name": "tdd",
+      "verdict": "PASS",
+      "duration_ms": 216501,
+      "started_at": "2026-11-28T04:13:56Z",
+      "ended_at": "2026-11-28T04:17:35Z",
+      "archetype": "plan",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 52,
+        "output": 23352,
+        "cache_read": 2695550,
+        "cache_write": 96440
+      }
+    },
+    {
+      "name": "build",
+      "verdict": "PASS",
+      "duration_ms": 1232627,
+      "started_at": "2026-11-28T04:17:35Z",
+      "ended_at": "2026-11-28T04:40:21Z",
+      "archetype": "build",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 897919,
+        "output": 72553,
+        "cache_read": 10858895,
+        "cache_write": 0
+      }
+    },
+    {
+      "name": "audit",
+      "verdict": "PASS",
+      "duration_ms": 142179,
+      "started_at": "2026-11-28T04:40:50Z",
+      "ended_at": "2026-11-28T04:47:45Z",
+      "archetype": "evaluate",
+      "model_source": "advisor",
+      "resolved_model": "deep",
+      "tokens": {
+        "input": 28,
+        "output": 10344,
+        "cache_read": 1134682,
+        "cache_write": 56186
+      }
+    },
+    {
+      "name": "ship",
+      "verdict": "FAIL",
+      "duration_ms": 2520379,
+      "started_at": "2026-11-28T04:48:05Z",
+      "ended_at": "2026-11-28T06:05:45Z",
+      "archetype": "control",
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      }
+    },
+    {
+      "name": "ship",
+      "verdict": "FAIL",
+      "duration_ms": 740283,
+      "started_at": "2026-11-28T15:06:49Z",
+      "ended_at": "2026-11-28T15:19:11Z",
+      "archetype": "control",
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      }
+    },
+    {
+      "name": "audit",
+      "verdict": "PASS",
+      "duration_ms": 93575,
+      "started_at": "2026-11-28T15:19:11Z",
+      "ended_at": "2026-11-28T15:22:13Z",
+      "archetype": "evaluate",
+      "model_source": "profile",
+      "resolved_model": "deep",
+      "tokens": {
+        "input": 20,
+        "output": 7755,
+        "cache_read": 764638,
+        "cache_write": 55006
+      }
+    },
+    {
+      "name": "ship",
+      "verdict": "FAIL",
+      "duration_ms": 335,
+      "started_at": "2026-11-28T15:22:13Z",
+      "ended_at": "2026-11-28T15:22:25Z",
+      "archetype": "control",
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      }
+    },
+    {
+      "name": "build",
+      "verdict": "PASS",
+      "duration_ms": 216172,
+      "started_at": "2026-11-28T15:22:25Z",
+      "ended_at": "2026-11-28T15:28:35Z",
+      "archetype": "build",
+      "model_source": "profile",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 186699,
+        "output": 19839,
+        "cache_read": 2928989,
+        "cache_write": 0
+      }
+    },
+    {
+      "name": "audit",
+      "verdict": "PASS",
+      "duration_ms": 119890,
+      "started_at": "2026-11-28T15:28:35Z",
+      "ended_at": "2026-11-28T15:42:25Z",
+      "archetype": "evaluate",
+      "model_source": "profile",
+      "resolved_model": "deep",
+      "tokens": {
+        "input": 26,
+        "output": 9943,
+        "cache_read": 1142425,
+        "cache_write": 59814
+      }
+    },
+    {
+      "name": "ship",
+      "verdict": "FAIL",
+      "duration_ms": 225,
+      "started_at": "2026-11-28T15:42:25Z",
+      "ended_at": "2026-11-28T16:49:49Z",
+      "archetype": "control",
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      }
+    },
+    {
+      "name": "ship",
+      "verdict": "PASS",
+      "duration_ms": 636753,
+      "started_at": "2026-11-28T16:49:49Z",
+      "ended_at": "2026-11-28T17:00:27Z",
+      "archetype": "control",
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      }
+    }
+  ],
+  "timing": {
+    "total_ms": 5984499,
+    "phase_count": 13,
+    "retried_count": 0,
+    "longest_phase": "ship",
+    "longest_ms": 2520379,
+    "by_archetype_ms": {
+      "build": 1448799,
+      "control": 3897975,
+      "evaluate": 355644,
+      "plan": 282081
+    },
+    "total_tokens": {
+      "input": 1084758,
+      "output": 147779,
+      "cache_read": 19913445,
+      "cache_write": 372571
+    },
+    "tokens_by_archetype": {
+      "build": {
+        "input": 1084618,
+        "output": 92392,
+        "cache_read": 13787884,
+        "cache_write": 0
+      },
+      "control": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "evaluate": {
+        "input": 74,
+        "output": 28042,
+        "cache_read": 3041745,
+        "cache_write": 171006
+      },
+      "plan": {
+        "input": 66,
+        "output": 27345,
+        "cache_read": 3083816,
+        "cache_write": 201565
+      }
+    },
+    "wasted_tokens": {
+      "input": 0,
+      "output": 0,
+      "cache_read": 0,
+      "cache_write": 0
+    },
+    "cache_hit_ratio": 0.9483404365602143,
+    "hot_phase_count": 8,
+    "hot_phases": [
+      "scout",
+      "triage",
+      "tdd",
+      "build",
+      "audit",
+      "audit",
+      "build",
+      "audit"
+    ]
+  },
+  "recalled_lessons": [
+    "cycle-1502-closure-citation-contract-never-reaches-the-auditor-it-grades",
+    "cycle-93-build-report-commit-sha-fabrication",
+    "cycle-1492-remedy-on-disk-in-four-places-reaches-no-agent-with-authority-to-apply-it",
+    "inst-L1549b",
+    "cycle-1448-minted-phase-persona-evaporates-when-its-phase-json-lands"
+  ]
+}
