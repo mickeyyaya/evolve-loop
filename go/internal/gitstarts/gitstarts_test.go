@@ -1,12 +1,14 @@
 package gitstarts
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/counterbudget"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 )
 
@@ -68,6 +70,17 @@ func TestVerify_PropagatesCountErrorForMissingDir(t *testing.T) {
 	}
 }
 
+func TestVerify_ABrokenRecordFailsBeforeTheCount(t *testing.T) {
+	t.Parallel()
+	bad := filepath.Join(t.TempDir(), "bad.json")
+	if err := os.WriteFile(bad, []byte(`{`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Verify(filepath.Join(t.TempDir(), "absent-dir"), bad); !errors.Is(err, counterbudget.ErrRecordInvalid) {
+		t.Fatalf("Verify = %v, want ErrRecordInvalid: a broken record fails before the count of a missing directory", err)
+	}
+}
+
 func TestCount_ErrorsOnMissingDirOrInvalidSyntax(t *testing.T) {
 	if _, err := Count(filepath.Join(t.TempDir(), "missing")); err == nil {
 		t.Error("Count on missing dir succeeded, want error")
@@ -97,8 +110,8 @@ func TestVerify_ChecksBoundsAndRejectsInvalidRecordedFiles(t *testing.T) {
 	if err := os.WriteFile(lowFile, []byte(`{"recorded": 1}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := Verify(dir, lowFile); err == nil {
-		t.Error("Verify above recorded count succeeded, want error")
+	if err := Verify(dir, lowFile); !errors.Is(err, counterbudget.ErrAboveRecord) {
+		t.Errorf("Verify above recorded count = %v, want ErrAboveRecord", err)
 	}
 
 	for name, body := range map[string]string{
@@ -110,12 +123,12 @@ func TestVerify_ChecksBoundsAndRejectsInvalidRecordedFiles(t *testing.T) {
 		if err := os.WriteFile(bad, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if err := Verify(dir, bad); err == nil {
-			t.Errorf("%s: Verify succeeded, want error", name)
+		if err := Verify(dir, bad); !errors.Is(err, counterbudget.ErrRecordInvalid) {
+			t.Errorf("%s: Verify = %v, want ErrRecordInvalid", name, err)
 		}
 	}
-	if err := Verify(dir, filepath.Join(t.TempDir(), "absent.json")); err == nil {
-		t.Error("absent file: Verify succeeded, want error")
+	if err := Verify(dir, filepath.Join(t.TempDir(), "absent.json")); !errors.Is(err, counterbudget.ErrRecordAbsent) {
+		t.Errorf("absent file: Verify = %v, want ErrRecordAbsent", err)
 	}
 }
 

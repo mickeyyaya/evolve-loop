@@ -15,6 +15,7 @@
 - **Three typed errors.** `ErrNotFound` means that the query ran and found nothing. `ErrAbsent` means that the index or the engine is missing. `ErrUnsupported` means that no backend serves the query. The commands map them to the exit codes 1, 2 and 3.
 - **A chain, not one engine.** `Backends` is an ordered set, and `For` returns the first backend that serves a query. `Search` and `SearchServed` ask that backend only by default. With `WithAbsentFallThrough`, `SearchServed` skips a backend that returns `ErrAbsent` and tries the next capable backend. A `ErrNotFound` or other error never falls through. This is the Chain of Responsibility pattern over the Strategy interface.
 - **No registry.** The set is built and passed in. There is no `init()` and no global. `New` takes the names from the policy list and a map of `Factory` functions. It fails on an empty list, on a duplicate name and on an unknown name. The unknown-name message lists the known names.
+- **One call for each backend that can refresh.** `Backends.Refresh` calls `Refresh` once on each backend that can refresh. The process start count of one index build is pinned in the trail adapter note.
 - **`Dispatch`.** It calls the method of a backend that matches a `Request`. `Search` and the conformance suite share it.
 
 ## The conformance suite

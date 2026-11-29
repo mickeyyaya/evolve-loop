@@ -70,6 +70,7 @@
   - `TestSeal_RealLedgerCopy` looks for the real ledger at three depths. The deepest is a worktree at `<root>/.claude/worktrees/<name>`, which sits three levels below the checkout.
   - The anchor and tip files are written from a unique temp name by atomic rename. A failure removes the temp file.
 - **Test seams.** `ledgerHooks` and the `anchorCreateTemp`/`anchorWrite`/`anchorClose` variables exist only so tests can reach I/O error branches.
+- **Allocation counter (BB8).** `testing.AllocsPerRun` counts the allocations of one `Append` on a real temp directory. `counterbudget.Check` compares the count with `testdata/bb8-counter.json`. The record holds the count of today, and it keeps the higher count of the two Go versions that CI runs. The counter test skips under `-race`, which adds allocations.
 
 ## Invariants
 
@@ -103,6 +104,7 @@
 - **Verification sees one consistent chain and tip, and leaves nothing behind where no ledger exists.** Pinned by `TestVerify_APeerAppendBetweenTheChainAndTipReadsIsNotABreak` (Verify and VerifyDeep), whose peer takes a turn after the chain read and before the tip read and appends through `flock.TryLock` only when the chain is unlocked, so the interleaving is deterministic and a tip read moved outside the lock fails it; and by `TestVerify_ADirectoryWithNoLedgerVerifiesWithoutCreatingALock`.
 - **Composition verdicts fail closed at write time.** The path must be a `ledger.jsonl`, both diffs must be non-blank (a whitespace-only diff counts as blank), every `ciparity.RequiredComposedGates` gate must pass, and the claimed patch-id must recompute from both diffs. Otherwise nothing is appended, so no line can land that verify would flag as tampered; a diff the store cannot keep also appends nothing (`TestWriteCompositionVerdict_AppendsNothingWhenTheDiffsCannotBeStored`), and two carries of one cycle never overwrite each other's evidence (`TestWriteCompositionVerdict_TwoCarriesOfOneCycleBothStayVerifiable`). At verify time a drifted diff, a forged or missing `patch_id`, or a deleted artifact breaks the chain with `core.ErrLedgerChainBroken`. Pinned by `TestWriteCompositionVerdict_RoundTrip`, `TestWriteCompositionVerdict_RejectsPatchIDMismatch`, `TestWriteCompositionVerdict_EmptyDiff`, `TestWriteCompositionVerdict_MethodDefaultsTrivialRebase`, `TestVerify_CompositionVerdictKind_KernelRecompute`, `TestVerify_CompositionVerdict_MissingArtifactBreaksChain` and `TestPatchID_StableContentIdentity`.
 - **Every entry through `Append` is one `ledger.appended` signal.** Success is INFO naming `fields.entry_seq`; failure is WARN `LEDGER_APPEND_FAILED` and the error is still returned. The last `WithSignals` option wins, and a nil Center leaves the ledger unobserved. Pinned by the tests in `signals_test.go`.
+- **One append allocates no more than the record.** A new allocation path in `Append` fails the build. Pinned by `TestBB8Counter_AppendAllocationsStayWithinRecord`.
 
 ## Findings
 

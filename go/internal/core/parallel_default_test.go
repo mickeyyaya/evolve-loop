@@ -59,6 +59,7 @@ const (
 )
 
 var serialRequiredTests = map[string]string{
+	"core.TestBB3Counter_WorktreeProvisionAndTeardownStartsStayWithinTheRecord":                                   swapsGitRunner,
 	"core.TestClaimsFix_AsksTheWiredResolverAboutTheWorktree":                                                     swapsRoundEvidenceResolver,
 	"core.TestClaimsFix_WithNoResolverWiredNoClaimIsFixed":                                                        swapsRoundEvidenceResolver,
 	"core.TestCoverChangedFailures_ABridgeChangeIsMeasuredUnderTheFloorTags":                                      swapsCoverChangedProfiler,

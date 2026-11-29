@@ -13,8 +13,11 @@
 - **The composition root projects the thresholds from `policy.MergeGateConfig`.** `BatchWaveCount` of 1 or less means per-wave. `CarryoverStallCycles` of 0 disables anti-starvation. `BatchChurnLOC` fires a batch early, so a batch never grows without bound.
 - **The promoter is a Humble Object.** `Promoter` owns the stage and verdict state machine. The injected `Executor` holds the dangerous git work. The production `Executor` drives the swarm merge-train and the ship path. The integrity floor, `ship.lock`, the attestation and CI-green all apply unchanged.
 - **The package is a leaf.** It imports the standard library and the swarm seams of the promoter. The cadence decision is the most safety-critical judgment in the system. A test must run it without a repo, a campaign or git.
+- **The work of an enforced promotion has a recorded count (block BB4).** The package starts no process itself. The `Executor` seam holds the git work, so the test counts the `Executor` calls of one promotion. The record is `testdata/bb4-counter-promote.json`. `counterbudget.Check` fails above the record and when the record is absent.
 
 ## Invariants
+
+- **An enforced `PASS` promotion makes no more `Executor` calls than its record holds.** A new call fails the test. Pinned by `TestBB4Counter_AnEnforcedPromotionStartsOneExecutorCallWithinTheRecord`.
 
 - **Defer wins.** One safety violation forces `CadenceDefer` and `Fire=false`, whatever the progress. The violations are: audit not passed, CI not green, ledger unverified, conflicts present, severity blocks.
 - **The check order is fixed.** `safetyDefer` checks the predicates in one order, so the reason is deterministic. The LLM gate phase can only be more conservative than this floor ("model proposes, kernel disposes"). `TestDecideCadence` pins this.
