@@ -2,8 +2,12 @@ package core
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -28,9 +32,22 @@ const historyBulkBody = "func A() {}\nfunc B() {}\nfunc C() {}\nfunc D() {}\nfun
 
 const historySecond = "package y\n\n// H is the helper.\n// It used to live in cycle 7's queue.\nfunc H() {}\n"
 
-func newCommittedHistoryLane(t *testing.T, template string, committed map[string]string, files map[string]string) historyLane {
+func historyTemplateName(committed map[string]string) string {
+	paths := make([]string, 0, len(committed))
+	for path := range committed {
+		paths = append(paths, path)
+	}
+	sort.Strings(paths)
+	sum := sha256.New()
+	for _, path := range paths {
+		fmt.Fprintf(sum, "%d:%s%d:%s", len(path), path, len(committed[path]), committed[path])
+	}
+	return "core-history-floor-" + hex.EncodeToString(sum.Sum(nil))[:16]
+}
+
+func newCommittedHistoryLane(t *testing.T, committed map[string]string, files map[string]string) historyLane {
 	t.Helper()
-	repo := gittest.FromTemplate(t, template, func(r *gittest.Repo) error {
+	repo := gittest.FromTemplate(t, historyTemplateName(committed), func(r *gittest.Repo) error {
 		for path, text := range committed {
 			r.Write(path, text)
 		}
@@ -72,7 +89,7 @@ func renameInLane(t *testing.T, lane historyLane, from, to string) {
 
 func newHistoryLane(t *testing.T, files map[string]string) historyLane {
 	t.Helper()
-	return newCommittedHistoryLane(t, "core-history-floor-base", map[string]string{"x.go": historyBase}, files)
+	return newCommittedHistoryLane(t, map[string]string{"x.go": historyBase}, files)
 }
 
 func (l historyLane) review(t *testing.T, policyJSON string, signals *signalcenter.Center, warn *strings.Builder) ReviewInput {
@@ -266,7 +283,7 @@ func TestHistoryFloorFailures_AtOffDoesNotReadTheDiff(t *testing.T) {
 
 func TestStaticBuildFloorChecks_ARenamedFileThatDropsItsHistoryCommentIsNamed(t *testing.T) {
 	t.Parallel()
-	lane := newCommittedHistoryLane(t, "core-history-floor-bulk", map[string]string{"x.go": historyBase + historyBulkBody}, nil)
+	lane := newCommittedHistoryLane(t, map[string]string{"x.go": historyBase + historyBulkBody}, nil)
 	renameInLane(t, lane, "x.go", "z.go")
 	writeFile(t, filepath.Join(lane.repo.Dir, "z.go"), historyTrimmed+historyBulkBody)
 	var warn strings.Builder
@@ -280,7 +297,7 @@ func TestStaticBuildFloorChecks_ARenamedFileThatDropsItsHistoryCommentIsNamed(t 
 
 func TestStaticBuildFloorChecks_ShadowCountsEveryUnrecordedGroup(t *testing.T) {
 	t.Parallel()
-	lane := newCommittedHistoryLane(t, "core-history-floor-pair", map[string]string{"x.go": historyBase, "y.go": historySecond}, nil)
+	lane := newCommittedHistoryLane(t, map[string]string{"x.go": historyBase, "y.go": historySecond}, nil)
 	writeFile(t, filepath.Join(lane.repo.Dir, "x.go"), historyTrimmed)
 	writeFile(t, filepath.Join(lane.repo.Dir, "y.go"), "package y\n\nfunc H() {}\n")
 	var warn strings.Builder
