@@ -38,8 +38,16 @@
 - `FlipRecords` is the read port. It returns a `FlipSet`: each flip record and the first genesis record. The ledger adapter implements it.
 - `Check` is a pure function of one `CheckInput`: the effective stages, a `FlipSet` and `GenesisRequired`. It gives a `Mode` and the `Findings`. It never reads a file.
   - No genesis and `GenesisRequired` false: `inactive`. Each key at `enforce` with no record is a finding.
-  - Genesis present and `GenesisRequired` false: `report-only`.
-  - Genesis present and `GenesisRequired` true: `active`.
+  - Genesis present: `active`, whatever the value of `GenesisRequired` (K5). The mode `report-only` no longer exists.
   - No genesis and `GenesisRequired` true: `refuse`. The first finding has the key `genesis`.
 - A `grandfather` record counts only when its key is in the genesis `keys`. A `verified` record counts for its own key. A record whose value is not `enforce` counts for nothing.
 - `ErrGenesisRequired` names decision D18. `ErrUnresolvedStageKey` names a key that has no effective stage.
+
+## The flip gate and the flip state (K5)
+
+- `flipgate.go` holds the pure rules of `evolve stage flip`. The package still imports no ledger and no scorer adapter.
+- `RequireEnforceActor` refuses an entry that has no `Shadow.Enforce` function value. It returns `ErrNoEnforceActor`. This is the "actor" condition of spec section 6.1, condition 3.
+- `GateFlip` runs `RequireEnforceActor`, then refuses a `Result` that is not `Ready`. The refusal is a `NotReadyError` that carries the `NotReady` reason and the error code of the verdict, such as `broken-chain`. It unwraps to `ErrNotReady`.
+- `CheckResult.Err` turns a check result into a typed error. Mode `active` with findings gives an `UnrecordedError` that lists the keys and unwraps to `ErrEnforceWithoutFlipRecord`. Mode `refuse` gives `ErrGenesisRequired`. Mode `inactive` always gives nil, so the check stays report only until the genesis record exists.
+- `StateOf` gives the `FlipState` of one key: `verified`, `grandfathered`, `unrecorded`, `flip pending` or `not enforced`. `flip pending` means a verified record exists and the policy value is not `enforce`. `HasVerifiedFlip` is the record test that `StateOf` and the verb share. It reads the latest record of the key in chain order. A later record that is not a verified `enforce` flip makes the test false.
+- The H6.5 refusal of `fleet.integration.stage` (item train-rollout-flip-refusal-and-flip-record) joins as one more refusal in `refuseFlip` in `cmd/evolve/cmd_stage_flip.go`. It needs no change here.

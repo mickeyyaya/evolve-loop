@@ -276,6 +276,8 @@ var serialTests = map[string]string{
 	"main.TestSelfhealPropose_AnItemAlreadyFiledIsAWarningNotAFault":                                                  "assigns runner.DefaultRouter",
 	"main.TestSelfhealPropose_NoAcceptedRepairReadsNoAuditSeatAndFilesNothing":                                        "assigns runner.DefaultRouter",
 	"main.TestSelfhealPropose_RepairCycleStageOffFilesNothing":                                                        "assigns runner.DefaultRouter",
+	"main.TestFlipVerbReadsThePolicyUnderTheLockAndKeepsAnEditMadeBeforeIt":                                           "swaps seam stageFlipLock",
+	"main.TestFlipVerbStopsWhenThePolicyIsGoneOnceTheLockIsHeld":                                                      "swaps seam stageFlipLock",
 	"main.TestSelfhealPropose_RepairCycleStageOffReadsNoAuditSeat":                                                    "assigns runner.DefaultRouter",
 	"main.TestSelfhealPropose_TheAuditSeatIsReadOncePerPass":                                                          "assigns runner.DefaultRouter",
 	"main.TestSelfhealPropose_TheVerbGivesTheValidatorTheRealInventory":                                               "assigns runner.DefaultRouter",

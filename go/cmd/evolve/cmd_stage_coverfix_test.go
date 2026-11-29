@@ -19,6 +19,15 @@ func (failingStageWriter) Write([]byte) (int, error) {
 	return 0, errors.New("write failed")
 }
 
+func TestStageVerb_AnUnknownSubcommandOrNoSubcommandIsAUsageError(t *testing.T) {
+	t.Parallel()
+	for _, args := range [][]string{{"rollback"}, {}} {
+		if stdout, _, code := runStageVerb(t, args...); code != cliExitUsage || stdout != "" {
+			t.Errorf("stage %v: exit %d stdout %q, want usage exit %d and no output", args, code, stdout, cliExitUsage)
+		}
+	}
+}
+
 func TestStageVerb_CoveragePaths(t *testing.T) {
 	t.Parallel()
 

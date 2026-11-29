@@ -385,6 +385,10 @@ The flip is one verb, `evolve stage flip <key>`. It runs conditions 1 to 3. Then
 
 **The chain record is the single truth.** The `stage` value in `policy.json` is a projection of it. A hand edit of `policy.json` to `enforce` has no record, and the preflight refuses it (§6.3).
 
+*Built state (K5):* the verb is `evolve stage flip <key> enforce`. It checks condition 3 first, then condition 2. A refusal exits 3. It does not run the rows of condition 1.
+
+`evolve stage status` reads the registry data and the verdict. It shows eight rows named after their checks, such as `S3.actor` and `E3.scorer-named`. Each is weaker than the rule it supports, and S5 has no row yet. The contract tests of §5 stay a CI step. A key that `policy.json` does not name is inserted.
+
 A record with no policy change has no effect on the pipeline. This happens when the verb stopped between the two writes. `evolve stage status` reports it as `flip pending`, and a second run of the verb finishes it. The operator cites the output of `evolve stage verify` in the commit message.
 
 The flip procedure uses only the output of `evolve stage verify` and `evolve stage status`. `evolve stage report` is a summary for people and is not an input of the flip. A flip with a red test or a `not ready` verdict is a defect.
@@ -403,6 +407,7 @@ At HEAD, the review counts 10 keys at `enforce` in `.evolve/policy.json` (for ex
 - **Once.** A second run of the verb writes nothing and prints the first genesis record. The ratchet (C1) holds the genesis record: it cannot be removed.
 - **Visible.** `evolve stage status` shows a grandfathered key as `grandfathered`, never as `verified`. The key still needs its entry, its scorer and its tests. The scorer then produces the evidence that the key never had, and the operator may re-flip the key by the normal procedure.
 - **C2 applies to new flips only.** The preflight (§6.3) accepts a key at `enforce` when it has a flip record of either kind. It refuses a key at `enforce` that has none. A key that was at `enforce` at the migration has a record, so the policy is never refused for it.
+- **Built state (K5):** the check is `active` as soon as the genesis record exists, whatever the value of `genesis_required` in the ratchet file. An active check with a finding halts the loop start with `ErrEnforceWithoutFlipRecord`.
 - **Before the genesis record exists, the check is inactive.** The preflight then only emits a loud signal for each key at `enforce` that has no record. It never refuses. The check becomes active when the genesis record is in the chain. This order (migrate first, then enforce the check) is what `TestHeadPolicyAccepted` pins.
 
 ### 6.3 Where the check runs

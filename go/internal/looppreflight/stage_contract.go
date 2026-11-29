@@ -1,6 +1,7 @@
 package looppreflight
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -19,8 +20,10 @@ func CheckStageContract(source func() (stageevidence.CheckResult, error)) CheckR
 	}
 	detail := findingsDetail(res.Findings)
 	switch {
-	case res.Mode == stageevidence.ModeRefuse:
+	case errors.Is(res.Err(), stageevidence.ErrGenesisRequired):
 		return CheckResult{Name: stageContractCheck, Level: LevelHalt, Message: "genesis_required is true and the stage-genesis record is missing", Detail: detail}
+	case errors.Is(res.Err(), stageevidence.ErrEnforceWithoutFlipRecord):
+		return CheckResult{Name: stageContractCheck, Level: LevelHalt, Message: fmt.Sprintf("%d stage key(s) at enforce have no flip record (%s); run evolve stage flip <key> enforce, or evolve stage migrate", len(res.Findings), res.Mode), Detail: detail}
 	case len(res.Findings) > 0:
 		return CheckResult{Name: stageContractCheck, Level: LevelWarn, Message: fmt.Sprintf("%d stage key(s) at enforce have no flip record (%s)", len(res.Findings), res.Mode), Detail: detail}
 	}
