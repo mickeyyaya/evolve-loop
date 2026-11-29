@@ -1,6 +1,7 @@
 package gccmd
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"path/filepath"
@@ -22,6 +23,14 @@ func SetDiskFreeBytes(fn func(string) (uint64, error)) func() {
 	prev := gcDiskFreeBytes
 	gcDiskFreeBytes = fn
 	return func() { gcDiskFreeBytes = prev }
+}
+
+var gcGoCacheDir = GoCacheDir
+
+func SetGoCacheDir(fn func(context.Context) (string, error)) func() {
+	prev := gcGoCacheDir
+	gcGoCacheDir = fn
+	return func() { gcGoCacheDir = prev }
 }
 
 var gcScopes = map[string]func(gcRun, string) int{

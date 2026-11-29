@@ -25,6 +25,8 @@ Start this skill when one of these events occurs. The console and each loop agen
 
 Do not use it for a cycle FAIL that the loop already handles. [retro](../retro/SKILL.md) and the retrospective agent own the lessons of a cycle. Link their report from the record when the issue goes past one cycle.
 
+A brake, or one mechanism class in two records of one wave, also starts the wave retrospective of [issue-retro](../issue-retro/SKILL.md). It reads the records of the wave and the rows of the session log.
+
 ## Choose the level
 
 A mistake is **small** only when all five tests are true:
@@ -45,6 +47,8 @@ The session log has one table:
 | Time (UTC) | Mistake | Evidence | Fix | Cause |
 |---|---|---|---|---|
 ```
+
+The rows of the session log are frequency data for the wave retrospective. [issue-retro](../issue-retro/SKILL.md) counts them by cause, beside the records. Write the cause of a row with the same words each time, so that the count finds a repeat.
 
 ## The procedure
 

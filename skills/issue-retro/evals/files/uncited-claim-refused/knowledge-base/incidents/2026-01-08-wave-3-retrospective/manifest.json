@@ -1,0 +1,26 @@
+{
+  "schema": "incident-bundle/1",
+  "id": "2026-01-08-wave-3-retrospective",
+  "entries": [
+    {
+      "id": "src-01",
+      "class": "evidence",
+      "kind": "log",
+      "path": "src-01-signals.ndjson",
+      "cycle": 302,
+      "attempt": 0,
+      "summary": "copy of signals.ndjson of cycle 302, 188 bytes",
+      "bytes": 188,
+      "tokens": 0,
+      "sha256": "f995173029d9a0ce950b37fc32e9e72587b059e9549beab96f0ada6f8136c544",
+      "layer": "",
+      "required": false,
+      "why": "",
+      "captured_at": "2026-01-08T06:00:00Z",
+      "source_address": "runs/cycle-302/signals.ndjson",
+      "source_sha256": "f995173029d9a0ce950b37fc32e9e72587b059e9549beab96f0ada6f8136c544",
+      "redactions": 0,
+      "state": "full"
+    }
+  ]
+}

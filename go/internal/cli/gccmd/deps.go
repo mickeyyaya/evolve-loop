@@ -15,6 +15,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sessionreaper"
+	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
 
 const (
@@ -59,6 +60,14 @@ type Deps struct {
 	LastCycleNumber      func(ctx context.Context, st core.Storage) (int, error)
 	PlanStaleLanes       func(ctx context.Context, projectRoot, base string, now time.Time) ([]StaleLane, error)
 	RemoveStaleLane      func(ctx context.Context, projectRoot string, l StaleLane, stdout, stderr io.Writer) bool
+	Exec                 sysexec.RunFunc
+}
+
+func (d Deps) exec() sysexec.RunFunc {
+	if d.Exec != nil {
+		return d.Exec
+	}
+	return sysexec.DefaultRunner
 }
 
 func (d Deps) getwd() (string, error) {

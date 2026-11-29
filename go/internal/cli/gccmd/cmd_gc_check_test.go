@@ -71,8 +71,8 @@ func TestRunGCCheck_CLIModesAndErrors(t *testing.T) {
 
 	stdout.Reset()
 	stderr.Reset()
-	if rc := runGCWith([]string{"check", "--json"}, nil, &stdout, &stderr); rc != exitOK {
-		t.Errorf("cwd fallback rc=%d stderr=%q", rc, stderr.String())
+	if rc := runGCCheckWith([]string{"--json"}, func() (string, error) { return hub.Dir, nil }, filepath.Abs, &stdout, &stderr, testDeps()); rc != exitOK || !strings.Contains(stdout.String(), "cycle-cli-1") {
+		t.Errorf("cwd fallback rc=%d stdout=%q stderr=%q, want the check of the cwd it was given", rc, stdout.String(), stderr.String())
 	}
 
 	stdout.Reset()

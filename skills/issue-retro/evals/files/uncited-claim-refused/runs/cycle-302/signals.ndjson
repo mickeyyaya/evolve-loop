@@ -1,0 +1,1 @@
+{"schema_version":"signal/1.0","seq":4,"ts":"2026-01-08T05:05:05Z","cycle":302,"module":"loop","code":"LOOP_ORCH_LANE_STALLED","severity":"WARN","reason":"lane 2 printed no line for 45m"}

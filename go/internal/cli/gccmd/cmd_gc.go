@@ -171,7 +171,7 @@ func newGCRun(ctx context.Context, dryRun bool, stdout, stderr io.Writer, deps D
 	r := gcRun{ctx: ctx, dryRun: dryRun, stdout: stdout, stderr: stderr, deps: deps,
 		reapers: ActiveReapers(),
 		kill:    func(pid int) error { return syscall.Kill(pid, syscall.SIGTERM) },
-		remove:  os.Remove, removeAll: os.RemoveAll, abs: filepath.Abs, exec: sysexec.DefaultRunner}
+		remove:  os.Remove, removeAll: os.RemoveAll, abs: filepath.Abs, exec: deps.exec()}
 	if dryRun {
 		noop := func(string) error { return nil }
 		r.kill, r.remove, r.removeAll = func(int) error { return nil }, noop, noop
@@ -416,7 +416,7 @@ func (r gcRun) runDirs(evolveDir string, in PlanInputs) bool {
 }
 
 func (r gcRun) goCache(pol gc.Policy) bool {
-	dir, err := GoCacheDir(r.ctx)
+	dir, err := gcGoCacheDir(r.ctx)
 	if errors.Is(err, exec.ErrNotFound) {
 		fmt.Fprintf(r.stdout, "evolve gc: go build cache trim skipped: no go toolchain on PATH\n")
 		return false

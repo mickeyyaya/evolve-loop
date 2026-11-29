@@ -65,7 +65,6 @@ var treeReadingSelections = []TestSelection{
 		"TestCLIContract_AnAbsentRootIsNeverASilentSuccess",
 		"TestCLIContract_EachCoreVerbPrintsOneEnvelope",
 		"TestCLIContract_EachDebugCallIsSilentAndHasARoot",
-		"TestCLIContract_HarnessKillsEachMutantOfDossierShow",
 		"TestCLIUpdateWiring_ABootTimeoutWithADrainedWindowIsAVerifiedQuotaCauseAndBenchesUntilTheReset",
 		"TestCLIUpdateWiring_ABootTimeoutWithHealthyUsageStaysABootTimeout",
 		"TestCLIUpdateWiring_ASmokeFailureWhileTheFamilyIsDrainedIsAVerifiedQuotaCause",
@@ -179,6 +178,9 @@ var treeReadingSelections = []TestSelection{
 	{Package: "./internal/committedset", Tests: []string{
 		"TestDecisionBuckets_TheOneDeclarationOfTheDroppedAndSkipShippedWireTags",
 		"TestPinFileRefs_OnlyTheListedPlacesOutsideCommittedsetNameThePinFile",
+	}},
+	{Package: "./internal/contractmutants", Tests: []string{
+		"TestCLIContract_HarnessKillsEachMutantOfDossierShow",
 	}},
 	{Package: "./internal/coversplit", Tests: []string{
 		"TestEverySplitTestPackageHasItsCoverEntry",

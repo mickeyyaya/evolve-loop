@@ -16,5 +16,12 @@ func TestMain(m *testing.M) {
 			os.Exit(1)
 		}
 	}
-	os.Exit(tmuxtest.Main(m))
+	code := tmuxtest.Main(m)
+	if n := hostGhRefusals.Load(); n > 0 {
+		fmt.Fprintf(os.Stderr, "TestMain: %d call(s) of the host gh were refused; give each gh route of the test a fake\n", n)
+		if code == 0 {
+			code = 1
+		}
+	}
+	os.Exit(code)
 }

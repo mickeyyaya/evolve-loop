@@ -80,7 +80,7 @@ func printGCCheckReport(report gc.CheckReport, asJSON bool, stdout, stderr io.Wr
 }
 
 func (r gcRun) goCacheSource() gc.GoCacheSource {
-	dir, err := GoCacheDir(r.ctx)
+	dir, err := gcGoCacheDir(r.ctx)
 	if err != nil {
 		fmt.Fprintf(r.stderr, "evolve gc check: go build cache check skipped: %v\n", err)
 		return gc.GoCacheSource{}

@@ -1,0 +1,2 @@
+{"schema_version":"signal/1.0","seq":3,"ts":"2026-01-06T15:40:51Z","cycle":204,"module":"audit","code":"AUDIT_CIPARITY_GATE_FAILED","severity":"WARN","reason":"TestConfigB failed on this host only: the test read $HOME/.config/evolve, which another run had changed"}
+{"schema_version":"signal/1.0","seq":9,"ts":"2026-01-06T16:02:33Z","cycle":204,"module":"audit","code":"AUDIT_CIPARITY_GATE_FAILED","severity":"WARN","reason":"TestConfigB failed again on this host only after a rerun"}

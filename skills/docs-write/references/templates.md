@@ -194,3 +194,54 @@ verified_at: ""
 
 ## Lessons
 ```
+
+## Retrospective
+
+The wave retrospective of the [issue-retro](../../issue-retro/SKILL.md) skill. Copy the block to `docs/incidents/<id>.md`, where `<id>` is `<yyyy-mm-dd>-wave-<n>-retrospective`. This block is the empty skeleton only. [Section 6.3 of the plan](../../../docs/plans/incident-retrospective-2026-11.md#63-the-retrospective-record) gives the value of each field and the writer of each section. On 2026-11-30, `evolve issue check` reads only the schema `incident-record/1`, so the file lands with component I17 of the plan or after it.
+
+```markdown
+---
+schema: incident-retro/1
+id: <id>
+title: "<title>"
+wave: <n>
+window: {from: "<from, UTC>", to: "<to, UTC>"}
+trigger: {kind: "<brake | repeat | share | operator>", step: "", ev: ""}
+status: scoped
+records: []
+scope: {events: 0, mapped: 0, excluded: 0, unmapped: 0}
+themes: []
+causes: []
+actions: []
+restart: {containment: false, countermeasure: false, monitor: false}
+effectiveness: {classes: [], unit: wave, checks: 0, results: []}
+---
+
+# <title>
+
+## Summary
+
+## Trigger
+
+## Scope
+
+## Timeline
+
+## Classification
+
+## Themes
+
+## Control structure
+
+## What went right
+
+## Causes
+
+## Actions
+
+## Restart gate
+
+## Effectiveness
+
+## Lessons
+```
