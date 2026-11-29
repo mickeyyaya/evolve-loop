@@ -9,6 +9,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/cyclestate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/guards"
+	"github.com/mickeyyaya/evolve-loop/go/internal/inboxbatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/triagedecision"
 )
 
@@ -42,16 +43,18 @@ func forbiddenFileOf(line string, forbidden func(string) bool) (string, bool) {
 	if filesRaw == "" {
 		filesRaw = filesMatch[2]
 	}
+	var files []string
 	for _, f := range strings.Split(filesRaw, ";") {
 		f = strings.TrimSpace(f)
 		if idx := strings.Index(f, "("); idx >= 0 {
 			f = strings.TrimSpace(f[:idx])
 		}
-		if f != "" && forbidden(f) {
-			return f, true
+		if f != "" {
+			files = append(files, f)
 		}
 	}
-	return "", false
+	path := inboxbatch.FirstProtected(files, forbidden)
+	return path, path != ""
 }
 
 func cardIDOf(line string) string {

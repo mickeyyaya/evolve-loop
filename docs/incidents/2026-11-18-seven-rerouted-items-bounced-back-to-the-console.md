@@ -43,7 +43,7 @@ Related documents: component K4 of [the console build-or-route plan](../plans/co
 | Change | Pull request | Regression test |
 |---|---|---|
 | The 9 rerouted items that triage kept stay on the lanes. The 7 bounced items are back on the console route that triage gave them. | none (triage routes) | none |
-| The next reroute checks the real fix surface and the freshness of each item | open: amend K4 of the console build-or-route plan | open |
+| The next reroute checks the real fix surface and the freshness of each item | done: `route-lane` reads the fix text and refuses a stale fix, and K4 of the console build-or-route plan states the check | `TestMover_RouteLane_ChecksTheFixTextNotOnlyTheDeclaredFiles` |
 
 ## What we learned
 

@@ -58,6 +58,7 @@ var (
 	ErrBadState        = errors.New("inboxmover: invalid new_state")
 	ErrConsoleRouted   = errors.New("inboxmover: item is console-routed (operator-owned) — refusing lane claim")
 	ErrNotWithdrawable = errors.New("inboxmover: refusing to withdraw the item")
+	ErrStaleFix        = errors.New("inboxmover: item fix names a path absent at HEAD — refusing lane route")
 )
 
 var validStates = map[string]bool{
@@ -80,6 +81,7 @@ type Mover struct {
 	activeCycle  func() (string, error)
 	landed       func(sha string) (bool, error)
 	isProtected  func(path string) bool
+	pathExists   func(path string) bool
 	retire       func(itemPath, taskID, reason string)
 	runWorkspace func(cycle int) string
 	signals      func() *signalcenter.Center
@@ -150,6 +152,14 @@ func WithProtectedPath(fn func(path string) bool) Option {
 	return func(m *Mover) {
 		if fn != nil {
 			m.isProtected = fn
+		}
+	}
+}
+
+func WithPathExists(fn func(path string) bool) Option {
+	return func(m *Mover) {
+		if fn != nil {
+			m.pathExists = fn
 		}
 	}
 }

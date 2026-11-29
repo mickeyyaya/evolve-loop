@@ -37,6 +37,7 @@ type Item struct {
 	ConnectsTo        []string                   `json:"connects_to"`
 	Deps              []string                   `json:"deps"`
 	Route             string                     `json:"route"`
+	Fix               json.RawMessage            `json:"fix,omitempty"`
 	RoutedReason      json.RawMessage            `json:"routed_reason,omitempty"`
 	RoutedBy          json.RawMessage            `json:"routed_by,omitempty"`
 	LandedSHA         json.RawMessage            `json:"landed_sha,omitempty"`

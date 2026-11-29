@@ -33,6 +33,7 @@ var (
 	ErrBadState      = lifecycle.ErrBadState
 	ErrConsoleRouted = lifecycle.ErrConsoleRouted
 	ErrInvalidItem   = lifecycle.ErrInvalidItem
+	ErrStaleFix      = lifecycle.ErrStaleFix
 	ErrAlreadyFiled  = lifecycle.ErrAlreadyFiled
 )
 
@@ -59,6 +60,8 @@ type Options struct {
 	MainHeadFn func() (string, error)
 
 	IsProtectedPath func(path string) bool
+
+	PathExistsFn func(path string) bool
 
 	Companions policy.FixabilityConfig
 
@@ -238,6 +241,7 @@ func (o Options) reader() *lifecycle.Mover {
 		lifecycle.WithActiveCycle(o.ActiveCycleFn),
 		lifecycle.WithLanded(o.IsLandedFn),
 		lifecycle.WithProtectedPath(o.IsProtectedPath),
+		lifecycle.WithPathExists(o.PathExistsFn),
 		lifecycle.WithRetire(func(itemPath, taskID, reason string) { releaseContinuationOnRetire(o, itemPath, taskID, reason) }),
 		lifecycle.WithRunWorkspace(func(cycle int) string {
 			return filepath.Join(o.ProjectRoot, ".evolve", "runs", fmt.Sprintf("cycle-%d", cycle))
