@@ -49,6 +49,28 @@ func TestPolicyParse_RefusesAHistoryStageWordThatIsNotAGateWord(t *testing.T) {
 	}
 }
 
+func TestPolicyParse_RefusesAStageWordThatIsNotAGateWord(t *testing.T) {
+	t.Parallel()
+
+	if _, err := policy.Parse([]byte(`{"comment_floor": {"stage": "enforced"}}`)); err == nil {
+		t.Fatal("enforced is not a gate word")
+	}
+}
+
+func TestLoadOrDefaults_ABadStageWordFailsTheCommentStageClosedToEnforce(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "policy.json")
+	if err := os.WriteFile(path, []byte(`{"comment_floor": {"stage": "bogus"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	got := policy.LoadOrDefaults(path, io.Discard).CommentFloorConfig().Stage.Stage()
+
+	if got != config.StageEnforce {
+		t.Errorf("a refused policy runs the comment floor at %v, want enforce", got)
+	}
+}
+
 func TestLoadOrDefaults_ARefusedPolicyFailsTheHistoryStageClosedToEnforce(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "policy.json")

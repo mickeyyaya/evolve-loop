@@ -18,7 +18,7 @@ func TestTheCheckedInPolicy_EnforcesTheStagesTheOperatorMoved(t *testing.T) {
 	}
 	stages := map[string]string{
 		"catalog.refresh_stage":        catalog.RefreshStage,
-		"comment_floor.stage":          p.CommentFloorConfig().Stage,
+		"comment_floor.stage":          string(p.CommentFloorConfig().Stage),
 		"retrospectives.stage":         p.RetrospectivesConfig().Stage,
 		"fleet.orchestrator.admission": p.FleetConfig().Orchestrator.Admission,
 	}

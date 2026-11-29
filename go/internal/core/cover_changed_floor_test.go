@@ -193,13 +193,9 @@ func TestFloorStage_AnUnknownWordTurnsTheCheckOffAndNamesIt(t *testing.T) {
 	if got := coverChangedStage("", io.Discard); got != config.StageEnforce {
 		t.Errorf("no project root = %s, want the compiled enforce", got)
 	}
-	var commentSink, coverSink injectedStderr
-	commentFloorStage(floorRoot(t, `{"comment_floor":{"stage":"bogus"}}`), &commentSink)
+	var coverSink injectedStderr
 	coverChangedStage(floorRoot(t, `{"cover_changed":{"stage":"bogus"}}`), &coverSink)
-	comment, cover := commentSink.String(), coverSink.String()
-	if !strings.Contains(comment, `comment_floor.stage "bogus" is not off, shadow or enforce; the comment floor is off`) {
-		t.Errorf("comment floor warning = %q, want the original text", comment)
-	}
+	cover := coverSink.String()
 	if !strings.Contains(cover, `cover_changed.stage "bogus" is not off, shadow or enforce; the cover-changed check is off`) {
 		t.Errorf("cover-changed warning = %q", cover)
 	}

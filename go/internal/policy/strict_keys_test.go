@@ -205,7 +205,7 @@ func TestLoadOrDefaults_ARefusedPolicyFailsEverySafetyFloorClosed(t *testing.T) 
 
 	pol := policy.LoadOrDefaults(path, io.Discard)
 
-	got := []string{pol.CommentFloorConfig().Stage, pol.DocsFloorConfig().Stage, pol.DocsFloorConfig().SteStage, pol.CoverChangedConfig().Stage}
+	got := []string{string(pol.CommentFloorConfig().Stage), pol.DocsFloorConfig().Stage, pol.DocsFloorConfig().SteStage, pol.CoverChangedConfig().Stage}
 	for _, stage := range got {
 		if stage != "enforce" {
 			t.Fatalf("comment, docs, ste and cover-changed stages = %v, want enforce for each", got)

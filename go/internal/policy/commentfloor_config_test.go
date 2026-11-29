@@ -18,7 +18,7 @@ func TestCommentFloorConfig_ShadowsUntilThePolicySaysOtherwise(t *testing.T) {
 		"an explicit enforce wins": {policy.Policy{CommentFloor: &policy.CommentFloorPolicy{Stage: "enforce"}}, "enforce"},
 		"an explicit off wins":     {policy.Policy{CommentFloor: &policy.CommentFloorPolicy{Stage: "off"}}, "off"},
 	} {
-		if got := tc.p.CommentFloorConfig().Stage; got != tc.want {
+		if got := string(tc.p.CommentFloorConfig().Stage); got != tc.want {
 			t.Errorf("%s: stage = %q, want %q", name, got, tc.want)
 		}
 	}
@@ -33,7 +33,7 @@ func TestCommentFloorConfig_TheStageReachesTheFloorFromPolicyJSON(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := p.CommentFloorConfig().Stage; got != "enforce" {
+	if got := string(p.CommentFloorConfig().Stage); got != "enforce" {
 		t.Errorf("stage = %q, want enforce", got)
 	}
 }

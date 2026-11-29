@@ -52,7 +52,7 @@ The one exception: a Build can `git rm` the explanation document of the active c
 
 The commit gate (`evolve commit-gate run`) refuses a commit that adds a comment. Loop lanes: the build handoff floor counts the comments that a build adds (`comment_floor`). The checked-in policy sets `comment_floor.stage` to `enforce` (2026-10-27), so a build that adds a comment gets a correction before its audit. [The code-comments convention](../conventions/code-comments.md) records the rollout.
 
-The build floor also names a build that removes a history-carrying comment group with no entry in `docs/history/code-comments` (`comment_floor.history_stage`). At `shadow` it WARNs. At `enforce` it sends the build back to run `commentaudit history`. Read the current stage with `policy.EffectiveStages`. A refused policy file sets this key to `enforce`, but a misspelled word for `comment_floor.stage` turns that floor off.
+The build floor also names a build that removes a history-carrying comment group with no entry in `docs/history/code-comments` (`comment_floor.history_stage`). At `shadow` it WARNs. At `enforce` it sends the build back to run `commentaudit history`. Read the current stage with `policy.EffectiveStages`. A refused policy file sets this key and `comment_floor.stage` to `enforce`. A misspelled word for either key refuses the policy file.
 
 ### 11. Documents are written through the `docs-write` skill (2026-10-12)
 

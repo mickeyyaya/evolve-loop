@@ -169,7 +169,7 @@ func (p Policy) DocsFloorConfig() DocsFloorPolicy {
 }
 
 type CommentFloorPolicy struct {
-	Stage        string                  `json:"stage,omitempty"`
+	Stage        config.GateStageSetting `json:"stage,omitempty"`
 	HistoryStage config.GateStageSetting `json:"history_stage,omitempty"`
 }
 
