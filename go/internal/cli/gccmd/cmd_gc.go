@@ -416,7 +416,7 @@ func (r gcRun) runDirs(evolveDir string, in PlanInputs) bool {
 }
 
 func (r gcRun) goCache(pol gc.Policy) bool {
-	dir, err := GoCacheDir(r.ctx)
+	dir, err := gcGoCacheDir(r.ctx)
 	if errors.Is(err, exec.ErrNotFound) {
 		fmt.Fprintf(r.stdout, "evolve gc: go build cache trim skipped: no go toolchain on PATH\n")
 		return false

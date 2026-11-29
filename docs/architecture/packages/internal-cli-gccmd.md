@@ -16,10 +16,12 @@
 - The loop hook calls these exported helpers: `SealLedger`, `LedgerSealMode`, `TrimTestCache`, `DevCounts`, `Processes`, `ReapDispatches`, `ActiveReapers` and `Size`.
 - The PR and sentinel helpers are `GhOpenPRUpdates`, `GhPullRequestHeads`, `GhClosedPullRequestTips`, `GhMergedPullRequestTips`, `MidWaveRun`, `RunCacheScope`, `TakeLease` and `GoCacheDir`.
 - `InjectedReapers` and `InjectedProcessHost` are the test injection points that `ActiveReapers` and `Processes` read.
+- `SetDiskFreeBytes` and `SetGoCacheDir` are the test seams of the cache step. Each returns a restore function. The cache trim and `gc check` read the cache directory only through the `SetGoCacheDir` seam.
 - `ghTimeout` repeats the 30 second value of `devGHTimeout` in `main`, because a constant does not cross the package edge through `Deps`.
 
 ## Invariants
 
 - Exit codes, messages and JSON of `gc` match the pre-move binary (`TestGcCmdRun` and the moved `cmd_gc*` suite).
 - Only `cmd_gc.go` stays among the non-test `cmd_gc*` files of `main`, at 40 lines or fewer (`TestC2688_002_OnlyTheShimRemainsAmongTheNonTestGcFilesOfMain`).
+- A test that runs the cache step never reads the host go build cache. It sets `SetGoCacheDir` to a test directory, or it isolates the host with `gctest` (`TestDiskFloorOneHome_GCReadsTheTestCacheNotTheHostCache`).
 - Package tests use `testDeps` in `host_test.go`. Tests that call the loop hook (`runGCHook`) or the real stale-lane code stay in `main` and run through the shim.

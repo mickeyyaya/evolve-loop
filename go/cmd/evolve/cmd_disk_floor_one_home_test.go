@@ -62,8 +62,14 @@ func warnLineNaming(output string, keys ...string) bool {
 
 func readFloorThroughGC(t *testing.T, policyBody string) (code int, out string) {
 	t.Helper()
+	return readFloorThroughGCWithCache(t, policyBody, t.TempDir())
+}
+
+func readFloorThroughGCWithCache(t *testing.T, policyBody, cacheDir string) (code int, out string) {
+	t.Helper()
 	root, _ := writeFloorPolicyBody(t, policyBody)
 	t.Cleanup(gccmd.SetDiskFreeBytes(func(string) (uint64, error) { return floorFreeBytes, nil }))
+	t.Cleanup(gccmd.SetGoCacheDir(func(context.Context) (string, error) { return cacheDir, nil }))
 	var stdout, stderr bytes.Buffer
 	code = runGC([]string{"--dry-run", "--only", "cache", "--project-root", root}, nil, &stdout, &stderr)
 	return code, stdout.String() + stderr.String()
@@ -142,6 +148,17 @@ func TestDiskFloorOneHome_NewKeyAloneIsOneFloorForEveryReader(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestDiskFloorOneHome_GCReadsTheTestCacheNotTheHostCache(t *testing.T) {
+	cacheDir := t.TempDir()
+	code, out := readFloorThroughGCWithCache(t, `{"disk":{"floor_gb":30,"warn_gb":30},"gc":{"go_cache_ttl_hours":1}}`, cacheDir)
+	if code != 0 {
+		t.Fatalf("evolve gc exit %d over an empty test cache:\n%s", code, out)
+	}
+	if !strings.Contains(out, "in "+cacheDir+")") {
+		t.Errorf("the cache trim did not read the test cache %s:\n%s", cacheDir, out)
 	}
 }
 
