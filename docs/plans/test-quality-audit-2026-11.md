@@ -241,3 +241,153 @@ The date and the owner of goal 3 follow the count. The console sets the date in 
 The tooling and the first fix batches are on main. T6 for `go/cmd/evolve`, T8 and T10 have open items. The build floor now runs the test-audit ratchet ([#1597](https://github.com/mickeyyaya/evolve-loop/pull/1597)). The ship backstop does not run it yet, and the item `ship-backstop-runs-the-test-audit-ratchet` tracks that. The operator dropped T9 on 2026-11-22.
 
 The follow-up draft `followups/test-audit-t9-apicover-named-tests-remaining.json` stays unfiled.
+
+## Addendum 2026-11-29: the design for T8a (`test-audit-t8a-acs-predicates-early`)
+
+This addendum adds to the plan. It changes none of the text above. It gives the design that the triage of 2026-11-29 asked for before the build of T8a. Facts hold on `origin/main` at commit `ade365123`, measured on 2026-11-29.
+
+### 11.1 Request
+
+The item `test-audit-t8a-acs-predicates-early` (`.evolve/inbox/2026-11-18T03-19-20Z-test-audit-t8a-acs-predicates-early.json`) has one acceptance line:
+
+> "each such finding of cycles 1-999 leaves the baseline; a converted predicate fails on a behavior mutant; a retired one names the unit test that covers its claim"
+
+Its files are `go/acs/cycle4/` and `go/acs/cycle336/`. The triage found that no shard row exists for either package. So the first clause has nothing to measure. This addendum finds out why, and gives a build that a lane can run.
+
+### 11.2 Findings
+
+**F11.1** `evolve test audit --root go --check` prints `test audit: clean` on `origin/main`. The central file `go/internal/testaudit/unwritable-baselines.json` holds no row of the rule `single-file-source-pin` for any `acs/` package. Its `acs/` rows use six other rules: 76 `skip-hides-error`, 28 `error-text-match`, 6 `asserts-own-setup`, 2 `no-assertion`, 1 `single-file-ast-pin` and 1 `sleep-sync` (`jq` count, 2026-11-29).
+*Implication:* the baseline holds no source pin of `acs/`. T8 cannot be "driven by the baseline" today.
+
+**F11.2** The cause is the path trace. `constString` (`go/internal/testaudit/rules.go:622`) resolves a path only when each argument of `filepath.Join` is a literal or a const (`joinCall`, `rules.go:656`). The predicates of `acs/` build the path from `root := acsassert.RepoRoot(t)` (`go/acs/cycle4/predicates_test.go:13`). A variable is not a const (`rules.go:634`). So the rule skips the read.
+
+A test case pins this shape as a non-finding: `os.ReadFile(filepath.Join(dir, name))` (`go/internal/testaudit/rules_branches_test.go:340`).
+*Implication:* the plan promised the rule runs on `acs/` (section 6, last list). The trace stops it. A new predicate of the same shape also passes.
+
+**F11.3** `acsassert.RepoRoot` is in 786 files of `go/acs` (`grep -rl`, 2026-11-29). About 90 cycle directories below `cycle1000` call a reader of the family `FileContains`, `FileNotContains`, `FileMatchesRegex`, `FileContainsAny`, `LineContainsAll`, `CountOccurrencesAny` or `CountInGoFunc` (estimate: file-level `grep -E`, no AST).
+*Implication:* the true size of T8 for cycles 1 to 999 is unknown until the rule sees these reads.
+
+**F11.4** `TestC4_006_FlagsAreDeprecatedInRegistry` fails on `origin/main`. `go test -count=1 -tags acs ./acs/cycle4 ./acs/cycle336` gives `FAIL` for `acs/cycle4` with four `missing "Name: ..., Status: StatusDeprecated"` lines, and `ok` for `acs/cycle336`. `registry_table.go` holds no row for any of the four names. No CI tier runs it: `FAST_PKGS` drops `/acs/` (`go/Makefile:59`), and the durable tier runs only `./acs/regression/...` (`go/Makefile:239`).
+*Implication:* one of the six predicates of `cycle4` is stale and red. It guards a state that the code left.
+
+**F11.5** None of the five names `EVOLVE_ADVISOR_DEPTH`, `EVOLVE_DISABLE_WORKSPACE_GUARD`, `EVOLVE_POLICY_BYPASS`, `EVOLVE_PLATFORM` and `EVOLVE_MARKETPLACE_DIR` occurs in a non-test `.go` file outside `acs/` (`grep -rn`, 2026-11-29). A module-wide guard exists: `TestRemovedControlNames_HaveNoProductionRead` (`go/internal/guards/control_flags_test.go:428`). It scans each non-test file of the module, and it skips `acs/` (`control_flags_test.go:46`). Its list `removedControlNames` (`:422`) holds 13 names, and none of the five.
+*Implication:* the absence claims of `TestC4_001` to `TestC4_005` have a home. The list needs five names.
+
+**F11.6** `go/internal/guards/` is a protected path of class `GuardGuarantee` (`go/internal/guards/integrity_surface.go:41`). So a change to `control_flags_test.go` goes to the console, not to a lane (section 7: "An item that changes a protected path goes to the console").
+*Implication:* T8a splits in two items. The guard names land first.
+
+**F11.7** An overlay mutant cannot change a file that a test reads at run time. A scratch run with `-overlay` on `internal/detectcli/detectcli.go` left `TestRemovedControlNames_HaveNoProductionRead` green, because the guard parses the file from disk.
+
+The same mutant in a scratch copy of the tree (`rsync` of `go/` without `acs/`) failed it: `internal/detectcli/detectcli.go:60 reads EVOLVE_PLATFORM`.
+*Implication:* D9 says `go test -overlay`. That holds for a covering test that calls the code. It fails for a guard that reads source files. `mutation.json` needs a mode field.
+
+**F11.8** The covering behavior tests exist for the two helpers of `cycle336`. An overlay mutant that makes `scanFirstCapture` (`go/internal/aggregator/aggregator.go:169`) return an empty string at `:180` fails 8 tests, among them `TestAggregate_VerdictAllPass`. A mutant that drops the heading write at `:410` in `appendWorkerSections` (`:407`) fails `TestAggregate_ConcatMerge` and two cross-CLI tests (scratch runs, 2026-11-29).
+*Implication:* the claims of `TestC336_003` and `TestC336_004` are covered, and each mutant is recorded.
+
+**F11.9** `aggregator.go` has 419 lines, and the predicate wants fewer than 466 (`go/acs/cycle336/predicates_test.go:20`). The name `anyWarn` has no match in the file.
+*Implication:* both claims hold today. Both are one-time refactor goals with no observable behavior.
+
+**F11.10** The check of T5 is not the rule of T1. `LintSourceTextPredicates` (`go/internal/evalqualitycheck/sourcetext.go:36`) has its own list `sourceTextCalls` with `FileContains` and `FileMatchesRegex` only (`:20`). It does not list `FileNotContains`. It accepts a waiver comment (`:12`).
+
+It does not import `internal/testaudit`. D7 and the T5 row say that one check serves both.
+*Implication:* a new `FileNotContains` pin passes the eval gate. This is drift from the plan. It is out of the scope of this item, and it goes to the open questions.
+
+**F11.11** The two directories are safe to shrink. `HighestCyclePackageNumber` reads only the highest number (`go/internal/acssuite/cyclefloor.go:12-33`). The tests in `go/internal/core` that name `acs/cycle4` use a temporary directory (`predicate_snapshot_test.go:48`).
+
+### 11.3 Outside practice
+
+- Google states that a test must check behavior, not implementation. A test that fails when the code changes and no behavior changes is a "change-detector test". Sources: [Change-Detector Tests Considered Harmful](https://testing.googleblog.com/2015/01/testing-on-toilet-change-detector-tests.html) (2015-01); [Test Behavior, Not Implementation](https://testing.googleblog.com/2013/08/testing-on-toilet-test-behavior-not.html) (2013-08). Read 2026-11-29.
+- A test is redundant when the suite kills the same mutants without it. A team that removes tests for good needs this evidence. Source: Gyori and others, [Reduction of test suites by mutation and change-based criteria](https://mir.cs.illinois.edu/gyori/pubs/fse14reduction.pdf) (FSE 2014, acc. 2026-11-29). The same literature reports false positives: a test can look redundant and not be. So the plan records a mutant for each removal (D9).
+- Synthesis: an absence claim, such as "this name is gone", is one scan of the module. It is not one test for each file. This matches D7 class 3.
+
+### 11.4 Approaches
+
+Score: 0 is poor, 1 is fair, 2 is good. Maximum 10.
+
+| Criterion | A. Build as filed (baseline-driven) | B. Extend the rule first, then T8a | C. Decide the two packages now, extend the rule in a parallel item | D. Delete both packages |
+|---|---|---|---|---|
+| Acceptance can be measured (F11.1) | 0 | 2 | 2: named tests, `mutation.json`, one guard | 1 |
+| Keeps each claim that a test must hold (D7) | 1 | 2 | 2 | 0 |
+| Stops a new pin of the same shape (F11.2) | 0 | 2 | 2 (through T11) | 0 |
+| Size and delay of the first slice | 2 | 0: baseline grows by an unknown number of rows first | 2 | 2 |
+| Fit with the protected path (F11.6) | 0 | 1 | 2 | 1 |
+| **Total** | 3 | 7 | 10 | 4 |
+
+- A fails on F11.1: the clause "leaves the baseline" has no row to leave.
+- B is sound, but it blocks 11 predicates on a census of an unknown size. The false-positive gate of section 7 runs first.
+- D drops the claims of `TestC4_001` to `TestC4_005` and `TestC336_001`. D7 class 3 says to move an absence claim, not to drop it.
+- C wins. It builds the slice that is known, and the rule item gives the real count for T8b and T8c.
+
+### 11.5 Decisions
+
+| Id | Decision | Because | Rejected options and why |
+|---|---|---|---|
+| D10 | Approach C. T8a does the 11 predicates of the disposition table (11.6) and does not wait for a baseline row. A new item T11 teaches the rule the `RepoRoot` path, in parallel. | F11.1, F11.2, F11.3 | A and B: see 11.4. |
+| D11 | A predicate that fails on `origin/main`, and whose claim the code left, is class 4: retire it. The reason is the failing run. The covering test is the guard that catches the state (a registry row with no reader). | F11.4, F11.5 | Fix the predicate to match the code: it then pins the absence of a row, and the reader guard (`control_flags_test.go:409`) holds this claim already. |
+| D12 | The five absence claims move to `removedControlNames`. The lane item retires `TestC4_001` to `TestC4_005` only after the console item has landed the names. The floor at `control_flags_test.go:429` rises from 13 to 18. | F11.5, F11.6 | A new guard test in a lane package: `scanEnvModule` is unexported in `internal/guards`, so a copy drifts. A guard-row exemption: no pin exists, so no row is needed. |
+| D13 | `mutation.json` has a `mode` field: `overlay` for a covering test that calls the code, `tree-copy` for a guard that reads files. The auditor of T10 runs each mode. | F11.7 | Overlay only: the guard mutant stays alive, and the record is false. |
+| D14 | A retired predicate with no observable behavior (F11.9) records "no mutable statement" with its reason, as D9 allows. The auditor judges it. | F11.9 | Invent a covering test: the test is a new pin of a line count. |
+
+What changes our mind: T11 can find more than 10 false findings in its sample. Then D10 holds for T8a. T8b and T8c wait for a rule fix.
+
+### 11.6 Disposition of the 11 predicates
+
+| Predicate | Class (D7, D11) | Action | Covering test and mutant |
+|---|---|---|---|
+| `TestC4_001` | 3, absence | retire, after the console item | guard `TestRemovedControlNames_HaveNoProductionRead`. Mutant `tree-copy`: `os.Getenv("EVOLVE_ADVISOR_DEPTH")` added to `internal/core/phase_advisor.go` |
+| `TestC4_002` | 3 | retire | same guard. Mutant: the name added to `internal/core/cyclerun.go` |
+| `TestC4_003` | 3 | retire | same guard. Mutant: the name added to `internal/phases/runner/runner.go` |
+| `TestC4_004` | 3 | retire | same guard. Mutant: the name added to `internal/detectcli/detectcli.go` (killed in a scratch run, F11.7) |
+| `TestC4_005` | 3 | retire | same guard. Mutant: the name added to `internal/releasepipeline/bridges.go`, and a second to `internal/cli/opscmd/marketplace_poll.go` |
+| `TestC4_006` | 4, stale and red | retire | `TestFlagRegistryRows_EachHasAProductionReader` (`control_flags_test.go:409`). Mutant `tree-copy`: a registry row for `EVOLVE_PLATFORM`. Not run in this design. The builder runs it |
+| `TestC336_001` | 1, behavior | keep | it calls `aggregator.Aggregate` |
+| `TestC336_002` | 3, no behavior | retire | none. Record "no mutable statement" (D14) |
+| `TestC336_003` | 2, covered | retire | `TestAggregate_VerdictAllPass`. Mutant `overlay`: `return m[1]` becomes `return ""` at `aggregator.go:180` (killed, F11.8) |
+| `TestC336_004` | 2, covered | retire | `TestAggregate_ConcatMerge`. Mutant `overlay`: `fmt.Fprintf(b, heading, name)` becomes `_, _ = heading, name` at `aggregator.go:410` (killed, F11.8) |
+| `TestC336_005` | 3, no behavior | retire | none. Record "no mutable statement" (D14) |
+
+After the retirements, `go/acs/cycle4/predicates_test.go` holds no test. The item deletes the file and the directory (F11.11). `go/acs/cycle336/predicates_test.go` keeps `TestC336_001` and its helpers. The item removes the const `aggregatorSrcRel`, the const `aggregatorBaselineLines` and each import that is no longer used.
+
+### 11.7 Components
+
+| Id | Component | Kind | Red test first | Owner |
+|---|---|---|---|---|
+| T8a-G | In `go/internal/guards/control_flags_test.go`: raise the floor at `:429` from 13 to 18, then add the five names to `removedControlNames` (`:422`). | test change on a protected path | **Red:** the floor change alone makes `TestRemovedControlNames_HaveNoProductionRead` fail with 13 names. **Green:** the five names make it pass. The item records the `tree-copy` mutant of the five names (rows 1 to 5 of 11.6). | console |
+| T8a-L | The lane part: retire or keep the 11 predicates of 11.6, delete `acs/cycle4`, trim `acs/cycle336`, write `mutation.json`. Only `*_test.go` and `testdata` change. | fix | **Red:** the record `mutation.json` comes first. Each `overlay` mutant of rows 9 and 10 must fail its covering test before the retirement. The item changes nothing in `go/acs/regression/`. | lane, after T8a-G |
+| T11 | `internal/testaudit`: `constString` resolves `filepath.Join(<variable from acsassert.RepoRoot>, <const>...)` as a source path. The variable takes the empty prefix. The other arguments must be const. The case at `rules_branches_test.go:340` (`filepath.Join(dir, name)`) stays a non-finding. | tooling | **Red:** a fixture with `root := acsassert.RepoRoot(t)`, `p := filepath.Join(root, "go", "x", "y.go")` and `acsassert.FileNotContains(t, p, "S")` must give `single-file-source-pin`. A second fixture with a variable name in the tail must give none. The fixture of `cycle336` (a const `aggregatorSrcRel` as the tail) is the third. | console when the analyzer is protected, else lane |
+
+T11 runs the false-positive gate of section 7 before it writes any row. It writes the first census of rows for `acs/` in one commit, as T1 did. The console owns that commit, because it grows a baseline (D2 says a rebaseline refuses growth).
+
+### 11.8 Worked example
+
+`TestC4_004_NoPlatformEnvInDetectCli` (`go/acs/cycle4/predicates_test.go:39-46`) calls `FileNotContains` on `internal/detectcli/detectcli.go` with the text `"EVOLVE_PLATFORM"`. It checks one file, and it checks a quoted string, not a read.
+
+1. The console item adds `EVOLVE_PLATFORM` to `removedControlNames`. The guard now scans each non-test file of the module for a read of that name.
+2. A scratch copy of the tree adds `func leakProbe() string { return os.Getenv("EVOLVE_PLATFORM") }` to `detectcli.go`, with the `os` import. The guard fails with `internal/detectcli/detectcli.go:60 reads EVOLVE_PLATFORM`. This is the mutant of the row, and it is killed.
+3. The lane item deletes `TestC4_004`, and it records the mutant, its mode `tree-copy` and the failing test name in `mutation.json`.
+
+The guard is weaker than the predicate in one way. It finds a read, not a quoted mention. A name in a comment or a table no longer fails. This is the intent of the claim: the claim is "no code reads the name".
+
+### 11.9 Acceptance
+
+1. `go test -count=1 -tags acs ./acs/cycle336` is green and lists one test. The directory `go/acs/cycle4` does not exist.
+2. `go test -count=1 ./internal/guards ./internal/aggregator` is green, and `removedControlNames` has 18 names.
+3. `evolve test audit --root go --check` gives `clean`. No row grows.
+4. `mutation.json` has 8 mutant records, each with its mode. They cover rows 1 to 6, 9 and 10 of 11.6.
+5. `mutation.json` has 2 "no mutable statement" records, for rows 8 and 11. Each recorded mutant fails its covering test in the auditor re-run.
+6. `git diff --stat` shows only `*_test.go` and `mutation.json`, with no file in `go/acs/regression/`.
+7. T11: the three fixtures pass, and `go test ./internal/testaudit` is green.
+8. T11: the sample of 8 census findings has fewer than 2 false findings.
+
+### 11.10 Limits
+
+- The guard finds a read through `os.Getenv`, a helper that takes the name, or an env map. A read through a new shape escapes it. This holds for the 13 names today.
+- The registry mutant of row 6 and the five `tree-copy` mutants other than `EVOLVE_PLATFORM` did not run in this design. They follow one pattern, and the builder runs each.
+- The count of about 90 cycle directories (F11.3) is an estimate. T11 gives the real count.
+- The claimant of the two files in `claimed-u.txt` is unknown. The triage found no open PR and no `origin/cl/*` diff for them. The builder checks again at the start.
+
+### 11.11 Open questions
+
+1. The item `test-audit-t8a-acs-predicates-early` lists `deps` T1 and T5 only. It needs the new console item T8a-G, and T8a-L must wait for it. Who files T8a-G and T11? Proposal: the console files both at the next boundary.
+2. F11.10: the check of T5 differs from the rule of T1 and misses `FileNotContains`. Proposal: one item re-points T5 to the exported check after T11.
+3. `mutation.json` of T10 needs the `mode` field (D13). Proposal: amend the T10 row at its design review.
