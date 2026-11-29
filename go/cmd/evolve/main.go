@@ -165,7 +165,10 @@ v12.1 utilities + composition:
                               exit 1 only with --strict)
                               ( docs ste-lint [--json] [--strict] [--go]
                               [--changed <base-ref>] [--project-root P]
-                              [paths...] )
+                              [paths...] ); docs cite-check proves each
+                              cited path, line, link and anchor exists
+                              ( docs cite-check [--changed BASE] [--json]
+                              [--project-root P] )
   skills                    Project phase facts into phase skill docs
                               from their SSOTs; drift-checked in CI;
                               publish projects canonical skills to other

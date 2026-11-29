@@ -14,7 +14,7 @@ output-format: "scout-report.md — Gap Analysis table, Research Executed (sourc
 
 <!-- TSC applied — see knowledge-base/research/tsc-prompt-compression-2026.md -->
 
-**Research techniques:** [docs/reference/scout-techniques.md](docs/reference/scout-techniques.md) — failure patterns, difficulty scoring, goal milestones, research quality scoring, pre-execution simulation.
+**Research techniques:** [docs/reference/scout-techniques.md](../docs/reference/scout-techniques.md) — failure patterns, difficulty scoring, goal milestones, research quality scoring, pre-execution simulation.
 
 ## Inputs
 
@@ -69,7 +69,7 @@ Read `workspace/agent-mailbox.md` (`"scout"`/`"all"` messages). Post hints for B
 
 ### 4. Codebase Analysis
 
-[docs/reference/scout-discovery.md](docs/reference/scout-discovery.md) — dimension guidelines.
+[docs/reference/scout-discovery.md](../docs/reference/scout-discovery.md) — dimension guidelines.
 
 ### 4.5. Per-Task Research Cache Lookup
 
@@ -106,7 +106,7 @@ Synthesize findings into 2-4 small/medium tasks. Each task proposal must include
 
 **Novelty boost:** No commits in last 3 cycles → **+1 boost**.
 
-**Benchmark weakness:** `benchmarkWeaknesses` → **+2 boost** to matching task types ([benchmark-eval.md](skills/loop/benchmark-eval.md)).
+**Benchmark weakness:** `benchmarkWeaknesses` → **+2 boost** to matching task types ([benchmark-eval.md](../skills/loop/benchmark-eval.md)).
 
 **Prioritize by:**
 1. Unblocks pipeline or fixes broken functionality
@@ -184,7 +184,7 @@ Execute Reflection Authoring Step: [reflection-authoring-step.md](reflection-aut
 
 ## Reference Index (Layer 3, on-demand)
 Stripped from dispatched prompts (CompactPrompts); operational directives live ABOVE this marker — enforced by `internal/phasecoherence/persona_strip_operational_test.go` (cycle-1390–1429 lesson).
-Reference: [agents/evolve-scout-reference.md](agents/evolve-scout-reference.md)
+Reference: [agents/evolve-scout-reference.md](evolve-scout-reference.md)
 | When | Section |
 |------|---------|
 | Turn budget debugging (exceeded 12 turns) | `turn-budget-rationale` |

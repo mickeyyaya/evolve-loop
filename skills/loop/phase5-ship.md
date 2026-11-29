@@ -118,7 +118,7 @@ grep -v "| false |" $WORKSPACE_PATH/agent-mailbox.md > /tmp/mailbox-tmp.md && mv
 
 ## Updating state.json
 
-Use OCC protocol (see [memory-protocol.md](skills/loop/memory-protocol.md)):
+Use OCC protocol (see [memory-protocol.md](memory-protocol.md)):
 
 | Update | Detail |
 |--------|--------|

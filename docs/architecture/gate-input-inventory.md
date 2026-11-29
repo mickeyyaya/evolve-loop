@@ -80,6 +80,10 @@ The test reads each row of this table. Column 2 holds one path in backticks. Col
 | Named-test guard (`named-tests`, `gateregistry/seed_testrefs.go`) | `{worktree_path}/skills` | builder | subject | The gate reads each skill doc that the lane changed. |
 | Named-test guard (`named-tests`, `gateregistry/seed_testrefs.go`) | `{worktree_path}/agents` | builder | subject | The gate reads each agent doc that the lane changed. |
 | Named-test baseline (`named-tests`, `gateregistry/seed_testrefs.go`) | `{worktree_path}/go/internal/testrefs/baseline.json` | builder | verified | The build floor (`testrefsFloorFailures`) compares the file with the copy at the merge base and refuses each row that the base did not hold. A lane may remove a row, never add one. |
+| Doc citation guard (`doc-citations`, `gateregistry/seed_docrefs.go`) | `{worktree_path}/docs` | builder | subject | The gate reads each doc of record, plan and research note, and checks each cited path, line, link and anchor. |
+| Doc citation guard (`doc-citations`, `gateregistry/seed_docrefs.go`) | `{worktree_path}/skills` | builder | subject | The gate reads each skill doc and checks its citations. |
+| Doc citation guard (`doc-citations`, `gateregistry/seed_docrefs.go`) | `{worktree_path}/agents` | builder | subject | The gate reads each agent doc and checks its citations. |
+| Doc citation baseline (`doc-citations`, `gateregistry/seed_docrefs.go`) | `{worktree_path}/go/internal/docrefs/baseline.json` | repository | authority | The path is on the protected surface, so a lane cannot write it. The build floor (`docrefsFloorFailures`) also refuses each row that the merge base did not hold. |
 | Base-red attribution (`baseattr.Attribute`) | `.git/refs/heads/main` | git | verified | The harness checks out the lane base and the `main` tip in a detached worktree and reruns the red keys itself. See [gate-contract-g4-base-red-attribution.md](gate-contract-g4-base-red-attribution.md). |
 | Ship main-red stop (`mainstop.Read`) | `.evolve/main-red-stop.json` | harness (`mainstop.Update`) | authority | No profile grants it. The stop decides only if a landing may go onto a red `main`. |
 

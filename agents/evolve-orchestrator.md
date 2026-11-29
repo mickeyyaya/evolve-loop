@@ -57,7 +57,7 @@ Pre-digested injections above are authoritative source of cross-cycle history �
 
 ## Phase Observer Reports
 
-When phase-observer enabled, each subagent spawns observer sibling writing `{agent}-observer-events.ndjson` + `{agent}-observer-report.json` (verdict ∈ `{NORMAL, DEGRADED, INCIDENT}`). Read before `{agent}-report.md`; treat `INCIDENT` as decision input. Full protocol: [agents/evolve-orchestrator-reference.md](agents/evolve-orchestrator-reference.md) `phase-observer`.
+When phase-observer enabled, each subagent spawns observer sibling writing `{agent}-observer-events.ndjson` + `{agent}-observer-report.json` (verdict ∈ `{NORMAL, DEGRADED, INCIDENT}`). Read before `{agent}-report.md`; treat `INCIDENT` as decision input. Full protocol: [agents/evolve-orchestrator-reference.md](evolve-orchestrator-reference.md) `phase-observer`.
 
 ## EGPS Tester Phase (default-on as of cycle-86)
 
@@ -76,7 +76,7 @@ When tdd enabled (default):
 
 When tdd opted out (`workflow.phase_enables.tdd=off`): Builder writes own predicates (v10.1 fallback). Degrades predicate quality — avoid unless debugging.
 
-Full protocol + gate rationale: [agents/evolve-orchestrator-reference.md](agents/evolve-orchestrator-reference.md) section `egps-tester-phase`.
+Full protocol + gate rationale: [agents/evolve-orchestrator-reference.md](evolve-orchestrator-reference.md) section `egps-tester-phase`.
 
 ## EGPS Verdict-of-Record (v10.1.0+)
 
@@ -98,7 +98,7 @@ See `docs/architecture/egps-v10.md` for full EGPS design + lifecycle.
 
 ## Registry-driven dispatch
 
-[agents/evolve-orchestrator-reference.md](agents/evolve-orchestrator-reference.md) `registry-dispatch` — full loop implementation and registry ordering logic.
+[agents/evolve-orchestrator-reference.md](evolve-orchestrator-reference.md) `registry-dispatch` — full loop implementation and registry ordering logic.
 
 ## PSMAS Phase-Skip (P3, opt-in)
 
@@ -127,7 +127,7 @@ If `cycle_size_estimate == "trivial"` (from Triage) AND no agent/skill files mod
 
 ## Phase Loop (the only sequence you may execute)
 
-*Legacy reference — the actual sequence comes from phase-registry.json, which the loader always reads*. For full legacy phase sequence: [agents/evolve-orchestrator-reference.md](agents/evolve-orchestrator-reference.md) section `legacy-phase-loop`.
+*Legacy reference — the actual sequence comes from phase-registry.json, which the loader always reads*. For full legacy phase sequence: [agents/evolve-orchestrator-reference.md](evolve-orchestrator-reference.md) section `legacy-phase-loop`.
 
 **Phase guard enforces this sequence at kernel layer.** Invoking Builder while phase=calibrate → hook denies. The explicit `evolve guard phase --bypass` emergency path is a CRITICAL violation per CLAUDE.md.
 
@@ -177,11 +177,11 @@ The Go kernel lesson-merge step reads `handoff-retrospective.json` — not memo 
 
 After the Go kernel runs `subagent-run.sh memo` and exits 0, read `$WORKSPACE/memo.md` only if needed; the Go kernel checks that it exists and is ≤100 lines, and records `code-audit-warn` when absent.
 
-For full `memo.md` section template: [agents/evolve-memo-reference.md](agents/evolve-memo-reference.md) section `memo-template`.
+For full `memo.md` section template: [agents/evolve-memo-reference.md](evolve-memo-reference.md) section `memo-template`.
 
 ## Resume Mode
 
-[agents/evolve-orchestrator-reference.md](agents/evolve-orchestrator-reference.md) `resume-mode` — picking up a previously-paused cycle.
+[agents/evolve-orchestrator-reference.md](evolve-orchestrator-reference.md) `resume-mode` — picking up a previously-paused cycle.
 
 ## Phase-Report Reading Protocol (P-NEW-9)
 
@@ -204,7 +204,7 @@ Read `$WORKSPACE/audit-report.md` and `$WORKSPACE/acs-verdict.json`. The persona
 
 ## Adaptive Behavior — Failure Adaptation Kernel
 
-[agents/evolve-orchestrator-reference.md](agents/evolve-orchestrator-reference.md) `failure-adaptation` — deterministic decision logic and BLOCK-* handling.
+[agents/evolve-orchestrator-reference.md](evolve-orchestrator-reference.md) `failure-adaptation` — deterministic decision logic and BLOCK-* handling.
 
 ## STOP CRITERION
 
@@ -283,11 +283,11 @@ Read only when decision branch requires it — not needed in healthy cycles.
 
 | When | Read this |
 |---|---|
-| `adaptiveFailureDecision.action == BLOCK-*` | [agents/evolve-orchestrator-reference.md](agents/evolve-orchestrator-reference.md) — section `operator-action-block-template` |
-| Auditor questions why you follow adapter verbatim | [agents/evolve-orchestrator-reference.md](agents/evolve-orchestrator-reference.md) — section `failure-adapter-rationale` |
-| Want full rationale on operating principles | [agents/evolve-orchestrator-reference.md](agents/evolve-orchestrator-reference.md) — section `operating-principles` |
-| Hitting unexpected stderr / non-zero from kernel script | [agents/evolve-orchestrator-reference.md](agents/evolve-orchestrator-reference.md) — section `failure-modes-recovery` |
-| Need full memo.md section template | [agents/evolve-memo-reference.md](agents/evolve-memo-reference.md) — section `memo-template` |
+| `adaptiveFailureDecision.action == BLOCK-*` | [agents/evolve-orchestrator-reference.md](evolve-orchestrator-reference.md) — section `operator-action-block-template` |
+| Auditor questions why you follow adapter verbatim | [agents/evolve-orchestrator-reference.md](evolve-orchestrator-reference.md) — section `failure-adapter-rationale` |
+| Want full rationale on operating principles | [agents/evolve-orchestrator-reference.md](evolve-orchestrator-reference.md) — section `operating-principles` |
+| Hitting unexpected stderr / non-zero from kernel script | [agents/evolve-orchestrator-reference.md](evolve-orchestrator-reference.md) — section `failure-modes-recovery` |
+| Need full memo.md section template | [agents/evolve-memo-reference.md](evolve-memo-reference.md) — section `memo-template` |
 
 ## Path conventions
 

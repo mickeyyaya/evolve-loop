@@ -43,6 +43,7 @@ func StaticBuildFloorChecks(ctx context.Context, in ReviewInput) []string {
 	out = append(out, historyFloorFailures(ctx, in)...)
 	out = append(out, sizeFloorFailures(ctx, in)...)
 	out = append(out, testrefsFloorFailures(ctx, in)...)
+	out = append(out, docrefsFloorFailures(ctx, in)...)
 	return append(out, floorListRegressions(ctx, in)...)
 }
 

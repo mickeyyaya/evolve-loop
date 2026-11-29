@@ -223,6 +223,8 @@ func TestCheck_Exemptions(t *testing.T) {
 		"a backtick fence":                          {"```\n" + long + " utilize\n```\n", nil},
 		"a tilde fence":                             {"~~~go\n" + long + " utilize\n~~~\n", nil},
 		"an indented fence in a list":               {"- Step:\n\n  ```\n  " + long + " utilize\n  ```\n", nil},
+		"a longer fence closes a shorter one":       {"```\n" + long + " utilize\n````\nWe utilize it.\n", []string{"4 STE-WORD"}},
+		"a closer with text stays inside the fence": {"```\n```go\n" + long + " utilize\n```\n", nil},
 		"text after a fence is checked":             {"```\nx\n```\nWe utilize it.\n", []string{"4 STE-WORD"}},
 		"a code span":                               {"Run `utilize via` now.\n", nil},
 		"a link URL":                                {"See [the guide](https://example.org/utilize/via) now.\n", nil},

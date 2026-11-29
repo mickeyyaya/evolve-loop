@@ -5,17 +5,16 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/docmd"
 )
 
 var (
 	listItemPattern  = regexp.MustCompile(`^\s*([-*+]|\d{1,9}[.)])\s+(.*)$`)
 	checkboxPattern  = regexp.MustCompile(`^\[[ xX]\]\s+`)
 	separatorPattern = regexp.MustCompile(`^:?-+:?$`)
-	headingPattern   = regexp.MustCompile(`^#{1,6}(\s|$)`)
 	fileMarkers      = []string{"GENERATED", "DO NOT EDIT", "Code generated"}
 )
-
-const regionMarker = "GENERATED:"
 
 type srcLine struct {
 	n    int
@@ -121,7 +120,7 @@ func generatedHeader(lines []string) (int, bool) {
 }
 
 func isFileMarker(line string) bool {
-	if strings.Contains(line, regionMarker) {
+	if strings.Contains(line, docmd.RegionMarker) {
 		return false
 	}
 	for _, m := range fileMarkers {
@@ -132,43 +131,23 @@ func isFileMarker(line string) bool {
 	return false
 }
 
-func RegionEdge(line string) int {
-	trimmed := strings.TrimSpace(line)
-	switch {
-	case isRegionEnd(trimmed):
-		return -1
-	case isRegionBegin(trimmed):
-		return 1
-	}
-	return 0
-}
+func isRegionBegin(trimmed string) bool { return docmd.RegionEdge(trimmed) > 0 }
 
-func isRegionBegin(trimmed string) bool {
-	return strings.HasPrefix(trimmed, "<!--") && strings.Contains(trimmed, regionMarker) && strings.Contains(trimmed, " BEGIN")
-}
+func isRegionEnd(trimmed string) bool { return docmd.RegionEdge(trimmed) < 0 }
 
-func isRegionEnd(trimmed string) bool {
-	return strings.HasPrefix(trimmed, "<!--") && strings.Contains(trimmed, regionMarker) && strings.Contains(trimmed, " END")
+func isHeading(trimmed string) bool {
+	_, ok := docmd.Heading(trimmed)
+	return ok
 }
-
-func isHeading(trimmed string) bool { return headingPattern.MatchString(trimmed) }
 
 func headingText(trimmed string) string {
-	return strings.TrimSpace(strings.TrimRight(strings.TrimLeft(trimmed, "#"), "# "))
+	text, _ := docmd.Heading(trimmed)
+	return text
 }
 
-func fenceMarker(trimmed string) string {
-	for _, c := range []rune{'`', '~'} {
-		if n := runLength([]rune(trimmed), 0, c); n >= 3 {
-			return strings.Repeat(string(c), n)
-		}
-	}
-	return ""
-}
+func fenceMarker(trimmed string) string { return docmd.FenceOpen(trimmed) }
 
-func closesFence(trimmed, fence string) bool {
-	return strings.HasPrefix(trimmed, fence) && strings.Trim(trimmed, fence[:1]) == ""
-}
+func closesFence(trimmed, fence string) bool { return docmd.FenceCloses(trimmed, fence) }
 
 func isHTMLBlockStart(trimmed string) bool {
 	if !strings.HasPrefix(trimmed, "<") {

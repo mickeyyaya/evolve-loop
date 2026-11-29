@@ -924,3 +924,5 @@
 ./internal/cycleidentity
 ./internal/cli/gccmd
 ./internal/gctest
+./internal/docrefs
+./internal/docmd

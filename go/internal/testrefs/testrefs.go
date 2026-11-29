@@ -4,8 +4,6 @@
 package testrefs
 
 import (
-	"encoding/json"
-	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -17,7 +15,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/mickeyyaya/evolve-loop/go/internal/stelint"
+	"github.com/mickeyyaya/evolve-loop/go/internal/docmd"
 )
 
 const BaselineRelPath = "internal/testrefs/baseline.json"
@@ -31,27 +29,7 @@ type Cite struct {
 var (
 	spanPattern = regexp.MustCompile("`([^`\n]+)`")
 	namePattern = regexp.MustCompile(`^(Test[A-Z0-9_][A-Za-z0-9_]*)(/\S*)?(\*?)$`)
-	scopes      = []scope{
-		{"docs/architecture", walkRecursive},
-		{"docs/incidents", walkRecursive},
-		{"docs/conventions", walkRecursive},
-		{"docs/operations", walkRecursive},
-		{"skills", walkRecursive},
-		{"agents", walkFlat},
-	}
 )
-
-type walkMode int
-
-const (
-	walkRecursive walkMode = iota
-	walkFlat
-)
-
-type scope struct {
-	dir  string
-	mode walkMode
-}
 
 func Defined(goRoot string) ([]string, error) {
 	fset := token.NewFileSet()
@@ -99,42 +77,19 @@ func isTestName(name string) bool {
 }
 
 func Cites(root string) ([]Cite, error) {
+	docs, err := docmd.Walk(root, docmd.Record)
+	if err != nil {
+		return nil, err
+	}
 	var cites []Cite
-	for _, sc := range scopes {
-		found, err := citesUnder(root, sc)
+	for _, rel := range docs {
+		found, err := citesIn(filepath.Join(root, filepath.FromSlash(rel)), rel)
 		if err != nil {
 			return nil, err
 		}
 		cites = append(cites, found...)
 	}
 	return cites, nil
-}
-
-func citesUnder(root string, sc scope) ([]Cite, error) {
-	var cites []Cite
-	base := filepath.Join(root, sc.dir)
-	err := filepath.WalkDir(base, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			if path != base && sc.mode == walkFlat {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(d.Name(), ".md") {
-			return nil
-		}
-		rel := strings.TrimPrefix(filepath.ToSlash(path), filepath.ToSlash(root)+"/")
-		found, err := citesIn(path, rel)
-		cites = append(cites, found...)
-		return err
-	})
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
-	}
-	return cites, err
 }
 
 func citesIn(path, rel string) ([]Cite, error) {
@@ -146,7 +101,7 @@ func citesIn(path, rel string) ([]Cite, error) {
 	generated := false
 	for i, line := range strings.Split(string(body), "\n") {
 		n := i + 1
-		if region := stelint.RegionEdge(line); region != 0 {
+		if region := docmd.RegionEdge(line); region != 0 {
 			generated = region > 0
 			continue
 		}
@@ -200,22 +155,16 @@ func hasPrefix(defined []string, prefix string) bool {
 }
 
 func Check(missing, baseline map[string][]string) []string {
-	var problems []string
+	var rows []docmd.Row
 	for doc, names := range missing {
-		listed := setOf(baseline[doc])
 		for _, name := range names {
-			if !listed[name] {
-				problems = append(problems, fmt.Sprintf("%s cites %s, which no test declares; write the test or fix the name, never add a baseline row", doc, name))
-			}
+			rows = append(rows, docmd.Row{Doc: doc, Key: name})
 		}
 	}
-	for doc, names := range baseline {
-		current := setOf(missing[doc])
-		for _, name := range names {
-			if !current[name] {
-				problems = append(problems, fmt.Sprintf("%s: baseline row %s is stale; remove it from %s", doc, name, BaselineRelPath))
-			}
-		}
+	verdict := docmd.Judge(rows, func(r docmd.Row) docmd.Row { return r }, docmd.Baseline(baseline))
+	problems := verdict.StaleProblems(BaselineRelPath)
+	for _, row := range verdict.Outside {
+		problems = append(problems, fmt.Sprintf("%s cites %s, which no test declares; write the test or fix the name, never add a baseline row", row.Doc, row.Key))
 	}
 	sort.Strings(problems)
 	return problems
@@ -230,56 +179,15 @@ func Scan(root string) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("testrefs: read baseline: %w", err)
 	}
-	baseline, err := parseBaseline(body, BaselineRelPath)
+	baseline, err := docmd.ParseBaseline(body, BaselineRelPath)
 	if err != nil {
 		return nil, err
 	}
 	return Check(missing, baseline), nil
 }
 
-func parseBaseline(body []byte, label string) (map[string][]string, error) {
-	var baseline map[string][]string
-	if err := json.Unmarshal(body, &baseline); err != nil {
-		return nil, fmt.Errorf("testrefs: parse %s: %w", label, err)
-	}
-	return baseline, nil
-}
-
 func CheckAgainstBase(prefix string, atBase, onDisk func(string) ([]byte, error)) (string, error) {
-	listing, err := atBase(prefix + BaselineRelPath)
-	if errors.Is(err, fs.ErrNotExist) {
-		return "", nil
-	}
-	if err != nil {
-		return "", err
-	}
-	before, err := parseBaseline(listing, BaselineRelPath+" at the base")
-	if err != nil {
-		return "", err
-	}
-	body, err := onDisk(prefix + BaselineRelPath)
-	if err != nil {
-		return "", err
-	}
-	after, err := parseBaseline(body, BaselineRelPath)
-	if err != nil {
-		return "", err
-	}
-	return strings.Join(grownRows(before, after), "\n"), nil
-}
-
-func grownRows(before, after map[string][]string) []string {
-	var grown []string
-	for doc, names := range after {
-		listed := setOf(before[doc])
-		for _, name := range names {
-			if !listed[name] {
-				grown = append(grown, fmt.Sprintf("%s: baseline row %s is not in the baseline at the base; a baseline only shrinks, so write the test or fix the name", doc, name))
-			}
-		}
-	}
-	sort.Strings(grown)
-	return grown
+	return docmd.GrownAgainst(docmd.Authority{Path: prefix + BaselineRelPath, Hint: "write the test or fix the name", AtBase: atBase, OnDisk: onDisk})
 }
 
 func scanMissing(root string) (map[string][]string, error) {

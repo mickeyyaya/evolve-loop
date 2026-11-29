@@ -1,0 +1,389 @@
+{
+  "agents/agent-templates.md": [
+    "../legacy/scripts/utility/team-context.sh"
+  ],
+  "agents/evolve-tdd-engineer-reference.md": [
+    "#ac-materialization-contract",
+    "#failure-modes",
+    "#predicate-quality-requirements",
+    "#reflection-authoring"
+  ],
+  "agents/reflection-authoring-step.md": [
+    "../legacy/scripts/lifecycle/phase-gate.sh",
+    "../legacy/scripts/observability/aggregate-reflections.sh"
+  ],
+  "docs/architecture/adr/0012-commit-claim-coherence.md": [
+    "../../../.evolve/instincts/lessons/cycle-70-72-mislabeling-pattern.yaml",
+    "../../../.evolve/instincts/lessons/cycle-71-builder-estimate-vs-artifact.yaml",
+    "../../../.evolve/instincts/lessons/cycle-75-builder-fabricated-ac-verification.yaml",
+    "../../../.evolve/instincts/lessons/lesson-cycle-70-advisory-protocol.yaml"
+  ],
+  "docs/architecture/adr/0020-unified-phase-event-stream.md": [
+    "internal/phaseobserver/phaseobserver.go:298"
+  ],
+  "docs/architecture/adr/0036-content-vs-liveness-channel-protocol.md": [
+    "go/internal/bridge/driver_tmux_repl.go:306",
+    "go/internal/phaseobserver/phaseobserver.go:197"
+  ],
+  "docs/architecture/adr/0039-failure-floor-and-failure-signal-contract.md": [
+    "internal/releasepreflight/releasepreflight.go:588"
+  ],
+  "docs/architecture/audit-constitution.md": [
+    "../../legacy/scripts/guards/commit-prefix-gate.sh"
+  ],
+  "docs/architecture/cli-contract.md": [
+    "#8-the-first-defect-loop-status-word"
+  ],
+  "docs/architecture/code-index-cli.md": [
+    "go/cmd/evolve/cmd_wave_codeindex.go:30-34"
+  ],
+  "docs/architecture/continuation-defect-ledger.md": [
+    "go/x.go:3"
+  ],
+  "docs/architecture/decomposition/02-failure-diagnostics.md": [
+    "acs/cycle1267/predicates_test.go:136-140",
+    "acs/cycle1580/predicates_test.go:98-122",
+    "acs/regression/cycle1270/predicates_test.go:259-276"
+  ],
+  "docs/architecture/decomposition/03-carryover-lifecycle.md": [
+    "go/internal/core/failure_learning.go:552-796"
+  ],
+  "docs/architecture/decomposition/03b-failure-learning-engine.md": [
+    "acs/cycle1585/predicates_test.go:95-99"
+  ],
+  "docs/architecture/decomposition/04-advisor.md": [
+    "internal/core/cyclerun.go:806"
+  ],
+  "docs/architecture/decomposition/07-shipgitops.md": [
+    "acs/cycle44/predicates_test.go:165-183"
+  ],
+  "docs/architecture/decomposition/09-defectledger.md": [
+    "go/internal/phases/audit/defect_ledger.go:267-356"
+  ],
+  "docs/architecture/decomposition/10-bridgeengine.md": [
+    "acs/cycle1580/predicates_test.go:98-129",
+    "acs/cycle426/predicates_test.go:417-418",
+    "acs/cycle50/predicates_test.go:162-164",
+    "internal/core/retry_backoff.go:80-86",
+    "internal/subagent/validateprofile.go:366"
+  ],
+  "docs/architecture/decomposition/13-loopwave.md": [
+    "internal/fleet/quota.go:54"
+  ],
+  "docs/architecture/decomposition/16-subagentrun.md": [
+    "acs/cycle1457/predicates_test.go:233"
+  ],
+  "docs/architecture/incremental-intent.md": [
+    "#intent-deltamed-format"
+  ],
+  "docs/architecture/llm-isolation-x6b-floor-profiles-2026-11.md": [
+    "AGENTS.md:395"
+  ],
+  "docs/architecture/llm-isolation.md": [
+    "go/internal/profiles/family_floor.go:5-12"
+  ],
+  "docs/architecture/multi-llm-review.md": [
+    "#cross-cli-consensus-auditor-v8540",
+    "#gap-1-all-profiles-hardcoded",
+    "#gap-2-no-operator-ux",
+    "#gap-3-fanout-ledger-missing-tier",
+    "#gap-4-no-cycle-level-composition",
+    "#gap-5-no-mixed-cli-test",
+    "#gap-6-compose-script-missing",
+    "#gap-7-soft-permissions",
+    "#gap-8-cross-cli-consensus",
+    "#manual-profile-configuration"
+  ],
+  "docs/architecture/packages/internal-bridge-phaseidentity.md": [
+    "../logic-first-delivery-design.md#54-the-agents-identity-and-its-pane"
+  ],
+  "docs/architecture/packages/internal-continuation.md": [
+    "../continuation-defect-ledger.md#registry-lifecycle-adopt-or-release-at-lane-resume-2026-11-04"
+  ],
+  "docs/architecture/packages/internal-core-defectledger.md": [
+    "../continuation-defect-ledger.md#registry-lifecycle-adopt-or-release-at-lane-resume-2026-11-04"
+  ],
+  "docs/architecture/packages/internal-cycleoutcome.md": [
+    "go/acs/cycle1933/predicates_test.go:57"
+  ],
+  "docs/architecture/pipeline-latency.md": [
+    "go/internal/bridge/driver_tmux_repl.go:196",
+    "go/internal/core/orchestrator.go:977"
+  ],
+  "docs/architecture/reflection-journal.md": [
+    "../../legacy/scripts/observability/aggregate-reflections.sh",
+    "../../legacy/scripts/tests/aggregate-reflections-test.sh",
+    "../../legacy/scripts/tests/reflection-schema-test.sh"
+  ],
+  "docs/architecture/regression-proof-and-supervision.md": [
+    "go/internal/phases/audit/ciparitygate/tierscope.go:20"
+  ],
+  "docs/architecture/research-tool.md": [
+    "../../legacy/scripts/hooks/research-quota-gate.sh",
+    "../../legacy/scripts/research/kb-search.sh"
+  ],
+  "docs/architecture/setup-onboarding.md": [
+    "#the-setup-skill-flow"
+  ],
+  "docs/architecture/test-refactoring-design-2026-09-14.md": [
+    "go/internal/config/limits_test.go:70"
+  ],
+  "docs/incidents/2026-10-27-cycle-2035-repair-loop.md": [
+    "go/internal/ciwatch/ciwatch_test.go:310-314"
+  ],
+  "docs/incidents/2026-11-03-the-go-build-cache-filled-the-disk.md": [
+    "go/cmd/evolve/cmd_gc_scope.go:10"
+  ],
+  "docs/incidents/2026-11-11-merging-main-into-console-prs-blocked-the-train.md": [
+    "go/cmd/evolve/cmd_pr_refresh.go:20"
+  ],
+  "docs/incidents/2026-11-18-blocker-claims-on-a-protected-test-file-were-refused-in-cycles-2508-and-2520.md": [
+    "go/acs/cycle1932/predicates_test.go:305",
+    "go/acs/cycle1932/predicates_test.go:88"
+  ],
+  "docs/incidents/2026-11-18-faketmux-tests-need-a-ps-binary-that-a-lane-cell-denies.md": [
+    "go/internal/faketmux/format.go:80"
+  ],
+  "docs/incidents/2026-11-22-the-tdd-floor-did-not-run-the-test-audit-ratchet.md": [
+    "go/acs/cycle2599/predicates_test.go:304"
+  ],
+  "docs/incidents/cycle-122-codex-permission-modal-and-wsg-fallback-gap.md": [
+    "go/cmd/evolve/cmd_loop.go:293",
+    "~/.claude/plans/iterative-chasing-thunder.md"
+  ],
+  "docs/incidents/cycle-132-141.md": [
+    "../legacy/scripts/lifecycle/phase-gate.sh",
+    "research-orchestrator-anti-gaming.md"
+  ],
+  "docs/incidents/cycle-154-agy-tmux-m-flag-repl-boot-timeout.md": [
+    "go/internal/bridge/exitcodes.go:30"
+  ],
+  "docs/incidents/gemini-forgery.md": [
+    "research-orchestrator-anti-gaming.md"
+  ],
+  "docs/operations/batch-integrity-review-2026-08-04.md": [
+    "go/acs/cycle1258/predicates_test.go:318"
+  ],
+  "docs/operations/carryover-resolutions/todo-quarantine-dead-lane-code.md": [
+    "go/internal/core/carryforward_filter.go:66-113",
+    "go/internal/triagecap/lane_menu.go:102-107"
+  ],
+  "docs/operations/incidents/cycle-70-72-mislabeling.md": [
+    "../../../.evolve/instincts/lessons/cycle-70-72-mislabeling-pattern.yaml",
+    "../../../.evolve/instincts/lessons/cycle-71-builder-estimate-vs-artifact.yaml",
+    "../../../.evolve/instincts/lessons/cycle-75-builder-fabricated-ac-verification.yaml",
+    "../../../.evolve/instincts/lessons/lesson-cycle-70-advisory-protocol.yaml"
+  ],
+  "docs/operations/release-notes/index.md": [
+    "../../../CLAUDE.md#autonomous-execution",
+    "../../../CLAUDE.md#budget-cap-default-unlimited-v8260",
+    "../../../CLAUDE.md#builder-write-leak-fix-v8310",
+    "../../../CLAUDE.md#cross-platform-behavior-v8150",
+    "../../../CLAUDE.md#failure-adaptation-kernel-v8220",
+    "../../../CLAUDE.md#fluent-by-default-v8280--proceed-unless-faking-work",
+    "../../../CLAUDE.md#loop-continuation-v8270--exit-code-semantics--reset",
+    "../../../CLAUDE.md#operational-polish-v8300",
+    "../../../CLAUDE.md#orchestrator-fluency-on-warn--adaptive-auditor-v8350",
+    "../../../CLAUDE.md#pipeline-continuation--diff-transparency-v8340",
+    "../../../CLAUDE.md#release--publish-workflow-v8132",
+    "../../../CLAUDE.md#shell--environment-conventions-v8133",
+    "../../../CLAUDE.md#subagent-budget-controls-v8134--v8135",
+    "../../../CLAUDE.md#swarm-architecture-v816",
+    "../../../CLAUDE.md#swarm-optimization-v8230",
+    "../../../CLAUDE.md#tamper-evident-ledger-hash-chain-v8370",
+    "../../../CLAUDE.md#three-tier-strictness-model-v8240-refined-v8250",
+    "../../../CLAUDE.md#token-optimization-v8330",
+    "../../../CLAUDE.md#verification-before-claiming-done-v8133",
+    "../../../CLAUDE.md#version-aware-tofu-v8320--close-the-plugin-update-sha-trap",
+    "../../../CLAUDE.md#worktree-provisioning-contract-v8210",
+    "../../../CLAUDE.md#worktree-provisioning-robustness-v8360"
+  ],
+  "docs/operations/runtime-reference.md": [
+    "../architecture/control-flags.md#budget-cluster"
+  ],
+  "docs/plans/agent-messaging-2026-10.md": [
+    "go/internal/bridge/inbox/inbox.go:50",
+    "go/internal/core/orchestrator.go:722"
+  ],
+  "docs/plans/agent-request-inbox-add-2026-11.md": [
+    "go/cmd/evolve/cmd_inbox_add.go:28-62"
+  ],
+  "docs/plans/concurrent-cycle-landing-2026-10.md": [
+    "../../.evolve/inbox/2026-10-09T12-00-00Z-ship-carry-accepts-a-kept-consumption.json"
+  ],
+  "docs/plans/cycle-recycle-and-gc-check-2026-11.md": [
+    "go/cmd/evolve/cmd_gc.go:225-262",
+    "go/cmd/evolve/cmd_gc.go:237",
+    "go/cmd/evolve/cmd_gc.go:297",
+    "go/cmd/evolve/cmd_gc_disk.go:23"
+  ],
+  "docs/plans/every-inbox-mover-names-its-project-root-2026-11.md": [
+    "go/cmd/evolve/cmd_loop_escalate.go:56-58"
+  ],
+  "docs/plans/gc-salvage-scope-2026-11.md": [
+    "go/cmd/evolve/cmd_gc.go:117-119",
+    "go/cmd/evolve/cmd_gc.go:161-164",
+    "go/cmd/evolve/cmd_gc.go:35",
+    "go/cmd/evolve/cmd_gc.go:50",
+    "go/cmd/evolve/cmd_gc.go:50-57"
+  ],
+  "docs/plans/host-sentinel-inside-the-loop-2026-11.md": [
+    "go/cmd/evolve/cmd_gc.go:112",
+    "go/cmd/evolve/cmd_gc.go:32"
+  ],
+  "docs/plans/inbox-prioritization-2026-10.md": [
+    "internal/core/contract_escalation.go:350-363",
+    "internal/triagecap/demotion.go:171-200"
+  ],
+  "docs/plans/phase-cell-has-no-evolve-on-path-2026-11.md": [
+    "#10-open-questions"
+  ],
+  "docs/plans/pr-merge-latency-2026-10.md": [
+    "go/cmd/evolve/cmd_loop_escalate.go:54"
+  ],
+  "docs/plans/proctree-reads-processes-without-ps-2026-11.md": [
+    "go/cmd/evolve/cmd_gc_dispatch.go:32",
+    "go/internal/faketmux/format.go:79-81",
+    "go/internal/proctree/list.go:14-44",
+    "go/internal/proctree/table.go:19-22",
+    "go/internal/proctree/table_test.go:9"
+  ],
+  "docs/plans/skills-drift-worktree-generator-2026-10.md": [
+    "go/internal/phases/audit/audit.go:502"
+  ],
+  "docs/research/agent-messaging-2026-10.md": [
+    "go/internal/bridge/inbox/inbox.go:50",
+    "go/internal/core/orchestrator.go:722"
+  ],
+  "docs/research/agy-liveness-monitoring-2026-10.md": [
+    "internal/bridge/driver_tmux_wait.go:133",
+    "internal/core/cyclerun.go:821",
+    "internal/core/cyclerun_replan.go:89"
+  ],
+  "docs/research/ai-factory-pipeline-resilience-2026-06-02.md": [
+    "acs/cycle106/predicates_test.go:147"
+  ],
+  "docs/research/architecture-decisions-2026-11.md": [
+    "go/cmd/evolve/cmd_handoff.go:240-273",
+    "go/cmd/evolve/cmd_pr.go:309-350"
+  ],
+  "docs/research/bridge-factory-2026-10.md": [
+    "internal/modelquery/agy.go:21",
+    "internal/modelquery/ollama.go:19"
+  ],
+  "docs/research/ci-wall-time-2026-10.md": [
+    "go/internal/bridge/channel_e2e_test.go:43-60",
+    "go/internal/citelemetry/path.go:267"
+  ],
+  "docs/research/code-audit-2026-07/README.md": [
+    "internal/log/events.go:162"
+  ],
+  "docs/research/concurrent-cycle-landing-2026-10.md": [
+    "go/internal/core/ship_recovery_budget.go:16-66",
+    "go/internal/fleet/triageplan.go:73-76"
+  ],
+  "docs/research/cost-aware-repair-2026-10.md": [
+    "go/internal/ciwatch/ciwatch_test.go:310-314"
+  ],
+  "docs/research/cycle-93-trust-kernel-breach-2026-05-20.md": [
+    "scripts/guards/ship-gate.sh:123-150",
+    "scripts/lifecycle/ship.sh:589-735",
+    "scripts/lifecycle/ship.sh:708-714"
+  ],
+  "docs/research/debug-cli-2026-11.md": [
+    "go/internal/dossier/read.go:81-83"
+  ],
+  "docs/research/flaky-tests-2026-10.md": [
+    "go/cmd/evolve/cmd_ci.go:27",
+    "go/internal/flagregistry/registry_table.go:29"
+  ],
+  "docs/research/harness2-self-evolution-2026-11.md": [
+    "AGENTS.md:286-290",
+    "AGENTS.md:289",
+    "AGENTS.md:343",
+    "AGENTS.md:353",
+    "AGENTS.md:355",
+    "AGENTS.md:356",
+    "AGENTS.md:357",
+    "AGENTS.md:359",
+    "AGENTS.md:360",
+    "AGENTS.md:404",
+    "AGENTS.md:416"
+  ],
+  "docs/research/hermes-agent-proxy-integration.md": [
+    "scripts/cli_adapters/claude.sh:129-139",
+    "scripts/dispatch/subagent-run.sh:65-75"
+  ],
+  "docs/research/llm-cli-output-order-and-policy-enforcement-2026.md": [
+    "#layer-1",
+    "#layer-2",
+    "#layer-3",
+    "#layer-4",
+    "#mapping",
+    "#sources"
+  ],
+  "docs/research/llm-isolation-2026-10.md": [
+    "go/internal/config/env.go:19",
+    "go/internal/profiles/family_floor.go:5-12"
+  ],
+  "docs/research/optional-phase-mortality-and-ship-guarantee-2026-06-11.md": [
+    "go/internal/core/orchestrator.go:1991"
+  ],
+  "docs/research/phase-handoff-contract-2026-10.md": [
+    "go/internal/phasecontract/contract.go:55-100"
+  ],
+  "docs/research/queue-trust-root-2026-11.md": [
+    "go/cmd/evolve/cmd_inbox_curator_apply.go:57",
+    "go/cmd/evolve/cmd_inbox_route_console.go:43",
+    "go/internal/inputindex/record.go:39-42"
+  ],
+  "docs/research/review-routing-2026-11.md": [
+    "AGENTS.md:303",
+    "go/cmd/evolve/cmd_inbox.go:243-260"
+  ],
+  "docs/research/self-correcting-pipelines-ghosh-2026.md": [
+    "scripts/dispatch/preflight-environment.sh:260-264",
+    "scripts/failure/failure-adapter.sh:155-168",
+    "scripts/lifecycle/cycle-state.sh:444-507"
+  ],
+  "docs/research/signal-center-inventory-2026-09-13.md": [
+    "go/internal/bridge/panestream/signalcenter.go:26",
+    "go/internal/core/observer.go:34"
+  ],
+  "docs/research/testing-review-2026-09-14/case-catalog.md": [
+    "internal/config/limits_test.go:70"
+  ],
+  "docs/research/testing-review-2026-09-14/ci-review.md": [
+    "go/internal/ciparity/ciparity.go:144"
+  ],
+  "docs/research/testing-review-2026-09-14/harness-review.md": [
+    "go/internal/evalgate/quality_wiring_test.go:43"
+  ],
+  "docs/research/testing-review-2026-09-14/test-review.md": [
+    "go/acs/cycle1013/predicates_test.go:46",
+    "go/internal/bridge/launchoutcome/limits_test.go:68",
+    "go/internal/config/limits_test.go:24",
+    "go/internal/config/limits_test.go:68",
+    "go/internal/phasestream/apicover_named_test.go:57",
+    "go/internal/signalcenter/limits_test.go:23"
+  ],
+  "docs/research/watchdog-post-memo-sigterm-pattern-2026-05-20.md": [
+    "scripts/dispatch/phase-watchdog.sh:32",
+    "scripts/dispatch/run-cycle.sh:730-738"
+  ],
+  "skills/engineering-craft/SKILL.md": [
+    "../../knowledge-base/research/coding-craft-2026/"
+  ],
+  "skills/loop/eval-runner.md": [
+    "examples/eval.md"
+  ],
+  "skills/loop/phase6-learn.md": [
+    "#context-checkpoint-compaction-anchor",
+    "#counterfactual--operator",
+    "#eval-delta-prediction-tracking",
+    "#instinct-citation-collection",
+    "#instinct-extraction",
+    "#memory-consolidation-check",
+    "#step-level-process-reward-analysis"
+  ]
+}

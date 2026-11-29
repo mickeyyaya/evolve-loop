@@ -17,7 +17,7 @@
 
 ## Design
 
-- **One reader of the generated-region markers.** `RegionEdge` returns 1 for a line that begins a `GENERATED:` region, -1 for a line that ends one, and 0 for any other line. Other packages call it, so the marker grammar has one home. Pinned by `TestRegionEdge_ReadsABeginAnEndAndNeitherOfAGeneratedRegion`.
+- **One reader of the Markdown blocks.** The linter calls `internal/docmd` for the fence open and close, the generated-region markers and the heading text. The citation guard calls the same functions, so the two gates skip the same code. The named-test guard shares only the region rule, and it reads fenced blocks. A backtick line such as ```` ```x``` ```` that holds a backtick in its info string opens no fence. Pinned by `TestCheck_` cases "a longer fence closes a shorter one" and "a closer with text stays inside the fence" in the fence table.
 - **One home for the word list.** `ParseWordTable` reads the table under the heading "House list of words to replace" in `docs/conventions/ste100-writing.md`. The Go code has no copy of the list. A standard without the table, or with a row that has no replacement, is an error.
 - **Blocks first.** `Check` splits a document into paragraphs. A paragraph is a block of text lines between blank lines. A list item is a paragraph, and each table cell is a paragraph.
 - **Three kinds of paragraph.** A numbered list item has the limit of 20 words. The standard calls it a numbered item: a step, or a rule or a decision that other text cites by its number. Other prose has the limit of 25 words. A heading (ATX or setext) is checked against the house list only, with no length rule. Only a prose paragraph becomes a setext heading. A `---` line after a list item is a rule, so the item keeps its length rule.

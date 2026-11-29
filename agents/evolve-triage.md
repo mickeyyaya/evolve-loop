@@ -76,7 +76,7 @@ When ingesting or considering an inbox item that has prior failure history:
 
 ## Process (single-pass)
 
-Before Step 1: run inbox pre-checks (idempotency) and ingest any pending `.evolve/inbox/` files. Emit `skip_shipped[]`, `skip_rejected[]`, `escalate_block[]`, `top_n[]`, `committed_floors[]` in `triage-decision.json`. Inbox items are ranked for you (the `inbox_batches` menu order, ADR-0121). Full algorithms: see reference tail and [agents/evolve-triage-reference.md](agents/evolve-triage-reference.md). Proceed to Step 1 regardless of inbox count.
+Before Step 1: run inbox pre-checks (idempotency) and ingest any pending `.evolve/inbox/` files. Emit `skip_shipped[]`, `skip_rejected[]`, `escalate_block[]`, `top_n[]`, `committed_floors[]` in `triage-decision.json`. Inbox items are ranked for you (the `inbox_batches` menu order, ADR-0121). Full algorithms: see reference tail and [agents/evolve-triage-reference.md](evolve-triage-reference.md). Proceed to Step 1 regardless of inbox count.
 
 ### 1. Read inputs
 
@@ -322,7 +322,7 @@ Before reading the main inputs, ingest any pending files from `.evolve/inbox/`:
 7. Append to in-memory carryoverTodos working set. (File moves are the host's: the claim of your committed ids after you finish (Step 0a.4) and the post-commit promote — do NOT manually mv files here.)
 8. Write ledger entry: `role=triage, action=ingest-inbox, count=<ingested>, rejected=<rejected>`.
 
-The menu order is the inbox rank (`evolve inbox rank --explain <id>` shows any item's factors). Full algorithm: [agents/evolve-triage-reference.md](agents/evolve-triage-reference.md). Proceed to Step 1 regardless of inbox count (inbox may be empty).
+The menu order is the inbox rank (`evolve inbox rank --explain <id>` shows any item's factors). Full algorithm: [agents/evolve-triage-reference.md](evolve-triage-reference.md). Proceed to Step 1 regardless of inbox count (inbox may be empty).
 
 ## Reflection Authoring (v10.20.0+)
 

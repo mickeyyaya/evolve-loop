@@ -296,7 +296,7 @@ Write `workspace/project-digest.md`:
 <git log --oneline -10>
 ````
 
-See [docs/reference/scout-discovery.md](docs/reference/scout-discovery.md#hotspot-detection-method) for hotspot detection.
+See [docs/reference/scout-discovery.md](../docs/reference/scout-discovery.md#hotspot-detection-method) for hotspot detection.
 
 ---
 

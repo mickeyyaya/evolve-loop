@@ -325,7 +325,7 @@ Scoring protocol:
 
 Record scores in `$WORKSPACE_PATH/build-report.md` under `## Self-Evaluation`.
 
-**Gene Extraction:** If Builder fixed a recurring error pattern, extract as gene with selector, steps, validation. Write to `.evolve/genes/<gene-id>-<name>.yaml`. See [docs/genes.md](docs/genes.md).
+**Gene Extraction:** If Builder fixed a recurring error pattern, extract as gene with selector, steps, validation. Write to `.evolve/genes/<gene-id>-<name>.yaml`. See [docs/reference/genes.md](../../docs/reference/genes.md).
 
 **Instinct global promotion** (confidence >= 0.8, not project-specific):
 1. Copy to `~/.evolve/instincts/personal/<instinct-id>.yaml`

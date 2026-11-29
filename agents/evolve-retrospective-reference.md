@@ -75,4 +75,4 @@ Write `retrospective-report.md` first (prose), then `handoff-retrospective.json`
 
 | When | Read this |
 |---|---|
-| Diagnosing a recurring phase-agent failure or persistent WARN/FAIL | [agents/evolve-diagnose-reference.md](agents/evolve-diagnose-reference.md) |
+| Diagnosing a recurring phase-agent failure or persistent WARN/FAIL | [agents/evolve-diagnose-reference.md](evolve-diagnose-reference.md) |

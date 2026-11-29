@@ -178,6 +178,8 @@ var protectedGateFiles = []struct {
 	{"go/internal/rawgitratchet/", GateGuarantee},
 	{"go/internal/testrefs/testrefs.go", GateGuarantee},
 	{"go/internal/testrefs/testrefs_test.go", GateGuarantee},
+	{"go/internal/docrefs/", GateGuarantee},
+	{"go/internal/docmd/", GateGuarantee},
 	{"go/internal/emptytests/", GateGuarantee},
 	{"go/internal/baseattr/", GateGuarantee},
 	{"go/internal/mainstop/", GateGuarantee},

@@ -206,7 +206,7 @@ Eval definitions can mix grader types. ALL types must pass for overall PASS.
 
 ## Benchmark Eval Execution
 
-Distinct from task-level evals. Measures project-wide quality across 8 dimensions from [benchmark-eval.md](skills/loop/benchmark-eval.md).
+Distinct from task-level evals. Measures project-wide quality across 8 dimensions from [benchmark-eval.md](benchmark-eval.md).
 
 ### Phase 0 Calibration (once per invocation)
 

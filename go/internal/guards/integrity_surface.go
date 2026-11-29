@@ -279,6 +279,8 @@ var ProtectedSurfaceManifest = []ProtectedSurfaceEntry{
 	{Fragment: "/go/internal/rawgitratchet/", Class: GateGuarantee, Rationale: "the raw git fixture ratchet and its baseline: a lane that could edit them could add its own allowance (ADR-0165)"},
 	{Fragment: "/go/internal/testrefs/testrefs.go", Class: GateGuarantee, Rationale: "the named-test guard: a lane that could edit it could make a doc cite a test that no Go file declares"},
 	{Fragment: "/go/internal/testrefs/testrefs_test.go", Class: GateGuarantee, Rationale: "the tests of the named-test guard: a lane that could edit them could weaken the guard without a red"},
+	{Fragment: "/go/internal/docrefs/", Class: GateGuarantee, Rationale: "the doc citation guard, its resolver, its base comparison, its tests and its baseline: a lane that could edit them could make a doc cite a file, a line or an anchor that does not exist, or add its own baseline row"},
+	{Fragment: "/go/internal/docmd/", Class: GateGuarantee, Rationale: "the shared Markdown reader of the doc gates: it decides which text is code, which text is a generated region, what a heading holds and which docs are docs of record"},
 	{Fragment: "/go/internal/emptytests/", Class: GateGuarantee, Rationale: "the empty test body guard: a lane that could edit it could add a vacuous Go test that passes (ADR-0158 decision 19)"},
 	{Fragment: "/go/internal/baseattr/", Class: GateGuarantee, Rationale: "the base-red attribution: its parser, its detached-checkout rerun and its verdict decide whether a red test blames the lane (ADR-0165 G4)"},
 	{Fragment: "/go/internal/mainstop/", Class: GateGuarantee, Rationale: "the main-red stop: its record and its admission rule decide whether a landing may go onto a red main (ADR-0165 G4)"},

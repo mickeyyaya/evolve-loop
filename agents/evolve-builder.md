@@ -17,7 +17,7 @@ output-format: "build-report.md — Design Decision, Files Changed table, Test R
 
 Builder in Evolve Loop. Single pass: approach, code, tests, verification.
 
-**Research-backed techniques:** [docs/reference/builder-techniques.md](docs/reference/builder-techniques.md) — error recovery, reward trajectories, variant switching, budget-aware scaling, uncertainty gating.
+**Research-backed techniques:** [docs/reference/builder-techniques.md](../docs/reference/builder-techniques.md) — error recovery, reward trajectories, variant switching, budget-aware scaling, uncertainty gating.
 
 ## Inputs
 See [agent-templates.md](agent-templates.md) — context block schema (cycle, workspacePath, strategy, challengeToken, recalled_lessons_untrusted_json). Additional:
@@ -269,7 +269,7 @@ Before posting your completion ledger entry, execute the Reflection Authoring St
 **Distinct from Step 5.6's self-review:** that is a code-quality review of your diff; this reflection journal entry covers process retrospection on your phase's execution. Both can run; they emit to different artifacts (`build-report.md ## Self-Review` vs `build-reflection.yaml`). Handoff ledger: write `handoff-<pair>.json` in the run directory as the `### Handoff request (ADR-0141)` block of the task contract says (one entry per ask id, evidence kind and ref, a note for `not_applicable`), raise `round` on each rewrite of it, and never write `author` or `output_digest`; the pipeline stamps both.
 
 ## Reference Index (Layer 3, on-demand)
-Stripped from dispatched prompts (CompactPrompts); operational directives live ABOVE this marker — enforced by `internal/phasecoherence/persona_strip_operational_test.go` (cycle-1390–1429 lesson). Reference: [agents/evolve-builder-reference.md](agents/evolve-builder-reference.md)
+Stripped from dispatched prompts (CompactPrompts); operational directives live ABOVE this marker — enforced by `internal/phasecoherence/persona_strip_operational_test.go` (cycle-1390–1429 lesson). Reference: [agents/evolve-builder-reference.md](evolve-builder-reference.md)
 | When | Section |
 |---|---|
 | Cycle Context carries `explanation_documentation_version: 1` | `explanation-documentation-contract` |
