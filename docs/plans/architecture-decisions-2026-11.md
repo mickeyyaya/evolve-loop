@@ -230,7 +230,7 @@ Each code component needs 100% coverage on changed lines, no code comment and th
 | AD2-2 curator reads merged bodies | done | cycle 2374, [`4c2610e`](https://github.com/mickeyyaya/evolve-loop/commit/4c2610edf44078c18f274f971bfdb1d11a4eb57f); `go/internal/inboxcurator/landing.go` | none |
 | AD2-3 `inbox trailer-check` verb | done | cycle 2382, [`cc1f0c2`](https://github.com/mickeyyaya/evolve-loop/commit/cc1f0c2b72f5fbcdc6e473e0a3a17d6a23117f9a) | none |
 | AD2-4 CI step and `pr merge` refusal | done | cycle 2439, [`5064626`](https://github.com/mickeyyaya/evolve-loop/commit/50646266d0a2f250c04b7c75f88e6d5345861e06); `.github/workflows/required.yml:187` | none |
-| AD2-5 curator `enforce` | not started: the item is open | none | 2026-11-03T00-33-32Z-arch-decisions-ad2-5-flip-inbox-curator-stage-to-enforce |
+| AD2-5 curator `enforce` | built in this change: `inbox.curator.stage` was already `enforce`; the repeat judgment proposal is now suppressed (`go/internal/inboxcurator/suppress.go`) | none | 2026-11-03T00-33-32Z-arch-decisions-ad2-5-flip-inbox-curator-stage-to-enforce |
 | AD2-6 `ship --class manual` trailer | done | cycle 2391, [`2b45c9c`](https://github.com/mickeyyaya/evolve-loop/commit/2b45c9c2b7a45f603ce79e8a7e0739a923da07e9) | none |
 | AD2-7 typed probes | done | cycle 2363, [`6f97011`](https://github.com/mickeyyaya/evolve-loop/commit/6f97011946c994366df2eaeba4487fd002ab2d67) | none |
 | AD2-8 freshness factor | done | [#1458](https://github.com/mickeyyaya/evolve-loop/pull/1458), [`9e475a9`](https://github.com/mickeyyaya/evolve-loop/commit/9e475a9e1db49f2337f8b5c81aa998db917b472d) | none |
