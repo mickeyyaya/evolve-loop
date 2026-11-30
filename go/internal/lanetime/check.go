@@ -103,6 +103,28 @@ func supplyShort(marks []Mark) bool {
 	return false
 }
 
+type phaseTotals struct {
+	span, gate, lockWait, topGate time.Duration
+	topPhase                      string
+}
+
+func totalPhases(stats []PhaseStat) phaseTotals {
+	var t phaseTotals
+	for _, p := range stats {
+		t.span += p.Time
+		t.lockWait += p.LockWait
+		if p.Phase == phaseShip {
+			continue
+		}
+		net := p.Host - p.LockWait
+		t.gate += net
+		if net > t.topGate {
+			t.topGate, t.topPhase = net, p.Phase
+		}
+	}
+	return t
+}
+
 func Check(w WaveInput, b Bounds) Verdict {
 	v := Verdict{Wave: w.Number, Status: StatusOK}
 	leftOut := func(reasons ...string) Verdict {
@@ -119,14 +141,8 @@ func Check(w WaveInput, b Bounds) Verdict {
 	samples, from, to := WaveSamples(w.Samples, w.PID, w.Start, w.End)
 	slots := SlotUse(samples, from, to)
 	phases := Phases(w.Cycles)
-	var span, gate, lockWait time.Duration
-	for _, p := range phases.Phases {
-		span += p.Time
-		lockWait += p.LockWait
-		if p.Phase != phaseShip {
-			gate += p.Host - p.LockWait
-		}
-	}
+	t := totalPhases(phases.Phases)
+	span, gate, lockWait, topGate, topPhase := t.span, t.gate, t.lockWait, t.topGate, t.topPhase
 	if slots.Window == 0 && span == 0 {
 		return leftOut("no orchestration sample and no phase span lie in the wave")
 	}
@@ -141,7 +157,7 @@ func Check(w WaveInput, b Bounds) Verdict {
 		v.LockWaitShare = ratio(float64(lockWait), float64(span))
 		v.GateShare = ratio(float64(gate), float64(span))
 		if v.GateShare > b.MaxGateShare {
-			breaches = append(breaches, fmt.Sprintf("host gate share %.1f%% (lock wait %.1f%%), above the ceiling of %.1f%%", v.GateShare*100, v.LockWaitShare*100, b.MaxGateShare*100))
+			breaches = append(breaches, fmt.Sprintf("host gate share %.1f%% (lock wait %.1f%%), above the ceiling of %.1f%%; largest gate time in the %s phase (%s)", v.GateShare*100, v.LockWaitShare*100, b.MaxGateShare*100, topPhase, topGate.Round(time.Second)))
 		}
 	}
 	if len(breaches) > 0 {
