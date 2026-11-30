@@ -59,6 +59,47 @@ func diffSHA256(ctx context.Context, worktree, baseSHA string) (string, error) {
 	return pathStateSHA256(ctx, worktree, diffDomain(baseSHA), paths)
 }
 
+func diffSHA256WithoutShipConsumption(ctx context.Context, worktree, baseSHA string) (string, error) {
+	paths, err := changedSince(ctx, worktree, baseSHA)
+	if err != nil {
+		return "", err
+	}
+	states, err := readPathStates(ctx, worktree, paths)
+	if err != nil {
+		return "", err
+	}
+	ships, err := shipConsumption(ctx, worktree, baseSHA, states)
+	if err != nil {
+		return "", err
+	}
+	return foldPathStates(diffDomain(baseSHA), withoutShipConsumption(states, ships)), nil
+}
+
+type boundTree struct {
+	root, base string
+}
+
+func sealedDiffHolds(ctx context.Context, tree boundTree, view *phaseio.ExplanationView) (bool, error) {
+	if view.DiffSHA256 == "" {
+		return false, nil
+	}
+	diffSHA, err := diffSHA256(ctx, tree.root, tree.base)
+	if err != nil {
+		return false, fmt.Errorf("hash base-bound diff: %w", err)
+	}
+	if view.DiffSHA256 == diffSHA {
+		return true, nil
+	}
+	if view.AuthoredBaseSHA == "" {
+		return false, nil
+	}
+	lane, err := diffSHA256WithoutShipConsumption(ctx, tree.root, tree.base)
+	if err != nil {
+		return false, err
+	}
+	return lane == view.DiffSHA256, nil
+}
+
 func diffDomain(baseSHA string) string {
 	return fmt.Sprintf("evolve-build-diff-v3\nbase:%d:%s", len(baseSHA), baseSHA)
 }
