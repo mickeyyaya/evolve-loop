@@ -21,7 +21,7 @@ func cleanEvidence() integrationStatusEvidence {
 		Found: true,
 		Record: integration.WaveRecord{
 			Pool: 5, Epoch: 2, ShadowBase: statusSha, Ended: true, LastCycle: 9,
-			Members:   map[int]integration.MemberState{6: {Status: integration.MemberComposed}},
+			Members:   map[int]integration.MemberState{6: {Status: integration.MemberComposed, Landed: true}},
 			Decisions: []integration.FlushRecord{{Trigger: integration.TriggerWaveEnd}},
 		},
 		Shipped: []int{6},
@@ -137,7 +137,7 @@ func newStatusRig(t *testing.T) statusRig {
 func (r statusRig) writePool(t *testing.T, pool int, mutate func(*integration.WaveRecord)) {
 	t.Helper()
 	rec := integration.WaveRecord{Pool: pool, Epoch: 2, ShadowBase: statusSha, Ended: true, LastCycle: pool + 3,
-		Members:   map[int]integration.MemberState{pool + 1: {Status: integration.MemberComposed}},
+		Members:   map[int]integration.MemberState{pool + 1: {Status: integration.MemberComposed, Landed: true}},
 		Decisions: []integration.FlushRecord{{Trigger: integration.TriggerWaveEnd, At: time.Unix(0, 0).UTC()}}}
 	if mutate != nil {
 		mutate(&rec)
@@ -451,7 +451,7 @@ func TestWaveOfPool_IsZeroForAPoolNoWaveHolds(t *testing.T) {
 func TestBuildIntegrationStatus_ARedeliveredMemberIsPrintedAsInformationAndStaysClean(t *testing.T) {
 	t.Parallel()
 	ev := cleanEvidence()
-	ev.Record.Members[6] = integration.MemberState{Status: integration.MemberComposed, PatchIDs: []string{"a"}, Redelivered: []string{"b"}}
+	ev.Record.Members[6] = integration.MemberState{Status: integration.MemberComposed, Landed: true, PatchIDs: []string{"a"}, Redelivered: []string{"b"}}
 	rep := buildIntegrationStatus(5, ev, enforceReadyOf(integration.Readiness{}))
 	if rep.Verdict != verdictClean {
 		t.Fatalf("verdict = %q (%v), want clean", rep.Verdict, rep.Failed)
@@ -464,5 +464,57 @@ func TestBuildIntegrationStatus_ARedeliveredMemberIsPrintedAsInformationAndStays
 	}
 	if line := memberLine(integrationStatusMember{Cycle: 7, Status: "composed", Landed: true}); line != "  cycle 7: composed, landed" {
 		t.Fatalf("member line = %q", line)
+	}
+}
+
+func TestStatusVerb_PrintsTheCountOfDisagreementsInTextAndJSON(t *testing.T) {
+	t.Parallel()
+	r := newStatusRig(t)
+	r.writePool(t, 5, func(rec *integration.WaveRecord) {
+		rec.Members = map[int]integration.MemberState{
+			6: {Status: integration.MemberComposed},
+			7: {Status: integration.MemberComposed, Landed: true},
+		}
+	})
+
+	code, stdout, _ := r.run("--pool", "5")
+	if code != exitRefused || !strings.Contains(stdout, "verdict: not clean\n") || !strings.Contains(stdout, "disagreements: 1 (cycles 6)\n") ||
+		!strings.Contains(stdout, "  failed: disagreement: cycle 6 composed in shadow and did not land\n") {
+		t.Fatalf("= %d\n%s", code, stdout)
+	}
+	_, raw, _ := r.run("--pool", "5", "--json")
+	var rep integrationStatusReport
+	if err := json.Unmarshal([]byte(raw), &rep); err != nil {
+		t.Fatalf("not JSON: %v\n%s", err, raw)
+	}
+	if rep.Disagreements != 1 || len(rep.DisagreedCycles) != 1 || rep.DisagreedCycles[0] != 6 {
+		t.Fatalf("report = %+v", rep)
+	}
+}
+
+func TestStatusVerb_ACleanPoolPrintsZeroDisagreements(t *testing.T) {
+	t.Parallel()
+	r := newStatusRig(t)
+	r.writePool(t, 5, func(rec *integration.WaveRecord) {
+		rec.Members = map[int]integration.MemberState{6: {Status: integration.MemberComposed, Landed: true}}
+	})
+	_, stdout, _ := r.run("--pool", "5")
+	if !strings.Contains(stdout, "disagreements: 0\n") {
+		t.Fatalf("output lacks the zero count:\n%s", stdout)
+	}
+}
+
+func TestStatusVerb_NoShadowWaveSaysNoEvidenceAndNeverReady(t *testing.T) {
+	t.Parallel()
+	r := newStatusRig(t)
+	r.writePool(t, 5, func(rec *integration.WaveRecord) { rec.Members = map[int]integration.MemberState{} })
+
+	code, stdout, _ := r.run("--pool", "5")
+
+	if code != exitRefused || !strings.Contains(stdout, "verdict: no evidence\n") {
+		t.Fatalf("= %d\n%s", code, stdout)
+	}
+	if !strings.Contains(stdout, "enforce ready: 0/2 clean shadow waves") || strings.Contains(stdout, "enforce ready: 2/2") {
+		t.Errorf("the enforce line claims readiness:\n%s", stdout)
 	}
 }

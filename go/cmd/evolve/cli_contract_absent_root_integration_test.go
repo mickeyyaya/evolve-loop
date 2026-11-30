@@ -39,7 +39,7 @@ func contractCleanPool(t *testing.T) map[string]string {
 	t.Helper()
 	vars := contractPlane(t)
 	rec := integration.WaveRecord{Pool: 5, Epoch: 2, ShadowBase: statusSha, Ended: true, LastCycle: 8,
-		Members:   map[int]integration.MemberState{6: {Status: integration.MemberComposed}},
+		Members:   map[int]integration.MemberState{6: {Status: integration.MemberComposed, Landed: true}},
 		Decisions: []integration.FlushRecord{{Trigger: integration.TriggerWaveEnd, At: time.Unix(0, 0).UTC()}}}
 	if err := (integration.FileWaveStore{Root: vars["root"]}).Write(rec); err != nil {
 		t.Fatal(err)

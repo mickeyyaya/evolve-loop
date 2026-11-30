@@ -40,7 +40,7 @@ func (c *memChain) SealedAll(context.Context) (map[int]string, error) {
 
 func cleanRecord(pool int) WaveRecord {
 	return WaveRecord{Pool: pool, Epoch: 2, ShadowBase: shaBase, Ended: true, LastCycle: pool + 3,
-		Members:   map[int]MemberState{pool + 1: {Status: MemberComposed}},
+		Members:   map[int]MemberState{pool + 1: {Status: MemberComposed, Landed: true}},
 		Decisions: []FlushRecord{{Trigger: TriggerWaveEnd, At: time.Unix(0, 0).UTC()}}}
 }
 
@@ -179,6 +179,10 @@ func TestPoolVerdict_EachConditionOfCleanFailsOnItsOwn(t *testing.T) {
 		{"failure", func(e *PoolEvidence) { e.Record.Failures = []DriverFailure{{Step: "flush", Error: "x"}} }, PoolNotClean, "driver failure at flush: x"},
 		{"unreadable", func(e *PoolEvidence) { e.ReadFailures = []string{"runs/7"} }, PoolNotClean, "unreadable: runs/7"},
 		{"pending at end", func(e *PoolEvidence) { e.Record.Members[8] = MemberState{Status: MemberPending} }, PoolNotClean, "cycle 8 is still pending at wave end"},
+		{"composed and not landed", func(e *PoolEvidence) { e.Record.Members[6] = MemberState{Status: MemberComposed} }, PoolNotClean, "disagreement: cycle 6 composed in shadow and did not land"},
+		{"conflicted and landed", func(e *PoolEvidence) {
+			e.Record.Members[7] = MemberState{Status: MemberConflicted, Landed: true}
+		}, PoolNotClean, "disagreement: cycle 7 conflicted in shadow and landed"},
 		{"no compose", func(e *PoolEvidence) { e.Record.Members = map[int]MemberState{6: {Status: MemberFailed}} }, PoolNoEvidence, ""},
 		{"base ahead counts", func(e *PoolEvidence) { e.Record.Members = map[int]MemberState{6: {Status: MemberConflictedBaseAhead}} }, PoolClean, ""},
 	} {
@@ -231,6 +235,23 @@ func TestRolloutCount_CountsOnlyChainedCleanPoolsAndNamesWhyTheOthersFail(t *tes
 	}
 	if _, listed := got.Excluded[4]; listed {
 		t.Error("an enforce pool is listed as excluded")
+	}
+}
+
+func TestRolloutCount_APoolWithADisagreementIsNotACleanWave(t *testing.T) {
+	t.Parallel()
+	c := newMemChain()
+	s, root := sealedStore(t, c)
+	mustWrite(t, s, cleanRecord(1))
+	disagreeing := cleanRecord(2)
+	disagreeing.Members[3] = MemberState{Status: MemberComposed}
+	mustWrite(t, s, disagreeing)
+	got := countOf(root, c, s).Count(context.Background(), s.Pools())
+	if !slices.Equal(got.Clean, []int{1}) {
+		t.Fatalf("clean pools = %v, want [1]", got.Clean)
+	}
+	if !strings.Contains(got.Excluded[2], "disagreement: cycle 3 composed in shadow and did not land") {
+		t.Errorf("pool 2 excluded as %q", got.Excluded[2])
 	}
 }
 

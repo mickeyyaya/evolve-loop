@@ -197,8 +197,8 @@ Each component has 100% coverage on each changed function, a test that is red wi
 | R5 `journey-registry-and-trailer` | not started | No `Fix-Journey` code on main. | `journey-registry-and-trailer` |
 | R6 `regression-proof-gate` | not started | No `FIX_PROOF` code on main. | `regression-proof-gate` |
 | R7 `agent-seat-health-states` | done | [`7a57fb3`](https://github.com/mickeyyaya/evolve-loop/commit/7a57fb3e3cf44e370d226056b4f17d5486fd45fc), cycle 2186 (`cmd_wave_status_seat_test.go`) | none |
-| R8 `enforce-evidence-for-integration` | not started | No change on main. | `enforce-evidence-for-integration` |
+| R8 `enforce-evidence-for-integration` | done | `integration.Disagreements` is a failed condition of `PoolVerdict`, so the clean count and the driver gate refuse a pool with a disagreement. `evolve integration status` prints the `disagreements: N` line (`go/cmd/evolve/cmd_integration_status.go`). | `enforce-evidence-for-integration` |
 | R9 `harness-removal-test` | done (design only, as the plan says) | [`70e796b`](https://github.com/mickeyyaya/evolve-loop/commit/70e796b37c134e95d565d28b3fb10af276188d11), cycle 2549, [harness removal test design](harness-removal-test-2026-11.md) | none |
 
-R2, R5, R6 and R8 are not built. Each has an open inbox item, routed `console-manual`. R4 changed the identity to one line of context, as D8 states. The change is in `go/internal/integration/landed.go`. The seat states are in `go/internal/bridge/panestream/seathealth.go`. Every unfinished component has an open item.
+R2, R5 and R6 are not built. Each has an open inbox item, routed `console-manual`. R4 changed the identity to one line of context, as D8 states. The change is in `go/internal/integration/landed.go`. The seat states are in `go/internal/bridge/panestream/seathealth.go`. Every unfinished component has an open item.
 

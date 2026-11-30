@@ -30,6 +30,38 @@ func composes(rec WaveRecord) int {
 	return n
 }
 
+func disagrees(m MemberState) bool {
+	switch m.Status {
+	case MemberComposed:
+		return !m.Landed
+	case MemberConflicted, MemberConflictedBaseAhead:
+		return m.Landed
+	}
+	return false
+}
+
+func Disagreements(rec WaveRecord) []int {
+	var out []int
+	for _, c := range slices.Sorted(maps.Keys(rec.Members)) {
+		if disagrees(rec.Members[c]) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func disagreementFailures(rec WaveRecord) []string {
+	var out []string
+	for _, c := range Disagreements(rec) {
+		if rec.Members[c].Landed {
+			out = append(out, fmt.Sprintf("disagreement: cycle %d conflicted in shadow and landed", c))
+		} else {
+			out = append(out, fmt.Sprintf("disagreement: cycle %d composed in shadow and did not land", c))
+		}
+	}
+	return out
+}
+
 func hasWaveEndDecision(rec WaveRecord) bool {
 	return slices.ContainsFunc(rec.Decisions, func(d FlushRecord) bool { return d.Trigger == TriggerWaveEnd })
 }
@@ -73,6 +105,7 @@ func PoolVerdict(ev PoolEvidence) (string, []string) {
 	for _, f := range rec.Failures {
 		failed = append(failed, fmt.Sprintf("driver failure at %s: %s", f.Step, f.Error))
 	}
+	failed = append(failed, disagreementFailures(rec)...)
 	switch {
 	case len(failed) > 0:
 		return PoolNotClean, failed

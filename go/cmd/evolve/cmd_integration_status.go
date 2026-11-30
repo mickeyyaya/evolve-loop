@@ -81,24 +81,26 @@ type integrationStatusMember struct {
 }
 
 type integrationStatusReport struct {
-	ProjectRoot string                         `json:"project_root"`
-	Pool        int                            `json:"pool"`
-	Wave        int                            `json:"wave,omitempty"`
-	Stage       string                         `json:"stage"`
-	Enforce     string                         `json:"enforce"`
-	EnforceInfo enforceReady                   `json:"enforce_ready"`
-	Order       string                         `json:"order"`
-	Verdict     string                         `json:"verdict"`
-	Failed      []string                       `json:"failed,omitempty"`
-	Ended       bool                           `json:"ended"`
-	Epoch       uint64                         `json:"epoch,omitempty"`
-	ShadowBase  string                         `json:"shadow_base,omitempty"`
-	LastCycle   int                            `json:"last_cycle,omitempty"`
-	Counts      map[string]int                 `json:"counts"`
-	Members     []integrationStatusMember      `json:"members"`
-	Batches     []integration.IntegrationBatch `json:"batches,omitempty"`
-	Decisions   []integration.FlushRecord      `json:"decisions,omitempty"`
-	Failures    []integration.DriverFailure    `json:"failures,omitempty"`
+	ProjectRoot     string                         `json:"project_root"`
+	Pool            int                            `json:"pool"`
+	Wave            int                            `json:"wave,omitempty"`
+	Stage           string                         `json:"stage"`
+	Enforce         string                         `json:"enforce"`
+	EnforceInfo     enforceReady                   `json:"enforce_ready"`
+	Order           string                         `json:"order"`
+	Verdict         string                         `json:"verdict"`
+	Failed          []string                       `json:"failed,omitempty"`
+	Disagreements   int                            `json:"disagreements"`
+	DisagreedCycles []int                          `json:"disagreed_cycles,omitempty"`
+	Ended           bool                           `json:"ended"`
+	Epoch           uint64                         `json:"epoch,omitempty"`
+	ShadowBase      string                         `json:"shadow_base,omitempty"`
+	LastCycle       int                            `json:"last_cycle,omitempty"`
+	Counts          map[string]int                 `json:"counts"`
+	Members         []integrationStatusMember      `json:"members"`
+	Batches         []integration.IntegrationBatch `json:"batches,omitempty"`
+	Decisions       []integration.FlushRecord      `json:"decisions,omitempty"`
+	Failures        []integration.DriverFailure    `json:"failures,omitempty"`
 }
 
 type integrationStatusWaves struct {
@@ -126,6 +128,8 @@ func buildIntegrationStatus(pool int, ev integrationStatusEvidence, ready enforc
 	rec := ev.Record
 	rep.Ended, rep.Epoch, rep.ShadowBase, rep.LastCycle = rec.Ended, rec.Epoch, rec.ShadowBase, rec.LastCycle
 	rep.Batches, rep.Decisions, rep.Failures = rec.Batches, rec.Decisions, rec.Failures
+	rep.DisagreedCycles = integration.Disagreements(rec)
+	rep.Disagreements = len(rep.DisagreedCycles)
 	rep.Counts["members"] = len(rec.Members)
 	for _, m := range rec.Members {
 		rep.Counts[string(m.Status)]++
@@ -332,6 +336,7 @@ func printStatus(rep integrationStatusReport, asJSON bool, stdout, stderr io.Wri
 	}
 	fmt.Fprintf(stdout, ": stage %s, epoch %d, shadow base %s, ended %v, last cycle %d\n", rep.Stage, rep.Epoch, integration.ShortSHA(rep.ShadowBase), rep.Ended, rep.LastCycle)
 	fmt.Fprintf(stdout, "verdict: %s\n", rep.Verdict)
+	fmt.Fprintln(stdout, disagreementsLine(rep))
 	for _, f := range rep.Failed {
 		fmt.Fprintf(stdout, "  failed: %s\n", f)
 	}
@@ -351,6 +356,14 @@ func printStatus(rep integrationStatusReport, asJSON bool, stdout, stderr io.Wri
 		fmt.Fprintf(stdout, "  decision %s: flush %v hold %v\n", d.Trigger, d.Flush, d.Hold)
 	}
 	return code
+}
+
+func disagreementsLine(rep integrationStatusReport) string {
+	line := fmt.Sprintf("disagreements: %d", rep.Disagreements)
+	if rep.Disagreements > 0 {
+		line += fmt.Sprintf(" (cycles %s)", strings.Trim(fmt.Sprint(rep.DisagreedCycles), "[]"))
+	}
+	return line
 }
 
 func countsLine(counts map[string]int) string {
