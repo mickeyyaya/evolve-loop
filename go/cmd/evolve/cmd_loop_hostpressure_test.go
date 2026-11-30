@@ -25,7 +25,7 @@ var (
 	errHost   = errors.New("host read failed")
 )
 
-func adaptiveOn(stage string) policy.AdaptiveConfig {
+func adaptiveOn(stage policy.Stage) policy.AdaptiveConfig {
 	return policy.AdaptiveConfig{Enabled: true, Stage: stage, LoadHigh: 1.5, LoadLow: 1.0, MemMinPct: 15, SwapMaxMB: 4096,
 		DecreaseFactor: 0.5, Step: 1, CooldownS: 60, IncreaseCooldownS: 180, SampleS: 15, SmoothSamples: 1}
 }
@@ -42,7 +42,7 @@ type sampleRig struct {
 	failLine error
 }
 
-func (r *sampleRig) sampler(stage string, smooth int) *hostSampler {
+func (r *sampleRig) sampler(stage policy.Stage, smooth int) *hostSampler {
 	a := adaptiveOn(stage)
 	a.SmoothSamples = smooth
 	cfg := hostConfig(a, 4, 12)
@@ -70,7 +70,7 @@ func (r *sampleRig) sampler(stage string, smooth int) *hostSampler {
 func TestHostSampler_EnforceAppliesADecreaseAndSignalsItApplied(t *testing.T) {
 	t.Parallel()
 	rig := &sampleRig{readings: []hostpressure.Reading{heavyHost}}
-	rig.sampler("enforce", 1).sample()
+	rig.sampler(policy.StageEnforce, 1).sample()
 	if len(rig.applied) != 1 || rig.applied[0] != 6 {
 		t.Fatalf("applied = %v, want [6]", rig.applied)
 	}
@@ -86,7 +86,7 @@ func TestHostSampler_EnforceAppliesADecreaseAndSignalsItApplied(t *testing.T) {
 func TestHostSampler_EnforceHoldIsSilentAndAppliesNothing(t *testing.T) {
 	t.Parallel()
 	rig := &sampleRig{readings: []hostpressure.Reading{{Load1: 17.5, CPUs: 14, MemAvailablePct: 80}}}
-	rig.sampler("enforce", 1).sample()
+	rig.sampler(policy.StageEnforce, 1).sample()
 	if len(rig.applied) != 0 || len(rig.events) != 0 {
 		t.Fatalf("applied %v events %+v, want neither on a hold", rig.applied, rig.events)
 	}
@@ -95,7 +95,7 @@ func TestHostSampler_EnforceHoldIsSilentAndAppliesNothing(t *testing.T) {
 func TestShadowStageDoesNotCap_ButSignals(t *testing.T) {
 	t.Parallel()
 	rig := &sampleRig{readings: []hostpressure.Reading{heavyHost}}
-	rig.sampler("shadow", 1).sample()
+	rig.sampler(policy.StageShadow, 1).sample()
 	if len(rig.applied) != 0 {
 		t.Fatalf("applied = %v, want none at shadow", rig.applied)
 	}
@@ -111,7 +111,7 @@ func TestHostSampler_ShadowSignalsOnlyOnACapChange(t *testing.T) {
 	t.Parallel()
 	hold := hostpressure.Reading{Load1: 17.5, CPUs: 14, MemAvailablePct: 80}
 	rig := &sampleRig{readings: []hostpressure.Reading{hold, hold, hold, hold, heavyHost}}
-	s := rig.sampler("shadow", 1)
+	s := rig.sampler(policy.StageShadow, 1)
 	for range 4 {
 		s.sample()
 	}
@@ -127,7 +127,7 @@ func TestHostSampler_ShadowSignalsOnlyOnACapChange(t *testing.T) {
 func TestHostSampler_AppendsEveryReadingToTheSamplesFile(t *testing.T) {
 	t.Parallel()
 	rig := &sampleRig{readings: []hostpressure.Reading{calmHost, heavyHost}}
-	s := rig.sampler("shadow", 1)
+	s := rig.sampler(policy.StageShadow, 1)
 	s.sample()
 	s.sample()
 	if len(rig.lines) != 2 {
@@ -148,7 +148,7 @@ func TestHostSampler_AppendsEveryReadingToTheSamplesFile(t *testing.T) {
 func TestHostSampler_ASamplesWriteErrorWarnsOnce(t *testing.T) {
 	t.Parallel()
 	rig := &sampleRig{readings: []hostpressure.Reading{calmHost, calmHost, heavyHost}, failLine: errHost}
-	s := rig.sampler("enforce", 1)
+	s := rig.sampler(policy.StageEnforce, 1)
 	for range 3 {
 		s.sample()
 	}
@@ -191,7 +191,7 @@ func TestAppendLine_AppendsAndReportsAnOpenFailure(t *testing.T) {
 func TestHostSampler_FailedReadHoldsTheCapAndWarnsBlindOnceAtTheStreak(t *testing.T) {
 	t.Parallel()
 	rig := &sampleRig{errs: []error{errHost, errHost, errHost, errHost}}
-	s := rig.sampler("enforce", 3)
+	s := rig.sampler(policy.StageEnforce, 3)
 	for range 4 {
 		s.sample()
 	}
@@ -206,7 +206,7 @@ func TestHostSampler_FailedReadHoldsTheCapAndWarnsBlindOnceAtTheStreak(t *testin
 func TestHostSampler_RunSamplesOnEachTickAndStopsWithItsContext(t *testing.T) {
 	t.Parallel()
 	rig := &sampleRig{readings: []hostpressure.Reading{heavyHost, calmHost}}
-	s := rig.sampler("shadow", 1)
+	s := rig.sampler(policy.StageShadow, 1)
 	ticks := make(chan time.Time)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
@@ -274,7 +274,7 @@ func newHostRig(t *testing.T, readings ...hostpressure.Reading) *hostRig {
 	return rig
 }
 
-func adaptiveFleet(stage string) policy.FleetConfig {
+func adaptiveFleet(stage policy.Stage) policy.FleetConfig {
 	oc := enforceOrchestrator
 	oc.WindowStart, oc.WindowMin = 4, 1
 	oc.Adaptive = adaptiveOn(stage)

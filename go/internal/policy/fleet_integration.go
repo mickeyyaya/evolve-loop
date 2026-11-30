@@ -7,16 +7,16 @@ import (
 )
 
 const (
-	FleetIntegrationShadow  = "shadow"
-	FleetIntegrationEnforce = "enforce"
+	FleetIntegrationShadow  = string(StageShadow)
+	FleetIntegrationEnforce = string(StageEnforce)
 	DefaultPullRefWaitS     = 5
 )
 
 var errInvalidPullRefWait = errors.New("policy: fleet.integration.pull_ref_wait_s must be >= 0")
 
 type FleetIntegrationPolicy struct {
-	Stage        string `json:"stage,omitempty"`
-	PullRefWaitS *int   `json:"pull_ref_wait_s,omitempty"`
+	Stage        Stage `json:"stage,omitempty"`
+	PullRefWaitS *int  `json:"pull_ref_wait_s,omitempty"`
 }
 
 func (p Policy) FleetIntegrationStage() (string, error) {
@@ -24,8 +24,8 @@ func (p Policy) FleetIntegrationStage() (string, error) {
 		return FleetIntegrationShadow, nil
 	}
 	switch v := p.Fleet.Integration.Stage; v {
-	case FleetIntegrationShadow, FleetIntegrationEnforce:
-		return v, nil
+	case StageShadow, StageEnforce:
+		return string(v), nil
 	default:
 		return "", fmt.Errorf("policy: fleet.integration.stage must be shadow or enforce, got %q", v)
 	}

@@ -557,7 +557,7 @@ func TestSentinel_RunsUnderBothPoolRunnersAndAHoldStopsNewLanesInEach(t *testing
 			hold, _ := rig.start(t)
 			rig.b.floorHold = hold
 			fc := adaptiveFleet("shadow")
-			fc.Orchestrator.Stage = stage
+			fc.Orchestrator.Stage = policy.Stage(stage)
 			launched := make(chan string, 4)
 			launch := func(_ context.Context, spec fleet.CycleSpec) (int, error) {
 				launched <- spec.Scope[0]
@@ -603,7 +603,7 @@ func TestPool_AClearWakesThePoolUnderBothRunners(t *testing.T) {
 			spy := &readyHold{Hold: hold, ready: make(chan struct{})}
 			rig.b.floorHold = spy
 			fc := adaptiveFleet("shadow")
-			fc.Orchestrator.Stage = stage
+			fc.Orchestrator.Stage = policy.Stage(stage)
 			launched := make(chan string, 4)
 			launch := func(_ context.Context, spec fleet.CycleSpec) (int, error) {
 				launched <- spec.Scope[0]
@@ -638,7 +638,7 @@ func TestPool_ABrakeEngagedWhileHeldWithNoLaneReturnsAfterTheNextTick(t *testing
 			hold, _ := rig.start(t)
 			rig.b.floorHold = hold
 			fc := adaptiveFleet("shadow")
-			fc.Orchestrator.Stage = stage
+			fc.Orchestrator.Stage = policy.Stage(stage)
 			launched := make(chan string, 4)
 			launch := func(_ context.Context, spec fleet.CycleSpec) (int, error) {
 				launched <- spec.Scope[0]

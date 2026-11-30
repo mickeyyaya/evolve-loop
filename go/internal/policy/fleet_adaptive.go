@@ -7,31 +7,24 @@ import (
 
 var ErrFleetAdaptive = errors.New("fleet.orchestrator.window.adaptive")
 
-type AdaptiveStage string
-
-const (
-	AdaptiveStageShadow  AdaptiveStage = "shadow"
-	AdaptiveStageEnforce AdaptiveStage = "enforce"
-)
-
 type FleetAdaptivePolicy struct {
-	Stage              AdaptiveStage `json:"stage,omitempty"`
-	LoadPerCoreHigh    float64       `json:"load_per_core_high,omitempty"`
-	LoadPerCoreLow     float64       `json:"load_per_core_low,omitempty"`
-	MemAvailableMinPct float64       `json:"mem_available_min_pct,omitempty"`
-	SwapUsedMaxMB      float64       `json:"swap_used_max_mb,omitempty"`
-	Step               int           `json:"step,omitempty"`
-	DecreaseFactor     float64       `json:"decrease_factor,omitempty"`
-	CooldownS          int           `json:"cooldown_s,omitempty"`
-	IncreaseCooldownS  int           `json:"increase_cooldown_s,omitempty"`
-	SampleS            int           `json:"sample_s,omitempty"`
-	SmoothSamples      int           `json:"smooth_samples,omitempty"`
-	LockWaitMaxS       int           `json:"lock_wait_max_s,omitempty"`
+	Stage              Stage   `json:"stage,omitempty"`
+	LoadPerCoreHigh    float64 `json:"load_per_core_high,omitempty"`
+	LoadPerCoreLow     float64 `json:"load_per_core_low,omitempty"`
+	MemAvailableMinPct float64 `json:"mem_available_min_pct,omitempty"`
+	SwapUsedMaxMB      float64 `json:"swap_used_max_mb,omitempty"`
+	Step               int     `json:"step,omitempty"`
+	DecreaseFactor     float64 `json:"decrease_factor,omitempty"`
+	CooldownS          int     `json:"cooldown_s,omitempty"`
+	IncreaseCooldownS  int     `json:"increase_cooldown_s,omitempty"`
+	SampleS            int     `json:"sample_s,omitempty"`
+	SmoothSamples      int     `json:"smooth_samples,omitempty"`
+	LockWaitMaxS       int     `json:"lock_wait_max_s,omitempty"`
 }
 
 type AdaptiveConfig struct {
 	Enabled           bool
-	Stage             string
+	Stage             Stage
 	LoadHigh          float64
 	LoadLow           float64
 	MemMinPct         float64
@@ -65,8 +58,8 @@ func (a *FleetAdaptivePolicy) validate() error {
 		return nil
 	}
 	switch {
-	case a.Stage != "" && a.Stage != AdaptiveStageShadow && a.Stage != AdaptiveStageEnforce:
-		return fmt.Errorf("%w: stage %q is not \"shadow\" or \"enforce\"", ErrFleetAdaptive, a.Stage)
+	case a.Stage != "" && !a.Stage.valid():
+		return fmt.Errorf("%w: stage %q is not %q or %q", ErrFleetAdaptive, a.Stage, StageShadow, StageEnforce)
 	case a.hasNegative():
 		return fmt.Errorf("%w: no value may be negative", ErrFleetAdaptive)
 	case a.MemAvailableMinPct >= adaptiveMemPctCeiling:
@@ -96,7 +89,7 @@ func (a *FleetAdaptivePolicy) resolve() AdaptiveConfig {
 	}
 	return AdaptiveConfig{
 		Enabled:           true,
-		Stage:             orString(string(a.Stage), string(AdaptiveStageShadow)),
+		Stage:             stageOr(a.Stage, StageShadow),
 		LoadHigh:          orFloat(a.LoadPerCoreHigh, defaultAdaptiveLoadHigh),
 		LoadLow:           orFloat(a.LoadPerCoreLow, defaultAdaptiveLoadLow),
 		MemMinPct:         orFloat(a.MemAvailableMinPct, defaultAdaptiveMemMinPct),
@@ -111,7 +104,7 @@ func (a *FleetAdaptivePolicy) resolve() AdaptiveConfig {
 	}
 }
 
-func orString(v, fallback string) string {
+func stageOr(v, fallback Stage) Stage {
 	if v == "" {
 		return fallback
 	}

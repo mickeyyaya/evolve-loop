@@ -194,7 +194,7 @@ func TestStageFields_NameTheGoTypeOfEachSchemaStage(t *testing.T) {
 	for _, field := range policy.StageFields() {
 		types[field.Path] = field.TypeName
 	}
-	if types["held_proposals.stage"] != "string" || types["fleet.orchestrator.window.adaptive.stage"] != "policy.AdaptiveStage" {
+	if types["held_proposals.stage"] != "string" || types["fleet.orchestrator.window.adaptive.stage"] != "policy.Stage" {
 		t.Errorf("type names = %q and %q", types["held_proposals.stage"], types["fleet.orchestrator.window.adaptive.stage"])
 	}
 }

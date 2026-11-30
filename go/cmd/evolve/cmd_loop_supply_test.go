@@ -323,7 +323,7 @@ func TestTakeSupply_AModuleGraphThatDoesNotLoadCountsEveryReadyItemAndSaysWhy(t 
 
 func TestSupplyWiring_TheCensusTakesTheAdmissionRuleOfTheKey(t *testing.T) {
 	t.Parallel()
-	for admissionKey, want := range map[string]bool{"shadow": false, "enforce": true} {
+	for admissionKey, want := range map[policy.Stage]bool{"shadow": false, "enforce": true} {
 		root := t.TempDir()
 		w := supplyWiring{root: root, evolveDir: filepath.Join(root, ".evolve"), now: func() time.Time { return time.Time{} }, stderr: io.Discard,
 			fleet: policy.FleetConfig{Count: 2, Orchestrator: policy.OrchestratorConfig{Admission: admissionKey}}}

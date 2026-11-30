@@ -60,7 +60,7 @@ func (e *Engine) observeAdmission(wave, count int, cfg policy.OrchestratorConfig
 		e.warn("Engine.shadowAdmission", wave, CodeOrchAdmitWait,
 			fmt.Sprintf("wave %d: admission by cell holds %q (rank %d) behind %q (lane %s)", wave, w.ID, w.Rank, w.BlockedBy, lane),
 			map[string]string{"todo": w.ID, "rank": strconv.Itoa(w.Rank), "cells": strings.Join(w.Cells, ","),
-				"blocked_by": w.BlockedBy, "blocked_by_lane": lane, "stage": cfg.Stage})
+				"blocked_by": w.BlockedBy, "blocked_by_lane": lane, "stage": string(cfg.Stage)})
 	}
 }
 

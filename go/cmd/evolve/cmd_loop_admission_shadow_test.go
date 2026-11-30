@@ -25,7 +25,7 @@ func coreAndRouterTodos() (running, candidate fleet.Todo) {
 
 func TestCellAdmission_AtShadowTheReachRuleHoldsAndThePoolAdmissionRecordsTheHolder(t *testing.T) {
 	t.Parallel()
-	for name, admissionStage := range map[string]string{"an unset key": "", "the shadow key": "shadow"} {
+	for name, admissionStage := range map[string]policy.Stage{"an unset key": "", "the shadow key": "shadow"} {
 		t.Run(name, func(t *testing.T) {
 			b, evolveDir, _ := supplyCoordinator(t, t.TempDir())
 			b.loadGraph = coreRouterGraph

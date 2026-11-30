@@ -69,7 +69,7 @@ func oversightCoordinator(t *testing.T, src *scriptedOversightSource) (*loopBatc
 	return b, evolveDir, console
 }
 
-func oversightFleet(stage string) policy.FleetConfig {
+func oversightFleet(stage policy.Stage) policy.FleetConfig {
 	oc := enforceOrchestrator
 	oc.Stage = stage
 	oc.WindowStart, oc.WindowMin = 2, 1

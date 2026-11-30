@@ -14,7 +14,7 @@ import (
 
 func TestShipIntegrationOf_ASoloCycleHasNoIntegration(t *testing.T) {
 	t.Parallel()
-	pol := policy.Policy{Fleet: &policy.FleetPolicy{Integration: &policy.FleetIntegrationPolicy{Stage: policy.FleetIntegrationEnforce}}}
+	pol := policy.Policy{Fleet: &policy.FleetPolicy{Integration: &policy.FleetIntegrationPolicy{Stage: policy.StageEnforce}}}
 	got, err := shipIntegrationOf(pol, false, []string{"a"}, 0, io.Discard)
 	if err != nil || got != nil {
 		t.Fatalf("solo cycle: got %+v, %v, want nil, nil", got, err)
@@ -23,8 +23,8 @@ func TestShipIntegrationOf_ASoloCycleHasNoIntegration(t *testing.T) {
 
 func TestShipIntegrationOf_AFleetLaneCarriesTheStageAndItsScope(t *testing.T) {
 	t.Parallel()
-	for _, stage := range []string{"", policy.FleetIntegrationShadow, policy.FleetIntegrationEnforce} {
-		want := stage
+	for _, stage := range []policy.Stage{"", policy.StageShadow, policy.StageEnforce} {
+		want := string(stage)
 		if want == "" {
 			want = policy.FleetIntegrationShadow
 		}
@@ -41,7 +41,7 @@ func TestShipIntegrationOf_AFleetLaneCarriesTheStageAndItsScope(t *testing.T) {
 
 func TestShipIntegrationOf_AShadowLaneWithNoPoolWritesNoRecordAndWarnsOnce(t *testing.T) {
 	t.Parallel()
-	for _, stage := range []string{"", policy.FleetIntegrationShadow} {
+	for _, stage := range []policy.Stage{"", policy.StageShadow} {
 		pol := policy.Policy{Fleet: &policy.FleetPolicy{Integration: &policy.FleetIntegrationPolicy{Stage: stage}}}
 		var warn strings.Builder
 		got, err := shipIntegrationOf(pol, true, []string{"a"}, 0, &warn)
@@ -57,7 +57,7 @@ func TestShipIntegrationOf_AShadowLaneWithNoPoolWritesNoRecordAndWarnsOnce(t *te
 
 func TestShipIntegrationOf_AnEnforceLaneWithNoPoolFailsTheLane(t *testing.T) {
 	t.Parallel()
-	pol := policy.Policy{Fleet: &policy.FleetPolicy{Integration: &policy.FleetIntegrationPolicy{Stage: policy.FleetIntegrationEnforce}}}
+	pol := policy.Policy{Fleet: &policy.FleetPolicy{Integration: &policy.FleetIntegrationPolicy{Stage: policy.StageEnforce}}}
 	var warn strings.Builder
 	got, err := shipIntegrationOf(pol, true, nil, 0, &warn)
 	want := "fleet.integration.stage=enforce needs a pool id (--pool), and this fleet lane has none; start the lane through evolve loop"

@@ -30,7 +30,7 @@ func TestFleetIntegrationStage_DefaultsShadowAndRejectsUnknownWords(t *testing.T
 			}
 		})
 	}
-	literal := Policy{Fleet: &FleetPolicy{Integration: &FleetIntegrationPolicy{Stage: FleetIntegrationEnforce}}}
+	literal := Policy{Fleet: &FleetPolicy{Integration: &FleetIntegrationPolicy{Stage: StageEnforce}}}
 	if got, err := literal.FleetIntegrationStage(); err != nil || got != FleetIntegrationEnforce {
 		t.Errorf("a literal FleetIntegrationPolicy must resolve: %q, %v", got, err)
 	}

@@ -197,3 +197,10 @@
 - **The key.** `resume.identity.stage` has the type `ResumeIdentityStage`. The words are `off`, `shadow` and `enforce`. The default is `shadow`. Another word is refused when the policy loads.
 - **The home.** The key is the `identity` block of `ResumeConfig`, next to `max_checkpoint_age_h`. `Policy.ResumeIdentityStage` reads it.
 - **The seed.** `internal/gateregistry` seeds the key with the signal `CYCLE_RESUME_IDENTITY_SHADOW`. `internal/core` emits the signal.
+
+## fleet stage vocabulary (item fleet-stage-keys-share-one-typed-stage-vocabulary)
+
+- **One type.** `Stage` has the words `StageShadow` and `StageEnforce`. The keys `fleet.budget.stage`, `fleet.orchestrator.stage`, `fleet.integration.stage` and `fleet.orchestrator.window.adaptive.stage` use it.
+- **Why.** The stage words had three homes. A rename in one home left the host sampler in shadow without an error. One type makes the compiler find each use.
+- **Aliases.** `orchestrator.StageShadow` and `orchestrator.StageEnforce` are the policy constants as strings. `FleetIntegrationShadow` and `FleetIntegrationEnforce` follow the same rule.
+- **Ratchet.** The three `string-typed-stage` rows left `stage_contract_ratchet.json`. The `baseline_ceiling` fell from 87 to 84.

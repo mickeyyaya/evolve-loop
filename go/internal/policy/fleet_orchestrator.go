@@ -8,8 +8,8 @@ import (
 )
 
 type FleetOrchestratorPolicy struct {
-	Stage                string             `json:"stage,omitempty"`
-	Admission            string             `json:"admission,omitempty"`
+	Stage                Stage              `json:"stage,omitempty"`
+	Admission            Stage              `json:"admission,omitempty"`
 	ScanK                int                `json:"scan_k,omitempty"`
 	HubMinImporters      int                `json:"hub_min_importers,omitempty"`
 	DeadlineFloorMinutes int                `json:"deadline_floor_minutes,omitempty"`
@@ -28,8 +28,8 @@ type FleetWindowPolicy struct {
 }
 
 type OrchestratorConfig struct {
-	Stage                string
-	Admission            string
+	Stage                Stage
+	Admission            Stage
 	ScanK                int
 	HubMinImporters      int
 	DeadlineFloorMinutes int
@@ -80,10 +80,10 @@ func (o *FleetOrchestratorPolicy) UnmarshalJSON(raw []byte) error {
 
 func (o FleetOrchestratorPolicy) validate() error {
 	switch {
-	case o.Stage != "" && o.Stage != "shadow" && o.Stage != "enforce":
-		return fmt.Errorf("stage %q is not \"shadow\" or \"enforce\"", o.Stage)
-	case o.Admission != "" && o.Admission != "shadow" && o.Admission != "enforce":
-		return fmt.Errorf("admission %q is not \"shadow\" or \"enforce\"", o.Admission)
+	case o.Stage != "" && !o.Stage.valid():
+		return fmt.Errorf("stage %q is not %q or %q", o.Stage, StageShadow, StageEnforce)
+	case o.Admission != "" && !o.Admission.valid():
+		return fmt.Errorf("admission %q is not %q or %q", o.Admission, StageShadow, StageEnforce)
 	case o.ScanK < 0:
 		return errors.New("scan_k must not be negative")
 	case o.HubMinImporters < 0:
@@ -100,7 +100,7 @@ func (o FleetOrchestratorPolicy) validate() error {
 	if err := validateFileCells(o.FileCells); err != nil {
 		return err
 	}
-	if o.Window != nil && o.Window.Adaptive != nil && o.Window.Adaptive.Stage == AdaptiveStageEnforce && o.Stage != "enforce" {
+	if o.Window != nil && o.Window.Adaptive != nil && o.Window.Adaptive.Stage == StageEnforce && o.Stage != StageEnforce {
 		return fmt.Errorf("%w: adaptive stage enforce needs orchestrator stage enforce, because the pool reads the window only then", ErrFleetAdaptive)
 	}
 	return o.Window.validate()
@@ -121,7 +121,7 @@ func validateFileCells(cells []string) error {
 }
 
 func orchestratorConfig(o *FleetOrchestratorPolicy, count int) OrchestratorConfig {
-	c := OrchestratorConfig{Stage: "shadow", Admission: "shadow", ScanK: defaultOrchestratorScanK, HubMinImporters: defaultOrchestratorHubMinImporters,
+	c := OrchestratorConfig{Stage: StageShadow, Admission: StageShadow, ScanK: defaultOrchestratorScanK, HubMinImporters: defaultOrchestratorHubMinImporters,
 		DeadlineFloorMinutes: defaultOrchestratorDeadlineFloor, DeadlineBasis: defaultOrchestratorDeadlineBasis, StallMinutes: defaultOrchestratorStallMinutes,
 		RunMaxLanes: orchestratorRunLanesPerSlot * count,
 		WindowStart: defaultOrchestratorWindowStart, WindowMin: defaultOrchestratorWindowMin}
@@ -202,5 +202,5 @@ func (f *FleetPolicy) validateWindowStart() error {
 }
 
 func (c OrchestratorConfig) OptimisticAdmission() bool {
-	return c.Admission == "enforce"
+	return c.Admission == StageEnforce
 }

@@ -21,7 +21,7 @@ import (
 
 type hostSampler struct {
 	cfg      hostpressure.Config
-	stage    string
+	stage    policy.Stage
 	read     func() (hostpressure.Reading, error)
 	lockWait func() time.Duration
 	apply    func(int)
@@ -65,12 +65,12 @@ func (s *hostSampler) sample() {
 	loadPerCore := reading.LoadPerCore()
 	s.appendSample(hostSampleLine{
 		TS: s.now().UTC().Format(time.RFC3339), Load1: reading.Load1, CPUs: reading.CPUs, LoadPerCore: loadPerCore,
-		MemAvailablePct: reading.MemAvailablePct, SwapUsedMB: reading.SwapUsedMB, Score: d.Score, Cap: d.Old, Decided: d.New, Stage: s.stage,
+		MemAvailablePct: reading.MemAvailablePct, SwapUsedMB: reading.SwapUsedMB, Score: d.Score, Cap: d.Old, Decided: d.New, Stage: string(s.stage),
 		LockWaitMS: reading.LockWait.Milliseconds(), LockWaitHeld: d.LockWaitHeld,
 	})
-	enforce := s.stage == orchestrator.StageEnforce
+	enforce := s.stage == policy.StageEnforce
 	changed := s.publish.HostPressureChange(orchestrator.HostPressureEvent{
-		Old: d.Old, New: d.New, Sized: s.cfg.Ceiling, Cause: d.Cause, Stage: s.stage, Applied: enforce,
+		Old: d.Old, New: d.New, Sized: s.cfg.Ceiling, Cause: d.Cause, Stage: string(s.stage), Applied: enforce,
 		Load1: reading.Load1, CPUs: reading.CPUs, LoadPerCore: loadPerCore,
 		MemAvailablePct: reading.MemAvailablePct, SwapUsedMB: reading.SwapUsedMB, Score: d.Score,
 	})

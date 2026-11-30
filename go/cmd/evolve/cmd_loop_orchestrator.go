@@ -35,7 +35,7 @@ func newLaneLeases(projectRoot string, oc policy.OrchestratorConfig, publish orc
 		deadline = deadlineShipped
 	}
 	cfg := orchestrator.LeaseConfig{
-		Stage:    oc.Stage,
+		Stage:    string(oc.Stage),
 		Deadline: deadline,
 		Stall:    time.Duration(oc.StallMinutes) * time.Minute,
 	}
@@ -53,7 +53,7 @@ func laneLocator(projectRoot string) func(orchestrator.Lane) (int, bool) {
 
 func (b *loopBatchCoordinator) laneLeases(oc policy.OrchestratorConfig) *orchestrator.Leases {
 	if b.leases == nil {
-		b.leases = map[string]*orchestrator.Leases{}
+		b.leases = map[policy.Stage]*orchestrator.Leases{}
 	}
 	if l, ok := b.leases[oc.Stage]; ok {
 		return l
@@ -64,7 +64,7 @@ func (b *loopBatchCoordinator) laneLeases(oc policy.OrchestratorConfig) *orchest
 }
 
 func (b *loopBatchCoordinator) shadowLease(oc policy.OrchestratorConfig, launch fleet.LaunchFn) fleet.LaunchFn {
-	oc.Stage = orchestrator.StageShadow
+	oc.Stage = policy.StageShadow
 	return b.laneLeases(oc).Watch(launch, nil)
 }
 
@@ -99,7 +99,7 @@ func (b *loopBatchCoordinator) orchestratorPool(fc policy.FleetConfig, launch fl
 		Halted:        b.poolHalted,
 		Hold:          b.floorHold,
 		Benched:       b.dispatchBenched,
-		Stage:         fc.Orchestrator.Stage,
+		Stage:         string(fc.Orchestrator.Stage),
 		Window:        b.laneWindow(fc),
 		LiveWidthFile: liveWidthFile(b.cfg.EvolveDir),
 	}
@@ -144,7 +144,7 @@ func (b *loopBatchCoordinator) startOversight(ctx context.Context, fc policy.Fle
 		return func() {}
 	}
 	over := &orchestrator.Oversight{
-		Stage:   fc.Orchestrator.Stage,
+		Stage:   string(fc.Orchestrator.Stage),
 		Events:  src,
 		Leases:  pool.Leases,
 		Intake:  intake,

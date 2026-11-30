@@ -13,7 +13,6 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/loopchain"
 	"github.com/mickeyyaya/evolve-loop/go/internal/looppreflight"
 	"github.com/mickeyyaya/evolve-loop/go/internal/loopwave"
-	"github.com/mickeyyaya/evolve-loop/go/internal/orchestrator"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/usageprobe"
@@ -176,7 +175,7 @@ func (b *loopBatchCoordinator) diskSpaceHalt(iteration int) (batchDecision, bool
 }
 
 func (b *loopBatchCoordinator) poolRunner(fleetConfig policy.FleetConfig, poolLaunch fleet.LaunchFn, iteration int) (poolRunFn, string) {
-	if fleetConfig.Orchestrator.Stage == orchestrator.StageEnforce {
+	if fleetConfig.Orchestrator.Stage == policy.StageEnforce {
 		return b.orchestratedRun(fleetConfig, poolLaunch, iteration), "orchestrator"
 	}
 	return rollingPool(fleetConfig, poolLaunch, liveWidthFile(b.cfg.EvolveDir), poolControl{hold: b.floorHold, halted: b.poolHalted}), "rolling"

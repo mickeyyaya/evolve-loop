@@ -27,7 +27,7 @@ func TestFleetConfig_BudgetResolution(t *testing.T) {
 	cases := []struct {
 		name           string
 		budget         policy.FleetBudgetPolicy
-		wantStage      string
+		wantStage      policy.Stage
 		wantCapacity   float64
 		wantSafety     float64
 		wantHistoryPos bool

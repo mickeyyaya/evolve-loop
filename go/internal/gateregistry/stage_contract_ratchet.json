@@ -1,6 +1,6 @@
 {
   "genesis_required": false,
-  "baseline_ceiling": 87,
+  "baseline_ceiling": 84,
   "entries": [
     {
       "key": "inbox.curator.stage",
@@ -1295,23 +1295,11 @@
     },
     {
       "key": "fleet.budget.stage",
-      "rule": "string-typed-stage"
-    },
-    {
-      "key": "fleet.budget.stage",
       "rule": "no-signal"
     },
     {
       "key": "fleet.orchestrator.stage",
-      "rule": "string-typed-stage"
-    },
-    {
-      "key": "fleet.orchestrator.stage",
       "rule": "no-signal"
-    },
-    {
-      "key": "fleet.integration.stage",
-      "rule": "string-typed-stage"
     },
     {
       "key": "fleet.integration.stage",
