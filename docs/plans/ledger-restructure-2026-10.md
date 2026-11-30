@@ -94,7 +94,7 @@ Status values: ☐ not started · ◐ in progress · ☑ landed (with PR).
 |---|---|---|---|
 | C10 | Segment-aware ledgerscan: read the live file, then the segments from newest to oldest. Every seal on the plane depends on this landing first. | `ledgerscan` | ☐ Inbox item: `ledger-restructure-c10-segment-aware-scan`. |
 | C11 | Seal manifest: the `segment_seal` line carries a per-segment summary (seq and time ranges, cycles, kind counts, raw and gz sha) plus `manifest_sha256`. `ledger-segments/manifest.jsonl` is a rebuildable projection. | `adapters/ledger/seal.go` | ☑ Built: `seal_manifest.go`. Inbox item: `ledger-restructure-c11-seal-manifest`. |
-| C12 | Incremental `Verify` (D5); `--deep` keeps the full walk and recomputes the manifest. **Hard prerequisite:** inbox `seal-breaks-live-only-verify-and-carry`. Live-only `Verify` fails for good on any sealed ledger, and the carry check of ship (`carrySatisfied`) runs it. The risk was that the first seal disables every carry. The truncate-then-anchor gap of Seal also shows `ErrSealResidue` to a concurrent `VerifyDeep`. | `adapters/ledger/ledger.go` | ☐ Inbox item: `ledger-restructure-c12-incremental-verify`. |
+| C12 | Incremental `Verify` (D5); `--deep` keeps the full walk and recomputes the manifest. **Hard prerequisite:** inbox `seal-breaks-live-only-verify-and-carry`. Live-only `Verify` fails for good on any sealed ledger, and the carry check of ship (`carrySatisfied`) runs it. The risk was that the first seal disables every carry. The truncate-then-anchor gap of Seal also shows `ErrSealResidue` to a concurrent `VerifyDeep`. | `adapters/ledger/ledger.go` | ☑ Built: `verifySealedBytes` in `seal_manifest.go`. Inbox item: `ledger-restructure-c12-incremental-verify`. |
 | C13 | Boundary seal (D4) in `evolve boundary run`, after sync and gc, plus a one-time monthly backfill of history. **Depends on C12 and on inbox `seal-breaks-live-only-verify-and-carry`:** no seal may run on the plane before both land. | `cmd/evolve/cmd_boundary.go` | ☐ Inbox item: `ledger-restructure-c13-boundary-seal`. |
 
 ## 5. Expected results
@@ -161,7 +161,7 @@ Status values: ☐ not started · ◐ in progress · ☑ landed (with PR).
 | C9 | not started | none on main. `evolve ledger query` does not exist. | `ledger-restructure-c9-agent-query-verbs` |
 | C10 | not started | none on main | `ledger-restructure-c10-segment-aware-scan` |
 | C11 | in review | The console has a build in review. A seal line exists in `go/internal/adapters/ledger/seal.go` with no manifest. | `ledger-restructure-c11-seal-manifest` |
-| C12 | not started | The prerequisite landed: [`d1e4fe0`](https://github.com/mickeyyaya/evolve-loop/commit/d1e4fe000) (cycle 1827). Incremental `Verify` is not built. | `ledger-restructure-c12-incremental-verify` |
+| C12 | built | The prerequisite landed: [`d1e4fe0`](https://github.com/mickeyyaya/evolve-loop/commit/d1e4fe000) (cycle 1827). `VerifyScope` checks the manifest chain and the segment bytes; `VerifyDeep` recomputes the manifest. | `ledger-restructure-c12-incremental-verify` |
 | C13 | not started | none on main | none (withdrawn 2026-11-13); follow-up draft `ledger-restructure-c13-boundary-seal` |
 
 Phase 1 is done. Phases 2 to 4 are open. C8 to C12 have open items. C6, C7 and C13 have no open item, because the operator withdrew them in the 2026-11-13 cleanup. Follow-up drafts exist for them. C13 must wait for C12.
