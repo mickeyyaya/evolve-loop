@@ -115,6 +115,7 @@ type BridgePolicy struct {
 	IdleCheckpointGraceS  int            `json:"idle_checkpoint_grace_s,omitempty"`
 	ScrollbackLines       int            `json:"scrollback_lines,omitempty"`
 	PhaseArtifactTimeoutS map[string]int `json:"phase_artifact_timeout_s,omitempty"`
+	SubmitResendScheduleS []int          `json:"submit_resend_schedule_s,omitempty"`
 	AnthropicBaseURL      string         `json:"anthropic_base_url,omitempty"`
 	ModelFailover         string         `json:"model_failover,omitempty"`
 	MaxConcurrent         map[string]int `json:"max_concurrent,omitempty"`
@@ -123,6 +124,20 @@ type BridgePolicy struct {
 }
 
 const ModelFailoverStageOn = "on"
+
+func (b BridgePolicy) SubmitResendSchedule() []time.Duration {
+	if len(b.SubmitResendScheduleS) == 0 {
+		return nil
+	}
+	out := make([]time.Duration, 0, len(b.SubmitResendScheduleS))
+	for _, s := range b.SubmitResendScheduleS {
+		if s <= 0 {
+			return nil
+		}
+		out = append(out, time.Duration(s)*time.Second)
+	}
+	return out
+}
 
 func (b BridgePolicy) ModelFailoverOn() bool { return b.ModelFailover == ModelFailoverStageOn }
 

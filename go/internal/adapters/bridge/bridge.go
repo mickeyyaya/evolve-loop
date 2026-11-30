@@ -122,6 +122,7 @@ func (a *Adapter) productionEngineDeps(env map[string]string) gobridge.Deps {
 		ArtifactMaxExtends:    a.bridgeConfig.ArtifactMaxExtends,
 		IdleCheckpointGraceS:  a.bridgeConfig.IdleCheckpointGraceS,
 		PhaseArtifactTimeoutS: a.bridgeConfig.PhaseArtifactTimeouts(),
+		SubmitResendSchedule:  a.bridgeConfig.SubmitResendSchedule(),
 		MaxConcurrent:         a.bridgeConfig.MaxConcurrent,
 		Efforts:               a.efforts,
 		ScrollbackLines:       a.bridgeConfig.ScrollbackLines,
