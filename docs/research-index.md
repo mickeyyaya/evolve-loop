@@ -1041,4 +1041,16 @@ approaches / decision / results / retro) — lives at
 |---|---|
 | [plans/incident-retrospective-2026-11.md](plans/incident-retrospective-2026-11.md) | Plan: four designs scored; the extension of the record system wins. It fixes the silent loss of evidence and the two redaction rules, and adds citation checks. It adds a wave retrospective with a complete scope, causes confirmed only by stored interventions, action tiers and a restart gate after a brake. The incident skills become portable to four CLI families, with eval sets, a pass^k runner and a refusal of a skill with no eval set. Components I14 to I26 and a widened I10; wave 194 is the worked example. |
 
+## 2026-11-30 — Pipeline throughput 10x: where the lane-hours of wave 194 went and what published practice says
+
+| Document | What it records |
+|---|---|
+| [research/pipeline-throughput-10x-2026-11.md](research/pipeline-throughput-10x-2026-11.md) | The research for a tenfold gain in ships per hour. It holds the local findings of the measured wave 194 budget: 34 cycles, 16 ships, 107.76 lane-hours. It holds the published findings with links and evidence labels. They cover merge queues, Go test caching, convergence and capacity. It ends with the requirements R1 to R14. |
+
+## 2026-11-30 — Plan: raise pipeline throughput from 0.60 to 6.0 ships per hour
+
+| Document | What it records |
+|---|---|
+| [plans/pipeline-throughput-10x-2026-11.md](plans/pipeline-throughput-10x-2026-11.md) | Plan: four approaches scored; efficiency first in place wins (33 against 21, 19 and 14). The model X = S·U/W has a central gain of 7.2x (range 2.6x to 16x). 10x needs the upper half of the ranges or about 12 to 13 live lanes. It lists components T0 to T5c with files, acceptance, shadow measurement and rollback. The operator decided on 2026-11-30: continuous batch-and-promote with a gate on shadow evidence (Q1), and no new spend now (Q2). |
+
 <!-- GENERATED:research-index END -->
