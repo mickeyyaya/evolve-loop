@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -326,6 +327,29 @@ func TestBaselineRelPath_IsInsideThePackage(t *testing.T) {
 	}
 }
 
+func TestScopeDirsAndInScope_AgreeWithTheScopeTable(t *testing.T) {
+	t.Parallel()
+	want := []string{"docs/architecture", "docs/incidents", "docs/conventions", "docs/operations", "skills", "agents"}
+	if got := ScopeDirs(); !slices.Equal(got, want) {
+		t.Fatalf("ScopeDirs = %v, want %v", got, want)
+	}
+	for rel, in := range map[string]bool{
+		"skills/a/SKILL.md":   true,
+		"docs/incidents/x.md": true,
+		"agents/a.md":         true,
+		"agents/sub/a.md":     false,
+		"skills/a/eval.json":  false,
+		"docs/plans/x.md":     false,
+		"docs/incidents.md":   false,
+		"docs/private/x.md":   false,
+		"skillset/a.md":       false,
+	} {
+		if got := InScope(rel); got != in {
+			t.Errorf("InScope(%q) = %v, want %v", rel, got, in)
+		}
+	}
+}
+
 func TestScan_AnUnreadableDocTreeIsAnError(t *testing.T) {
 	t.Parallel()
 	root := fixtureRepo(t, `{}`)
@@ -336,5 +360,76 @@ func TestScan_AnUnreadableDocTreeIsAnError(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
 	if _, err := Scan(root); err == nil {
 		t.Error("an unreadable doc tree must fail")
+	}
+}
+
+func TestCites_ReadsExactlyTheFilesInScopeSays(t *testing.T) {
+	t.Parallel()
+	files := map[string]string{
+		"docs/architecture/a.md":     "`TestA`\n",
+		"docs/architecture/adr/b.md": "`TestB`\n",
+		"docs/architecture/c.txt":    "`TestC`\n",
+		"docs/incidents/i.md":        "`TestI`\n",
+		"docs/plans/p.md":            "`TestP`\n",
+		"skills/s/SKILL.md":          "`TestS`\n",
+		"skills/s/eval.json":         "`TestJ`\n",
+		"agents/x.md":                "`TestX`\n",
+		"agents/sub/y.md":            "`TestY`\n",
+		"skillset/z.md":              "`TestZ`\n",
+	}
+	got, err := Cites(writeTree(t, files))
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := map[string]bool{}
+	for _, c := range got {
+		read[c.Doc] = true
+	}
+	for rel := range files {
+		if read[rel] != InScope(rel) {
+			t.Errorf("%s: Cites reads it = %v, InScope = %v", rel, read[rel], InScope(rel))
+		}
+	}
+}
+
+func TestCites_ARootWithATrailingSlashReadsTheSameFiles(t *testing.T) {
+	t.Parallel()
+	root := writeTree(t, map[string]string{
+		"docs/architecture/a.md": "`TestA`\n",
+		"skills/s/SKILL.md":      "`TestS`\n",
+		"agents/x.md":            "`TestX`\n",
+	})
+	want, err := Cites(root)
+	if err != nil || len(want) != 3 {
+		t.Fatalf("plain root: %v, %d cites", err, len(want))
+	}
+	for _, spelled := range []string{root + "/", root + "//", filepath.Join(root, "docs", "..") + "/"} {
+		got, err := Cites(spelled)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("root %q: got %v, want %v", spelled, got, want)
+		}
+	}
+}
+
+func TestCites_AFlatScopeDoesNotEnterItsSubdirectories(t *testing.T) {
+	t.Parallel()
+	root := writeTree(t, map[string]string{
+		"agents/x.md":     "`TestX`\n",
+		"agents/sub/y.md": "`TestY`\n",
+	})
+	sub := filepath.Join(root, "agents", "sub")
+	if err := os.Chmod(sub, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(sub, 0o755) })
+	got, err := Cites(root)
+	if err != nil {
+		t.Fatalf("the flat scope entered agents/sub: %v", err)
+	}
+	if len(got) != 1 || got[0].Name != "TestX" {
+		t.Errorf("got %v", got)
 	}
 }

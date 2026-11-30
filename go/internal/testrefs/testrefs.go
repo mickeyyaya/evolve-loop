@@ -98,6 +98,28 @@ func isTestName(name string) bool {
 	return namePattern.MatchString(name)
 }
 
+func ScopeDirs() []string {
+	dirs := make([]string, len(scopes))
+	for i, sc := range scopes {
+		dirs[i] = sc.dir
+	}
+	return dirs
+}
+
+func InScope(rel string) bool {
+	rel = filepath.ToSlash(rel)
+	if !strings.HasSuffix(rel, ".md") {
+		return false
+	}
+	for _, sc := range scopes {
+		rest, ok := strings.CutPrefix(rel, sc.dir+"/")
+		if ok && (sc.mode == walkRecursive || !strings.Contains(rest, "/")) {
+			return true
+		}
+	}
+	return false
+}
+
 func Cites(root string) ([]Cite, error) {
 	var cites []Cite
 	for _, sc := range scopes {
@@ -112,22 +134,20 @@ func Cites(root string) ([]Cite, error) {
 
 func citesUnder(root string, sc scope) ([]Cite, error) {
 	var cites []Cite
-	base := filepath.Join(root, sc.dir)
-	err := filepath.WalkDir(base, func(path string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(os.DirFS(root), sc.dir, func(rel string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() {
-			if path != base && sc.mode == walkFlat {
-				return filepath.SkipDir
+			if sc.mode == walkFlat && rel != sc.dir {
+				return fs.SkipDir
 			}
 			return nil
 		}
-		if !strings.HasSuffix(d.Name(), ".md") {
+		if !InScope(rel) {
 			return nil
 		}
-		rel := strings.TrimPrefix(filepath.ToSlash(path), filepath.ToSlash(root)+"/")
-		found, err := citesIn(path, rel)
+		found, err := citesIn(filepath.Join(root, filepath.FromSlash(rel)), rel)
 		cites = append(cites, found...)
 		return err
 	})
