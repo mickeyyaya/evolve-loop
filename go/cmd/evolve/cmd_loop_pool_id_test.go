@@ -88,6 +88,7 @@ func TestRunCycleRun_PoolReachesTheWiringAsTheRoutingRunPool(t *testing.T) {
 }
 
 func TestRunCycleRun_AnEnforceFleetLaneWithNoPoolStopsAtStartup(t *testing.T) {
+	noopCycleRunReapers(t)
 	t.Setenv(ipcenv.FleetKey, "1")
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, ".evolve"), 0o755); err != nil {
@@ -305,6 +306,7 @@ func TestRunCycleRun_AFleetLaneWithAPoolWritesTheDeliverableRecordAtShipAndOneWi
 }
 
 func TestRunCycleRun_AnEnforceFleetLaneWithNoPoolRefusesAtStartupWithTheWholeTextAndShipsNothing(t *testing.T) {
+	noopCycleRunReapers(t)
 	lane := shiptest.LaneReadyToLand(t)
 	wireProductionShipOnLane(t, lane)
 	t.Setenv(ipcenv.FleetKey, "1")

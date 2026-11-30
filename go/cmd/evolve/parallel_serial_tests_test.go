@@ -1,6 +1,7 @@
 package main
 
 var serialTests = map[string]string{
+	"main.TestCycleRunReapers_NoopHelperSilencesTheOrphanGCAndRestoresTheSeam":                                        "swaps gccmd.InjectedReapers",
 	"main.TestX1b_GCCheckNamesTheRunDirCheckAmongTheValidOnes":                                                        "TDD-owned test calling gcWorktreeEnv which sets env and swaps gccmd.InjectedReapers and gccmd.InjectedProcessHost",
 	"main.TestX1b_GCCheckOnlyRunDirsListsEachRunDirWithItsRule":                                                       "TDD-owned test calling gcWorktreeEnv which sets env and swaps gccmd.InjectedReapers and gccmd.InjectedProcessHost",
 	"main.TestX1b_RunGCKeepsTheRunDirOfAContinuationBoundCycleOnBothBranches":                                         "TDD-owned test calling gcWorktreeEnv which sets env and swaps gccmd.InjectedReapers and gccmd.InjectedProcessHost",
