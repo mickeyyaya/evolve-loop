@@ -19,9 +19,10 @@ func abnormalStep(s Snapshot) Step {
 	if !s.Abnormal.Known {
 		return notGathered("A4", threshold)
 	}
-	tallies := tallyKinds(s.Abnormal.Value, s.Now)
+	since := windowSuffix(s)
+	tallies := tallyKinds(s.Abnormal.Value, s.Now, waveWindowStart(s))
 	if len(tallies) == 0 {
-		return Step{ID: "A4", Reading: "no WARN or ERROR event", Threshold: threshold, Result: ResultOK}
+		return Step{ID: "A4", Reading: "no WARN or ERROR event" + since, Threshold: threshold, Result: ResultOK}
 	}
 	top := tallies[0]
 	st := Step{ID: "A4", Threshold: threshold, Result: ResultOK, Reading: fmt.Sprintf("%s: %d event(s) in %d cycle(s)", top.kind, top.events, len(top.cycles))}
@@ -29,13 +30,29 @@ func abnormalStep(s Snapshot) Step {
 		st.Reading += "; SHARED FAULT"
 		st.Result, st.Action = ResultBrake, brakeAction
 	}
+	st.Reading += since
 	return st
 }
 
-func tallyKinds(events []CycleEvent, now time.Time) []*kindTally {
+func waveWindowStart(s Snapshot) time.Time {
+	if !s.Wave.Known {
+		return time.Time{}
+	}
+	return s.Wave.Value.Start
+}
+
+func windowSuffix(s Snapshot) string {
+	start := waveWindowStart(s)
+	if start.IsZero() {
+		return ""
+	}
+	return " (events since " + start.UTC().Format(time.RFC3339) + ")"
+}
+
+func tallyKinds(events []CycleEvent, now, windowStart time.Time) []*kindTally {
 	byKind := map[string]*kindTally{}
 	for _, e := range events {
-		if !countsAsAbnormal(e.Event, now) {
+		if !countsAsAbnormal(e.Event, now, windowStart) {
 			continue
 		}
 		kind := string(e.Event.EventType)
@@ -60,10 +77,10 @@ func tallyKinds(events []CycleEvent, now time.Time) []*kindTally {
 	return out
 }
 
-func countsAsAbnormal(e dispatchevents.Event, now time.Time) bool {
+func countsAsAbnormal(e dispatchevents.Event, now, windowStart time.Time) bool {
 	if e.Severity != dispatchevents.SeverityWarn && e.Severity != dispatchevents.SeverityError {
 		return false
 	}
 	at, err := time.Parse(time.RFC3339, e.Timestamp)
-	return err != nil || !at.After(now)
+	return err != nil || (!at.After(now) && !at.Before(windowStart))
 }

@@ -40,7 +40,7 @@ func abnormalTrigger(s Snapshot, st Step) (StallTrigger, bool) {
 	if !s.Abnormal.Known {
 		return StallTrigger{}, false
 	}
-	tallies := tallyKinds(s.Abnormal.Value, s.Now)
+	tallies := tallyKinds(s.Abnormal.Value, s.Now, waveWindowStart(s))
 	if len(tallies) == 0 {
 		return StallTrigger{}, false
 	}
