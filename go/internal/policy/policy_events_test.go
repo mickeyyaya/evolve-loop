@@ -4,6 +4,9 @@ import (
 	"reflect"
 	"regexp"
 	"testing"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/events/filter"
+	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
 func TestEventsDefaults_AreTheChannelTableOfTheSpec(t *testing.T) {
@@ -11,7 +14,7 @@ func TestEventsDefaults_AreTheChannelTableOfTheSpec(t *testing.T) {
 	want := []EventChannel{
 		{Name: "loop", Route: "module=loop", QoS: "lossless", MaxTotalMB: DefaultChannelMaxTotalMB},
 		{Name: "cycle", Route: "kind=phase.dispatched,phase.outcome,phase.aborted,cycle.sealed,ship.landed,system.failure", QoS: "lossless", MaxTotalMB: DefaultChannelMaxTotalMB},
-		{Name: "errors", Route: "severity>=WARN", QoS: "lossless", MaxTotalMB: DefaultChannelMaxTotalMB},
+		{Name: "errors", Route: "severity>=WARN kind!=isolation.violation", QoS: "lossless", MaxTotalMB: DefaultChannelMaxTotalMB},
 		{Name: "ship", Route: "kind=ship.*", QoS: "lossless", MaxTotalMB: DefaultChannelMaxTotalMB},
 		{Name: "inbox", Route: "module=inbox", QoS: "lossless", MaxTotalMB: DefaultChannelMaxTotalMB},
 		{Name: "ledger", Route: "kind=ledger.appended", QoS: "best_effort", MaxTotalMB: 512},
@@ -27,6 +30,32 @@ func TestEventsDefaults_AreTheChannelTableOfTheSpec(t *testing.T) {
 
 	if !reflect.DeepEqual(got.Channels, want) {
 		t.Errorf("channels = %+v\nwant %+v", got.Channels, want)
+	}
+}
+
+func TestEventsDefaults_ErrorsChannelExcludesIsolationViolations(t *testing.T) {
+	t.Parallel()
+	route := ""
+	for _, c := range EventsDefaults().Channels {
+		if c.Name == "errors" {
+			route = c.Route
+		}
+	}
+	f, _, err := filter.Parse(route, filter.RegisteredCatalog())
+	if err != nil {
+		t.Fatalf("parse %q: %v", route, err)
+	}
+	match := func(kind signalcenter.Kind, sev signalcenter.Severity) bool {
+		return f.Match(filter.Record{Signal: &signalcenter.Event{Kind: kind, Severity: sev}})
+	}
+	if match(signalcenter.KindIsolationViolation, signalcenter.SeverityWarn) {
+		t.Errorf("route %q must not match an isolation.violation WARN event", route)
+	}
+	if !match(signalcenter.KindGatePassed, signalcenter.SeverityWarn) {
+		t.Errorf("route %q must still match another WARN event", route)
+	}
+	if match(signalcenter.KindGatePassed, signalcenter.SeverityInfo) {
+		t.Errorf("route %q must not match an INFO event", route)
 	}
 }
 

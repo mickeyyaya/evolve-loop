@@ -74,6 +74,9 @@ func TestChangedPackageFloorChecks_AOneOffRedIsRetakenAndTheBuildGoesOn(t *testi
 	if len(events) != 1 || events[0].Code != CodeBuildFloorRetakeGreen || events[0].Fields["pkg"] != "./q" || events[0].Fields["tests"] != "TestFlaky" {
 		t.Fatalf("signals = %+v, want one %s for ./q that names TestFlaky", events, CodeBuildFloorRetakeGreen)
 	}
+	if events[0].Severity != signalcenter.SeverityInfo {
+		t.Errorf("severity = %s, want INFO: a green retake is a pass", events[0].Severity)
+	}
 	if !strings.Contains(in.Stderr.(*strings.Builder).String(), "BUILD_FLOOR_RETAKE_GREEN") {
 		t.Errorf("stderr = %q, want the GREEN retake line for the operator", in.Stderr)
 	}

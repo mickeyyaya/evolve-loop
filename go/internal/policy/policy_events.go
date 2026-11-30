@@ -34,7 +34,7 @@ func EventsDefaults() EventsPolicy {
 		Channels: []EventChannel{
 			{Name: "loop", Route: "module=loop", QoS: eventQoSLossless, MaxTotalMB: DefaultChannelMaxTotalMB},
 			{Name: "cycle", Route: "kind=phase.dispatched,phase.outcome,phase.aborted,cycle.sealed,ship.landed,system.failure", QoS: eventQoSLossless, MaxTotalMB: DefaultChannelMaxTotalMB},
-			{Name: "errors", Route: "severity>=WARN", QoS: eventQoSLossless, MaxTotalMB: DefaultChannelMaxTotalMB},
+			{Name: "errors", Route: "severity>=WARN kind!=isolation.violation", QoS: eventQoSLossless, MaxTotalMB: DefaultChannelMaxTotalMB},
 			{Name: "ship", Route: "kind=ship.*", QoS: eventQoSLossless, MaxTotalMB: DefaultChannelMaxTotalMB},
 			{Name: "inbox", Route: "module=inbox", QoS: eventQoSLossless, MaxTotalMB: DefaultChannelMaxTotalMB},
 			{Name: "ledger", Route: "kind=ledger.appended", QoS: eventQoSBestEffort, MaxTotalMB: ledgerSignalsMaxTotalMB},

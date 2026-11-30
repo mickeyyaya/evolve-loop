@@ -146,6 +146,24 @@ func TestScopeDeltaFloorChecks_ASummaryOfOnlyKeptPathsIsInfo(t *testing.T) {
 	}
 }
 
+func TestScopeDeltaSummary_CarveOnlyIsInfo(t *testing.T) {
+	t.Parallel()
+	cases := map[string]struct {
+		counts scopeDeltaCounts
+		want   signalcenter.Severity
+	}{
+		"carve only":        {scopeDeltaCounts{total: 3, keep: 1, carve: 2}, signalcenter.SeverityInfo},
+		"keep only":         {scopeDeltaCounts{total: 1, keep: 1}, signalcenter.SeverityInfo},
+		"refuse":            {scopeDeltaCounts{total: 3, keep: 1, carve: 1, refuse: 1}, signalcenter.SeverityWarn},
+		"refuse without it": {scopeDeltaCounts{total: 1, refuse: 1}, signalcenter.SeverityWarn},
+	}
+	for name, c := range cases {
+		if got := scopeDeltaSummaryEvent(ReviewInput{}, c.counts).Severity; got != c.want {
+			t.Errorf("%s: severity = %s, want %s", name, got, c.want)
+		}
+	}
+}
+
 func TestScopeDeltaFloorChecks_ASecondPassOverTheSameTreeEmitsNoNewSignal(t *testing.T) {
 	t.Parallel()
 

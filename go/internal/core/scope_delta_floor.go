@@ -21,7 +21,7 @@ const CodeScopeDelta signalcenter.Code = "ORCHESTRATOR_SCOPE_DELTA"
 const scopeDeltaFileName = "scope-delta.json"
 
 func init() {
-	signalcenter.RegisterCode(signalcenter.ModuleOrchestrator, CodeScopeDelta, "the build handoff floor found changed paths outside declared scope (ADR-0087). fields.total, fields.disposition_keep, fields.disposition_carve, and fields.disposition_refuse hold the counts; scope-delta.json lists the paths. WARN for carve or refuse, INFO when all are keep; reports only (shadow)")
+	signalcenter.RegisterCode(signalcenter.ModuleOrchestrator, CodeScopeDelta, "the build handoff floor found changed paths outside declared scope (ADR-0087). fields.total, fields.disposition_keep, fields.disposition_carve, and fields.disposition_refuse hold the counts; scope-delta.json lists the paths. WARN when any path is refused, INFO otherwise (keep or carve); reports only (shadow)")
 }
 
 type scopeDeltaArtifactEntry struct {
@@ -137,7 +137,7 @@ func countScopeDeltaDispositions(entries []scopeDeltaArtifactEntry) scopeDeltaCo
 
 func scopeDeltaSummaryEvent(in ReviewInput, c scopeDeltaCounts) signalcenter.Event {
 	severity := signalcenter.SeverityInfo
-	if c.keep < c.total {
+	if c.refuse > 0 {
 		severity = signalcenter.SeverityWarn
 	}
 	return signalcenter.Event{

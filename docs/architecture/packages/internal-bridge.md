@@ -276,6 +276,8 @@ The spec is [llm-isolation.md](../llm-isolation.md) §8.5 and §9.
 - `ReadIsolation.PinnedFiles` holds `<ws>/lane-scope.json`, so the cell cannot rewrite it.
 - `SandboxWrapRequest.Tag` carries `Config.DispatchID`. The profile puts it in the message of each guarded rule.
 - `launchSwept` calls `Deps.reportReadViolations` after the launch. On macOS it reads the sandbox reports of the tag through `Deps.SandboxReports` (`NewEngine` sets `logShowReports`, which runs `/usr/bin/log show --style ndjson`). `parseReadReports` keeps one report for each rule, target and process name, at most 20. It keeps the process name and the process id of each report line, and an absent name or id stays empty. `emitReadViolation` emits `ISOLATION_I4_VIOLATION` or `ISOLATION_I5_VIOLATION` with `action=logged` for an allowed read and `action=refused` for a denied read, and `source=sbpl-report`. The `process` and `pid` fields name the program that made the read, so the operator can find the source of a secret read.
+- `groupReadReports` folds the reports of one launch into one event for each invariant. The event keeps the first read and adds `count`, the number of distinct reads in the group. It adds `refused_count`, the number of denied reads. When a read was denied, the action is `refused` and the target is the first denied read. A launch gives at most one event for each invariant. `TestReadIsolation_OneEventPerLaunchWithTheCount` pins this.
+- `parseReadReports` merges equal reads and keeps at most `readReportCap` (20) reads. So `count` stops at 20 for a launch with more reads.
 
 ### The guard-refusal window (`denial_window.go`)
 

@@ -55,8 +55,8 @@ func TestRecordRoutingDecision_ARegistryGatedPlannedPhaseEmitsACodedSignal(t *te
 		if e.Code != CodePlanPhaseGated {
 			continue
 		}
-		if e.Kind != signalcenter.KindAdvisorWarning || e.Severity != signalcenter.SeverityWarn || e.Module != signalcenter.ModuleOrchestrator || e.Cycle != 1692 || e.RunID != "run-1692" {
-			t.Errorf("event = %+v, want a WARN advisor.warning orchestrator event bound to cycle 1692 / run-1692", e)
+		if e.Kind != signalcenter.KindAdvisorWarning || e.Severity != signalcenter.SeverityInfo || e.Module != signalcenter.ModuleOrchestrator || e.Cycle != 1692 || e.RunID != "run-1692" {
+			t.Errorf("event = %+v, want an INFO advisor.warning orchestrator event bound to cycle 1692 / run-1692", e)
 		}
 		if e.Fields["next_phase"] != dec.NextPhase {
 			t.Errorf("fields.next_phase = %q, want %q", e.Fields["next_phase"], dec.NextPhase)

@@ -2411,3 +2411,10 @@ The file is `main_red_park.go`. The design is in [gate-contract-g4-base-red-attr
 - **Proof.** `carriedPendingChange` proves that the pended change is byte for byte the audited change. `carriedFromBase` makes `identityCarryForward` prove it again from the audited base at each hop. `heldAuditedTree` gives the ship unwind the tree of the chain.
 - **Reset.** `supersedePreviousAuditRound` clears `Carry`, so a new audit starts a new chain.
 - **Report.** `RecoveryPathRebind` and `RecoveryPathReaudit` are the two paths that the wave report counts.
+
+## Signal severity (inbox signal-severity-and-noise-cleanup)
+
+- **Rule.** A pass or a shadow report is INFO. The errors channel takes only WARN and above.
+- **Scope delta.** `scopeDeltaSummaryEvent` is WARN only when a path is refused. A carve or keep round is INFO.
+- **Pass signals.** `ORCHESTRATOR_PLAN_PHASE_GATED` and `BUILD_FLOOR_RETAKE_GREEN` are INFO. `floorRetakeShape` holds the severity of each retake shape. The red and flaky-new-test shapes stay WARN.
+- **Pinned by** `TestScopeDeltaSummary_CarveOnlyIsInfo`.

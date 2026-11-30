@@ -197,3 +197,10 @@
 - **The key.** `resume.identity.stage` has the type `ResumeIdentityStage`. The words are `off`, `shadow` and `enforce`. The default is `shadow`. Another word is refused when the policy loads.
 - **The home.** The key is the `identity` block of `ResumeConfig`, next to `max_checkpoint_age_h`. `Policy.ResumeIdentityStage` reads it.
 - **The seed.** `internal/gateregistry` seeds the key with the signal `CYCLE_RESUME_IDENTITY_SHADOW`. `internal/core` emits the signal.
+
+## The errors channel route (inbox signal-severity-and-noise-cleanup)
+
+- **Route.** The `errors` channel takes `severity>=WARN kind!=isolation.violation`. The filter grammar joins terms with AND, and `!=` is an existing operator. So no grammar change is needed.
+- **Why.** The month had 96 000 `isolation.violation` events. They made most of the errors channel, and the `isolation.violation` channel already keeps each of them.
+- **Pinned by** `TestEventsDefaults_ErrorsChannelExcludesIsolationViolations`.
+- **Oversight.** `internal/orchestrator` reads the routes of `loop`, `errors` and `ship` from this table (`oversightRoutes`, `TestOversightRoutes_FollowThePolicyChannelTable`). It keeps its own `cycle` route, because the oversight maps only the kinds that route lists.

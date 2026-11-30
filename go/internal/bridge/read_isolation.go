@@ -224,8 +224,8 @@ func (deps Deps) reportReadViolations(ctx context.Context, cfg *Config, since ti
 		deps.recordContextAccess(cfg, nil, inputindex.AccessSourceNone)
 		return
 	}
-	for _, r := range parseReadReports(raw) {
-		deps.emitReadViolation(cfg, stage, r)
+	for _, g := range groupReadReports(parseReadReports(raw)) {
+		deps.emitReadViolation(cfg, stage, g)
 	}
 	source := inputindex.AccessSourceSandbox
 	if gap.cause != "" {
@@ -326,10 +326,36 @@ func relToProject(root, target string) string {
 	return filepath.ToSlash(rel)
 }
 
-func (deps Deps) emitReadViolation(cfg *Config, stage string, r readReport) {
+type readGroup struct {
+	readReport
+	count, refused int
+}
+
+func groupReadReports(reports []readReport) []readGroup {
+	var out []readGroup
+	index := map[string]int{}
+	for _, r := range reports {
+		i, ok := index[r.invariant]
+		if !ok {
+			index[r.invariant] = len(out)
+			out = append(out, readGroup{readReport: r})
+			i = len(out) - 1
+		}
+		out[i].count++
+		if r.denied {
+			if out[i].refused == 0 {
+				out[i].readReport = r
+			}
+			out[i].refused++
+		}
+	}
+	return out
+}
+
+func (deps Deps) emitReadViolation(cfg *Config, stage string, r readGroup) {
 	id := configIdentity(cfg)
 	action := "logged"
-	if r.denied {
+	if r.refused > 0 {
 		action = "refused"
 	}
 	target := relToProject(cfg.ProjectRoot, r.target)
@@ -341,6 +367,7 @@ func (deps Deps) emitReadViolation(cfg *Config, stage string, r readReport) {
 		Fields: map[string]string{
 			"invariant": r.invariant, "stage": stage, "action": action, "cell": cfg.Agent, "family": cfg.CLI,
 			"target": target, "rule": r.rule, "source": "sbpl-report", "process": r.process, "pid": r.pid,
+			"count": strconv.Itoa(r.count), "refused_count": strconv.Itoa(r.refused),
 		},
 	})
 }

@@ -43,7 +43,7 @@ func FillWarn(phase string, pct float64, thresholdPct int) string {
 	if pct < 0 || pct <= float64(thresholdPct) {
 		return ""
 	}
-	return fmt.Sprintf("context fill %.1f%% for phase %s exceeds the %d%% warn threshold — this launch is close to compaction", pct, phase, thresholdPct)
+	return fmt.Sprintf("context fill %.1f%% for phase %s exceeds the %d%% warn threshold — this launch is close to compaction", min(pct, 100), phase, thresholdPct)
 }
 
 func FillWarnWithContributors(phase string, pct float64, thresholdPct int, usage cyclestate.TokenUsage) string {
