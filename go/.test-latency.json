@@ -1408,5 +1408,8 @@
       "class": "small",
       "p90": 3.82
     }
+  },
+  "min_timeout_margin": {
+    "darwin": "10m"
   }
 }

@@ -316,7 +316,6 @@ func (rep *Report) writeTimeoutMargin(b *strings.Builder, o MarkdownOptions) {
 			}
 			fmt.Fprintf(b, "| %s | %.2f | %.2f | %.2f | %.1f | %s |\n", shortPkg(p.Pkg), p.Wall, o.TimeoutMargin, margin, margin/o.TimeoutMargin*100, flag)
 			rows++
-			break
 		}
 	}
 	for _, name := range rep.Incomplete {

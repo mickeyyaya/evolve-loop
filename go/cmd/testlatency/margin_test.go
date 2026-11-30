@@ -45,3 +45,13 @@ func TestRun_NoTimeoutMarginLeavesTheReportWithoutTheSection(t *testing.T) {
 		t.Errorf("section present without the flag:\n%s", out)
 	}
 }
+
+func TestRun_TimeoutMarginListsEveryCompletePackage(t *testing.T) {
+	stream := marginStream + `{"Action":"pass","Package":"x/fast","Elapsed":100}` + "\n"
+	_, out, _ := runLatency(t, stream, "-timeout-margin", "30m")
+	for _, want := range []string{"| x/slow |", "| x/fast | 100.00 | 1800.00 | 1700.00 | 94.4 |  |"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("report lacks %q:\n%s", want, out)
+		}
+	}
+}

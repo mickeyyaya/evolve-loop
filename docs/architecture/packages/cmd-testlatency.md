@@ -20,6 +20,11 @@
 - **Package budget.** `--budget` leads the report with the packages over a wall time. `--fail-over-budget` then exits 1. `-package-budget` sets both from `addedtests.PackageWallBudget`. `make test-budget` runs it on the fast suite.
 - **Host class.** `-samples <file>` reads the `host` header from `runner-samples.ndjson` and prints the host class in the overview. A missing or headerless file prints `not recorded` and keeps exit 0.
 - **Duration ratchet.** `-ratchet <file> -rusage <ndjson>` reads `go/.test-latency.json` and the package CPU of `test-rusage.ndjson`. The command exits 1 for a package above its CPU baseline after the speed index, or with a wall above `-test-timeout`. The default of `-test-timeout` is `20m`, the `TEST_TIMEOUT` of the Makefile. A missing `-rusage`, or a ratchet file or rusage file that is missing or malformed, gives exit 2 and names the file.
+- **Margin floor.** The ratchet file can hold `min_timeout_margin`, an object of OS name to duration, for example `{"darwin": "10m"}`.
+  - With `-ratchet`, the command exits 1 for each package whose wall leaves less margin to `-test-timeout` than the value of the host OS. The message starts with the package name.
+  - An OS that has no value is not gated. A value that is not a positive duration gives exit 2 and names the key.
+  - The macOS job of `go.yml` passes `-test-timeout` from `make print-test-timeout-darwin`. The floor keeps `cmd/evolve` at least 10 minutes from the timeout.
+  - Only a reviewed diff of the file changes the value.
 - **CPU judgment.** The file has a `cpu` map for each package, keyed by the OS name. A baseline of another OS never gates the host.
   - The package CPU is `user_s + system_s`. A reference package has a baseline of 2 s or more.
   - The speed index S of a package is the median ratio of run CPU to baseline over the other reference packages.

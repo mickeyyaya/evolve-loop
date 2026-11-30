@@ -25,8 +25,11 @@ type record struct {
 	CPU   map[string]float64 `json:"cpu,omitempty"`
 }
 
+const marginKey = "min_timeout_margin"
+
 type ratchetFile struct {
-	Packages map[string]record `json:"packages"`
+	Packages         map[string]record `json:"packages"`
+	MinTimeoutMargin map[string]string `json:"min_timeout_margin,omitempty"`
 }
 
 func loadRatchet(path string) (*ratchetFile, error) {
@@ -46,7 +49,50 @@ func loadRatchet(path string) (*ratchetFile, error) {
 			return nil, fmt.Errorf("ratchet %s: package %s has p90 %v, want a positive number of seconds", path, name, rec.P90)
 		}
 	}
+	for goos, value := range rf.MinTimeoutMargin {
+		if _, err := parseMargin(value); err != nil {
+			return nil, fmt.Errorf("ratchet %s: %s %s: %w", path, marginKey, goos, err)
+		}
+	}
 	return &rf, nil
+}
+
+func parseMargin(value string) (float64, error) {
+	d, err := time.ParseDuration(strings.TrimSpace(value))
+	if err != nil || d <= 0 {
+		return 0, fmt.Errorf("%q: want a positive duration such as 10m", value)
+	}
+	return d.Seconds(), nil
+}
+
+func (rf *ratchetFile) marginFailures(rep *Report, timeout float64, goos string) []string {
+	value, held := rf.MinTimeoutMargin[goos]
+	if !held {
+		return nil
+	}
+	floor, _ := parseMargin(value)
+	var out []string
+	for _, p := range rep.Packages {
+		if margin := timeout - p.Wall; margin < floor {
+			out = append(out, fmt.Sprintf("%s leaves %.2fs of margin to the go test timeout of %.2fs, under the %.2fs that %s holds for %s%s", shortPkg(p.Pkg), margin, timeout, floor, marginKey, goos, slowestOf(rep, p.Pkg)))
+		}
+	}
+	return out
+}
+
+const slowestNamed = 3
+
+func slowestOf(rep *Report, pkg string) string {
+	var names []string
+	for _, t := range rep.Tests {
+		if t.Pkg == pkg && len(names) < slowestNamed {
+			names = append(names, fmt.Sprintf("%s (%.2fs)", t.Test, t.Elapsed))
+		}
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	return "; slowest tests: " + strings.Join(names, ", ")
 }
 
 func timeoutFailures(rep *Report, timeout float64) []string {
@@ -198,6 +244,7 @@ func (g *ratchetGate) failed(stdout, stderr io.Writer, rep *Report) bool {
 	verdicts := g.rf.judgeCPU(g.usage, runtime.GOOS)
 	writeCPUSection(stdout, verdicts)
 	failures := append(timeoutFailures(rep, g.timeout), cpuFailures(verdicts)...)
+	failures = append(failures, g.rf.marginFailures(rep, g.timeout, runtime.GOOS)...)
 	if len(failures) > 0 {
 		fmt.Fprint(stderr, sortedFailures(failures))
 	}

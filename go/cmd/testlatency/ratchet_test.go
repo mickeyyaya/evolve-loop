@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"testing/iotest"
@@ -38,6 +39,55 @@ func runWith(stream string, args ...string) (int, string, string) {
 	var out, errOut bytes.Buffer
 	code := run(args, strings.NewReader(stream), &out, &errOut)
 	return code, out.String(), errOut.String()
+}
+
+func marginRatchet(t *testing.T, goos, value string) string {
+	t.Helper()
+	return writeRatchetFile(t, fmt.Sprintf(`{"packages":{"p":{"class":"small","p90":10}},"min_timeout_margin":{%q:%q}}`, goos, value))
+}
+
+func TestRatchet_MarginFloorFailsBelowAndNamesThePackage(t *testing.T) {
+	cases := []struct {
+		goos string
+		wall float64
+		want int
+	}{
+		{runtime.GOOS, 1200, 0},
+		{runtime.GOOS, 1201, 1},
+		{"plan9", 1700, 0},
+	}
+	for _, c := range cases {
+		path := marginRatchet(t, c.goos, "10m")
+		code, _, errOut := runWith(wallStream("p", c.wall), "-ratchet", path, "-rusage", emptyRusage(t), "-test-timeout", "30m")
+		if code != c.want {
+			t.Errorf("%s wall %v: exit %d, want %d\n%s", c.goos, c.wall, code, c.want, errOut)
+		}
+		if c.want == 1 && !strings.HasPrefix(errOut, "p ") {
+			t.Errorf("the failure must name the package: %q", errOut)
+		}
+	}
+}
+
+func TestLoadRatchet_RejectsAMalformedMarginNamingTheKey(t *testing.T) {
+	for _, bad := range []string{"soon", "0s", "-5m", ""} {
+		path := marginRatchet(t, "darwin", bad)
+		code, _, errOut := runWith(wallStream("p", 1), "-ratchet", path, "-rusage", emptyRusage(t))
+		if code != 2 || !strings.Contains(errOut, marginKey) {
+			t.Errorf("%q: exit %d, stderr %q", bad, code, errOut)
+		}
+	}
+}
+
+func TestTighten_KeepsTheMarginFloor(t *testing.T) {
+	path := marginRatchet(t, "darwin", "10m")
+	code, _, errOut := runWith(wallStream("p", 1), "tighten", "-ratchet", path)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+	rf, err := loadRatchet(path)
+	if err != nil || rf.MinTimeoutMargin["darwin"] != "10m" {
+		t.Errorf("margin floor lost: %v %v", rf, err)
+	}
 }
 
 func TestRatchet_FailsOnlyAboveTheGoTestTimeout(t *testing.T) {
@@ -196,5 +246,22 @@ func TestTighten_SaveFailureExitsTwo(t *testing.T) {
 func TestResolveBudget_RejectsABadWallBudget(t *testing.T) {
 	if _, _, err := resolveBudget("bogus", true, false, 0); err == nil {
 		t.Error("want an error for an unparsable package wall budget")
+	}
+}
+
+func TestSlowestOf_NamesTheThreeSlowestTestsOfThePackageSlowestFirst(t *testing.T) {
+	rep := &Report{Tests: []testStat{
+		{Pkg: "p", Test: "TestA", Elapsed: 9},
+		{Pkg: "q", Test: "TestOther", Elapsed: 8},
+		{Pkg: "p", Test: "TestB", Elapsed: 7},
+		{Pkg: "p", Test: "TestC", Elapsed: 6},
+		{Pkg: "p", Test: "TestD", Elapsed: 5},
+	}}
+	want := "; slowest tests: TestA (9.00s), TestB (7.00s), TestC (6.00s)"
+	if got := slowestOf(rep, "p"); got != want {
+		t.Errorf("slowestOf = %q, want %q", got, want)
+	}
+	if got := slowestOf(rep, "none"); got != "" {
+		t.Errorf("a package without tests names none: %q", got)
 	}
 }
