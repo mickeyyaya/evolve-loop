@@ -143,14 +143,14 @@ func gcSentinelStage(block func(gcpolicy.SentinelPolicy) gcpolicy.SentinelStageB
 
 func fleetBudgetStage(p Policy) string {
 	if budget := p.FleetConfig().Budget; budget != nil {
-		return budget.Stage
+		return string(budget.Stage)
 	}
 	return stageWordOff
 }
 
 func fleetAdaptiveStage(p Policy) string {
 	if adaptive := p.FleetConfig().Orchestrator.Adaptive; adaptive.Enabled {
-		return adaptive.Stage
+		return string(adaptive.Stage)
 	}
 	return stageWordOff
 }
@@ -190,7 +190,7 @@ var stageReaders = map[string]stageReader{
 	"retrospectives.stage":                       plainStage(func(p Policy) string { return p.RetrospectivesConfig().Stage }),
 	"integrity.stage":                            plainStage(integrityStage),
 	"fleet.budget.stage":                         plainStage(fleetBudgetStage),
-	"fleet.orchestrator.stage":                   plainStage(func(p Policy) string { return p.FleetConfig().Orchestrator.Stage }),
+	"fleet.orchestrator.stage":                   plainStage(func(p Policy) string { return string(p.FleetConfig().Orchestrator.Stage) }),
 	"fleet.integration.stage":                    Policy.FleetIntegrationStage,
 	"fleet.orchestrator.window.adaptive.stage":   plainStage(fleetAdaptiveStage),
 	"audit_cascade.stage":                        plainStage(func(p Policy) string { return p.AuditCascadeConfig().Stage }),

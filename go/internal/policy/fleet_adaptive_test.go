@@ -131,10 +131,10 @@ func TestParse_AdaptiveEnforceNeedsTheOrchestratorAtEnforce(t *testing.T) {
 }
 
 func TestAdaptiveStage_ShadowAndEnforceAreTheOnlyAcceptedValues(t *testing.T) {
-	if policy.AdaptiveStageShadow != "shadow" || policy.AdaptiveStageEnforce != "enforce" {
-		t.Fatalf("stage constants = %q, %q, want the policy.json spellings", policy.AdaptiveStageShadow, policy.AdaptiveStageEnforce)
+	if policy.StageShadow != "shadow" || policy.StageEnforce != "enforce" {
+		t.Fatalf("stage constants = %q, %q, want the policy.json spellings", policy.StageShadow, policy.StageEnforce)
 	}
-	for stage, wantErr := range map[policy.AdaptiveStage]bool{policy.AdaptiveStageShadow: false, policy.AdaptiveStageEnforce: false, "off": true} {
+	for stage, wantErr := range map[policy.Stage]bool{policy.StageShadow: false, policy.StageEnforce: false, "off": true} {
 		raw := `{"fleet":{"orchestrator":{"stage":"enforce","window":{"adaptive":{"stage":"` + string(stage) + `"}}}}}`
 		_, err := policy.Parse([]byte(raw))
 		if (err != nil) != wantErr || wantErr && !errors.Is(err, policy.ErrFleetAdaptive) {

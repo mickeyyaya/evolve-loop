@@ -52,7 +52,7 @@ func waitsOf(waits ...time.Duration) func() time.Duration {
 	}
 }
 
-func boundedSampler(rig *sampleRig, stage string, waits ...time.Duration) *hostSampler {
+func boundedSampler(rig *sampleRig, stage policy.Stage, waits ...time.Duration) *hostSampler {
 	s := rig.sampler(stage, 1)
 	s.cfg.LockWaitMax = lockWaitBoundS * time.Second
 	s.lockWait = waitsOf(waits...)
@@ -144,7 +144,7 @@ func newBoundedWindow() hostSeat {
 	return hostSeat{window: w, intake: orchestrator.NewIntake(4)}
 }
 
-func boundedFleet(stage string) policy.FleetConfig {
+func boundedFleet(stage policy.Stage) policy.FleetConfig {
 	fc := adaptiveFleet(stage)
 	fc.Orchestrator.Adaptive.LockWaitMaxS = lockWaitBoundS
 	return fc

@@ -20,7 +20,7 @@ func TestTheCheckedInPolicy_EnforcesTheStagesTheOperatorMoved(t *testing.T) {
 		"catalog.refresh_stage":        catalog.RefreshStage,
 		"comment_floor.stage":          p.CommentFloorConfig().Stage,
 		"retrospectives.stage":         p.RetrospectivesConfig().Stage,
-		"fleet.orchestrator.admission": p.FleetConfig().Orchestrator.Admission,
+		"fleet.orchestrator.admission": string(p.FleetConfig().Orchestrator.Admission),
 	}
 	for key, got := range stages {
 		if got != "enforce" {
@@ -35,7 +35,7 @@ func TestTheCheckedInPolicy_HasTheAdaptiveShadowBlock(t *testing.T) {
 		t.Fatalf("the checked-in policy must pass the strict decoder: %v", err)
 	}
 	adaptive := p.FleetConfig().Orchestrator.Adaptive
-	if !adaptive.Enabled || adaptive.Stage != string(policy.AdaptiveStageShadow) {
+	if !adaptive.Enabled || adaptive.Stage != policy.StageShadow {
 		t.Errorf("fleet.orchestrator.window.adaptive = %+v, want enabled at stage shadow so the load sampler runs without capping the window", adaptive)
 	}
 }

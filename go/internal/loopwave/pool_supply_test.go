@@ -185,7 +185,7 @@ func TestPoolSupply_AtEnforceAHotRankZeroCellStillFillsTheTarget(t *testing.T) {
 }
 
 func TestPoolSupply_TheShadowAndOffStagesKeepTheFleetCount(t *testing.T) {
-	for _, stage := range []string{"shadow", ""} {
+	for _, stage := range []policy.Stage{policy.StageShadow, ""} {
 		fc := enforceFC(4, 32, 16)
 		fc.Orchestrator.Stage = stage
 		if got := PoolSupply(fc); got != 4 {

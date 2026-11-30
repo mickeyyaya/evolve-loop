@@ -6,12 +6,13 @@ import (
 	"maps"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
 const (
-	StageShadow  = "shadow"
-	StageEnforce = "enforce"
+	StageShadow  = string(policy.StageShadow)
+	StageEnforce = string(policy.StageEnforce)
 )
 
 func IsLaneLifecycle(code signalcenter.Code) bool {

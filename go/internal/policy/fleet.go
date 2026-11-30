@@ -132,7 +132,7 @@ type FleetPolicy struct {
 }
 
 type FleetBudgetPolicy struct {
-	Stage          string  `json:"stage,omitempty"`
+	Stage          Stage   `json:"stage,omitempty"`
 	CapacityCycles float64 `json:"capacity_cycles,omitempty"`
 	SafetyFraction float64 `json:"safety_fraction,omitempty"`
 	HistoryWindow  int     `json:"history_window,omitempty"`
@@ -141,7 +141,7 @@ type FleetBudgetPolicy struct {
 const defaultFleetBudgetHistoryWindow = 10
 
 type FleetBudgetConfig struct {
-	Stage          string
+	Stage          Stage
 	CapacityCycles float64
 	Safety         float64
 	HistoryWindow  int
@@ -215,15 +215,15 @@ func (p Policy) FleetConfig() FleetConfig {
 	}
 	if p.Fleet.Budget != nil {
 		b := &FleetBudgetConfig{
-			Stage:          "shadow",
+			Stage:          StageShadow,
 			CapacityCycles: p.Fleet.Budget.CapacityCycles,
 			Safety:         p.Fleet.Budget.SafetyFraction,
 			HistoryWindow:  defaultFleetBudgetHistoryWindow,
 		}
 		switch p.Fleet.Budget.Stage {
-		case "enforce":
-			b.Stage = "enforce"
-		case "", "shadow":
+		case StageEnforce:
+			b.Stage = StageEnforce
+		case "", StageShadow:
 		default:
 			c.Warnings = append(c.Warnings, fmt.Sprintf("fleet.budget.stage: unknown value %q, falling back to \"shadow\"", p.Fleet.Budget.Stage))
 		}
@@ -244,12 +244,12 @@ func (p Policy) FleetConfig() FleetConfig {
 	return c
 }
 
-func fleetScheduling(raw, stage string, warnings []string) (string, []string) {
+func fleetScheduling(raw string, stage Stage, warnings []string) (string, []string) {
 	switch raw {
 	case "", "wave":
 		return "wave", warnings
 	case "pool":
-		if stage == "enforce" {
+		if stage == StageEnforce {
 			warnings = append(warnings, `fleet.scheduling: "pool" has no effect at fleet.orchestrator.stage "enforce": the orchestrator always runs the rolling pool; remove the key`)
 		}
 		return "pool", warnings

@@ -29,7 +29,7 @@ type loopBatchCoordinator struct {
 	stderr       io.Writer
 	waveEngine   *loopwave.Engine
 	preWave      func(iteration int) (batchDecision, bool)
-	leases       map[string]*orchestrator.Leases
+	leases       map[policy.Stage]*orchestrator.Leases
 	zeroShip     zeroShipTally
 	now          func() time.Time
 	loadGraph    graphLoader

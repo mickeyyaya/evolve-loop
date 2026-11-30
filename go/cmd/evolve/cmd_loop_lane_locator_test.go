@@ -5,12 +5,13 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/orchestrator"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
 
 func productionLocate(t *testing.T, root string) func(orchestrator.Lane) (int, bool) {
 	t.Helper()
 	b, _, _ := supplyCoordinator(t, root)
-	return b.orchestratorPool(oversightFleet(orchestrator.StageEnforce), nil, 1).Locate
+	return b.orchestratorPool(oversightFleet(policy.StageEnforce), nil, 1).Locate
 }
 
 func TestLaneLocator_ANewLifeOfATodoNeverTakesTheCycleOfItsEarlierLife(t *testing.T) {

@@ -25,10 +25,14 @@ func TestFleetConfig_TheAdmissionRuleDefaultsToShadow(t *testing.T) {
 }
 
 func TestFleetConfig_TheAdmissionKeyIsIndependentOfTheOrchestratorStage(t *testing.T) {
-	for _, tc := range []struct{ raw, stage, admission string }{
-		{`{"fleet":{"orchestrator":{"stage":"shadow","admission":"enforce"}}}`, "shadow", "enforce"},
-		{`{"fleet":{"orchestrator":{"stage":"enforce","admission":"shadow"}}}`, "enforce", "shadow"},
-		{`{"fleet":{"orchestrator":{"admission":"enforce"}}}`, "shadow", "enforce"},
+	for _, tc := range []struct {
+		raw       string
+		admission policy.Stage
+		stage     policy.Stage
+	}{
+		{`{"fleet":{"orchestrator":{"stage":"shadow","admission":"enforce"}}}`, "enforce", policy.StageShadow},
+		{`{"fleet":{"orchestrator":{"stage":"enforce","admission":"shadow"}}}`, "shadow", policy.StageEnforce},
+		{`{"fleet":{"orchestrator":{"admission":"enforce"}}}`, "enforce", policy.StageShadow},
 	} {
 		p, err := policy.Parse([]byte(tc.raw))
 		if err != nil {
@@ -62,7 +66,7 @@ func TestFleetConfig_ATypedOrchestratorBlockKeepsItsAdmissionStage(t *testing.T)
 }
 
 func TestOrchestratorConfig_TheOptimisticRuleGovernsOnlyAtTheEnforceAdmissionKey(t *testing.T) {
-	for admission, want := range map[string]bool{"": false, "shadow": false, "enforce": true} {
+	for admission, want := range map[policy.Stage]bool{"": false, "shadow": false, "enforce": true} {
 		if got := (policy.OrchestratorConfig{Stage: "enforce", Admission: admission}).OptimisticAdmission(); got != want {
 			t.Errorf("Admission %q: OptimisticAdmission = %v, want %v", admission, got, want)
 		}

@@ -86,7 +86,7 @@ func TestAdmissionShadow_AtTheEnforceAdmissionKeyTheSharedEditRuleCounts(t *test
 		return admission.NewModuleGraph(listing, oc.HubMinImporters)
 	})
 	todos := []fleet.Todo{{ID: "a", Files: []string{"go/internal/inboxrank/a.go"}}, {ID: "f", Files: []string{"go/internal/fleet/pool.go"}}}
-	for admissionKey, want := range map[string]int{"shadow": 1, "enforce": 2} {
+	for admissionKey, want := range map[policy.Stage]int{"shadow": 1, "enforce": 2} {
 		cfg := policy.OrchestratorConfig{Stage: "shadow", Admission: admissionKey, ScanK: 32, HubMinImporters: 2}
 
 		got, err := fn(9, todos, func(string) string { return "" }, cfg)
