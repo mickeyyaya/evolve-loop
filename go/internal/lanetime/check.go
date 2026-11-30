@@ -16,6 +16,7 @@ const (
 	BrakeStopReason        = "loop_operator_brake"
 	kindLoopHalt           = "loop.halt"
 	BreachRunToAlarm       = 2
+	phaseShip              = "ship"
 )
 
 type Mark struct {
@@ -118,11 +119,13 @@ func Check(w WaveInput, b Bounds) Verdict {
 	samples, from, to := WaveSamples(w.Samples, w.PID, w.Start, w.End)
 	slots := SlotUse(samples, from, to)
 	phases := Phases(w.Cycles)
-	var span, host, lockWait time.Duration
+	var span, gate, lockWait time.Duration
 	for _, p := range phases.Phases {
 		span += p.Time
-		host += p.Host
 		lockWait += p.LockWait
+		if p.Phase != phaseShip {
+			gate += p.Host - p.LockWait
+		}
 	}
 	if slots.Window == 0 && span == 0 {
 		return leftOut("no orchestration sample and no phase span lie in the wave")
@@ -136,7 +139,7 @@ func Check(w WaveInput, b Bounds) Verdict {
 	}
 	if span > 0 {
 		v.LockWaitShare = ratio(float64(lockWait), float64(span))
-		v.GateShare = ratio(float64(host-lockWait), float64(span))
+		v.GateShare = ratio(float64(gate), float64(span))
 		if v.GateShare > b.MaxGateShare {
 			breaches = append(breaches, fmt.Sprintf("host gate share %.1f%% (lock wait %.1f%%), above the ceiling of %.1f%%", v.GateShare*100, v.LockWaitShare*100, b.MaxGateShare*100))
 		}
