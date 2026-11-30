@@ -69,7 +69,7 @@ The controller acts on admission only. It never signals, pauses or stops a runni
 1. Merge the controller. With the key absent, nothing changes.
 2. The console adds `window.adaptive` with `stage` `shadow`. The controller then signals each change of the cap with `applied` false and changes nothing. It also appends each reading to `host-pressure.ndjson` in the log directory of the loop.
 3. Read two waves of `host-pressure.ndjson`. Set `load_per_core_high` and `load_per_core_low` from the recorded load of the host with lanes live. Do not guess them.
-4. Flip `stage` to `enforce` on a verified record.
+4. Run `evolve wave capacity --width 12`. Flip `stage` to `enforce` only when the check admits the width. Wave 185 ran 8 lanes and shipped 0 of 9 cycles.
 5. Then set `fleet.count` to 12, `fleet.min_lanes` to 4 and `window.start` to 8. The controller ramps the width to 12.
 
 ## 7. Verification

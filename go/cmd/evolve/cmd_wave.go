@@ -38,6 +38,7 @@ const (
        evolve wave stop [--wait D] [--json] [--project-root P]
        evolve wave suite [--project-root P]
        evolve wave checkin [--json] [--project-root P]
+       evolve wave capacity --width N [--json] [--project-root P]
 one cycle in the foreground: evolve cycle run --goal-text G; resume a paused cycle: evolve cycle resume; stop at the next wave boundary: evolve wave stop --wait 10m`
 )
 
@@ -87,7 +88,7 @@ func defaultWaveEnv() waveEnv {
 }
 
 var waveSubcommands = map[string]func(waveEnv, []string, io.Writer, io.Writer) int{
-	"next": runWaveNext, "status": runWaveStatus, "supply": runWaveSupply, "latency": runWaveLatency, "watch": runWaveWatch, "note": runWaveNote, "stop": runWaveStop, "suite": runWaveSuite, "checkin": runWaveCheckin,
+	"next": runWaveNext, "status": runWaveStatus, "supply": runWaveSupply, "latency": runWaveLatency, "watch": runWaveWatch, "note": runWaveNote, "stop": runWaveStop, "suite": runWaveSuite, "checkin": runWaveCheckin, "capacity": runWaveCapacity,
 }
 
 func runWaveWith(env waveEnv, args []string, stdout, stderr io.Writer) int {

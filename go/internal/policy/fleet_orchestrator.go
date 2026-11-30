@@ -18,6 +18,7 @@ type FleetOrchestratorPolicy struct {
 	RunMaxLanes          int                `json:"run_max_lanes,omitempty"`
 	FileCells            []string           `json:"file_cells,omitempty"`
 	Window               *FleetWindowPolicy `json:"window,omitempty"`
+	Capacity             map[string]float64 `json:"capacity,omitempty"`
 }
 
 type FleetWindowPolicy struct {
@@ -28,18 +29,19 @@ type FleetWindowPolicy struct {
 }
 
 type OrchestratorConfig struct {
-	Stage                string
-	Admission            string
-	ScanK                int
-	HubMinImporters      int
-	DeadlineFloorMinutes int
-	DeadlineBasis        string
-	StallMinutes         int
-	RunMaxLanes          int
-	WindowStart          int
-	WindowMin            int
-	Adaptive             AdaptiveConfig
-	fileCells            string
+	Stage                   string
+	Admission               string
+	ScanK                   int
+	HubMinImporters         int
+	DeadlineFloorMinutes    int
+	DeadlineBasis           string
+	StallMinutes            int
+	RunMaxLanes             int
+	WindowStart             int
+	WindowMin               int
+	Adaptive                AdaptiveConfig
+	fileCells               string
+	lockTimeoutsPerCycleMax float64
 }
 
 var ErrDeadlineBasis = errors.New(`deadline_basis is not "all" or "shipped"`)
@@ -103,6 +105,9 @@ func (o FleetOrchestratorPolicy) validate() error {
 	if o.Window != nil && o.Window.Adaptive != nil && o.Window.Adaptive.Stage == AdaptiveStageEnforce && o.Stage != "enforce" {
 		return fmt.Errorf("%w: adaptive stage enforce needs orchestrator stage enforce, because the pool reads the window only then", ErrFleetAdaptive)
 	}
+	if err := validateCapacity(o.Capacity); err != nil {
+		return err
+	}
 	return o.Window.validate()
 }
 
@@ -153,6 +158,7 @@ func orchestratorConfig(o *FleetOrchestratorPolicy, count int) OrchestratorConfi
 		c.RunMaxLanes = o.RunMaxLanes
 	}
 	c.fileCells = strings.Join(o.FileCells, fileCellsSeparator)
+	c.lockTimeoutsPerCycleMax = o.Capacity[capacityBoundKey]
 	c.WindowStart, c.WindowMin = o.Window.resolve()
 	if o.Window != nil {
 		c.Adaptive = o.Window.Adaptive.resolve()
