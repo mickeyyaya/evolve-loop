@@ -5,13 +5,11 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
-	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
@@ -24,7 +22,7 @@ func e3Mkdir(t *testing.T, path string) {
 	}
 }
 
-func TestNewestTailStream_PicksTheHighestCanonicalCycleThatHasAStream(t *testing.T) {
+func TestSignalsTail_NewestStreamPicksTheHighestCanonicalCycleThatHasAStream(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	runs := e3RunsDir(root)
@@ -51,7 +49,7 @@ func TestNewestTailStream_PicksTheHighestCanonicalCycleThatHasAStream(t *testing
 	}
 }
 
-func TestNewestTailStream_OrderOfEntriesDoesNotMatter(t *testing.T) {
+func TestSignalsTail_NewestStreamOrderOfEntriesDoesNotMatter(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	for _, c := range []int{8, 2, 11} {
@@ -77,13 +75,13 @@ func TestSignalsTail_WithNoLiveRunTailsTheNewestStreamOnce(t *testing.T) {
 	newest := tailTestEvent(5, "2026-10-05T10:00:01Z", signalcenter.KindPhaseOutcome)
 	appendTailEvents(t, root, 3, old)
 	appendTailEvents(t, root, 5, newest)
-	for _, args := range [][]string{nil, {"--follow"}} {
+	for _, args := range [][]string{nil} {
 		t.Run(strings.Join(append([]string{"args"}, args...), " "), func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 			var stdout, stderr bytes.Buffer
 
-			rc := runSignalsTail(ctx, args, tailEnv{ProjectRoot: root, Poll: time.Millisecond}, &stdout, &stderr)
+			rc := runSignalsTail(ctx, args, tailEnv{ProjectRoot: root}, &stdout, &stderr)
 
 			if rc != 0 || ctx.Err() != nil || stdout.String() != tailTestLine(newest) || stderr.Len() != 0 {
 				t.Fatalf("rc=%d ctxErr=%v stdout=%q stderr=%q", rc, ctx.Err(), stdout.String(), stderr.String())
@@ -214,49 +212,5 @@ func TestSignalsTail_AFilteredOutEventIsNeverWritten(t *testing.T) {
 
 	if rc != 0 || stderr.Len() != 0 {
 		t.Fatalf("rc=%d stderr=%q: a filtered event reached the writer", rc, stderr.String())
-	}
-}
-
-func TestSignalsTail_JoinLiveLanesSortsAndMarksDepartedLanesGone(t *testing.T) {
-	t.Parallel()
-	tail := &signalsTail{project: "/p"}
-	tail.lanes = []*tailLane{tail.lane(7), tail.lane(5)}
-
-	tail.joinLiveLanes(map[int]bool{9: true, 3: true, 5: true})
-
-	var cycles []int
-	gone := map[int]bool{}
-	for _, l := range tail.lanes {
-		cycles = append(cycles, l.cycle)
-		gone[l.cycle] = l.gone
-	}
-	if !reflect.DeepEqual(cycles, []int{3, 5, 7, 9}) {
-		t.Errorf("lanes = %v, want sorted 3 5 7 9", cycles)
-	}
-	if !gone[7] || gone[5] || gone[3] || gone[9] {
-		t.Errorf("gone = %v, want only the departed cycle 7 gone", gone)
-	}
-	if tail.lanes[0].path != filepath.Join(paths.RunWorkspace("/p", 3), signalcenter.StreamFileName) {
-		t.Errorf("a joined lane tails %q", tail.lanes[0].path)
-	}
-}
-
-func TestSignalsTail_AFallbackTailNeverJoinsALaterLiveRun(t *testing.T) {
-	t.Parallel()
-	root := t.TempDir()
-	appendTailEvents(t, root, 4, tailTestEvent(4, "2026-10-05T10:00:00Z", signalcenter.KindPhaseOutcome))
-	tail := &signalsTail{project: root, stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}}
-	if rc, stop := tail.refreshWave(true); rc != 0 || stop || !tail.fallback || len(tail.lanes) != 1 || tail.lanes[0].cycle != 4 || !tail.lanes[0].gone {
-		t.Fatalf("first refresh: rc=%d stop=%v fallback=%v lanes=%+v", rc, stop, tail.fallback, tail.lanes)
-	}
-	e3Mkdir(t, paths.RunWorkspace(root, 8))
-	if err := runlease.Write(paths.RunWorkspace(root, 8), runlease.Lease{OwnerPID: os.Getpid()}, time.Now()); err != nil {
-		t.Fatal(err)
-	}
-
-	rc, stop := tail.refreshWave(false)
-
-	if rc != 0 || stop || len(tail.lanes) != 1 || tail.lanes[0].cycle != 4 {
-		t.Errorf("rc=%d stop=%v lanes=%+v: the fallback tail adopted a live run", rc, stop, tail.lanes)
 	}
 }

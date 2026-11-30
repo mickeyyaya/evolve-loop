@@ -52,7 +52,6 @@ type ObserverPolicy struct {
 	NudgeS           *int   `json:"nudge_s,omitempty"`
 	NudgeBody        string `json:"nudge_body,omitempty"`
 	EOFGraceS        int    `json:"eof_grace_s,omitempty"`
-	WatchdogPollS    *int   `json:"watchdog_poll_s,omitempty"`
 	WatchdogWarnPct  *int   `json:"watchdog_warn_pct,omitempty"`
 	WatchdogGraceS   *int   `json:"watchdog_grace_s,omitempty"`
 	WatchdogDisabled bool   `json:"watchdog_disabled,omitempty"`
@@ -60,14 +59,13 @@ type ObserverPolicy struct {
 
 func (p Policy) ObserverConfig() ObserverPolicy {
 	autospawn, pollS, stallS, shellStallS, nudgeS := true, 5, 600, 3600, 300
-	watchdogPollS, watchdogWarnPct, watchdogGraceS := 15, 75, 10
+	watchdogWarnPct, watchdogGraceS := 75, 10
 	out := ObserverPolicy{
 		Autospawn:       &autospawn,
 		PollS:           &pollS,
 		StallS:          &stallS,
 		ShellStallS:     &shellStallS,
 		NudgeS:          &nudgeS,
-		WatchdogPollS:   &watchdogPollS,
 		WatchdogWarnPct: &watchdogWarnPct,
 		WatchdogGraceS:  &watchdogGraceS,
 	}
@@ -92,9 +90,6 @@ func (p Policy) ObserverConfig() ObserverPolicy {
 	}
 	out.NudgeBody = o.NudgeBody
 	out.EOFGraceS = o.EOFGraceS
-	if o.WatchdogPollS != nil {
-		out.WatchdogPollS = o.WatchdogPollS
-	}
 	if o.WatchdogWarnPct != nil {
 		out.WatchdogWarnPct = o.WatchdogWarnPct
 	}

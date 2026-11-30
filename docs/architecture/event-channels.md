@@ -500,7 +500,7 @@ The verbs use the one exit table of [cli-contract.md](cli-contract.md) §3:
 | 10 | a usage error: no `--channel`, a bad `--since`, an unknown filter key |
 | 11 | an unknown kind or module, or a selector that matches no channel |
 
-- The exit of `wave watch` on a live `loop.lost` record is the work of E12. It needs a verb code in 21 to 99, because 4 is `queued` in §3 of the contract.
+- `wave watch` exits 21 on a live `loop.lost` record of the pid of its wave. Exit 4 is `queued` in §3 of the contract, so the verb uses a code in 21 to 99. A `loop.lost` record with `fields.historical=true` or the pid of another loop never ends the watch. A `loop.exit` record of the pid of the wave ends the watch with 0.
 
 - A deleted channel directory is not an exit. The reader writes a `reset` gap, makes the directory again and arms again (§4).
 - **State: Built for `channels`, `kinds` and `watch --channel` (E9, 2026-10-27).** The verbs are in `go/cmd/evolve/cmd_events.go` and `cmd_events_watch.go`. They are core verbs of [cli-contract.md](cli-contract.md) §5, so they take `--project-root` and print the envelope with `--json`. `watch --sub` and each `subscribe` verb need the subscription store of E8, so they are not built.
@@ -554,7 +554,9 @@ The module `events` (new) owns `EVENTS_DEAD_LETTERED`. A gap record is not a sig
   - the E13 `ack_wait_s` deadline;
   - the watchdog deadline for "nothing happened".
 - **Forbidden: a poll.** A poll is a loop that sleeps and then reads a file, a status or an API again.
-- **One exception until E12.** `wave watch` reads its state again at a deadline of 5 s. It sleeps 5 s when no kernel wake is available (plan decision O20, 2026-10-27).
+- **One exception.** `wave watch` waits on the `loop` and `cycle` channels with a deadline of 5 s. The deadline reads the state that no channel carries: the verdicts, the quota pauses and the stalls. It sleeps 5 s when no kernel wake is available (plan decision O20, 2026-10-27).
+- **No timer.** `signals tail --follow`, `bridge watch --follow` and the phase watchdog arm no timer.
+- **A wave `signals tail --follow`** without `--cycle` ends when each lane that held a live lease at its start has sealed. A seal of a cycle with no lease ends nothing.
 - **The guard.** The AST guard test `TestNoPollTimerInTheEventChannelSources` (`go/test/structure/nopoll_guard_test.go`) bans `time.Sleep`, `time.Tick`, `time.NewTicker`, `time.After` and `time.NewTimer`. Its list of directories is data: `internal/events` today. E2 adds `flock.LockWithin`, and E12 and E14 add the migrated watch files.
 - **The runtime.** An idle Go process wakes about once a minute for runtime work (research F1.6). That wake never reads our state.
 

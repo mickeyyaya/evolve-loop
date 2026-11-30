@@ -127,7 +127,7 @@ func TestRunPhaseWatchdog_HelpPrintsUsageAnywhereInTheArgumentsF2(t *testing.T) 
 		rc := RunPhaseWatchdog(args, nil, &out, &errb)
 
 		if rc != 0 || errb.Len() != 0 || !strings.Contains(out.String(), "Usage: evolve phase-watchdog <workspace> <target_pgid> <cycle> <cycle_state_path>") ||
-			!strings.Contains(out.String(), "observer.{stall_s,watchdog_poll_s,watchdog_warn_pct,watchdog_grace_s,watchdog_disabled}") {
+			!strings.Contains(out.String(), "observer.{stall_s,watchdog_warn_pct,watchdog_grace_s,watchdog_disabled}") {
 			t.Errorf("args %v: rc=%d out=%q err=%q, want exit 0 and the two usage lines", args, rc, out.String(), errb.String())
 		}
 	}

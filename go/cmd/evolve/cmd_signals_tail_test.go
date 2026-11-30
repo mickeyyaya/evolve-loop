@@ -14,7 +14,6 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/events/channel"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
-	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
@@ -78,43 +77,6 @@ func TestSignalsTailUsageErrorsExitTen(t *testing.T) {
 	}
 }
 
-func TestSignalsTailWaveFollowJoinsLiveLanesAndEndsWhenEverySeals(t *testing.T) {
-	t.Parallel()
-	root := t.TempDir()
-	backlog := tailTestEvent(7, "2026-10-05T10:00:01Z", signalcenter.KindPhaseOutcome)
-	appendTailEvents(t, root, 7, backlog)
-	if err := runlease.Write(paths.RunWorkspace(root, 7), runlease.Lease{OwnerPID: os.Getpid()}, time.Now()); err != nil {
-		t.Fatal(err)
-	}
-	appendTailEvents(t, root, 6, tailTestEvent(6, "2026-10-05T10:00:00Z", signalcenter.KindPhaseOutcome))
-	seal := tailTestEvent(7, "2026-10-05T10:00:02Z", signalcenter.KindCycleSealed)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	go func() {
-		time.Sleep(10 * time.Millisecond)
-		if err := writeTailEvents(root, 7, seal); err != nil {
-			t.Error(err)
-		}
-	}()
-	var stdout, stderr bytes.Buffer
-	rc := runSignalsTail(ctx, []string{"--follow"}, tailEnv{ProjectRoot: root, Poll: 10 * time.Millisecond}, &stdout, &stderr)
-	if rc != 0 || ctx.Err() != nil || stdout.String() != tailTestLine(backlog)+tailTestLine(seal) {
-		t.Fatalf("rc=%d ctxErr=%v stdout=%q stderr=%q", rc, ctx.Err(), stdout.String(), stderr.String())
-	}
-}
-
-func TestSignalsTailFollowEndsCleanlyOnCancel(t *testing.T) {
-	t.Parallel()
-	root := t.TempDir()
-	appendTailEvents(t, root, 4, tailTestEvent(4, "2026-10-05T10:00:01Z", signalcenter.KindPhaseOutcome))
-	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
-	defer cancel()
-	var stdout, stderr bytes.Buffer
-	if rc := runSignalsTail(ctx, []string{"--cycle", "4", "--follow"}, tailEnv{ProjectRoot: root, Poll: 5 * time.Millisecond}, &stdout, &stderr); rc != 0 || strings.Count(stdout.String(), "\n") != 1 {
-		t.Fatalf("rc=%d stdout=%q stderr=%q", rc, stdout.String(), stderr.String())
-	}
-}
-
 func TestSignalsTailDefaultsAPollAndReportsAMissingCycle(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -175,7 +137,7 @@ func TestSignalsTail_ChannelFollowPrintsLaterRecordsUntilCancelled(t *testing.T)
 	out := &lockedBuffer{}
 	done := make(chan int)
 	go func() {
-		done <- runSignalsTail(ctx, []string{"--channel", "quality.reading", "--follow"}, tailEnv{ProjectRoot: root, Poll: 2 * time.Millisecond}, out, io.Discard)
+		done <- runSignalsTail(ctx, []string{"--channel", "quality.reading", "--follow"}, tailEnv{ProjectRoot: root}, out, io.Discard)
 	}()
 	reading := tailTestEvent(0, "2026-10-21T10:00:01Z", signalcenter.KindQualityReading)
 

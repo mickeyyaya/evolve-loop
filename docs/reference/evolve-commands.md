@@ -328,7 +328,7 @@ evolve wave stop [--wait D] [--json] [--project-root P]
 evolve wave checkin [--json] [--project-root P]
 ```
 
-- **What it does:** The operator and LLM path to run waves of cycles. Start the next wave, watch it, check its health, queue notes and stop it at a boundary.
+- **What it does:** The operator and LLM path to run waves of cycles. Start the next wave, watch it, check its health, queue notes and stop it at a boundary. `wave watch` prints the lines of the `loop` and `cycle` event channels. It exits 21 when its loop is lost (a `loop.lost` record of its pid that is not historical).
 - **How it works:** `next` builds a goal from facts (merged PRs, the supply census) and makes the wave record. It then launches the loop through the plane binary and `boundary run`. `status`, `supply`, `watch`, `latency` and `checkin` read `.evolve` state, events and `gh pr list`. `stop` turns on the loop-stop brake file and can wait for idle. `note` edits queued context in the wave store.
 - **Effect:** `next` LAUNCHES-LLM and STARTS-PROCESSES (it starts the loop, and writes git indirectly). `stop`, `note add` and `note clear` WRITES-LOCAL. The other sub-verbs are READ-ONLY.
 - **Safety:** `next --dry-run` plans without a launch. `next` refuses (exit 3) on a live loop and other guards. `stop` is a brake, not a kill. Agent class: `status`, `supply` and `watch` allowed. `note`, `stop` and `next` denied.
@@ -2167,7 +2167,7 @@ evolve phase-order
 evolve phase-watchdog <workspace> <target_pgid> <cycle> <cycle_state_path>
 ```
 
-Settings come from `observer.{stall_s,watchdog_poll_s,watchdog_warn_pct,watchdog_grace_s,watchdog_disabled}` in the policy.
+Settings come from `observer.{stall_s,watchdog_warn_pct,watchdog_grace_s,watchdog_disabled}` in the policy.
 
 - **What it does:** Kills a phase process group that shows no file activity for too long.
 - **How it works:** `internal/phasewatchdog` polls the file times in the workspace. It warns at a percent of the stall limit, then kills the process group (`KillPgrp`) and records a signal.

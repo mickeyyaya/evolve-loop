@@ -15,7 +15,7 @@ func RunPhaseWatchdog(args []string, _ io.Reader, stdout, stderr io.Writer) int 
 		switch a {
 		case "--help", "-h":
 			fmt.Fprintln(stdout, "Usage: evolve phase-watchdog <workspace> <target_pgid> <cycle> <cycle_state_path>")
-			fmt.Fprintln(stdout, "Config: .evolve/policy.json observer.{stall_s,watchdog_poll_s,watchdog_warn_pct,watchdog_grace_s,watchdog_disabled}")
+			fmt.Fprintln(stdout, "Config: .evolve/policy.json observer.{stall_s,watchdog_warn_pct,watchdog_grace_s,watchdog_disabled}")
 			return 0
 		default:
 			pos = append(pos, a)
@@ -53,7 +53,6 @@ func watchdogEnvConfig(stderr io.Writer) phasewatchdog.Config {
 	return phasewatchdog.Config{
 		ProjectRoot: os.Getenv("EVOLVE_PROJECT_ROOT"),
 		ThresholdS:  *cfg.StallS,
-		PollS:       *cfg.WatchdogPollS,
 		WarnPct:     *cfg.WatchdogWarnPct,
 		GraceS:      *cfg.WatchdogGraceS,
 		Disabled:    cfg.WatchdogDisabled,

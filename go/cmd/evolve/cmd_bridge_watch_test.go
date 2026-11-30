@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"strings"
 	"sync"
@@ -11,6 +12,8 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/bridge/channel"
+	"github.com/mickeyyaya/evolve-loop/go/internal/events/reader"
+	"github.com/mickeyyaya/evolve-loop/go/internal/events/wake"
 )
 
 type lockedBuffer struct {
@@ -281,128 +284,133 @@ func TestRenderFeedLine_MissingKind(t *testing.T) {
 	}
 }
 
+func cancelStep(cancel context.CancelFunc) (wake.Wake, error) {
+	cancel()
+	return wake.Wake{}, context.Canceled
+}
+
+func changedStep(context.CancelFunc) (wake.Wake, error) { return wake.Wake{Changed: true}, nil }
+
+func appendThenChanged(t *testing.T, path string, text string) func(context.CancelFunc) (wake.Wake, error) {
+	return func(context.CancelFunc) (wake.Wake, error) {
+		appendFeed(t, path, text)
+		return wake.Wake{Changed: true}, nil
+	}
+}
+
 func TestRunBridgeWatchFollow_CancelledCtxExits(t *testing.T) {
 	t.Parallel()
 	ws := t.TempDir()
-	os.WriteFile(channel.FeedPath(ws, "scout"), []byte(`{"seq":3,"kind":"tick_event"}`+"\n"), 0o644)
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	var out, errb bytes.Buffer
-	if code := runBridgeWatchFollow(ctx, &out, &errb, ws, "scout"); code != 0 {
-		t.Fatalf("exit=%d want 0", code)
+	appendFeed(t, channel.FeedPath(ws, "scout"), `{"seq":3,"kind":"tick_event"}`)
+	w := &feedWaiter{steps: []func(context.CancelFunc) (wake.Wake, error){cancelStep}}
+
+	rc, stdout, _ := followOverFeed(t, ws, w)
+
+	if rc != 0 || stdout != "" {
+		t.Fatalf("exit=%d stdout=%q, want 0 and nothing printed", rc, stdout)
 	}
 }
 
 func TestRunBridgeWatchFollow_TailsNewLines(t *testing.T) {
-	orig := watchFollowInterval
-	watchFollowInterval = 20 * time.Millisecond
-	t.Cleanup(func() { watchFollowInterval = orig })
-
+	t.Parallel()
 	ws := t.TempDir()
-	path := channel.FeedPath(ws, "scout")
-	os.WriteFile(path, []byte(`{"seq":1,"kind":"assistant_text","data":{"text":"first"}}`+"\n"), 0o644)
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	out := &lockedBuffer{}
-	var errb bytes.Buffer
-	done := make(chan int, 1)
-	go func() { done <- runBridgeWatchFollow(ctx, out, &errb, ws, "scout") }()
+	feed := channel.FeedPath(ws, "scout")
+	appendFeed(t, feed, `{"seq":1,"kind":"assistant_text","data":{"text":"first"}}`)
+	w := &feedWaiter{steps: []func(context.CancelFunc) (wake.Wake, error){
+		appendThenChanged(t, feed, `{"seq":2,"kind":"assistant_text","data":{"text":"second"}}`),
+		cancelStep,
+	}}
 
-	deadline := time.Now().Add(20 * time.Second)
-	for !strings.Contains(out.String(), "second") && time.Now().Before(deadline) {
-		f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0o644)
-		if err != nil {
-			t.Fatalf("open feed for append: %v", err)
-		}
-		f.WriteString(`{"seq":2,"kind":"assistant_text","data":{"text":"second"}}` + "\n")
-		f.Close()
-		time.Sleep(watchFollowInterval)
-	}
-	cancel()
-	code := <-done
-	if code != 0 {
-		t.Fatalf("exit=%d want 0", code)
-	}
-	if !strings.Contains(out.String(), "second") {
-		t.Fatalf("expected tailed line in output:\n%s", out.String())
+	rc, stdout, _ := followOverFeed(t, ws, w)
+
+	if rc != 0 || stdout != "seq=2 assistant_text second\n" {
+		t.Fatalf("exit=%d stdout=%q, want only the line appended after the arm", rc, stdout)
 	}
 }
 
 func TestRunBridgeWatchFollow_NoGrowthNoOutput(t *testing.T) {
-	orig := watchFollowInterval
-	watchFollowInterval = 20 * time.Millisecond
-	t.Cleanup(func() { watchFollowInterval = orig })
-
+	t.Parallel()
 	ws := t.TempDir()
-	os.WriteFile(channel.FeedPath(ws, "scout"), []byte(`{"seq":1,"kind":"ping"}`+"\n"), 0o644)
-	ctx, cancel := context.WithTimeout(context.Background(), 80*time.Millisecond)
-	defer cancel()
-	var out, errb bytes.Buffer
-	if code := runBridgeWatchFollow(ctx, &out, &errb, ws, "scout"); code != 0 {
-		t.Fatalf("exit=%d want 0", code)
-	}
-	if out.Len() != 0 {
-		t.Fatalf("expected no output for non-growing feed, got: %q", out.String())
+	appendFeed(t, channel.FeedPath(ws, "scout"), `{"seq":1,"kind":"ping"}`)
+	w := &feedWaiter{steps: []func(context.CancelFunc) (wake.Wake, error){changedStep, cancelStep}}
+
+	rc, stdout, _ := followOverFeed(t, ws, w)
+
+	if rc != 0 || stdout != "" {
+		t.Fatalf("exit=%d stdout=%q, want 0 and no output for a feed that does not grow", rc, stdout)
 	}
 }
 
 func TestRunBridgeWatchFollow_MissingFeedContinues(t *testing.T) {
-	orig := watchFollowInterval
-	watchFollowInterval = 20 * time.Millisecond
-	t.Cleanup(func() { watchFollowInterval = orig })
+	t.Parallel()
+	w := &feedWaiter{steps: []func(context.CancelFunc) (wake.Wake, error){changedStep, cancelStep}}
 
-	ws := t.TempDir()
-	ctx, cancel := context.WithTimeout(context.Background(), 80*time.Millisecond)
-	defer cancel()
-	var out, errb bytes.Buffer
-	if code := runBridgeWatchFollow(ctx, &out, &errb, ws, "scout"); code != 0 {
-		t.Fatalf("exit=%d want 0 (ErrNotExist must not be fatal)", code)
+	rc, stdout, stderr := followOverFeed(t, t.TempDir(), w)
+
+	if rc != 0 || stdout != "" || stderr != "" {
+		t.Fatalf("exit=%d stdout=%q stderr=%q, want 0 (a missing feed is not fatal)", rc, stdout, stderr)
 	}
 }
 
 func TestRunBridgeWatchFollow_SkipsMalformedAndEmptyLines(t *testing.T) {
-	orig := watchFollowInterval
-	watchFollowInterval = 20 * time.Millisecond
-	t.Cleanup(func() { watchFollowInterval = orig })
-
+	t.Parallel()
 	ws := t.TempDir()
-	path := channel.FeedPath(ws, "scout")
-	os.WriteFile(path, []byte("\n"), 0o644)
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	out := &lockedBuffer{}
-	var errb bytes.Buffer
-	done := make(chan int, 1)
-	go func() { done <- runBridgeWatchFollow(ctx, out, &errb, ws, "scout") }()
+	feed := channel.FeedPath(ws, "scout")
+	appendFeed(t, feed, "")
+	w := &feedWaiter{steps: []func(context.CancelFunc) (wake.Wake, error){
+		appendThenChanged(t, feed, "\nnot-json\n"+`{"seq":5,"kind":"ping"}`),
+		cancelStep,
+	}}
 
-	deadline := time.Now().Add(20 * time.Second)
-	for !strings.Contains(out.String(), "ping") && time.Now().Before(deadline) {
-		f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0o644)
-		if err != nil {
-			t.Fatalf("open feed for append: %v", err)
-		}
-		f.WriteString("\nnot-json\n" + `{"seq":5,"kind":"ping"}` + "\n")
-		f.Close()
-		time.Sleep(watchFollowInterval)
+	rc, stdout, _ := followOverFeed(t, ws, w)
+
+	if rc != 0 || stdout != "seq=5 ping\n" {
+		t.Fatalf("exit=%d stdout=%q, want only the well-formed line", rc, stdout)
 	}
-	cancel()
-	code := <-done
-	if code != 0 {
-		t.Fatalf("exit=%d want 0", code)
+}
+
+func TestRunBridgeWatchFollow_AFeedThatCannotBeReadExitsTwo(t *testing.T) {
+	t.Parallel()
+	ws := t.TempDir()
+	if err := os.Mkdir(channel.FeedPath(ws, "scout"), 0o755); err != nil {
+		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "ping") {
-		t.Fatalf("expected 'ping' in output, got: %q", out.String())
+	w := &feedWaiter{}
+
+	rc, stdout, stderr := followOverFeed(t, ws, w)
+
+	if rc != exitIO || stdout != "" || !strings.Contains(stderr, "evolve bridge watch:") {
+		t.Fatalf("rc=%d stdout=%q stderr=%q, want exit %d naming the command", rc, stdout, stderr, exitIO)
 	}
-	if strings.Contains(out.String(), "not-json") {
-		t.Fatalf("malformed line leaked into output: %q", out.String())
+}
+
+func TestBridgeWatchWith_FollowReachesTheFollowThroughTheGivenWaiter(t *testing.T) {
+	t.Parallel()
+	ws := t.TempDir()
+	w := &feedWaiter{t: t, steps: []func(context.CancelFunc) (wake.Wake, error){
+		func(context.CancelFunc) (wake.Wake, error) { return wake.Wake{}, errors.New("kernel gone") },
+	}}
+	var out, errb bytes.Buffer
+
+	code := bridgeWatchWith(func(*os.File) (reader.Waiter, error) { return w, nil }, []string{"--workspace=" + ws, "--agent=scout", "--follow"}, &out, &errb)
+
+	if code != exitIO || !strings.Contains(errb.String(), "kernel gone") || len(w.armed) != 1 {
+		t.Fatalf("exit=%d stderr=%q armed=%d, want the follow to arm once and report the wait failure", code, errb.String(), len(w.armed))
+	}
+}
+
+func TestBridgeWatchWith_AWaiterThatCannotBeOpenedExitsTwo(t *testing.T) {
+	t.Parallel()
+	var out, errb bytes.Buffer
+
+	code := bridgeWatchWith(func(*os.File) (reader.Waiter, error) { return nil, wake.ErrRefused }, []string{"--workspace=" + t.TempDir(), "--agent=scout", "--follow"}, &out, &errb)
+
+	if code != exitIO || !strings.Contains(errb.String(), "evolve bridge watch:") {
+		t.Fatalf("exit=%d stderr=%q, want exit %d naming the command", code, errb.String(), exitIO)
 	}
 }
 
 func TestCmdBridgeWatch_FollowFlagParsed(t *testing.T) {
-	orig := watchFollowInterval
-	watchFollowInterval = 20 * time.Millisecond
-	t.Cleanup(func() { watchFollowInterval = orig })
-
 	ws := t.TempDir()
 	go func() {
 		time.Sleep(60 * time.Millisecond)

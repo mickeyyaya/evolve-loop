@@ -3,6 +3,7 @@
 package phasewatchdog
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -12,7 +13,13 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/dispatchevents"
+	"github.com/mickeyyaya/evolve-loop/go/internal/events/wake"
 )
+
+type Waiter interface {
+	Arm(targets wake.Targets) error
+	Wait(ctx context.Context, deadline time.Time) (wake.Wake, error)
+}
 
 type Config struct {
 	Workspace      string
@@ -21,20 +28,36 @@ type Config struct {
 	CycleStatePath string
 	ProjectRoot    string
 	ThresholdS     int
-	PollS          int
 	WarnPct        int
 	GraceS         int
 	Disabled       bool
 	Now            func() time.Time
-	Sleep          func(d time.Duration)
+	Waiter         Waiter
+	OpenWaiter     func() (Waiter, error)
 	KillPgrp       func(pgid int, sig syscall.Signal) error
-	StopAfter      int
 }
 
 const (
 	ExitOK         = 0
 	ExitInvalidArg = 1
+	ExitWaitFailed = 2
 )
+
+var activityPatterns = []string{"*.log", "*.md", "*.json", "*-observer-events.ndjson"}
+
+type watchdog struct {
+	cfg         Config
+	logf        func(format string, args ...any)
+	warnS       int
+	startTime   int64
+	phaseStart  int64
+	lastPhase   string
+	warnEmitted bool
+}
+
+func kernelWaiter() (Waiter, error) {
+	return wake.New(nil)
+}
 
 func Run(cfg Config, stderr io.Writer) int {
 	logf := func(format string, args ...any) {
@@ -43,9 +66,6 @@ func Run(cfg Config, stderr io.Writer) int {
 
 	if cfg.ThresholdS == 0 {
 		cfg.ThresholdS = 600
-	}
-	if cfg.PollS == 0 {
-		cfg.PollS = 15
 	}
 	if cfg.WarnPct == 0 {
 		cfg.WarnPct = 75
@@ -56,11 +76,11 @@ func Run(cfg Config, stderr io.Writer) int {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
-	if cfg.Sleep == nil {
-		cfg.Sleep = time.Sleep
-	}
 	if cfg.KillPgrp == nil {
 		cfg.KillPgrp = defaultKillPgrp
+	}
+	if cfg.OpenWaiter == nil {
+		cfg.OpenWaiter = kernelWaiter
 	}
 
 	if cfg.Workspace == "" {
@@ -85,96 +105,153 @@ func Run(cfg Config, stderr io.Writer) int {
 		return ExitOK
 	}
 
-	logf("started: workspace=%s pgid=%d cycle=%d threshold=%ds poll=%ds warn_pct=%d%%",
-		cfg.Workspace, cfg.TargetPGID, cfg.Cycle, cfg.ThresholdS, cfg.PollS, cfg.WarnPct)
+	if cfg.Waiter == nil {
+		waiter, err := cfg.OpenWaiter()
+		if err != nil {
+			logf("ERROR: no kernel wake: %v", err)
+			return ExitWaitFailed
+		}
+		cfg.Waiter = waiter
+	}
 
-	warnS := cfg.ThresholdS * cfg.WarnPct / 100
+	logf("started: workspace=%s pgid=%d cycle=%d threshold=%ds warn_pct=%d%%",
+		cfg.Workspace, cfg.TargetPGID, cfg.Cycle, cfg.ThresholdS, cfg.WarnPct)
+
 	startTime := cfg.Now().Unix()
-	phaseStartTime := startTime
-	lastPhase := ""
-	idleClockStarted := false
-	warnEmitted := false
+	w := &watchdog{cfg: cfg, logf: logf, warnS: cfg.ThresholdS * cfg.WarnPct / 100, startTime: startTime, phaseStart: startTime}
+	return w.run()
+}
 
-	iter := 0
+func (w *watchdog) run() int {
 	for {
-		iter++
-		if cfg.StopAfter > 0 && iter > cfg.StopAfter {
-			return ExitOK
-		}
-
-		now := cfg.Now().Unix()
-		bestMtime := int64(0)
-		bestPath := ""
-
-		if currentPhase := readPhase(cfg.CycleStatePath); currentPhase != "" && currentPhase != lastPhase {
-			if lastPhase != "" {
-				logf("phase advance: '%s' → '%s' (resetting baseline to now)", lastPhase, currentPhase)
-			} else {
-				logf("phase observed: '%s' (baseline anchored to start_time=%d)", currentPhase, startTime)
-			}
-			phaseStartTime = now
-			lastPhase = currentPhase
-			warnEmitted = false
-		}
-
-		patterns := []string{"*.log", "*.md", "*.json", "*-observer-events.ndjson"}
-		for _, pat := range patterns {
-			m, p := newestMatch(filepath.Join(cfg.Workspace, pat))
-			if m > bestMtime {
-				bestMtime = m
-				bestPath = p
-			}
-		}
-
-		if m := mtimeUnix(cfg.CycleStatePath); m > bestMtime {
-			bestMtime = m
-			bestPath = cfg.CycleStatePath
-		}
-
-		if cfg.ProjectRoot != "" {
-			ledger := filepath.Join(cfg.ProjectRoot, ".evolve", "ledger.jsonl")
-			if m := mtimeUnix(ledger); m > bestMtime {
-				bestMtime = m
-				bestPath = ledger
-			}
-		}
-
-		if bestMtime > 0 {
-			idleClockStarted = true
-		}
-
-		if idleClockStarted && bestMtime > 0 {
-			baseline := bestMtime
-			if phaseStartTime > baseline {
-				baseline = phaseStartTime
-				bestPath = fmt.Sprintf("<phase-start anchor (phase=%s)>", lastPhase)
-			}
-			idleS := now - baseline
-			if idleS < 0 {
-				idleS = 0
-			}
-
-			if int(idleS) >= warnS && !warnEmitted {
-				logf("WARN: idle for %ds (warn threshold %ds); stall threshold %ds; last activity: %s",
-					idleS, warnS, cfg.ThresholdS, bestPath)
-				warnEmitted = true
-			}
-			if int(idleS) < warnS {
-				warnEmitted = false
-			}
-
-			if int(idleS) >= cfg.ThresholdS {
-				logf("FIRE: idle for %ds >= threshold %ds; last file: %s", idleS, cfg.ThresholdS, bestPath)
-				cfg.fireSequence(idleS, bestPath, logf)
+		now := w.cfg.Now().Unix()
+		w.trackPhase(now)
+		files := w.activityFiles()
+		var deadline time.Time
+		if best, path := newestOf(files); best > 0 {
+			baseline, anchor := w.baseline(best, path)
+			idleS := max(now-baseline, 0)
+			w.warn(idleS, anchor)
+			if int(idleS) >= w.cfg.ThresholdS {
+				w.logf("FIRE: idle for %ds >= threshold %ds; last file: %s", idleS, w.cfg.ThresholdS, anchor)
+				w.fireSequence(idleS, anchor)
 				return ExitOK
 			}
+			deadline = w.nextDeadline(baseline)
 		}
-
-		cfg.Sleep(time.Duration(cfg.PollS) * time.Second)
+		if err := w.cfg.Waiter.Arm(w.targets(files)); err != nil {
+			w.logf("ERROR: cannot watch the workspace: %v", err)
+			return ExitWaitFailed
+		}
+		if _, err := w.cfg.Waiter.Wait(context.Background(), deadline); err != nil {
+			w.logf("ERROR: wait failed: %v", err)
+			return ExitWaitFailed
+		}
 	}
 }
 
-func (cfg Config) fireSequence(idleS int64, lastPath string, logf func(string, ...any)) {
+func (w *watchdog) trackPhase(now int64) {
+	current := readPhase(w.cfg.CycleStatePath)
+	if current == "" || current == w.lastPhase {
+		return
+	}
+	if w.lastPhase != "" {
+		w.logf("phase advance: '%s' → '%s' (resetting baseline to now)", w.lastPhase, current)
+	} else {
+		w.logf("phase observed: '%s' (baseline anchored to start_time=%d)", current, w.startTime)
+	}
+	w.phaseStart = now
+	w.lastPhase = current
+	w.warnEmitted = false
+}
+
+func (w *watchdog) baseline(best int64, path string) (int64, string) {
+	if w.phaseStart > best {
+		return w.phaseStart, fmt.Sprintf("<phase-start anchor (phase=%s)>", w.lastPhase)
+	}
+	return best, path
+}
+
+func (w *watchdog) warn(idleS int64, anchor string) {
+	switch {
+	case int(idleS) >= w.warnS && !w.warnEmitted:
+		w.logf("WARN: idle for %ds (warn threshold %ds); stall threshold %ds; last activity: %s",
+			idleS, w.warnS, w.cfg.ThresholdS, anchor)
+		w.warnEmitted = true
+	case int(idleS) < w.warnS:
+		w.warnEmitted = false
+	}
+}
+
+func (w *watchdog) nextDeadline(baseline int64) time.Time {
+	at := baseline + int64(w.cfg.ThresholdS)
+	if !w.warnEmitted {
+		at = min(at, baseline+int64(w.warnS))
+	}
+	return time.Unix(at, 0)
+}
+
+func (w *watchdog) activityFiles() []string {
+	var files []string
+	for _, pat := range activityPatterns {
+		matches, err := filepath.Glob(filepath.Join(w.cfg.Workspace, pat))
+		if err == nil {
+			files = append(files, matches...)
+		}
+	}
+	if w.cfg.CycleStatePath != "" {
+		files = append(files, w.cfg.CycleStatePath)
+	}
+	if w.cfg.ProjectRoot != "" {
+		files = append(files, filepath.Join(w.cfg.ProjectRoot, ".evolve", "ledger.jsonl"))
+	}
+	return files
+}
+
+func (w *watchdog) targets(files []string) wake.Targets {
+	var t wake.Targets
+	seen := map[string]bool{}
+	for _, dir := range append([]string{w.cfg.Workspace}, parentDirs(files)...) {
+		if !seen[dir] && isDir(dir) {
+			seen[dir] = true
+			t.Dirs = append(t.Dirs, dir)
+		}
+	}
+	for _, f := range files {
+		if mtimeUnix(f) > 0 {
+			t.Files = append(t.Files, f)
+		}
+	}
+	return t
+}
+
+func parentDirs(files []string) []string {
+	dirs := make([]string, len(files))
+	for i, f := range files {
+		dirs[i] = filepath.Dir(f)
+	}
+	return dirs
+}
+
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
+func newestOf(files []string) (int64, string) {
+	best := int64(0)
+	bestPath := ""
+	for _, p := range files {
+		if m := mtimeUnix(p); m > best {
+			best = m
+			bestPath = p
+		}
+	}
+	return best, bestPath
+}
+
+func (w *watchdog) fireSequence(idleS int64, lastPath string) {
+	cfg := w.cfg
 	checkpointTS := cfg.Now().UTC().Format("2006-01-02T15:04:05Z")
 	stallEntry := map[string]any{
 		"idle_s":          idleS,
@@ -187,20 +264,29 @@ func (cfg Config) fireSequence(idleS int64, lastPath string, logf func(string, .
 	tmp := stallFile + ".tmp"
 	if err := os.WriteFile(tmp, append(stallBytes, '\n'), 0o644); err == nil {
 		_ = os.Rename(tmp, stallFile)
-		logf("wrote stall-progress.json: %s", stallFile)
+		w.logf("wrote stall-progress.json: %s", stallFile)
 	}
 	appendAbnormalEvent(cfg.Workspace, fmt.Sprintf("idle_s=%d threshold_s=%d last_file=%s cycle=%d",
 		idleS, cfg.ThresholdS, lastPath, cfg.Cycle), cfg.Now)
 
-	logf("sending SIGTERM to pgid %d", cfg.TargetPGID)
+	w.logf("sending SIGTERM to pgid %d", cfg.TargetPGID)
 	_ = cfg.KillPgrp(cfg.TargetPGID, syscall.SIGTERM)
 
-	cfg.Sleep(time.Duration(cfg.GraceS) * time.Second)
+	w.waitGrace(cfg.Now().Add(time.Duration(cfg.GraceS) * time.Second))
 
-	logf("sending SIGKILL to pgid %d (post-grace)", cfg.TargetPGID)
+	w.logf("sending SIGKILL to pgid %d (post-grace)", cfg.TargetPGID)
 	_ = cfg.KillPgrp(cfg.TargetPGID, syscall.SIGKILL)
 
-	logf("kill sequence complete for pgid %d", cfg.TargetPGID)
+	w.logf("kill sequence complete for pgid %d", cfg.TargetPGID)
+}
+
+func (w *watchdog) waitGrace(until time.Time) {
+	for w.cfg.Now().Before(until) {
+		if _, err := w.cfg.Waiter.Wait(context.Background(), until); err != nil {
+			w.logf("WARN: grace wait failed (%v); sending SIGKILL now", err)
+			return
+		}
+	}
 }
 
 func readPhase(path string) string {
@@ -229,23 +315,6 @@ func mtimeUnix(path string) int64 {
 		return 0
 	}
 	return info.ModTime().Unix()
-}
-
-func newestMatch(pattern string) (int64, string) {
-	matches, err := filepath.Glob(pattern)
-	if err != nil {
-		return 0, ""
-	}
-	best := int64(0)
-	bestPath := ""
-	for _, p := range matches {
-		m := mtimeUnix(p)
-		if m > best {
-			best = m
-			bestPath = p
-		}
-	}
-	return best, bestPath
 }
 
 func appendAbnormalEvent(workspace, details string, now func() time.Time) {

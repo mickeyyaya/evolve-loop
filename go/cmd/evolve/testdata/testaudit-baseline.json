@@ -592,16 +592,6 @@
     },
     {
       "package": "cmd/evolve",
-      "test": "TestRunBridgeWatchFollow_SkipsMalformedAndEmptyLines",
-      "rule": "sleep-sync"
-    },
-    {
-      "package": "cmd/evolve",
-      "test": "TestRunBridgeWatchFollow_TailsNewLines",
-      "rule": "sleep-sync"
-    },
-    {
-      "package": "cmd/evolve",
       "test": "TestRunCycleRun_TheLaneRecordsItsResumeThroughRecordLaneResume",
       "rule": "single-file-ast-pin"
     },
@@ -689,11 +679,6 @@
       "package": "cmd/evolve",
       "test": "TestShipPrBranch_FailsOutsideAGitRepository",
       "rule": "error-text-match"
-    },
-    {
-      "package": "cmd/evolve",
-      "test": "TestSignalsTailWaveFollowJoinsLiveLanesAndEndsWhenEverySeals",
-      "rule": "sleep-sync"
     },
     {
       "package": "cmd/evolve",

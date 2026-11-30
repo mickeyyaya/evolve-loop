@@ -14,7 +14,6 @@ type observerWant struct {
 	nudgeS           int
 	nudgeBody        string
 	eofGraceS        int
-	watchdogPollS    int
 	watchdogWarnPct  int
 	watchdogGraceS   int
 	watchdogDisabled bool
@@ -40,9 +39,6 @@ func assertObserver(t *testing.T, got policy.ObserverPolicy, want observerWant) 
 	if got.EOFGraceS != want.eofGraceS {
 		t.Errorf("EOFGraceS = %d, want %d", got.EOFGraceS, want.eofGraceS)
 	}
-	if v := derefInt(t, "WatchdogPollS", got.WatchdogPollS); v != want.watchdogPollS {
-		t.Errorf("WatchdogPollS = %d, want %d", v, want.watchdogPollS)
-	}
 	if v := derefInt(t, "WatchdogWarnPct", got.WatchdogWarnPct); v != want.watchdogWarnPct {
 		t.Errorf("WatchdogWarnPct = %d, want %d", v, want.watchdogWarnPct)
 	}
@@ -55,7 +51,7 @@ func assertObserver(t *testing.T, got policy.ObserverPolicy, want observerWant) 
 }
 
 func defaultObserverWant() observerWant {
-	return observerWant{autospawn: true, pollS: 5, stallS: 600, nudgeS: 300, watchdogPollS: 15, watchdogWarnPct: 75, watchdogGraceS: 10}
+	return observerWant{autospawn: true, pollS: 5, stallS: 600, nudgeS: 300, watchdogWarnPct: 75, watchdogGraceS: 10}
 }
 
 func TestObserverConfig_Resolution(t *testing.T) {
@@ -78,9 +74,9 @@ func TestObserverConfig_Resolution(t *testing.T) {
 		{"watchdog-warn-pct-no-clamp", policy.Policy{Observer: &policy.ObserverPolicy{WatchdogWarnPct: intPtr(150)}}, withWarnPctNoClamp},
 		{"full-override", policy.Policy{Observer: &policy.ObserverPolicy{
 			Autospawn: boolPtr(false), PollS: intPtr(10), StallS: intPtr(900), NudgeS: intPtr(120),
-			NudgeBody: "wake up", EOFGraceS: 3, WatchdogPollS: intPtr(20), WatchdogWarnPct: intPtr(50),
+			NudgeBody: "wake up", EOFGraceS: 3, WatchdogWarnPct: intPtr(50),
 			WatchdogGraceS: intPtr(5), WatchdogDisabled: true,
-		}}, observerWant{autospawn: false, pollS: 10, stallS: 900, nudgeS: 120, nudgeBody: "wake up", eofGraceS: 3, watchdogPollS: 20, watchdogWarnPct: 50, watchdogGraceS: 5, watchdogDisabled: true}},
+		}}, observerWant{autospawn: false, pollS: 10, stallS: 900, nudgeS: 120, nudgeBody: "wake up", eofGraceS: 3, watchdogWarnPct: 50, watchdogGraceS: 5, watchdogDisabled: true}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -91,7 +87,7 @@ func TestObserverConfig_Resolution(t *testing.T) {
 
 func TestLoad_ObserverBlock(t *testing.T) {
 	json := `{"observer":{"autospawn":false,"poll_s":10,"stall_s":900,"nudge_s":0,` +
-		`"nudge_body":"wake up","eof_grace_s":3,"watchdog_poll_s":20,` +
+		`"nudge_body":"wake up","eof_grace_s":3,` +
 		`"watchdog_warn_pct":150,"watchdog_grace_s":5,"watchdog_disabled":true}}`
 	pol, err := policy.Load(writeTempPolicy(t, json))
 	if err != nil {
@@ -99,7 +95,7 @@ func TestLoad_ObserverBlock(t *testing.T) {
 	}
 	assertObserver(t, pol.ObserverConfig(), observerWant{
 		autospawn: false, pollS: 10, stallS: 900, nudgeS: 0, nudgeBody: "wake up", eofGraceS: 3,
-		watchdogPollS: 20, watchdogWarnPct: 150, watchdogGraceS: 5, watchdogDisabled: true,
+		watchdogWarnPct: 150, watchdogGraceS: 5, watchdogDisabled: true,
 	})
 
 	def, err := policy.Load(writeTempPolicy(t, `{}`))

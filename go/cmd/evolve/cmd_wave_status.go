@@ -307,18 +307,7 @@ func runWaveWatch(env waveEnv, args []string, stdout, stderr io.Writer) int {
 		return exitIO
 	}
 	w := &waveWatcher{env: env, plane: plane, cur: records[len(records)-1], prev: wave.Snapshot{LoopLive: true}, seen: map[string]bool{}, asJSON: asJSON, stdout: stdout, stderr: stderr}
-	events := w.openEvents()
-	for {
-		done, err := w.poll()
-		if err != nil {
-			fmt.Fprintf(stderr, "%s%v\n", wavePrefix, err)
-			return exitIO
-		}
-		if done {
-			return 0
-		}
-		events = w.wait(events)
-	}
+	return w.watchLoop(w.openEvents())
 }
 
 type waveWatcher struct {
@@ -332,6 +321,8 @@ type waveWatcher struct {
 	stdout, stderr io.Writer
 	signalOffset   int64
 	eventsFailed   bool
+	last           map[string]string
+	poolSeen       map[string]bool
 }
 
 func (w *waveWatcher) poll() (bool, error) {
@@ -349,8 +340,11 @@ func (w *waveWatcher) poll() (bool, error) {
 	}
 	snap := wave.Snapshot{Cycles: cycles, LoopLive: loopLive}
 	for _, e := range wave.Diff(w.prev, snap) {
-		if err := writeWaveEvent(w.stdout, w.cur.Number, e, w.asJSON); err != nil {
-			return false, fmt.Errorf("write: %w", err)
+		if !w.fresh(e) {
+			continue
+		}
+		if err := w.printWaveEvent(e); err != nil {
+			return false, err
 		}
 	}
 	if err := w.pollStalls(read, loopLive); err != nil {
@@ -477,19 +471,8 @@ func (w *waveWatcher) pollSignals() error {
 	}
 	w.signalOffset = chunk.Next
 	for _, sig := range chunk.Events {
-		at, _ := time.Parse(time.RFC3339Nano, sig.TS)
-		if !w.cur.StartedAt.IsZero() && at.Before(w.cur.StartedAt) {
-			continue
-		}
-		if sig.Kind != signalcenter.KindLoopWave {
-			continue
-		}
-		if !sig.Severity.AtLeast(signalcenter.SeverityWarn) && !isPoolTransition(sig.Code) {
-			continue
-		}
-		e := wave.Event{Kind: wave.EventPool, Detail: poolEventDetail(sig)}
-		if err := writeWaveEvent(w.stdout, w.cur.Number, e, w.asJSON); err != nil {
-			return fmt.Errorf("write: %w", err)
+		if err := w.emitPool(sig); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -534,7 +517,7 @@ func (w *waveWatcher) followNewerWave() error {
 	if err := writeWaveEvent(w.stdout, w.cur.Number, e, w.asJSON); err != nil {
 		return fmt.Errorf("write: %w", err)
 	}
-	w.cur, w.prev, w.stallsSeen = newer, wave.Snapshot{LoopLive: true}, nil
+	w.cur, w.prev, w.stallsSeen, w.last = newer, wave.Snapshot{LoopLive: true}, nil, nil
 	return nil
 }
 

@@ -15,6 +15,7 @@ const (
 	EventQuotaPaused   EventKind = "quota-paused"
 	EventLoginRequired EventKind = "login-required"
 	EventLoopExit      EventKind = "loop-exit"
+	EventLoopLost      EventKind = "loop-lost"
 	EventWaveStarted   EventKind = "wave-started"
 	EventPool          EventKind = "pool"
 	EventStopped       EventKind = "stopped"
@@ -39,6 +40,8 @@ func (e Event) String() string {
 	switch e.Kind {
 	case EventLoopExit:
 		return "loop: exit"
+	case EventLoopLost:
+		return "loop: lost"
 	case EventWaveStarted:
 		return fmt.Sprintf("wave %s started; watch follows it", e.Detail)
 	case EventShipped:

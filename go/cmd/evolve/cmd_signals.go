@@ -9,7 +9,6 @@ import (
 	"os/signal"
 	"path/filepath"
 	"syscall"
-	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/ipcenv"
 	_ "github.com/mickeyyaya/evolve-loop/go/internal/isolation"
@@ -32,7 +31,7 @@ func runSignals(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "usage: "+signalsTailUsage)
 			return cliExitUsage
 		}
-		return runSignalsTail(ctx, rest, tailEnv{ProjectRoot: root, Poll: time.Second}, stdout, stderr)
+		return runSignalsTail(ctx, rest, tailEnv{ProjectRoot: root}, stdout, stderr)
 	}
 	if len(args) < 2 || args[0] != "codes" {
 		fmt.Fprintln(stderr, "usage: evolve signals codes <generate|check> | "+signalsTailUsage)
