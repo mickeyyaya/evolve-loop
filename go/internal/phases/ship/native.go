@@ -167,6 +167,10 @@ func resumeFirst(ctx context.Context, opts *Options) (RunResult, bool, error) {
 		return out, true, ferr
 	}
 	if !resumed {
+		if err := undoStrandedConsumption(ctx, opts, &res); err != nil {
+			out, ferr := finalize(ctx, opts, &res, err, "consumption-undo")
+			return out, true, ferr
+		}
 		return res, false, nil
 	}
 	if err := postShip(ctx, opts, &res); err != nil {

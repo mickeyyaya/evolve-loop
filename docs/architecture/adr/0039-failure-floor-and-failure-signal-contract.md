@@ -263,7 +263,7 @@ So ship refuses with `GIT_LANE_NOT_ON_ORIGIN` (integrity) only for a stranded la
 
 **What is left.** Two binding sites still compare the audited tree with a held tree directly: the post-push idempotency check (`native.go`) and `verifyPostPushPredicateEvidence` (`audit.go`). A consuming or carried ship that is dispatched again after its intent is `complete` does not take the report-only path. Inbox `carried-ship-resume-binding-sites-skip-the-rule` stays open for these two sites.
 
-A stop between ship's inbox consumption and the record is a window from before this change. The next ship then sees the consumption with no intent. Inbox `ship-consumption-before-the-landing-record-has-no-resume` keeps it open.
+A stop between ship's inbox consumption and the record is a window from before this change. The next ship then sees the consumption with no intent. Ship now undoes a staged consumption that no intent proves, before any gate runs (inbox `ship-consumption-before-the-landing-record-has-no-resume`, closed). See [the ship package notes](../packages/internal-phases-ship.md#stranded-inbox-consumption).
 
 ## Consequences
 

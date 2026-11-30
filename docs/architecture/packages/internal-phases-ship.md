@@ -529,3 +529,13 @@ The file is `main_red_stop.go`. The design is in [gate-contract-g4-base-red-attr
 - `reProveCarry` proves each hop again from the audited base. The base is an ancestor of every hop, so the proof holds for each of the three hops that core allows.
 - Ship has no hop counter. Core stops the chain at three hops, and a fourth moved main reaches ship with a new audit.
 - Pinned by `TestVerifyAuditBinding_ASecondMovedMainShipsOnTheLatestCarryOfTheSameAudit` and `TestVerifyAuditBinding_ASecondMovedMainRefusesTheEarlierCarryThatNamesTheFirstMain`.
+
+## Stranded inbox consumption
+
+- Ship moves the inbox items of a cycle in the lane worktree before it makes the lane commit. It writes the landing intent after that commit object. A stop between the two leaves the moves staged with no intent.
+- The next ship has no intent to resume. Its explanation gate then sees the moved files as Build content, and the gate fails.
+- `resumeFirst` calls `undoStrandedConsumption` after the landing resume finds nothing to resume. It runs before any gate, for a cycle ship in a lane worktree only.
+- `undoUnprovenConsumption` finds each staged pair: a removal under `.evolve/inbox` and an add under `.evolve/inbox/consumed` with the same name. The consumed record must carry the mark `consumed.via` equal to `ship`.
+- Ship takes the integrator lock, and reads the landing intent of the cycle. An intent proves the move, so ship keeps it. Without an intent, ship restores the index, removes the record and restores the item.
+- The next consumption of the same ship then stages the move again. This route needs no edit of the landing intent, which is a protected surface.
+- Pinned by `TestRun_AStopBetweenTheInboxConsumptionAndTheLandingRecordLeavesNoStrandedConsumption`, and by `TestRun_ANormalLandingCarriesTheConsumedItemInTheLandingCommit` for the unchanged landing.
