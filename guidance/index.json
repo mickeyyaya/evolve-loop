@@ -502,6 +502,625 @@
         "failures": []
       },
       "enforced_by": []
+    },
+    {
+      "id": "no-pr-merges-mid-wave",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "Merge PRs and write tracked files into the main tree only at a wave boundary. When green PRs wait and the pool is idle, brake.",
+      "bytes": 970,
+      "path": "guidance/rules/no-pr-merges-mid-wave.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "gh pr merge",
+          "evolve integration batch",
+          "evolve wave next"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "merge-only-all-green-checks",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "Merge a PR yourself at the boundary, and only when every check has the result pass. Not pending is not green.",
+      "bytes": 807,
+      "path": "guidance/rules/merge-only-all-green-checks.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "gh pr merge"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "pgrep-pattern-self-match",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "Target a process by its exact binary argv. Never match a pattern that your own chain command line contains.",
+      "bytes": 758,
+      "path": "guidance/rules/pgrep-pattern-self-match.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "pgrep -f"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "pool-live-from-signals",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "Count the live lanes from the last LOOP_ORCH signal, not from wave status. When live is under the minimum and the pool is idle, brake.",
+      "bytes": 816,
+      "path": "guidance/rules/pool-live-from-signals.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve wave status",
+          "evolve wave watch"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "boundary-never-blocks-the-wave",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "When main is green at the boundary, start the next wave at once. Batch only a few ready PRs and defer the rest.",
+      "bytes": 751,
+      "path": "guidance/rules/boundary-never-blocks-the-wave.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve wave next"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "batch-needs-green-main",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "Start an integration batch only when required CI at the base of main is complete and green. Watch the integration CI runs.",
+      "bytes": 774,
+      "path": "guidance/rules/batch-needs-green-main.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve integration batch"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "boundary-chain-gates-on-stop-rc",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "A boundary chain goes on only when evolve wave stop exits 0. Check the exit code of each later step too.",
+      "bytes": 695,
+      "path": "guidance/rules/boundary-chain-gates-on-stop-rc.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve wave stop"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "brake-on-consistent-failure",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "On a consistent failure or a wave-wide stall, run loop-stop at once and fix the blocker before the next wave.",
+      "bytes": 894,
+      "path": "guidance/rules/brake-on-consistent-failure.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve loop-stop",
+          "evolve wave next"
+        ],
+        "tasks": [],
+        "failures": [
+          "the same failure fingerprint in 2 cycles",
+          "0 ships with many lanes"
+        ]
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "resume-all-paused-concurrently",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "Resume all paused cycles at once through the wave lanes, with cycle resume --all and wave next. Never resume one at a time.",
+      "bytes": 737,
+      "path": "guidance/rules/resume-all-paused-concurrently.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve cycle resume",
+          "evolve wave next"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "linear-prs-for-the-train",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "Never merge main into a console PR branch. Rebuild a conflicting PR as a new branch from origin/main.",
+      "bytes": 688,
+      "path": "guidance/rules/linear-prs-for-the-train.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve integration record-pr"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "midwave-inbox-mutations-refused",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "While a lane is live, inbox edit, route and withdraw are refused, not queued. Only inbox add takes effect mid-wave.",
+      "bytes": 775,
+      "path": "guidance/rules/midwave-inbox-mutations-refused.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve inbox route-console",
+          "evolve inbox edit",
+          "evolve inbox withdraw"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "inbox-handling-at-boundary",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "Publish console inbox adds in an inbox PR at each boundary. Never git restore an inbox item that a processing claim holds.",
+      "bytes": 891,
+      "path": "guidance/rules/inbox-handling-at-boundary.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve inbox add",
+          "git restore"
+        ],
+        "tasks": [],
+        "failures": [
+          "triage-empty-commitment-claimable-work"
+        ]
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "wave-max-cycles-counts-waves",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "Launch a wave with plain evolve wave next. In fleet mode, --max-cycles counts inner waves, not cycles.",
+      "bytes": 705,
+      "path": "guidance/rules/wave-max-cycles-counts-waves.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve wave next",
+          "evolve loop"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "static-gc-each-cycle-and-wave",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "Run the static gc flow at each cycle and again at wave completion. It cleans cache, temp files, merged branches and worktrees.",
+      "bytes": 736,
+      "path": "guidance/rules/static-gc-each-cycle-and-wave.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [],
+        "tasks": [],
+        "failures": [
+          "disk guard pause"
+        ]
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "gc-never-touches-running",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "Gc and the host sentinel recycle only completed or orphaned targets. Spare any target whose liveness you cannot prove.",
+      "bytes": 622,
+      "path": "guidance/rules/gc-never-touches-running.md",
+      "audience": [
+        "all"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve gc"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "verify-remote-before-branch-delete",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "Before you delete a branch or worktree, check the remote branch, the open PRs and uncommitted files, not only the local ref.",
+      "bytes": 745,
+      "path": "guidance/rules/verify-remote-before-branch-delete.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "git branch -D",
+          "git worktree remove"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "one-builder-seat-per-worktree",
+      "layer": "L1",
+      "kind": "rule",
+      "summary": "Never run two console-builder seats in one worktree at once, even with disjoint writable files.",
+      "bytes": 694,
+      "path": "guidance/rules/one-builder-seat-per-worktree.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve agent run console-builder"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "commit-gate-unpiped",
+      "layer": "L2",
+      "kind": "rule",
+      "summary": "Run the commit gate and each verdict verb with no pipe, and chain the commit with \u0026\u0026 only. Read all output and the exit code.",
+      "bytes": 1113,
+      "path": "guidance/rules/commit-gate-unpiped.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve commit-gate run",
+          "evolve ship"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "no-fallback-rerun-mutating",
+      "layer": "L2",
+      "kind": "rule",
+      "summary": "Never put a state-changing command on both sides of ||. A parse failure of the first side runs the command a second time.",
+      "bytes": 722,
+      "path": "guidance/rules/no-fallback-rerun-mutating.md",
+      "audience": [
+        "all"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve wave next",
+          "evolve inbox add"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "attest-only-reviewers-that-ran",
+      "layer": "L2",
+      "kind": "rule",
+      "summary": "Attest only the reviewers that ran. A lane cannot start sub-agents, so it stages and does not commit; the console runs the reviews.",
+      "bytes": 728,
+      "path": "guidance/rules/attest-only-reviewers-that-ran.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve commit-gate run"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "git-add-explicit-paths",
+      "layer": "L2",
+      "kind": "rule",
+      "summary": "Stage with explicit paths, never git add -A. Before ship, check that git status shows only your files, because ship stages the whole tree.",
+      "bytes": 876,
+      "path": "guidance/rules/git-add-explicit-paths.md",
+      "audience": [
+        "all"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "git add",
+          "evolve ship"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "review-order-lint-stage-review",
+      "layer": "L2",
+      "kind": "rule",
+      "summary": "Order the console ship: edit, lint, stage every new file, run the floor, run the review seats, run the gate, then ship.",
+      "bytes": 1057,
+      "path": "guidance/rules/review-order-lint-stage-review.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve agent run",
+          "evolve commit-gate run"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "reset-sha-after-rebase-ship",
+      "layer": "L2",
+      "kind": "rule",
+      "summary": "After a rebase, rebuild the binary and run evolve reset-sha before you ship again in the same worktree.",
+      "bytes": 766,
+      "path": "guidance/rules/reset-sha-after-rebase-ship.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve ship"
+        ],
+        "tasks": [],
+        "failures": [
+          "SELF_SHA_TAMPERED"
+        ]
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "rerun-guard-after-rebase",
+      "layer": "L2",
+      "kind": "rule",
+      "summary": "After a rebase, rerun each whole-package guard test that the change adds, before you push.",
+      "bytes": 629,
+      "path": "guidance/rules/rerun-guard-after-rebase.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "git rebase"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "landing-patch-audit",
+      "layer": "L2",
+      "kind": "rule",
+      "summary": "After a landing by git apply --3way, compare per-file numstat with the lane and place each changelog entry at the top.",
+      "bytes": 730,
+      "path": "guidance/rules/landing-patch-audit.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "git apply --3way"
+        ],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "ci-floor-before-console-ship",
+      "layer": "L2",
+      "kind": "rule",
+      "summary": "Before a console ship, run the CI checks that the commit gate skips, on the composed tree, and run them before the review seats.",
+      "bytes": 1019,
+      "path": "guidance/rules/ci-floor-before-console-ship.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve ship"
+        ],
+        "tasks": [
+          "console ship"
+        ],
+        "failures": []
+      },
+      "enforced_by": []
+    },
+    {
+      "id": "builder-baseline-growth-check",
+      "layer": "L2",
+      "kind": "rule",
+      "summary": "Read the diff of each baseline, ratchet and allowlist file that a builder touched. Revert any growth and fix the cause.",
+      "bytes": 836,
+      "path": "guidance/rules/builder-baseline-growth-check.md",
+      "audience": [
+        "console"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [
+          "evolve agent run console-builder"
+        ],
+        "tasks": [
+          "builder review"
+        ],
+        "failures": []
+      },
+      "enforced_by": []
     }
   ]
 }

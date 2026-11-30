@@ -210,6 +210,44 @@ The 143 memory feedback files sort into these outcomes. The list of each file an
 - `no_feature_flags_use_design_patterns` and `no_feature_flag_sprawl` become `no-feature-flags`;
 - `session_handoff_at_40pct` and `refresh_context_at_40pct` stay in memory as one personal note.
 
+**F9.3** The batch 2 inventory lists 40 memory files. Each row gives the outcome and the registry id. A merge puts several files into one rule. A retire has no registry file.
+
+| Memory file | Outcome | Registry id |
+|---|---|---|
+| `gate_exit_code_through_pipe`, `never_tail_a_verdict_verb`, `gate_and_commit_chained` | merge | `commit-gate-unpiped` |
+| `no_fallback_rerun_of_mutating_command` | promote | `no-fallback-rerun-mutating` |
+| `attest_only_reviewers_that_ran` | promote | `attest-only-reviewers-that-ran` |
+| `git_add_explicit_paths` | promote | `git-add-explicit-paths` |
+| `lint_before_review`, `stage_new_files_before_review`, `stage_before_local_floor` | merge | `review-order-lint-stage-review` |
+| `reship_after_rebase_resets_sha` | promote | `reset-sha-after-rebase-ship` |
+| `rerun_guard_after_rebase` | promote | `rerun-guard-after-rebase` |
+| `landing_patch_audit` | promote | `landing-patch-audit` |
+| `console_ship_runs_ci_floor`, `whole_tree_ratchets_before_ship`, `local_floor_includes_integration_tier` | merge | `ci-floor-before-console-ship` |
+| `builder_baseline_growth_check` | promote | `builder-baseline-growth-check` |
+| `test_pipe_pipefail_sigpipe` | retire: the bash test tree is gone | none |
+| `ship_bypass_var` | retire: `commit-through-ship` covers it | none |
+| `commit_prefix_gate_root_md_glob` | retire: fixed in the gate | none |
+| `skip_reviewers_for_docs` | retire: F9.1 | none |
+| `no_pr_merges_mid_wave`, `boundary_only_main_tree_writes` | merge | `no-pr-merges-mid-wave` |
+| `merge_only_all_green_and_loop_pid`, `merge_yourself` | merge | `merge-only-all-green-checks` |
+| `pgrep_wait_self_match_deadlock`, the process part of `merge_only_all_green_and_loop_pid` | merge | `pgrep-pattern-self-match` |
+| `pool_live_from_signals_not_status` | promote | `pool-live-from-signals` |
+| `boundary_never_blocks_the_wave` | promote | `boundary-never-blocks-the-wave` |
+| `batch_needs_green_complete_main` | promote | `batch-needs-green-main` |
+| `boundary_chain_gates_on_stop_rc` | promote | `boundary-chain-gates-on-stop-rc` |
+| `brake_on_consistent_failure` | promote | `brake-on-consistent-failure` |
+| `resume_all_paused_concurrently` | promote | `resume-all-paused-concurrently` |
+| `train_needs_linear_prs` | promote | `linear-prs-for-the-train` |
+| `midwave_inbox_mutations_refused` | promote | `midwave-inbox-mutations-refused` |
+| `publish_console_inbox_adds`, `inbox_restore_creates_duplicate_claim` | merge | `inbox-handling-at-boundary` |
+| `wave_max_cycles_counts_waves` | promote | `wave-max-cycles-counts-waves` |
+| `static_gc_flow_cycle_and_wave` | promote | `static-gc-each-cycle-and-wave` |
+| `gc_never_touches_running` | promote | `gc-never-touches-running` |
+| `verify_remote_pr_before_branch_delete` | promote | `verify-remote-before-branch-delete` |
+| `one_builder_seat_per_worktree` | promote | `one-builder-seat-per-worktree` |
+
+The memory files sit outside the repository. The console replaces each migrated file with a pointer line to its registry id.
+
 ### 9.2 Candidate designs
 
 The criteria score 1 (poor) to 5 (good).
@@ -290,7 +328,7 @@ The commit rules (`commit-gate-unpiped` and the staging rules) are L2 of `commit
 | G3 action and SessionStart hooks | not started | `.claude/settings.json` has no such hook | none: draft `guidance-action-and-session-hooks` |
 | G4 `Paths` selector | done | cycle commit [`09ecdad`](https://github.com/mickeyyaya/evolve-loop/commit/09ecdad80fa018342d02b57fa8693879e9d4ca59); `go/internal/policy/overlays.go:38` | none (consumed) |
 | G5 migration, batch 1 | done | [#1138](https://github.com/mickeyyaya/evolve-loop/pull/1138) ([`78fcb1f`](https://github.com/mickeyyaya/evolve-loop/commit/78fcb1f3d19778e16187e6c05cd2bf8cb9a2aee2)); 23 files in `guidance/rules/` | none |
-| G5 migration, batch 2 | not started | No batch 2 PR found | `guidance-migrate-batch-2-commit-boundary` |
+| G5 migration, batch 2 | built, 2026-11-29 | 27 rules in `guidance/rules/` (50 files); inventory in F9.3. The memory pointers and the `AGENTS.md` cleanup stay open | `guidance-migrate-batch-2-commit-boundary` |
 | G5 migration, batch 3 | not started | No change list found | none: draft `guidance-migrate-batch-3-rest` |
 | G6 trigger evals | not started | No `skills/*/evals` folder found | none: draft `guidance-skill-trigger-evals` |
 | G7 with-and-without eval of L0 | not started | No change list found | none: draft `guidance-l0-with-without-eval` |

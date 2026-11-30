@@ -31,3 +31,40 @@ Each row is one active rule of the registry. Open the body of a rule when your t
 | [one-home-no-duplicates](rules/one-home-no-duplicates.md) | Never duplicate logic, settings or prose. Keep each in one home, and generate each copy from it. | all | all | — | — |
 | [issue-gets-a-record](rules/issue-gets-a-record.md) | Record each issue, alert or mistake through issue-record. Capture its evidence by code before the fix, and cite that evidence for each fact. | all | all | failures: test-failure, ci-red, gate-refusal, warn-signal, incident-signal, selfheal-incident, wrong-claim, revert, operator-correction | — |
 | [skill-portable-with-evals](rules/skill-portable-with-evals.md) | Each skill of this project runs unchanged on every LLM CLI, takes its scope as parameters, and carries its eval set and its verification section. | all | all | — | — |
+
+## L1 Role
+
+| Id | Summary | Audience | Families | Triggers | Enforced by |
+|---|---|---|---|---|---|
+| [no-pr-merges-mid-wave](rules/no-pr-merges-mid-wave.md) | Merge PRs and write tracked files into the main tree only at a wave boundary. When green PRs wait and the pool is idle, brake. | console | all | actions: gh pr merge, evolve integration batch, evolve wave next | — |
+| [merge-only-all-green-checks](rules/merge-only-all-green-checks.md) | Merge a PR yourself at the boundary, and only when every check has the result pass. Not pending is not green. | console | all | actions: gh pr merge | — |
+| [pgrep-pattern-self-match](rules/pgrep-pattern-self-match.md) | Target a process by its exact binary argv. Never match a pattern that your own chain command line contains. | console | all | actions: pgrep -f | — |
+| [pool-live-from-signals](rules/pool-live-from-signals.md) | Count the live lanes from the last LOOP_ORCH signal, not from wave status. When live is under the minimum and the pool is idle, brake. | console | all | actions: evolve wave status, evolve wave watch | — |
+| [boundary-never-blocks-the-wave](rules/boundary-never-blocks-the-wave.md) | When main is green at the boundary, start the next wave at once. Batch only a few ready PRs and defer the rest. | console | all | actions: evolve wave next | — |
+| [batch-needs-green-main](rules/batch-needs-green-main.md) | Start an integration batch only when required CI at the base of main is complete and green. Watch the integration CI runs. | console | all | actions: evolve integration batch | — |
+| [boundary-chain-gates-on-stop-rc](rules/boundary-chain-gates-on-stop-rc.md) | A boundary chain goes on only when evolve wave stop exits 0. Check the exit code of each later step too. | console | all | actions: evolve wave stop | — |
+| [brake-on-consistent-failure](rules/brake-on-consistent-failure.md) | On a consistent failure or a wave-wide stall, run loop-stop at once and fix the blocker before the next wave. | console | all | actions: evolve loop-stop, evolve wave next; failures: the same failure fingerprint in 2 cycles, 0 ships with many lanes | — |
+| [resume-all-paused-concurrently](rules/resume-all-paused-concurrently.md) | Resume all paused cycles at once through the wave lanes, with cycle resume --all and wave next. Never resume one at a time. | console | all | actions: evolve cycle resume, evolve wave next | — |
+| [linear-prs-for-the-train](rules/linear-prs-for-the-train.md) | Never merge main into a console PR branch. Rebuild a conflicting PR as a new branch from origin/main. | console | all | actions: evolve integration record-pr | — |
+| [midwave-inbox-mutations-refused](rules/midwave-inbox-mutations-refused.md) | While a lane is live, inbox edit, route and withdraw are refused, not queued. Only inbox add takes effect mid-wave. | console | all | actions: evolve inbox route-console, evolve inbox edit, evolve inbox withdraw | — |
+| [inbox-handling-at-boundary](rules/inbox-handling-at-boundary.md) | Publish console inbox adds in an inbox PR at each boundary. Never git restore an inbox item that a processing claim holds. | console | all | actions: evolve inbox add, git restore; failures: triage-empty-commitment-claimable-work | — |
+| [wave-max-cycles-counts-waves](rules/wave-max-cycles-counts-waves.md) | Launch a wave with plain evolve wave next. In fleet mode, --max-cycles counts inner waves, not cycles. | console | all | actions: evolve wave next, evolve loop | — |
+| [static-gc-each-cycle-and-wave](rules/static-gc-each-cycle-and-wave.md) | Run the static gc flow at each cycle and again at wave completion. It cleans cache, temp files, merged branches and worktrees. | console | all | failures: disk guard pause | — |
+| [gc-never-touches-running](rules/gc-never-touches-running.md) | Gc and the host sentinel recycle only completed or orphaned targets. Spare any target whose liveness you cannot prove. | all | all | actions: evolve gc | — |
+| [verify-remote-before-branch-delete](rules/verify-remote-before-branch-delete.md) | Before you delete a branch or worktree, check the remote branch, the open PRs and uncommitted files, not only the local ref. | console | all | actions: git branch -D, git worktree remove | — |
+| [one-builder-seat-per-worktree](rules/one-builder-seat-per-worktree.md) | Never run two console-builder seats in one worktree at once, even with disjoint writable files. | console | all | actions: evolve agent run console-builder | — |
+
+## L2 Situation
+
+| Id | Summary | Audience | Families | Triggers | Enforced by |
+|---|---|---|---|---|---|
+| [commit-gate-unpiped](rules/commit-gate-unpiped.md) | Run the commit gate and each verdict verb with no pipe, and chain the commit with && only. Read all output and the exit code. | console | all | actions: evolve commit-gate run, evolve ship | — |
+| [no-fallback-rerun-mutating](rules/no-fallback-rerun-mutating.md) | Never put a state-changing command on both sides of \|\|. A parse failure of the first side runs the command a second time. | all | all | actions: evolve wave next, evolve inbox add | — |
+| [attest-only-reviewers-that-ran](rules/attest-only-reviewers-that-ran.md) | Attest only the reviewers that ran. A lane cannot start sub-agents, so it stages and does not commit; the console runs the reviews. | console | all | actions: evolve commit-gate run | — |
+| [git-add-explicit-paths](rules/git-add-explicit-paths.md) | Stage with explicit paths, never git add -A. Before ship, check that git status shows only your files, because ship stages the whole tree. | all | all | actions: git add, evolve ship | — |
+| [review-order-lint-stage-review](rules/review-order-lint-stage-review.md) | Order the console ship: edit, lint, stage every new file, run the floor, run the review seats, run the gate, then ship. | console | all | actions: evolve agent run, evolve commit-gate run | — |
+| [reset-sha-after-rebase-ship](rules/reset-sha-after-rebase-ship.md) | After a rebase, rebuild the binary and run evolve reset-sha before you ship again in the same worktree. | console | all | actions: evolve ship; failures: SELF_SHA_TAMPERED | — |
+| [rerun-guard-after-rebase](rules/rerun-guard-after-rebase.md) | After a rebase, rerun each whole-package guard test that the change adds, before you push. | console | all | actions: git rebase | — |
+| [landing-patch-audit](rules/landing-patch-audit.md) | After a landing by git apply --3way, compare per-file numstat with the lane and place each changelog entry at the top. | console | all | actions: git apply --3way | — |
+| [ci-floor-before-console-ship](rules/ci-floor-before-console-ship.md) | Before a console ship, run the CI checks that the commit gate skips, on the composed tree, and run them before the review seats. | console | all | actions: evolve ship; tasks: console ship | — |
+| [builder-baseline-growth-check](rules/builder-baseline-growth-check.md) | Read the diff of each baseline, ratchet and allowlist file that a builder touched. Revert any growth and fix the cause. | console | all | actions: evolve agent run console-builder; tasks: builder review | — |
