@@ -64,9 +64,11 @@ type composedGateScope struct {
 	packages func(scope changedpkgs.Scope, worktree string) ([]string, bool)
 }
 
+const composedTestGate = "test"
+
 var composedGateScopes = map[string]composedGateScope{
-	"test":     {variable: "FAST_PKGS", packages: scopedTestPackages},
-	"apicover": {variable: "APICOVER_PKGS", packages: scopedEnforcedPackages},
+	composedTestGate: {variable: "FAST_PKGS", packages: scopedTestPackages},
+	"apicover":       {variable: "APICOVER_PKGS", packages: scopedEnforcedPackages},
 }
 
 func scopedTestPackages(scope changedpkgs.Scope, _ string) ([]string, bool) {
@@ -112,6 +114,7 @@ func composedGatesTo(log io.Writer) func(ctx context.Context, worktree string) m
 				results[gate] = run.scoped(ctx, gate, target, scope)
 			}
 		}
+		recordCompositionReceipt(ctx, log, worktree, scope, results)
 		recordScopedShadow(ctx, log, worktree, results)
 		return results
 	}

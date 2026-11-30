@@ -184,17 +184,18 @@ func TestPhaseRun_ACarriedLanePassesTheEarlyCheckAndRunsThePack(t *testing.T) {
 	}
 }
 
-func TestPhaseRun_ALaneThatTookAnIdentityCarryKeepsTodaysOrder(t *testing.T) {
+func TestEarlyFastForward_ALaneNotAuditedOnItsBaseStopsBeforeTheRepoContractGate(t *testing.T) {
 	t.Parallel()
 	l := newEarlyFixture(t, true)
 	l.seed(t)
 	l.moveMain(t)
 	l.base = strings.TrimSpace(runGitOut(t, l.repo, "rev-parse", "HEAD"))
 
-	_, err := l.ship(t, true)
+	resp, err := l.ship(t, true)
 
-	if l.packs != 1 {
-		t.Fatalf("pack ran %d time(s), want 1: the auditor row names an older base than the lane (err=%v)", l.packs, err)
+	requireFleetRebase(t, resp, err)
+	if l.packs != 0 {
+		t.Fatalf("the repo-contract pack ran %d time(s) for a lane whose audit names an older base than the lane", l.packs)
 	}
 }
 

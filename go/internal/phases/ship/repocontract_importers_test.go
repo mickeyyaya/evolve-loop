@@ -2,6 +2,7 @@ package ship
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -162,5 +163,78 @@ func TestRepoContractGateRoot_UnresolvableTypedWorktreeFailsClosed(t *testing.T)
 	opts = Options{Class: ClassManual, ProjectRoot: repo}
 	if root, base, err := repoContractGateRoot(&opts); err != nil || root != repo || base != "HEAD" {
 		t.Fatalf("manual class: root=%q base=%q err=%v", root, base, err)
+	}
+}
+
+func receiptFixture(t *testing.T) (repo string) {
+	t.Helper()
+	repo, goDir := importerFixture(t)
+	mustWrite(t, filepath.Join(goDir, "internal", "base", "base.go"), "package base\n\nconst Stop = \"new-stop\"\n")
+	return repo
+}
+
+func TestImporterBackstop_SkipsThePackagesOfTheReceiptTree(t *testing.T) {
+	t.Parallel()
+	repo := receiptFixture(t)
+	if err := WriteCompositionReceipt(context.Background(), repo, []string{"./internal/user/..."}); err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := runRepoContractGate(context.Background(), "enforce", repo, "", &out); err != nil {
+		t.Fatalf("a package the composed gates passed on this tree runs again: %v", out.String())
+	}
+	if strings.Contains(out.String(), "./internal/user/...") {
+		t.Errorf("the receipt package must not run again: %q", out.String())
+	}
+	if !strings.Contains(out.String(), "./internal/base/... ./internal/xonly/...") {
+		t.Errorf("the other packages of the closure still run: %q", out.String())
+	}
+}
+
+func TestImporterBackstop_AReceiptOfAnotherTreeSkipsNothing(t *testing.T) {
+	t.Parallel()
+	repo := receiptFixture(t)
+	if err := WriteCompositionReceipt(context.Background(), repo, []string{"./internal/user/..."}); err != nil {
+		t.Fatal(err)
+	}
+	mustWrite(t, filepath.Join(repo, "go", "internal", "other", "other.go"), "package other\n\nconst Unrelated = 3\n")
+	err := runRepoContractGate(context.Background(), "enforce", repo, "", io.Discard)
+	if se, ok := shiperr.AsShipError(err); !ok || se.Code != shiperr.CodeRepoContractGate {
+		t.Fatalf("a receipt of another tree must skip nothing, so the red importer blocks: got %v", err)
+	}
+}
+
+func TestReceiptPackages_ReadsOnlyAValidReceiptOfTheSameTree(t *testing.T) {
+	t.Parallel()
+	repo := receiptFixture(t)
+	ctx := context.Background()
+	if got := receiptPackages(ctx, repo); got != nil {
+		t.Fatalf("no receipt file: got %v", got)
+	}
+	path := filepath.Join(repo, ".evolve", "composition-receipt.json")
+	mustWrite(t, path, "{not json")
+	if got := receiptPackages(ctx, repo); got != nil {
+		t.Fatalf("a broken receipt: got %v", got)
+	}
+	if err := WriteCompositionReceipt(ctx, repo, []string{"./a/..."}); err != nil {
+		t.Fatal(err)
+	}
+	if got := receiptPackages(ctx, repo); len(got) != 1 || got[0] != "./a/..." {
+		t.Fatalf("a receipt of this tree: got %v", got)
+	}
+}
+
+func TestWriteCompositionReceipt_FailsWhenTheTreeCannotBeIdentified(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	err := WriteCompositionReceipt(context.Background(), root, []string{"./a/..."})
+	if err == nil || errors.Unwrap(err) == nil {
+		t.Fatalf("a root that is no repository: got %v, want a wrapped tree id error", err)
+	}
+	if _, serr := os.Stat(receiptPath(root)); !os.IsNotExist(serr) {
+		t.Fatalf("no receipt may exist (stat err %v)", serr)
+	}
+	if got := receiptPackages(context.Background(), t.TempDir()); got != nil {
+		t.Fatalf("got %v", got)
 	}
 }

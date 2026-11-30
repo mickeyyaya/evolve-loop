@@ -18,7 +18,7 @@ func checkEarlyFastForward(ctx context.Context, opts *Options) error {
 		return nil
 	}
 	s, commit, ok := earlyLane(ctx, opts)
-	if !ok || !s.auditedOnLaneBase() || s.planCatchUp().advances() || !s.carriesWork() {
+	if !ok || !s.hasRunAudit() || s.planCatchUp().advances() || !s.carriesWork() {
 		return nil
 	}
 	return s.checkFastForward(commit)
@@ -41,13 +41,13 @@ func earlyLane(ctx context.Context, opts *Options) (*worktreeShip, string, bool)
 	return s, commit, err == nil
 }
 
-func (s *worktreeShip) auditedOnLaneBase() bool {
+func (s *worktreeShip) hasRunAudit() bool {
 	runID, err := runIDForShip(s.opts)
 	if err != nil {
 		return false
 	}
-	entry, err := latestRunAudit(s.opts, runID)
-	return err == nil && entry.AuditedBase() == s.opts.WorktreeBaseSHA
+	_, err = latestRunAudit(s.opts, runID)
+	return err == nil
 }
 
 func (s *worktreeShip) carriesWork() bool {
