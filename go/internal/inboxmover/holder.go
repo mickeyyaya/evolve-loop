@@ -106,12 +106,13 @@ func (j holderJudge) resumable(st holderState) (string, error) {
 	if st.path == "" {
 		return "", errors.New("no cycle state")
 	}
-	rp, err := core.CheckpointResumable(st.path, j.projectRoot, core.ResumeOptions{})
-	switch {
-	case err != nil:
+	resumable := core.CheckpointResumable
+	if st.perRun {
+		resumable = core.PerRunCheckpointResumable
+	}
+	rp, err := resumable(st.path, j.projectRoot, core.ResumeOptions{})
+	if err != nil {
 		return "", err
-	case st.perRun && !core.IsResumableReason(rp.Reason):
-		return "", fmt.Errorf("%w: loop --resume skips a per-run checkpoint with reason %q", core.ErrNoCheckpoint, rp.Reason)
 	}
 	return rp.Reason, nil
 }

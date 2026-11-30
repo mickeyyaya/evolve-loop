@@ -11,6 +11,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxbatch"
+	"github.com/mickeyyaya/evolve-loop/go/internal/inboxtest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
 )
 
@@ -431,5 +432,29 @@ func TestAbsorbRootCopies_ParksADifferentRootCopyAndKeepsTheClaim(t *testing.T) 
 	}
 	if len(rec.records) != 1 || rec.records[0].Action != "park" || AbsorbDropped != "dropped" {
 		t.Errorf("ledger = %+v; want one park line", rec.records)
+	}
+}
+
+func TestSurveyClaims_CarriesTheParkedOriginConflicts(t *testing.T) {
+	root := inboxtest.CurationRoot(t, map[string]string{"origin-conflicts/cycle-1828/parked-beta.json": `{"id":"parked-beta"}`})
+	survey, err := SurveyClaims(Options{ProjectRoot: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var parked []ParkedConflict = survey.Parked
+	if len(parked) != 1 || parked[0].ID != "parked-beta" || parked[0].Cycle != 1828 || parked[0].Path == "" {
+		t.Errorf("parked = %+v; want parked-beta of cycle 1828", parked)
+	}
+}
+
+func TestSurveyClaims_FailsWhenAParkedCycleDirIsUnreadable(t *testing.T) {
+	root := inboxtest.CurationRoot(t, map[string]string{"origin-conflicts/cycle-1828/parked-beta.json": `{"id":"parked-beta"}`})
+	dir := filepath.Join(root, ".evolve", "inbox", "origin-conflicts", "cycle-1828")
+	if err := os.Chmod(dir, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+	if _, err := SurveyClaims(Options{ProjectRoot: root}); err == nil {
+		t.Error("an unreadable parked cycle dir must fail the survey")
 	}
 }

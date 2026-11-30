@@ -66,8 +66,10 @@ func (m *Mover) absorbOne(it ClaimedItem) (Absorbed, error) {
 	return a, nil
 }
 
+const parkedConflictsDir = "origin-conflicts"
+
 func (m *Mover) parkPath(cycle int, base string) string {
-	return filepath.Join(m.inboxDir, "origin-conflicts", "cycle-"+strconv.Itoa(cycle), base)
+	return filepath.Join(m.inboxDir, parkedConflictsDir, "cycle-"+strconv.Itoa(cycle), base)
 }
 
 func (m *Mover) parkEntry(taskID string, cycle int, from, parked, reason string) ledgerEntry {

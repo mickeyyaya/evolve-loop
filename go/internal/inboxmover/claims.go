@@ -26,8 +26,15 @@ type EmptyClaimDir struct {
 }
 
 type ClaimSurvey struct {
-	Claims    []HeldClaim     `json:"claims"`
-	EmptyDirs []EmptyClaimDir `json:"empty_dirs"`
+	Claims    []HeldClaim      `json:"claims"`
+	EmptyDirs []EmptyClaimDir  `json:"empty_dirs"`
+	Parked    []ParkedConflict `json:"parked_origin_conflicts"`
+}
+
+type ParkedConflict struct {
+	ID    string `json:"id"`
+	Path  string `json:"path"`
+	Cycle int    `json:"cycle"`
 }
 
 type ClaimOutcome string
@@ -68,7 +75,14 @@ func SurveyClaims(opts Options) (ClaimSurvey, error) {
 		return ClaimSurvey{}, err
 	}
 	judge := newHolderJudge(opts)
-	survey := ClaimSurvey{Claims: []HeldClaim{}, EmptyDirs: []EmptyClaimDir{}}
+	parked, err := lifecycle.ListParkedConflicts(opts.InboxDir)
+	if err != nil {
+		return ClaimSurvey{}, err
+	}
+	survey := ClaimSurvey{Claims: []HeldClaim{}, EmptyDirs: []EmptyClaimDir{}, Parked: []ParkedConflict{}}
+	for _, p := range parked {
+		survey.Parked = append(survey.Parked, ParkedConflict{ID: p.ID, Path: p.Path, Cycle: p.Cycle})
+	}
 	for _, it := range list.Items {
 		survey.Claims = append(survey.Claims, HeldClaim{ID: it.ID, Path: it.Path, Duplicate: it.Duplicate, Holder: judge.classify(it.Cycle)})
 	}

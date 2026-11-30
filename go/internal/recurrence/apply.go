@@ -139,6 +139,10 @@ const (
 	itemClaimed
 )
 
+func underDir(rel, dir string) bool {
+	return strings.HasPrefix(rel, dir+string(filepath.Separator))
+}
+
 func findItem(inboxDir, id string) (state itemState) {
 	_ = filepath.Walk(inboxDir, func(p string, info os.FileInfo, err error) error {
 		if err != nil || info.IsDir() || filepath.Ext(p) != ".json" || state != itemAbsent {
@@ -154,12 +158,14 @@ func findItem(inboxDir, id string) (state itemState) {
 		if json.Unmarshal(raw, &it) != nil || inboxbatch.ItemID(it.ID, p) != id {
 			return nil
 		}
-		rel, relErr := filepath.Rel(inboxDir, p)
-		if relErr == nil && strings.HasPrefix(rel, "processing"+string(filepath.Separator)) {
+		rel, _ := filepath.Rel(inboxDir, p)
+		switch {
+		case underDir(rel, "processing"):
 			state = itemClaimed
-			return nil
+		case underDir(rel, "origin-conflicts"), underDir(rel, "processed"):
+		default:
+			state = itemOpen
 		}
-		state = itemOpen
 		return nil
 	})
 	return state

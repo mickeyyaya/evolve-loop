@@ -35,6 +35,12 @@ func runInboxClaims(root string, args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	fmt.Fprintf(stdout, "%d claim(s); %d empty claim dir(s), %d of them stale (evolve gc removes those)\n", len(survey.Claims), len(survey.EmptyDirs), stale)
+	for _, p := range survey.Parked {
+		fmt.Fprintf(stdout, "%s  cycle-%d  parked origin conflict  %s\n", p.ID, p.Cycle, p.Path)
+	}
+	if len(survey.Parked) > 0 {
+		fmt.Fprintf(stdout, "%d parked origin conflict(s) in the inbox\n", len(survey.Parked))
+	}
 	return 0
 }
 

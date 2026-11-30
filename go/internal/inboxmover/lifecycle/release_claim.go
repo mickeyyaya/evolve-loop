@@ -58,6 +58,27 @@ func ListClaims(inboxDir string) (ClaimList, error) {
 	return list, nil
 }
 
+type ParkedItem struct {
+	ID string
+	Location
+}
+
+func ListParkedConflicts(inboxDir string) ([]ParkedItem, error) {
+	var out []ParkedItem
+	for _, dir := range inboxbatch.CycleDirs(filepath.Join(inboxDir, parkedConflictsDir)) {
+		cycle, _ := inboxbatch.ParseProcessingCycle(filepath.Base(dir))
+		entries, err := jsonEntries(dir)
+		if err != nil {
+			return nil, fmt.Errorf("list parked conflicts: scan %s: %w", dir, err)
+		}
+		for _, e := range entries {
+			path := filepath.Join(dir, e.Name())
+			out = append(out, ParkedItem{ID: readTaskIDOrUnknown(path), Location: Location{Path: path, Cycle: cycle}})
+		}
+	}
+	return out, nil
+}
+
 func pathsByID(dir string) (map[string]string, error) {
 	entries, err := jsonEntries(dir)
 	paths := make(map[string]string, len(entries))

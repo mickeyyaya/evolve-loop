@@ -594,6 +594,17 @@ func CheckpointResumable(statePath, projectRoot string, opts ResumeOptions) (*Re
 	return loadResumeStateFrom(statePath, projectRoot, opts.withDefaults().withMaxAge(filepath.Join(projectRoot, ".evolve")))
 }
 
+func PerRunCheckpointResumable(statePath, projectRoot string, opts ResumeOptions) (*ResumePoint, error) {
+	rp, err := CheckpointResumable(statePath, projectRoot, opts)
+	if err != nil {
+		return nil, err
+	}
+	if !IsResumableReason(rp.Reason) {
+		return nil, fmt.Errorf("%w: loop --resume skips a per-run checkpoint with reason %q", ErrNoCheckpoint, rp.Reason)
+	}
+	return rp, nil
+}
+
 func (o ResumeOptions) withDefaults() ResumeOptions {
 	if o.MainAhead == nil {
 		o.MainAhead = defaultMainAhead
