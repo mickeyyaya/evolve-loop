@@ -44,3 +44,10 @@
 - **cycle-646**: the three personas' `## STOP CRITERION` blocks were deduplicated into a shared reference. 751 was the pre-dedupe combined line count, and it stayed as the standing budget.
 - **cycle-1551**: a persona-less menu phase killed a lane. The hardening added `ErrNoSource` so a nil source cannot pass as one missing doc. See the incident record.
 - **ADR-0099 re-baseline (2026-09-09)**: the router prose pin measured a region that included the generated recipe table. It failed four bytes over its cap on the first new recipe row. The pin now measures prose only. The prose was 2349 bytes at the re-baseline. The ceiling is 3000 (about +28%) and the floor is 1200 (about 50%).
+
+## Persona-standard lint
+
+- `LintPersona` and `LintPersonaTree` check rules L1 to L7 of [persona-writing.md](../../conventions/persona-writing.md) section 9. Each finding has severity `warning`, and no caller fails on a finding.
+- `evolve skills check` prints each finding as `WARN: persona-standard <rule> <file>:<line>: <message>`. The exit code stays 0.
+- Reference files (`*-reference.md`) carry no line budget and no closing checklist. The line budget of a persona is 200.
+- L7 allows the tags `example` and `untrusted_data`. It reports each other tag once per persona.

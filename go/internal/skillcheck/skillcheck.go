@@ -7,8 +7,10 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -121,6 +123,10 @@ func Run(projectRoot string, write bool, stdout, stderr io.Writer) int {
 	for _, w := range warns {
 		fmt.Fprintln(stderr, "WARN:", w)
 	}
+	if err := reportPersonaStandard(projectRoot, stderr); err != nil {
+		fmt.Fprintf(stderr, "%v\n", err)
+		return 1
+	}
 	drift := false
 	for _, ne := range nameErrs {
 		fmt.Fprintln(stderr, ne)
@@ -154,6 +160,20 @@ func Run(projectRoot string, write bool, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "[skills] check OK — all phase-facts regions in sync, all commands mirrored, Codex manifests projected, all names match dirs")
 	}
 	return 0
+}
+
+func reportPersonaStandard(projectRoot string, stderr io.Writer) error {
+	findings, err := prompts.LintPersonaTree(os.DirFS(projectRoot), "agents")
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	for _, f := range findings {
+		fmt.Fprintln(stderr, "WARN:", f.String())
+	}
+	return nil
 }
 
 func reportHostSkills(projectRoot string, stderr io.Writer) int {
