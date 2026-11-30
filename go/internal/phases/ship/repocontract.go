@@ -482,7 +482,8 @@ func runRepoContractSteps(ctx context.Context, out packLog, gate, root, baseRef,
 	if err != nil {
 		return err
 	}
-	return runImporterBackstop(ctx, out, root, moduleDir, workspace, files, untagged, cleared)
+	alreadyRun := append(slices.Clone(untagged), receiptPackages(ctx, root)...)
+	return runImporterBackstop(ctx, out, root, moduleDir, workspace, files, alreadyRun, cleared)
 }
 
 func runFixedPack(ctx context.Context, out packLog, gate, root, baseRef, workspace string, changed []string) error {
