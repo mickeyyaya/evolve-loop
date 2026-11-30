@@ -899,6 +899,7 @@
 ./internal/incidentbundle
 ./internal/evidencex
 ./internal/incidentkb
+./internal/incidentcheck
 ./internal/stageevidence
 ./internal/cli/landcmd
 ./internal/hostpressure
