@@ -104,18 +104,17 @@ func TestApplyPolicyStages_PolicyKnobsOverrideTheRegistry(t *testing.T) {
 	}
 }
 
-func TestLoad_GateStagesUseDefaults(t *testing.T) {
+func TestLoad_GateStagesAreAuthoredByPolicyAlone(t *testing.T) {
+	t.Parallel()
 	absent := filepath.Join(t.TempDir(), "absent.json")
 
 	cfg, ws := Load(absent)
-	if cfg.EvalGate != StageEnforce {
-		t.Errorf("default EvalGate = %v, want StageEnforce", cfg.EvalGate)
-	}
-	if cfg.ContractGate != StageEnforce {
-		t.Errorf("default ContractGate = %v, want StageEnforce", cfg.ContractGate)
-	}
-	if cfg.TriageCapGate != StageEnforce {
-		t.Errorf("default TriageCapGate = %v, want StageEnforce", cfg.TriageCapGate)
+	for name, got := range map[string]Stage{
+		"EvalGate": cfg.EvalGate, "ContractGate": cfg.ContractGate, "TriageCapGate": cfg.TriageCapGate, "TopNGate": cfg.TopNGate,
+	} {
+		if got != StageOff {
+			t.Errorf("%s = %v, want the zero value: policy.GatesConfig is the one authority", name, got)
+		}
 	}
 	if hasWarning(ws, "unknown-value") {
 		t.Errorf("removed gate env keys should be ignored without warnings: %+v", ws)

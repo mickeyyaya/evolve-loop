@@ -79,30 +79,32 @@ func TestC34_005_GatesConfigDefaults(t *testing.T) {
 }
 
 func TestC34_NEG1_DefaultContractGateIsEnforce(t *testing.T) {
-	cfg, _ := config.Load("")
+	g := policy.Policy{}.GatesConfig()
+	cfg, _ := config.New().ApplyPolicyStages(config.RoutingConfig{}, config.PolicyStages{
+		ContractGate:  g.ContractGate,
+		EvalGate:      g.EvalGate,
+		TriageCapGate: g.TriageCapGate,
+		ReviewGate:    g.ReviewGate,
+	})
 
 	if cfg.ContractGate != config.StageEnforce {
-		t.Errorf("RED: config.Load(emptyEnv).ContractGate = %v, want StageEnforce (%v).\n"+
-			"Removing env reads from applyEnv must not change the default.\n"+
-			"config.defaults() must still set ContractGate: StageEnforce.",
+		t.Errorf("RED: ContractGate after the policy projection = %v, want StageEnforce (%v).\n"+
+			"policy.GatesConfig is the single authority for the gate stages.",
 			cfg.ContractGate, config.StageEnforce)
 	}
 
 	if cfg.EvalGate != config.StageEnforce {
-		t.Errorf("RED: config.Load(emptyEnv).EvalGate = %v, want StageEnforce (%v).\n"+
-			"Removing env reads from applyEnv must not change the default.",
+		t.Errorf("RED: EvalGate after the policy projection = %v, want StageEnforce (%v).",
 			cfg.EvalGate, config.StageEnforce)
 	}
 
 	if cfg.TriageCapGate != config.StageEnforce {
-		t.Errorf("RED: config.Load(emptyEnv).TriageCapGate = %v, want StageEnforce (%v).\n"+
-			"Removing env reads from applyEnv must not change the default.",
+		t.Errorf("RED: TriageCapGate after the policy projection = %v, want StageEnforce (%v).",
 			cfg.TriageCapGate, config.StageEnforce)
 	}
 
 	if cfg.ReviewGate != config.StageOff {
-		t.Errorf("RED: config.Load(emptyEnv).ReviewGate = %v, want StageOff (%v).\n"+
-			"ReviewGate is not set in defaults() so must be zero (StageOff) with empty env.",
+		t.Errorf("RED: ReviewGate after the policy projection = %v, want StageOff (%v).",
 			cfg.ReviewGate, config.StageOff)
 	}
 }

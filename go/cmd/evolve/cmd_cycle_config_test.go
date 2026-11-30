@@ -115,6 +115,24 @@ func TestPolicyStagesOf_ProjectsThePolicyAccessors(t *testing.T) {
 	}
 }
 
+func TestGateDefaults_PolicyIsSingleAuthority(t *testing.T) {
+	t.Parallel()
+	pol := policy.Policy{}
+	loader := wiredRoutingConfigLoader(nil)
+	cfg, _ := loader.Load(filepath.Join(t.TempDir(), "absent.json"))
+	cfg, ws := loader.ApplyPolicyStages(cfg, policyStagesOf(pol.GatesConfig(), pol.RecoveryConfig(), pol.RouterConfig(), pol.ParallelEvaluateConfig()))
+	if len(ws) != 0 {
+		t.Fatalf("warnings = %+v, want none", ws)
+	}
+	for name, got := range map[string]config.Stage{
+		"EvalGate": cfg.EvalGate, "ContractGate": cfg.ContractGate, "TriageCapGate": cfg.TriageCapGate, "TopNGate": cfg.TopNGate,
+	} {
+		if got != config.StageEnforce {
+			t.Errorf("%s = %v, want StageEnforce from the policy projection", name, got)
+		}
+	}
+}
+
 func TestWireOrchestratorDeps_ConfigWarningRendersAndIsDurable(t *testing.T) {
 	root := t.TempDir()
 	evolveDir := filepath.Join(root, ".evolve")

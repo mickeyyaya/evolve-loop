@@ -91,10 +91,6 @@ func defaults() RoutingConfig {
 func defaultRollout() RolloutStages {
 	return RolloutStages{
 		CommitEvidence:   StageOff,
-		EvalGate:         StageEnforce,
-		ContractGate:     StageEnforce,
-		TriageCapGate:    StageEnforce,
-		TopNGate:         StageEnforce,
 		PhaseRecovery:    StageShadow,
 		SpineFloor:       StageEnforce,
 		FatalPane:        StageEnforce,
