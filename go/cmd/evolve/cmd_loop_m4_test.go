@@ -19,7 +19,6 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/explanationdocs"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
-	"github.com/mickeyyaya/evolve-loop/go/internal/swarm"
 	"github.com/mickeyyaya/evolve-loop/go/test/fixtures"
 )
 
@@ -74,10 +73,7 @@ func (inPlaceStubWorktree) Cleanup(string, string) error { return nil }
 func initLoopContractRepo(t *testing.T, projectRoot string) {
 	t.Helper()
 	prevReapers := gccmd.InjectedReapers
-	gccmd.InjectedReapers = &gccmd.Reapers{
-		Sessions: func(context.Context) swarm.OrphanReapReport { return swarm.OrphanReapReport{} },
-		Sockets:  swarm.ExecReapOrphanSockets,
-	}
+	gccmd.InjectedReapers = testBinaryReapers()
 	prevGCHook := gcHookFn
 	if reflect.ValueOf(gcHookFn).Pointer() == reflect.ValueOf(runGCHook).Pointer() {
 		gcHookFn = func(cfg loopConfig, workspace string, stderr io.Writer) {
@@ -108,10 +104,7 @@ func initLoopContractRepo(t *testing.T, projectRoot string) {
 func installStubDeps(t *testing.T, storage core.Storage, ledger rootLedger) func() {
 	t.Helper()
 	prevReapers := gccmd.InjectedReapers
-	gccmd.InjectedReapers = &gccmd.Reapers{
-		Sessions: func(context.Context) swarm.OrphanReapReport { return swarm.OrphanReapReport{} },
-		Sockets:  swarm.ExecReapOrphanSockets,
-	}
+	gccmd.InjectedReapers = testBinaryReapers()
 	prevGCHook := gcHookFn
 	if reflect.ValueOf(gcHookFn).Pointer() == reflect.ValueOf(runGCHook).Pointer() {
 		gcHookFn = func(cfg loopConfig, workspace string, stderr io.Writer) {
