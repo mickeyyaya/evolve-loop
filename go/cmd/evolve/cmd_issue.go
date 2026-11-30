@@ -14,6 +14,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/atomicwrite"
 	"github.com/mickeyyaya/evolve-loop/go/internal/incidentbundle"
+	"github.com/mickeyyaya/evolve-loop/go/internal/incidentcheck"
 	"github.com/mickeyyaya/evolve-loop/go/internal/incidentkb"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
@@ -113,22 +114,11 @@ func runIssueCheck(args []string, stdout, stderr io.Writer) int {
 
 func issueCheckResults(root string, ids []string) (map[string][]string, []string, error) {
 	if len(ids) == 0 {
-		bundleRes, err := incidentbundle.CheckAll(root)
+		report, err := incidentcheck.Repo(root)
 		if err != nil {
 			return nil, nil, err
 		}
-		kbReport, err := incidentkb.CheckAll(root)
-		if err != nil {
-			return nil, nil, err
-		}
-		merged := make(map[string][]string, len(bundleRes)+len(kbReport.Problems))
-		for id, probs := range bundleRes {
-			merged[id] = append(merged[id], probs...)
-		}
-		for id, probs := range kbReport.Problems {
-			merged[id] = append(merged[id], probs...)
-		}
-		return merged, kbReport.Legacy, nil
+		return report.Problems, report.Legacy, nil
 	}
 	return issueCheckOne(root, ids[0])
 }

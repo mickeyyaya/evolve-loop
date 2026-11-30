@@ -262,6 +262,6 @@ The review of the sweep and the storage modes then found six gaps of specificati
 | I7 `record_doc` and refused close | built, PR open | [#1624](https://github.com/mickeyyaya/evolve-loop/pull/1624) | `incident-kb-i7-record-doc` |
 | I8 graph and recall | done | [#1577](https://github.com/mickeyyaya/evolve-loop/pull/1577), [`0c2fbec`](https://github.com/mickeyyaya/evolve-loop/commit/0c2fbec2c), cycle 2533; `go/internal/kbgraph/kbgraph.go:178` | none |
 | I9 `verify`, `due`, boundary steps | not started | none | `incident-kb-i9-verify-and-due` |
-| I10 gate wiring proofs | not started | none | `incident-kb-i10-gate-wiring` |
+| I10 gate wiring proofs | built | `go/internal/incidentcheck/incidentcheck.go`, `go/internal/commitgate/incident_check.go`, `.github/workflows/ci.yml` | `incident-kb-i10-gate-wiring` |
 
-The record, the bundle, the extract pipeline, the archive and the graph are on main. The capture sweep, the due levels, the detectors, the verify step and the gate wiring are not built. Each has an open inbox item. I7 waits for its pull request to merge. I1 is in review. Every unfinished component has an open item, so no follow-up draft is needed.
+The record, the bundle, the extract pipeline, the archive and the graph are on main. The capture sweep, the due levels, the detectors and the verify step are not built. Each has an open inbox item. I7 waits for its pull request to merge. I1 is in review. Every unfinished component has an open item, so no follow-up draft is needed.

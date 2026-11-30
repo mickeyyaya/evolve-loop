@@ -101,7 +101,11 @@ func (o Options) Run(ctx context.Context) *Result {
 		return res
 	}
 
-	if code := o.runLanes(ctx, files, langs, res); code != ExitPass {
+	code = o.runIncidentCheck(files, res)
+	if code == ExitPass {
+		code = o.runLanes(ctx, files, langs, res)
+	}
+	if code != ExitPass {
 		res.ExitCode = code
 		return res
 	}

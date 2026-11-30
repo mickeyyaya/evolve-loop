@@ -40,6 +40,9 @@ jobs:
       - name: Check the rule registry and its generated index
         run: go/bin/evolve guidance check --project-root .
 
+      - name: Check the incident records and their evidence bundles
+        run: go/bin/evolve issue check --project-root .
+
   # Durable ACS regression gate. The `//go:build acs` predicates enforce flag-
   # registry ceilings/readers/progress, doc-comment coverage, no-orphan-scripts
   # (subsumes the former standalone noorphan step), and per-cycle source

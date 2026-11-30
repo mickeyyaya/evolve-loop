@@ -35,11 +35,16 @@
   2. what never commits (`refuseWhatNeverCommits`). This is the binary guard, then the chain of added-comment, unrecorded-history and rewritten-archive refusals. Each lists the change itself;
   3. language detection;
   4. the review waiver or the reviewer precondition (`reviewDecision`, which returns the waiver to record);
-  5. the language lanes in sorted order;
-  6. the review record, at `<git common dir>/evolve/reviews/<TreeStateSHA>.json`. It holds the attestation and a copy of each launch record that it names. Removing a worktree does not remove the proof;
-  7. the attestation (whose writer logs the PASS line). It comes last, so that a failed record write leaves no passing attestation for ship to accept.
+  5. the incident check (`runIncidentCheck`), described below;
+  6. the language lanes in sorted order;
+  7. the review record, at `<git common dir>/evolve/reviews/<TreeStateSHA>.json`. It holds the attestation and a copy of each launch record that it names. Removing a worktree does not remove the proof;
+  8. the attestation (whose writer logs the PASS line). It comes last, so that a failed record write leaves no passing attestation for ship to accept.
 
   Every failure maps onto an exit code. `Run` never panics on a missing tool, a lint failure or a git error.
+- **The incident check** (`incident_check.go`) runs only when a changed path is under `knowledge-base/incidents/` or `docs/incidents/`. It runs before the language lanes, so a Markdown-only change gets it too.
+  - It calls `incidentcheck.Repo`, the one function that `evolve issue check` also calls. A bad digest, an unlisted file or an invalid record refuses the commit and names the record (`TestRun_ABundleCopyThatNoLongerMatchesItsManifestDigestRefusesTheCommitAndNamesTheRecord`, `TestRun_AnInvalidIncidentRecordRefusesTheCommitAndNamesIt`).
+  - The secret and entropy scan stays in `incidentbundle.CheckAll`, which scans each bundle copy. The gate has no scan of its own. The manifest holds source paths with a high entropy, and the records name paths and digests, so a scan of either gives a false refusal.
+  - The step has no injected port. The check reads only the repository files. A clean change records `incident:check` (`TestRun_ACleanIncidentRecordAndBundlePassAndRecordTheCheck`).
 - **The change set** is the `--files` override or `git diff --name-only HEAD`, with blank lines dropped. An empty set is ExitFail: nothing to gate.
 - **The `--files` override** takes a whitespace-separated list of paths (`FilesFormat`). Each path must be in the change that `changeListing` returns (worktree against HEAD, with staged and unstaged deletions). The gate refuses each other path with ExitBadArgs and names it. A refused path that contains a comma gets a hint that names the format (`FilesFormat`). The gate never splits a path on commas. A failure to list the change is ExitGitFatal (`TestChangedFiles_ACommaListIsRefusedWithTheFormatHint`, `TestChangedFiles_AMissingPathIsRefusedAndNamed`, `TestChangedFiles_AnUnchangedExistingPathIsRefused`, `TestChangedFiles_AnUnstagedDeletionIsAccepted`, `TestChangedFiles_ALongCommaListIsBadArgsNotGitFatal`, `TestChangedFiles_EveryUnlistedPathIsNamed`).
 - **The binary guard** runs `binaryguard.Scan` at its default threshold over the change set before any other work. So a large compiled executable (a stray `go build` output) is rejected repo-wide, named, with no attestation and no further subprocess (`TestRun_ACompiledExecutableIsRefusedBeforeAnyOtherWork`). A scan error, such as a path it cannot stat, is ExitGitFatal (`TestRun_AnUnscannablePathIsAFault`).
