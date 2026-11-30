@@ -1,0 +1,277 @@
+{
+  "schema_version": 2,
+  "cycle": 2739,
+  "run_id": "01M8NZXZ3YFN0JH4M98ZT5N721",
+  "goal": "Wave 195.\n\nWork the highest-weight lane-eligible inbox items from start to end: claim, tdd, build, audit and ship. Keep full phase integrity.\n\nEvery cycle must:\n- commit to a claimed inbox item (an empty top_n must not run the spine);\n- bind its audit to the changes tree that it ships;\n- disposition its own defect ledger and the inherited ids;\n- record a terminal outcome on every exit;\n- never change a protected control-plane file with a tool;\n- leave no stale worktree.\n\nRouting:\n- An item whose declared fix surface is a protected file is console work. A pipeline-integrity item that the operator did not route to the lanes is also console work.\n- An item that has `route: lane` is lane work. ADR-0099 document deliverables are lane work.\n- A card on a protected surface is a route, not a verdict. The cycle ends as planned no-work, and the item goes to the console.\n\nCraft:\n- New and changed code has no comments. Names, types and tests give the intent.\n- Write each new document and each new log text in ASD-STE100.\n- A git-backed test fixture uses internal/gittest. It never uses a raw `git init`.\n- A lane never changes go/internal/sizeratchet/offenders.json or the deadline of a gate.\n\nEvidence:\n- To know what a cycle did, read the cycle state and the signals (`evolve wave status`). Do not read the text log.\n\nThe measure of this wave is the number of shipped cycles. Keep each cycle shipping.\n\nWave 194 facts (run 20261128T145433Z): 21 of 40 cycles shipped.\n- 20 older cycles are not shown.\n- Cycle 2702: final verdict PASS. It shipped.\n- Cycle 2703: final verdict FAIL. Last phase: retro. It did not ship.\n- Cycle 2704: final verdict SKIPPED_UNKNOWN. Termination: triage-empty-commitment. Last phase: triage. It did not ship.\n- Cycle 2705: final verdict FAIL. Last phase: retro. It did not ship.\n- Cycle 2706: final verdict PASS. It shipped.\n- Cycle 2707: final verdict PASS. It shipped.\n- Cycle 2708: final verdict PASS. It shipped.\n- Cycle 2709: final verdict PASS. It shipped.\n- Cycle 2710: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=…orOneHome_EqualOldAndNewValuesAreNotAConflict — pushing would red main; land the green fix or use an explicit t.Skip for an intentionally red-first reproducer. Last phase: aborted. It did not ship.\n- Cycle 2711: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=…nly greps source text proves nothing about behaviour; rewrite it to run the code before build dispatch. BLOCKING at enforce: 1 of the 1 finding(s), listed first. Last phase: aborted. It did not ship.\n- Cycle 2712: final verdict SKIPPED_UNKNOWN. Termination: triage-empty-commitment. Last phase: triage. It did not ship.\n- Cycle 2713: final verdict SKIPPED_UNKNOWN. Termination: triage-empty-commitment. Last phase: triage. It did not ship.\n- Cycle 2714: final verdict PASS. It shipped.\n- Cycle 2715: final verdict SKIPPED_UNKNOWN. Termination: triage-empty-commitment. Last phase: triage. It did not ship.\n- Cycle 2716: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=…tomic-ship] ship: fleet ff-merge cycle-cd3ae73e-2716 into main diverged (a peer cycle moved main mid-pipeline); rebase + re-verify the merged tree, then re-ship. Last phase: aborted. It did not ship.\n- Cycle 2717: final verdict FAIL. Last phase: retro. It did not ship.\n- Cycle 2718: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=…rmtest tests ./internal/term but .cover-split has no `./internal/term/termtest ./internal/term` line --- FAIL: TestEverySplitTestPackageHasItsCoverEntry (1.31s). Last phase: aborted. It did not ship.\n- Cycle 2719: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=…nly greps source text proves nothing about behaviour; rewrite it to run the code before build dispatch. BLOCKING at enforce: 1 of the 1 finding(s), listed first. Last phase: aborted. It did not ship.\n- Cycle 2720: final verdict PASS. It shipped.\n- Cycle 2721: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=…a/evolve-loop/go/test/fixtures [build failed] — pushing would red main; land the green fix or use an explicit t.Skip for an intentionally red-first reproducer. Last phase: aborted. It did not ship.\n- Pull requests merged at this boundary: none.\n\nFocus items for wave 195: cmd-evolve-darwin-tests-stay-clear-of-the-go-test-timeout, fleet-width-increase-needs-a-capacity-check, incident-retro-i15-one-redaction-rule, cmd-evolve-tests-never-reap-host-tmux-sockets, wave-checkin-abnormal-step-counts-only-events-of-the-wave. These items take the first lanes; other items fill each free lane.\n\nEarlier waves:\n- Wave 191 (run 20261126T214239Z): 3 of 3 cycles shipped.\n- Wave 192 (run 20261127T055022Z): 5 of 5 cycles shipped.\n- Wave 193 (run 20261128T010655Z): 10 of 20 cycles shipped.",
+  "final_verdict": "PASS",
+  "commit_sha": "68382956b71d4d743262ca210155bdc964623565",
+  "tree_sha": "d187e5edc72d60c959d57c90db1ecfb8fe35bac1",
+  "tasks": [
+    "event-notification-protocol-e12-poller-migrations"
+  ],
+  "phases": [
+    {
+      "name": "scout",
+      "verdict": "PASS",
+      "duration_ms": 66689,
+      "started_at": "2026-11-30T10:28:53Z",
+      "ended_at": "2026-11-30T10:30:04Z",
+      "archetype": "plan",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 14,
+        "output": 5004,
+        "cache_read": 452277,
+        "cache_write": 35092
+      }
+    },
+    {
+      "name": "triage",
+      "verdict": "PASS",
+      "duration_ms": 42119,
+      "started_at": "2026-11-30T10:30:37Z",
+      "ended_at": "2026-11-30T10:31:22Z",
+      "archetype": "plan",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 10,
+        "output": 1974,
+        "cache_read": 366683,
+        "cache_write": 44279
+      }
+    },
+    {
+      "name": "tdd",
+      "verdict": "PASS",
+      "duration_ms": 1088719,
+      "started_at": "2026-11-30T10:31:25Z",
+      "ended_at": "2026-11-30T10:49:41Z",
+      "archetype": "plan",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 128,
+        "output": 56789,
+        "cache_read": 9960306,
+        "cache_write": 169421
+      }
+    },
+    {
+      "name": "build",
+      "verdict": "PASS",
+      "duration_ms": 967876,
+      "started_at": "2026-11-30T10:49:41Z",
+      "ended_at": "2026-11-30T11:32:39Z",
+      "archetype": "build",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 56,
+        "output": 10749,
+        "cache_read": 2645317,
+        "cache_write": 69568
+      }
+    },
+    {
+      "name": "audit",
+      "verdict": "FAIL",
+      "duration_ms": 307672,
+      "started_at": "2026-11-30T11:33:08Z",
+      "ended_at": "2026-11-30T11:57:33Z",
+      "archetype": "evaluate",
+      "model_source": "advisor",
+      "resolved_model": "deep",
+      "tokens": {
+        "input": 50,
+        "output": 25061,
+        "cache_read": 2526069,
+        "cache_write": 94511
+      }
+    },
+    {
+      "name": "tdd",
+      "verdict": "PASS",
+      "duration_ms": 543675,
+      "started_at": "2026-11-30T11:57:58Z",
+      "ended_at": "2026-11-30T12:07:07Z",
+      "archetype": "plan",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 32,
+        "output": 20400,
+        "cache_read": 1715137,
+        "cache_write": 89695
+      }
+    },
+    {
+      "name": "build",
+      "verdict": "PASS",
+      "duration_ms": 1993934,
+      "started_at": "2026-11-30T12:07:07Z",
+      "ended_at": "2026-11-30T13:02:54Z",
+      "archetype": "build",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 86,
+        "output": 15720,
+        "cache_read": 3763352,
+        "cache_write": 77548
+      }
+    },
+    {
+      "name": "audit",
+      "verdict": "PASS",
+      "duration_ms": 171542,
+      "started_at": "2026-11-30T13:03:14Z",
+      "ended_at": "2026-11-30T13:16:05Z",
+      "archetype": "evaluate",
+      "model_source": "advisor",
+      "resolved_model": "deep",
+      "tokens": {
+        "input": 38,
+        "output": 17288,
+        "cache_read": 1842863,
+        "cache_write": 79555
+      }
+    },
+    {
+      "name": "build",
+      "verdict": "PASS",
+      "duration_ms": 1447277,
+      "started_at": "2026-11-30T13:16:25Z",
+      "ended_at": "2026-11-30T13:54:03Z",
+      "archetype": "build",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 24,
+        "output": 3707,
+        "cache_read": 913448,
+        "cache_write": 52953
+      }
+    },
+    {
+      "name": "audit",
+      "verdict": "PASS",
+      "duration_ms": 183163,
+      "started_at": "2026-11-30T13:54:22Z",
+      "ended_at": "2026-11-30T14:07:47Z",
+      "archetype": "evaluate",
+      "model_source": "advisor",
+      "resolved_model": "deep",
+      "tokens": {
+        "input": 24,
+        "output": 17723,
+        "cache_read": 1093836,
+        "cache_write": 75123
+      }
+    },
+    {
+      "name": "ship",
+      "verdict": "FAIL",
+      "duration_ms": 212,
+      "started_at": "2026-11-30T14:08:15Z",
+      "ended_at": "2026-11-30T14:23:30Z",
+      "archetype": "control",
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      }
+    },
+    {
+      "name": "ship",
+      "verdict": "PASS",
+      "duration_ms": 746177,
+      "started_at": "2026-11-30T14:23:30Z",
+      "ended_at": "2026-11-30T14:35:58Z",
+      "archetype": "control",
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      }
+    }
+  ],
+  "explanation_corrections": [
+    "docs/explain/builds/cycle-2739-01m8nzxz3yfn0jh4m98zt5n721.md:57 claims \"The 12 predicates of cycle 2739 pass\", but go/acs/cycle2739/bridge_follow_kernel_test.go:78 adds predicates 013 to 015, so the count is 15. docs/explain/builds/cycle-2739-01m8nzxz3yfn0jh4m98zt5n721.md:31 also says \"the 12 predicates of this build\". docs/explain/builds/cycle-2739-01m8nzxz3yfn0jh4m98zt5n721.md:36 correctly describes the feed-file arm at go/cmd/evolve/cmd_bridge_watch.go:132. docs/explain/builds/cycle-2739-01m8nzxz3yfn0jh4m98zt5n721.md:42 correctly lists go/cmd/evolve/cmd_bridge_watch_rearm_test.go:1 and go/acs/cycle2739/bridge_follow_kernel_test.go:1. The SHA256 matches the handoff (shasum output). Each other material path has its own Changed Areas entry: go/cmd/evolve/cmd_signals.go:1 (line 17), go/cmd/evolve/cmd_signals_tail.go:1 (line 15), go/cmd/evolve/cmd_signals_tail_channel.go:1 (line 16), go/cmd/evolve/cmd_signals_tail_follow.go:1 (lines 14 and 38), go/cmd/evolve/cmd_wave_status.go:1 (line 34), go/cmd/evolve/cmd_wave_watch_events.go:1 (lines 32-33), go/internal/cli/phasecmd/phase_watchdog.go:1 (line 26), go/internal/phasewatchdog/phasewatchdog.go:1 (line 22), go/internal/policy/dispatch.go:1 (line 39) and go/internal/wave/events.go:1 (line 35)."
+  ],
+  "timing": {
+    "total_ms": 7559055,
+    "phase_count": 12,
+    "retried_count": 0,
+    "longest_phase": "build",
+    "longest_ms": 1993934,
+    "by_archetype_ms": {
+      "build": 4409087,
+      "control": 746389,
+      "evaluate": 662377,
+      "plan": 1741202
+    },
+    "total_tokens": {
+      "input": 462,
+      "output": 174415,
+      "cache_read": 25279288,
+      "cache_write": 787745
+    },
+    "tokens_by_archetype": {
+      "build": {
+        "input": 166,
+        "output": 30176,
+        "cache_read": 7322117,
+        "cache_write": 200069
+      },
+      "control": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "evaluate": {
+        "input": 112,
+        "output": 60072,
+        "cache_read": 5462768,
+        "cache_write": 249189
+      },
+      "plan": {
+        "input": 184,
+        "output": 84167,
+        "cache_read": 12494403,
+        "cache_write": 338487
+      }
+    },
+    "wasted_tokens": {
+      "input": 50,
+      "output": 25061,
+      "cache_read": 2526069,
+      "cache_write": 94511
+    },
+    "cache_hit_ratio": 0.9999817245028135,
+    "hot_phase_count": 10,
+    "hot_phases": [
+      "scout",
+      "triage",
+      "tdd",
+      "build",
+      "audit",
+      "tdd",
+      "build",
+      "audit",
+      "build",
+      "audit"
+    ]
+  },
+  "recalled_lessons": [
+    "cycle-1502-closure-citation-contract-never-reaches-the-auditor-it-grades",
+    "cycle-1492-remedy-on-disk-in-four-places-reaches-no-agent-with-authority-to-apply-it",
+    "cycle-93-build-report-commit-sha-fabrication",
+    "cycle-93-preventive-cycle-self-trapped",
+    "inst-L1549b"
+  ]
+}
