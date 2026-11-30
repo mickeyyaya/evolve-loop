@@ -8,7 +8,8 @@
 - the ten dimension keys and the never-N/A set;
 - the threshold resolver for `workflow.quality_index.thresholds`;
 - the parsers for the `## Scores` and `## Review Plan` grammars, and their agreement check;
-- `Qualifies`, the one qualification test.
+- `Qualifies`, the one qualification test;
+- the gate criteria vocabulary of the audit evaluation contract: `CriterionIDs`, `CriterionVerifier`, `CriterionDimension`, `CriterionNeverNA`, `CertificateKinds`, `StandardVersion` and `CapFailedCriteria`.
 
 It decides nothing about routing and reads no files.
 
@@ -25,9 +26,17 @@ It decides nothing about routing and reads no files.
 - **`Agree`** checks that the plan's N/A set equals the Scores' N/A set. It reads only dimensions present in both, because a missing one is already reported by the parser.
 - **`Qualifies`** returns the gaps in index order: a missing dimension, a forbidden N/A, or a score below its threshold. It is the only qualification test; the loop's resolved predicate, the audit cross-check and the shadow metric all call it.
 
+- **The criteria are one ordered table** (`criteria`), like the dimensions. `CriterionIDs()` returns the 14 rows of design §2.1 in table order. The two `G-ACCEPT` rows are patterns. A concrete ID such as `G-ACCEPT.audit-x.2` resolves to its pattern row.
+- **Each criterion names one dimension.** `CapFailedCriteria(scores, failed)` returns one problem for each failed criterion whose dimension scores above `CappedScore` (3). An N/A or missing dimension gives no problem. An unknown ID is a problem. The caller supplies the failed IDs; this package never reads the audit report.
+- **`StandardVersion(skill, compact)`** hashes the skill bytes, then the COMPACT bytes, and keeps 12 hex digits. The argument order fixes the byte order, so the hash does not depend on how a caller sorts paths.
+- **The path certificate kind is named `path`.** The word `artifact` is the completion-contract word of `internal/core`. The repo-contract test `TestCompletionContractVocabulary_SpelledOnce` allows that word in one file only. The certificate kind is a different concept: a file path that holds evidence. It has its own name.
+- **Part 2 of the skill is parsed, not trusted.** The drift tests read the criteria table and the certificate-kinds line in both files. They check the anchors and the citations in the dimension bars. They parse each fenced `plan-example` and `scores-example` block with `ParsePlan` and `ParseScores`.
+
 ## Invariants
 
 - The skill's and COMPACT's dimension tables and "Never N/A:" lines list exactly `Keys()` and the never-N/A set, in order (`TestTheSkillProjectsTheIndexItsCodeDefines`).
+- The skill's and COMPACT's criteria tables and certificate-kinds line list exactly the code vocabulary (`TestTheSkillProjectsTheCriteriaItsCodeDefines`).
+- A FAILed criterion caps its dimension at 3 (`TestCapFailedCriteria_ScoreFourOnAFailedDimensionIsRejected`).
 - A configured threshold changes the bar; the literal 4 is only the default (`TestQualifies_EveryApplicableDimensionMustMeetItsThreshold`).
 - Every malformed form named in the design's §2.2 and §3 is exactly one problem (`TestParseScores_EveryMalformedFormIsAProblem`, `TestParsePlan_EveryMalformedFormIsAProblem`).
 

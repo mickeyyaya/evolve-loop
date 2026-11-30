@@ -96,18 +96,18 @@ The design chose Approach C (a published standard, an `audit-plan` before build,
 
 | ID | Checks | Verifier | Certificate | Dimension | N/A when | Today's source |
 |---|---|---|---|---|---|---|
-| `G-ACCEPT.<task>.<n>` | Acceptance item *n* of bound task `<task>` is proven by a test that fails without the change | audit | `test`; `diff` only for a behaviour-preserving refactor item; `command` or `artifact` when the item is not code-testable | correctness | never on a code cycle | persona "Per-criterion evidence" |
+| `G-ACCEPT.<task>.<n>` | Acceptance item *n* of bound task `<task>` is proven by a test that fails without the change | audit | `test`; `diff` only for a behaviour-preserving refactor item; `command` or `path` when the item is not code-testable | correctness | never on a code cycle | persona "Per-criterion evidence" |
 | `G-ACCEPT.<task>.eval` | For a bound task with no `acceptance[]`, or whose record is unresolved: the task's eval file passes | audit | `command` | correctness | the task declares `acceptance[]` | Task Contract's no-acceptance branch |
-| `G-EVAL` | The cycle's eval graders pass, and `evolve eval quality-check` reports no `LevelHalt` (no tautological grader) | both | `kernel` (eval gate; `evalqualitycheck.Check` with `Overall < LevelHalt`) + `artifact` | test-quality | no eval was written for the cycle | reference D |
+| `G-EVAL` | The cycle's eval graders pass, and `evolve eval quality-check` reports no `LevelHalt` (no tautological grader) | both | `kernel` (eval gate; `evalqualitycheck.Check` with `Overall < LevelHalt`) + `path` | test-quality | no eval was written for the cycle | reference D |
 | `G-ACS` | EGPS `red_count == 0` over the worktree-anchored suite | kernel | `kernel` (audit time) | correctness | never on a code cycle | EGPS gate |
-| `G-PRED` | No predicate is `grep-only` without `waived: true` (`predicate_quality.blocking_count == 0`) | audit | `artifact` (`acs-verdict.json` `predicate_quality`) | test-quality | the cycle added no predicate | persona, predicate-quality Layer 3 |
+| `G-PRED` | No predicate is `grep-only` without `waived: true` (`predicate_quality.blocking_count == 0`) | audit | `path` (`acs-verdict.json` `predicate_quality`) | test-quality | the cycle added no predicate | persona, predicate-quality Layer 3 |
 | `G-GOAL` | On a metric-affecting cycle, the claimed change cites the deleted reader and the absence of a surviving reader (the goal-integrity rubric) | audit | `diff` + `command` | correctness | the cycle changes no scored metric, registry, gate, marker or allowlist | persona "Goal-integrity" |
 | `G-GATE` | A new or changed gate, machine-graded artifact or on-disk repo scan binds only tracked state. It single-sources its machine-graded artifact. It persists its output naming the offender | audit | `diff` + `test` | architecture | the diff adds or changes no gate, machine-graded artifact or on-disk repo scan | persona, ADR-0084 lenses (a)–(c) |
 | `G-SCOPE` | No protected-surface edit by a cycle (kernel half), and no path outside the lane's declared scope (audit half) | both | `kernel` (`ProtectedSurfaceFloorChecks(guards.IsProtectedSurface)`, build handoff floor) + `diff` | security | never | protected-surface floor; triage scope |
 | `G-DISPO` | Every inherited defect id is dispositioned, and every FIXED cites resolving evidence | kernel | `kernel` (`defectledger.Ledger.Reconcile`, run from `phases/audit/disposition.go`, audit time) | correctness | not a continuation | continuation ledger |
-| `G-CONST` | Constitution P1–P8 citations hold | audit | `artifact` (the report's citations) | correctness | never | audit constitution. P3's commit prefix is enforced separately at ship by `commitprefixgate`; that is not part of this cross-check. |
-| `G-EXPL` | The explanation-doc contract holds | audit | `artifact` | docs-consistency | the cycle owes no explanation doc | reference, explanation-documentation-review |
-| `G-DOCS` | The touched surface's docs are updated (an ADR, a design doc, the control-flags table, CHANGELOG) | audit | `artifact` + `diff`; `docsfloor`'s WARN is an input, never a fact | docs-consistency | the diff is outside every documented surface | docs floor (ADR-0077, WARN-only) |
+| `G-CONST` | Constitution P1–P8 citations hold | audit | `path` (the report's citations) | correctness | never | audit constitution. P3's commit prefix is enforced separately at ship by `commitprefixgate`; that is not part of this cross-check. |
+| `G-EXPL` | The explanation-doc contract holds | audit | `path` | docs-consistency | the cycle owes no explanation doc | reference, explanation-documentation-review |
+| `G-DOCS` | The touched surface's docs are updated (an ADR, a design doc, the control-flags table, CHANGELOG) | audit | `path` + `diff`; `docsfloor`'s WARN is an input, never a fact | docs-consistency | the diff is outside every documented surface | docs floor (ADR-0077, WARN-only) |
 | `G-COMMENT` | Zero added comments | kernel when `comment_floor.stage=enforce`, else audit | `kernel` (`comment_floor`) or `diff` | maintainability | never | code-comments convention |
 | `G-SIZE` | The size ratchets hold | kernel | `kernel` (`sizeratchet`, through the repo-contract pack at the build handoff floor) | maintainability | never | build handoff floor |
 
@@ -130,17 +130,17 @@ The design chose Approach C (a published standard, an `audit-plan` before build,
 | `test` | a test, and evidence that it failed without the change | `<file>:<TestName>` | the audit re-runs it. The RED evidence is tdd's `test-report.md` (a claim) or the audit's own overlay red run on the base tree. There is no kernel RED record today. |
 | `command` | an exact command and its expected result | `` `<cmd>` exits <n>[, prints "<fragment>"] `` | the audit re-runs it |
 | `mutant` | an overlay mutant on a changed line and the test that kills it | `<file>:<line> <mutation> killed by <TestName>` | the audit re-runs it with `go test -overlay` |
-| `artifact` | a workspace or repo path holding the evidence | `<path>`, `<path>#<section>` or `<path>:<line>` | the audit reads it; the kernel checks that it resolves |
+| `path` | a workspace or repo path holding the evidence | `<path>`, `<path>#<section>` or `<path>:<line>` | the audit reads it; the kernel checks that it resolves |
 | `diff` | a hunk in the cycle's diff | `<file>:<from>-<to>` | the audit reads it; the kernel checks that the hunk is in the cycle diff |
 | `kernel` | a fact the kernel computed | `kernel` | nobody; it is read from `kernel-facts.json` |
 
-A certificate form is allowed to combine two kinds, such as `kernel` + `artifact` for `G-EVAL`. §3.5 check 6 compares the form of the planner with the form that §2.1 gives. The form of `G-COMMENT` is resolved by stage: `kernel` when `comment_floor.stage=enforce`, else `diff`. Check 6 reads the stage from the persisted policy.
+A certificate form is allowed to combine two kinds, such as `kernel` + `path` for `G-EVAL`. §3.5 check 6 compares the form of the planner with the form that §2.1 gives. The form of `G-COMMENT` is resolved by stage: `kernel` when `comment_floor.stage=enforce`, else `diff`. Check 6 reads the stage from the persisted policy.
 
 A claim with no certificate is not evidence. Prose such as "tested manually" or "follows the pattern" satisfies nothing. A certificate states *what a claim is allowed to cover and how to check it*. The idea comes from the research (dossier F3), not a measurement taken from it.
 
 #### 2.3 Version
 
-- **Definition.** `standard_version` = `quality-index@<first 12 hex of sha256(SKILL.md ‖ COMPACT.md)>`, hashing the two files of `skills/quality-index/` in sorted path order. COMPACT is what the agents actually read.
+- **Definition.** `standard_version` = `quality-index@<first 12 hex of sha256(SKILL.md ‖ COMPACT.md)>`, hashing the two files of `skills/quality-index/` in the argument order of `qualityindex.StandardVersion`, SKILL.md first. COMPACT is what the agents actually read.
 - **When it is computed.** The kernel computes it at the first dispatch in the cycle that needs it (`audit-plan`, or the audit when `audit-plan` was skipped). It persists it in cycle state (`standard_version,omitempty`).
 - **Who carries it.** The kernel stamps it into the expectations skeleton (§3.3). The audit report states it on the first line of `## Criteria` (§5.1). They must match (AR6).
 - **Mid-cycle changes.** A change to the skill takes effect on the next cycle, never in the middle of one.
@@ -208,7 +208,7 @@ Standard: quality-index@3f9a0c1b7d2e
 
 ## Criteria
 - G-ACS: required — kernel
-- G-EVAL: required — kernel + artifact — the eval's graders pass and quality-check reports no LevelHalt
+- G-EVAL: required — kernel + path — the eval's graders pass and quality-check reports no LevelHalt
 - G-PRED: N/A — the cycle adds no ACS predicate
 - G-DISPO: N/A — not a continuation
 - …one line per remaining criterion ID…
@@ -388,7 +388,7 @@ The cross-check runs after the report passes its grammar. It extends RL §6.2, a
 |---|---|---|
 | A red enforce-stage kernel fact while the audit says PASS | the fact wins: the criterion is FAIL | signal only |
 | The verdict is PASS or WARN while an applicable criterion is FAIL | the verdict is FAIL | signal `would_fail` |
-| A PASS certificate of kind `artifact` or `diff` does not resolve (missing path, line out of range, or hunk absent from the cycle diff) | the criterion is FAIL | signal only |
+| A PASS certificate of kind `path` or `diff` does not resolve (missing path, line out of range, or hunk absent from the cycle diff) | the criterion is FAIL | signal only |
 | A FAIL finding has no certificate | malformed → correction rung. The verdict is never changed for a missing field. On exhaustion, the finding stands as FAIL and is listed under `### Advisory`. | signal `AUDIT_FINDING_UNCERTIFIED`, no correction dispatch |
 | A finding cites an unknown criterion that is not NEW | malformed → correction rung | signal only, no correction dispatch |
 | The `Standard:` line differs from the persisted version | malformed → correction rung | signal only, no correction dispatch |
