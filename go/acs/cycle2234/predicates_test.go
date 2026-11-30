@@ -130,13 +130,13 @@ func runGoTest(t *testing.T, pkg string, names ...string) {
 }
 
 func TestC2234_001_FooterShellCountIsParsedOnlyFromTheFooter(t *testing.T) {
-	runGoTest(t, "./internal/bridge/panestream", "TestRunningShells_ReadsTheCountFromTheFooter")
+	runGoTest(t, "./internal/bridge/panestream", "TestRunningBackgroundJobs_ReadsTheCountFromTheFooter")
 }
 
 func TestC2234_002_BridgePublishesTheShellCountThroughTheProductionWaitLoop(t *testing.T) {
 	runGoTest(t, "./internal/bridge",
 		"TestRunTmuxREPL_PublishesTheRunningShellCountFromTheFooter",
-		"TestRunTmuxREPL_PublishesNoShellsWhenTheFooterShowsNone")
+		"TestRunTmuxREPL_PublishesNoBackgroundJobsWhenTheFooterShowsNone")
 }
 
 func TestC2234_003_DefaultShellLimitIsLongerThanTheDefaultStallLimit(t *testing.T) {

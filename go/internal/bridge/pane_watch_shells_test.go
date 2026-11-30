@@ -50,16 +50,16 @@ func publishedSnapshotForLaunch(t *testing.T, pane string, lp tmuxLaunch) panewa
 func TestRunTmuxREPL_PublishesTheRunningShellCountFromTheFooter(t *testing.T) {
 	t.Parallel()
 	snap := publishedSnapshotFor(t, "● waiting on a build\n❯\n  ⏵⏵ bypass permissions on (shift+tab to cycle) · 2 shells · ↓ to manage")
-	if snap.Shells != 2 {
-		t.Errorf("snapshot Shells = %d, want 2 for a footer that shows 2 shells: %+v", snap.Shells, snap)
+	if snap.BackgroundJobs != 2 {
+		t.Errorf("snapshot BackgroundJobs = %d, want 2 for a footer that shows 2 shells: %+v", snap.BackgroundJobs, snap)
 	}
 }
 
-func TestRunTmuxREPL_PublishesNoShellsWhenTheFooterShowsNone(t *testing.T) {
+func TestRunTmuxREPL_PublishesNoBackgroundJobsWhenTheFooterShowsNone(t *testing.T) {
 	t.Parallel()
 	snap := publishedSnapshotFor(t, "● working\n❯\n  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents")
-	if snap.Shells != 0 {
-		t.Errorf("snapshot Shells = %d, want 0 for a footer with no shell: %+v", snap.Shells, snap)
+	if snap.BackgroundJobs != 0 {
+		t.Errorf("snapshot BackgroundJobs = %d, want 0 for a footer with no shell: %+v", snap.BackgroundJobs, snap)
 	}
 }
 
@@ -67,7 +67,7 @@ func TestRunTmuxREPL_PublishesTheAgyBackgroundTaskCountFromTheFooter(t *testing.
 	t.Parallel()
 	lp := tmuxLaunch{name: "agy-tmux", session: "evolve-bridge-c7-build-pid1-n1-2", launchCmd: "x", promptMarker: ">", bootIntervalS: 1}
 	snap := publishedSnapshotForLaunch(t, "● running go test\n>\n? for shortcuts  auto · Gemini 4 Hydrogen · high · 1 task(s) · /tasks", lp)
-	if snap.Shells != 1 {
-		t.Errorf("snapshot Shells = %d, want 1 for an agy footer that shows 1 task(s): %+v", snap.Shells, snap)
+	if snap.BackgroundJobs != 1 {
+		t.Errorf("snapshot BackgroundJobs = %d, want 1 for an agy footer that shows 1 task(s): %+v", snap.BackgroundJobs, snap)
 	}
 }

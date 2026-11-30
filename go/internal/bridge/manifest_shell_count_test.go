@@ -1,12 +1,35 @@
 package bridge
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/bridge/panestream"
 )
 
-func TestManifestShellCountRegex_ReadsEachCLIFooter(t *testing.T) {
+func TestManifestBackgroundCountRegex_KeepsTheLegacyWireKey(t *testing.T) {
+	t.Parallel()
+	var m Manifest
+	if err := json.Unmarshal([]byte(`{"shell_count_regex":"(?P<count>\\d+) jobs"}`), &m); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if m.BackgroundCountRegex != `(?P<count>\d+) jobs` {
+		t.Errorf("BackgroundCountRegex = %q, want the shell_count_regex value", m.BackgroundCountRegex)
+	}
+	out, err := json.Marshal(Manifest{BackgroundCountRegex: "x"})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(out, &raw); err != nil {
+		t.Fatalf("remarshal: %v", err)
+	}
+	if raw["shell_count_regex"] != "x" {
+		t.Errorf("manifest wire key shell_count_regex missing: %s", out)
+	}
+}
+
+func TestManifestBackgroundCountRegex_ReadsEachCLIFooter(t *testing.T) {
 	t.Parallel()
 	claude := paneProfileFor(tmuxLaunch{name: "claude-tmux"})
 	agy := paneProfileFor(tmuxLaunch{name: "agy-tmux"})
@@ -31,8 +54,8 @@ func TestManifestShellCountRegex_ReadsEachCLIFooter(t *testing.T) {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			if got := panestream.RunningShells(tc.pane, tc.p); got != tc.want {
-				t.Errorf("RunningShells = %d, want %d for pane:\n%s", got, tc.want, tc.pane)
+			if got := panestream.RunningBackgroundJobs(tc.pane, tc.p); got != tc.want {
+				t.Errorf("RunningBackgroundJobs = %d, want %d for pane:\n%s", got, tc.want, tc.pane)
 			}
 		})
 	}

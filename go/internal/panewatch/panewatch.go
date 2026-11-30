@@ -19,22 +19,22 @@ import (
 const fileSuffix = "-pane-watch.json"
 
 type Snapshot struct {
-	Session      string    `json:"session"`
-	Socket       string    `json:"socket,omitempty"`
-	CLI          string    `json:"cli"`
-	Agent        string    `json:"agent"`
-	Cycle        int       `json:"cycle"`
-	RunID        string    `json:"run_id,omitempty"`
-	StartedAt    time.Time `json:"started_at,omitempty"`
-	Model        string    `json:"model,omitempty"`
-	ModelLabel   string    `json:"model_label,omitempty"`
-	Busy         bool      `json:"busy"`
-	ProgressHash string    `json:"progress_hash"`
-	ProgressAt   time.Time `json:"progress_at"`
-	TokenLine    string    `json:"token_line,omitempty"`
-	Shells       int       `json:"shells,omitempty"`
-	UpdatedAt    time.Time `json:"updated_at"`
-	WriterPID    int       `json:"writer_pid"`
+	Session        string    `json:"session"`
+	Socket         string    `json:"socket,omitempty"`
+	CLI            string    `json:"cli"`
+	Agent          string    `json:"agent"`
+	Cycle          int       `json:"cycle"`
+	RunID          string    `json:"run_id,omitempty"`
+	StartedAt      time.Time `json:"started_at,omitempty"`
+	Model          string    `json:"model,omitempty"`
+	ModelLabel     string    `json:"model_label,omitempty"`
+	Busy           bool      `json:"busy"`
+	ProgressHash   string    `json:"progress_hash"`
+	ProgressAt     time.Time `json:"progress_at"`
+	TokenLine      string    `json:"token_line,omitempty"`
+	BackgroundJobs int       `json:"shells,omitempty"`
+	UpdatedAt      time.Time `json:"updated_at"`
+	WriterPID      int       `json:"writer_pid"`
 }
 
 func (s Snapshot) WriterAlive(alive func(int) bool) bool {

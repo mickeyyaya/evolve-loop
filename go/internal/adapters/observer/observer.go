@@ -19,10 +19,10 @@ import (
 )
 
 const (
-	DefaultPollS       = 5 * time.Second
-	DefaultStallS      = 600 * time.Second
-	DefaultShellStallS = 3600 * time.Second
-	DefaultNudgeS      = 300 * time.Second
+	DefaultPollS            = 5 * time.Second
+	DefaultStallS           = 600 * time.Second
+	DefaultBackgroundStallS = 3600 * time.Second
+	DefaultNudgeS           = 300 * time.Second
 
 	observerEventsSuffix = observerengine.EventsSuffix
 
@@ -37,28 +37,28 @@ const (
 )
 
 type Event struct {
-	TS       string `json:"ts"`
-	Type     string `json:"type"`
-	Severity string `json:"severity"`
-	Cycle    int    `json:"cycle"`
-	Phase    string `json:"phase"`
-	Agent    string `json:"agent"`
-	Reason   string `json:"reason,omitempty"`
-	Source   string `json:"source,omitempty"`
-	Session  string `json:"session,omitempty"`
-	Busy     bool   `json:"busy,omitempty"`
-	Shells   int    `json:"shells,omitempty"`
+	TS             string `json:"ts"`
+	Type           string `json:"type"`
+	Severity       string `json:"severity"`
+	Cycle          int    `json:"cycle"`
+	Phase          string `json:"phase"`
+	Agent          string `json:"agent"`
+	Reason         string `json:"reason,omitempty"`
+	Source         string `json:"source,omitempty"`
+	Session        string `json:"session,omitempty"`
+	Busy           bool   `json:"busy,omitempty"`
+	BackgroundJobs int    `json:"shells,omitempty"`
 }
 
 type Config struct {
-	StallS       time.Duration
-	ShellStallS  time.Duration
-	PollS        time.Duration
-	Cycle        int
-	Phase        string
-	Agent        string
-	StdoutLog    string
-	WorkspaceDir string
+	StallS           time.Duration
+	BackgroundStallS time.Duration
+	PollS            time.Duration
+	Cycle            int
+	Phase            string
+	Agent            string
+	StdoutLog        string
+	WorkspaceDir     string
 
 	LivenessProbe func() bool
 
@@ -80,8 +80,8 @@ func New(cfg Config, sink io.Writer) *Observer {
 	if cfg.StallS == 0 {
 		cfg.StallS = DefaultStallS
 	}
-	if cfg.ShellStallS == 0 {
-		cfg.ShellStallS = DefaultShellStallS
+	if cfg.BackgroundStallS == 0 {
+		cfg.BackgroundStallS = DefaultBackgroundStallS
 	}
 	if cfg.PollS == 0 {
 		cfg.PollS = DefaultPollS
@@ -159,8 +159,8 @@ func (o *Observer) pollPane(st *watchState, snap panewatch.Snapshot) {
 		return
 	}
 	limit := o.cfg.StallS
-	if snap.Shells > 0 && o.cfg.ShellStallS > limit {
-		limit = o.cfg.ShellStallS
+	if snap.BackgroundJobs > 0 && o.cfg.BackgroundStallS > limit {
+		limit = o.cfg.BackgroundStallS
 	}
 	if !o.stallDue(st, limit) {
 		return
@@ -170,11 +170,11 @@ func (o *Observer) pollPane(st *watchState, snap panewatch.Snapshot) {
 		state = "busy"
 	}
 	reason := fmt.Sprintf("pane %s showed no new transcript for %s (%s)", snap.Session, limit, state)
-	if snap.Shells > 0 {
-		reason = fmt.Sprintf("pane %s showed no new transcript for %s (%s) while it waits on %d running shell(s)", snap.Session, limit, state, snap.Shells)
+	if snap.BackgroundJobs > 0 {
+		reason = fmt.Sprintf("pane %s showed no new transcript for %s (%s) while it waits on %d running shell(s)", snap.Session, limit, state, snap.BackgroundJobs)
 	}
 	o.emitEvent(Event{Type: eventStallNoProgress, Severity: "incident", Source: sourcePane, Session: snap.Session, Busy: snap.Busy,
-		Shells: snap.Shells, Reason: reason})
+		BackgroundJobs: snap.BackgroundJobs, Reason: reason})
 	st.stallEmitted = true
 }
 

@@ -2,10 +2,10 @@ package policy
 
 import "testing"
 
-func TestObserverConfig_ShellStallSOverrideWinsOverTheDefault(t *testing.T) {
+func TestObserverConfig_BackgroundStallSOverrideWinsOverTheDefault(t *testing.T) {
 	s := 90
-	got := Policy{Observer: &ObserverPolicy{ShellStallS: &s}}.ObserverConfig()
-	if got.ShellStallS == nil || *got.ShellStallS != 90 {
-		t.Fatalf("ShellStallS = %v, want 90", got.ShellStallS)
+	got := Policy{Observer: &ObserverPolicy{BackgroundStallS: &s}}.ObserverConfig()
+	if got.BackgroundStallS == nil || *got.BackgroundStallS != 90 {
+		t.Fatalf("BackgroundStallS = %v, want 90", got.BackgroundStallS)
 	}
 }

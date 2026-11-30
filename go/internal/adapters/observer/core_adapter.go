@@ -74,19 +74,19 @@ func (a *CoreAdapter) Start(ctx context.Context, phase string, req core.PhaseReq
 
 	resolved := policy.Policy{Observer: &a.Config}.ObserverConfig()
 	cfg := Config{
-		StallS:        time.Duration(*resolved.StallS) * time.Second,
-		ShellStallS:   time.Duration(*resolved.ShellStallS) * time.Second,
-		PollS:         time.Duration(*resolved.PollS) * time.Second,
-		Cycle:         req.Cycle,
-		Phase:         phase,
-		Agent:         phase,
-		StdoutLog:     p.Stdout,
-		WorkspaceDir:  req.Workspace,
-		LivenessProbe: newProcessCPUProbe(core.BridgePIDFile(p.Stdout), nil),
-		PaneWatch:     livePaneWatch(req.Workspace, phase),
+		StallS:           time.Duration(*resolved.StallS) * time.Second,
+		BackgroundStallS: time.Duration(*resolved.BackgroundStallS) * time.Second,
+		PollS:            time.Duration(*resolved.PollS) * time.Second,
+		Cycle:            req.Cycle,
+		Phase:            phase,
+		Agent:            phase,
+		StdoutLog:        p.Stdout,
+		WorkspaceDir:     req.Workspace,
+		LivenessProbe:    newProcessCPUProbe(core.BridgePIDFile(p.Stdout), nil),
+		PaneWatch:        livePaneWatch(req.Workspace, phase),
 	}
 	watchCtx, cancel := context.WithCancel(ctx)
-	cfg.OnEvent = a.phaseStallSignal(watchCtx, phaseWatch{req: req, phase: phase, stall: cfg.StallS, shellStall: cfg.ShellStallS})
+	cfg.OnEvent = a.phaseStallSignal(watchCtx, phaseWatch{req: req, phase: phase, stall: cfg.StallS, backgroundStall: cfg.BackgroundStallS})
 	obs := New(cfg, sink)
 
 	var wg sync.WaitGroup
