@@ -45,6 +45,7 @@ type Host struct {
 	Discover   func() []string
 	Bench      func(projectRoot, phase string, plan llmroute.Plan) llmroute.Plan
 	Toolless   func(driver string) bool
+	Lacks      func(driver, capability string) bool
 	CloudHosts func(driver string) ([]string, bool)
 	Logf       func(format string, args ...any)
 	WeekUsed   func(projectRoot string) (map[string]float64, error)

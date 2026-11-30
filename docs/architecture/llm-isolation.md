@@ -1144,10 +1144,10 @@ Open parts:
 
 - The tables `cliBinaryFor` and `interactiveDriverFor` (`llmroute/llmroute.go`) and the family keys of `modelquery` still copy manifest data. Item `isolation-x9b-route-and-model-tables-from-manifests` owns them.
 - No collector counts the tokens of the in-harness subagents or flags them as not counted (the rule of §11).
-- No code reads the capability `edit` yet; X19c reads it. The `adapters/*.capabilities.json` files are a second source of capabilities.
+- The router reads the capability `edit` and each other needed capability (X19c, built). The `adapters/*.capabilities.json` files are a second source of capabilities.
 - `home_reads` does not refuse the directory of another family yet. The deny item adds that check before it uses the field.
 - `evolve bridge add-rule` writes a full copy of the manifest, not a merge patch.
-- Row M5 stays open. An `ollama-tmux` cell has no `tools` capability, so it cannot run the edit seats of a cycle. Only the capability routing of X19c can give those seats to another driver, so X19c closes M5.
+- An `ollama-tmux` cell has no `tools` capability, so it cannot run the edit seats of a cycle. The capability routing of X19c gives those seats to another driver. Row M5 stays open until the matrix test runs it.
 
 ## 12. Typed flow decisions
 
@@ -1296,7 +1296,7 @@ The subagent conformance tests (`go/internal/subagent/conformance_test.go`) take
 | M2 | `agy` (`agy`) | all | X1b (a fake `tmux`; X6 removed the floor) | green |
 | M3 | `agy-claude` (`agy-claude-tmux`) | all | X1b | green |
 | M4 | `codex` (`codex`) | all | X1b | green |
-| M5 | `ollama` (`ollama-tmux`) | the seats that its `capabilities` allow | X19c | open |
+| M5 | `ollama` (`ollama-tmux`) | the seats that its `capabilities` allow | X19c (router built, matrix run open) | open |
 
 The stub for each family declares the same capabilities as the real manifest. The matrix proves that the pipeline has no family dependency. It does not prove that a real model can do the work.
 
@@ -2028,6 +2028,10 @@ The remaining fields of the table above stay where they are today. X19b moves th
 | output, transcript and usage parsing | the manifest `parsers`, `collectors`, `transcript` (built, X9) |
 
 **Capability negotiation.** Each driver declares its capabilities in the manifest `capabilities` field (X9 built `tools` and `edit`): tools, structured output, sandbox support and context size. A profile names the capabilities that its seat needs, for example `["edit", "shell"]`. The router keeps only the drivers that have each needed capability. When no driver in the chain has them, the router refuses the seat with a routing error. It never downgrades in silence.
+
+*X19c built this.* The router reads the profile field `needs` from the profile that it resolved, so the runner, the explain view and each other caller route alike. The host seam `Host.Lacks(driver, capability)` reads the manifest `capabilities`.
+
+The router drops each driver that lacks a need and adds a `Trace` note. When none is left, it returns a `CapabilityError` that names the capability. A driver whose manifest does not load stays, as for the tool-use filter. No tracked profile declares `needs`, so today's routing does not change.
 
 **What stays in a profile.** A family preference list is routing data, so it stays, or moves into `cli_routing` (X6b). The profile keeps the role, the output, the tier, the budgets, the needed capabilities and the sandbox intents.
 

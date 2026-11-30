@@ -24,15 +24,3 @@ func (v resolver) requireToolUse(req Request, rule string, plan llmroute.Plan) (
 	}
 	return kept, []string{fmt.Sprintf("%v dropped: no tool use for a worktree phase", dropped)}, nil
 }
-
-func dropToolless(v resolver, res resolution) (resolution, error) {
-	plan, notes, err := v.requireToolUse(res.req, res.rule, res.plan)
-	if err != nil {
-		return res, err
-	}
-	res.plan = plan
-	for _, note := range notes {
-		res = res.noted("%s", note)
-	}
-	return res, nil
-}

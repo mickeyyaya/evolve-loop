@@ -43,6 +43,16 @@ func (e *ToolUseError) Error() string {
 	return fmt.Sprintf("rule %s leaves no CLI with tool use for a worktree phase: %v dropped", e.Rule, e.Dropped)
 }
 
+type CapabilityError struct {
+	Rule       string
+	Capability string
+	Dropped    []string
+}
+
+func (e *CapabilityError) Error() string {
+	return fmt.Sprintf("rule %s leaves no CLI with the capability %s that the seat needs: %v dropped", e.Rule, e.Capability, e.Dropped)
+}
+
 type DeliverableError struct {
 	Rule    string
 	Dropped []string
