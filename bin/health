@@ -1,19 +1,17 @@
 #!/usr/bin/env bash
 #
-# bin/health — Operator entry point for cycle health-check fingerprint.
+# bin/health — Operator entry point for the cycle integrity fingerprint.
 #
-# Thin wrapper for scripts/observability/cycle-health-check.sh. Read-only —
-# inspects cycle artifacts and reports anomalies as JSON. Never blocks.
+# Thin wrapper for the evolve cycle-health verb.
 #
 # Usage:
-#   ./bin/health <cycle-number> <workspace-path>
-#
-# Example:
-#   ./bin/health 8210 .evolve/runs/cycle-8210
+#   ./bin/health <cycle> <workspace>
 
 set -uo pipefail
 
 _self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _repo_root="$(cd "$_self_dir/.." && pwd)"
+_bin="$_repo_root/go/bin/evolve"
+[ -x "$_bin" ] || _bin="$_repo_root/go/evolve"
 
-exec bash "$_repo_root/scripts/observability/cycle-health-check.sh" "$@"
+exec "$_bin" cycle-health "$@"

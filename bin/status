@@ -2,16 +2,17 @@
 #
 # bin/status — Operator entry point for evolve-loop runtime status.
 #
-# Thin wrapper for scripts/observability/evolve-status.py.
+# Thin wrapper for the evolve status verb.
 #
 # Usage:
-#   ./bin/status              # current cycle + recent ledger summary
-#   ./bin/status --help
+#   ./bin/status              # loop, cycles, ship streak, open PRs, failing CI jobs
+#   ./bin/status --json
 
 set -uo pipefail
 
-# Resolve the implementation path relative to the repo root, regardless of cwd.
 _self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _repo_root="$(cd "$_self_dir/.." && pwd)"
+_bin="$_repo_root/go/bin/evolve"
+[ -x "$_bin" ] || _bin="$_repo_root/go/evolve"
 
-exec python3 "$_repo_root/scripts/observability/evolve-status.py" "$@"
+exec "$_bin" status "$@"
