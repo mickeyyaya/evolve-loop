@@ -185,7 +185,7 @@ func TestCheck_CommitPresenceRange_HALT(t *testing.T) {
 			t.Errorf("%q: Overall=%d, want HALT(2)", c, r.Overall)
 		}
 		if len(r.Commands) != 1 || !strings.Contains(r.Commands[0].Reason, "content parity") {
-			t.Errorf("%q: Reason=%q, want pointer to the content-parity pattern", c, r.Commands[0].Reason)
+			t.Errorf("%q: Commands=%+v, want one command with a pointer to the content-parity pattern", c, r.Commands)
 		}
 	}
 }
