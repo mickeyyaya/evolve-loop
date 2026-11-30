@@ -12,6 +12,7 @@
 - **`Record`.** The fields are `package`, `wall_s`, `user_s`, `system_s`, `peak_rss_mb`, `block_in`, `block_out`, `ctx_voluntary`, `ctx_involuntary` and `exit_code`. When the system gives no rusage, the CPU and RSS fields are zero and `note` is `rusage: unavailable`. The operating system adds the rusage of each waited child to its parent. So the record includes the `git` and `go` processes that the tests start.
 - **`peakRSSMB`.** Linux gives `Maxrss` in kilobytes and macOS gives it in bytes. The function converts both to MB.
 - **`packageName`.** The path of the working directory relative to the nearest `go.mod`. If no `go.mod` exists, it is the working directory.
+- **`childEnv`.** The child gets the inherited environment plus `TESTRUSAGE_PKG`, the package name of the working directory. [cmd-spawnshim](cmd-spawnshim.md) reads it to count the `git` and `go` spawns of each package. The appended value wins over an inherited one. Pinned by `TestRun_ExportsPackageNameToChild`.
 - **`appendRecord`.** One `O_APPEND` write of one line per record, so concurrent packages do not interleave their lines.
 
 ## Invariants

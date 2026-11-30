@@ -19,6 +19,7 @@ var externalEnvAllowlist = map[string]bool{
 	"PROFILE_PATH": true, "PROMPT_FILE": true, "PROMPT_FILE_OVERRIDE": true, "MODEL_TIER_HINT": true,
 	"CG_ATTEST_DIR":          true,
 	"FAKE_CLI_AUDIT_VERDICT": true, "TESTRUSAGE_OUT": true,
+	"TESTRUSAGE_PKG": true, "TESTRUSAGE_SPAWN_OUT": true,
 }
 
 func collectGetenvKeys(fset *token.FileSet, pkgName string, files []*ast.File, keys map[string]bool) {

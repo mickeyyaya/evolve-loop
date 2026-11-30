@@ -808,6 +808,7 @@
 # CI telemetry commands (C0b): no exported API beyond Record/Sample/Counters, all named by tests.
 ./cmd/testrusage
 ./cmd/hostsampler
+./cmd/spawnshim
 # lanetime - the report of where the time of a wave goes (plan wave-latency-2026-10, W0).
 ./internal/lanetime
 # mergewindow - the merge window rule of evolve pr window, read from the routing table of required.yml (plan pr-merge-latency-2026-10, P2).
@@ -927,3 +928,4 @@
 ./internal/cli/gccmd
 ./internal/gctest
 ./internal/cli/clilint
+./internal/testtelemetry

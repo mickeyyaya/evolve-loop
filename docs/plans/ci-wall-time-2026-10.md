@@ -517,7 +517,7 @@ Each component is one PR, merged at a wave boundary. Each one follows the usual 
 | C10 `bridge` tick-loop tests | done | cycle 2112, [`e011e88`](https://github.com/mickeyyaya/evolve-loop/commit/e011e886d) | none |
 | C11 vet and gofmt once per GOOS | done | [#940](https://github.com/mickeyyaya/evolve-loop/pull/940), [`7a74e2a`](https://github.com/mickeyyaya/evolve-loop/commit/7a74e2a7d) | none |
 | C12 telemetry report fixes B1 to B4 | done | cycle 2100, [`5df4d30`](https://github.com/mickeyyaya/evolve-loop/commit/5df4d30ff) | none |
-| C13 macOS CPU sampler and spawn counts | not started: `go/cmd/hostsampler` has only `linux.go` | none | `ci-wall-time-c13-macos-cpu-and-spawn-counts` |
+| C13 macOS CPU sampler and spawn counts | built, awaiting landing: the sampler half is on main (`iostat.go`); `TESTRUSAGE_PKG` and `go/cmd/spawnshim` are in the console branch | none | `ci-wall-time-c13-macos-cpu-and-spawn-counts` |
 | C14 fewer `git` spawns on macOS | not started; waits on C13 and decision D23 | none | none (draft `ci-wall-time-c14-fewer-git-spawns-on-macos`) |
 | C15 cancel superseded runs | done | [#988](https://github.com/mickeyyaya/evolve-loop/pull/988), [`3795979`](https://github.com/mickeyyaya/evolve-loop/commit/3795979b2) | none |
 | C16 inbox-only changes skip the Go matrix | done | [#988](https://github.com/mickeyyaya/evolve-loop/pull/988), [`3795979`](https://github.com/mickeyyaya/evolve-loop/commit/3795979b2) | none |

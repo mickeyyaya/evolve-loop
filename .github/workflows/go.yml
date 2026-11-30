@@ -176,12 +176,23 @@ jobs:
           else
             echo "::warning::hostsampler build failed; the run has no runner samples"
           fi
+      - name: spawn shim (counts the git and go children of each package; absent shim never fails the job)
+        run: |
+          if go build -o bin/spawnshim ./cmd/spawnshim; then
+            mkdir -p "$RUNNER_TEMP/spawnshim"
+            ln -sf "$PWD/bin/spawnshim" "$RUNNER_TEMP/spawnshim/git"
+            ln -sf "$PWD/bin/spawnshim" "$RUNNER_TEMP/spawnshim/go"
+            echo "$RUNNER_TEMP/spawnshim" >> "$GITHUB_PATH"
+          else
+            echo "::warning::spawnshim build failed; the run has no spawn counts"
+          fi
       - name: test the darwin set (go/.darwin-set; race + cover, incl. integration tier)
         timeout-minutes: 45
         env:
           TEST_JSON: test-integration.json
           TEST_RUSAGE: '1'
           TESTRUSAGE_OUT: ${{ github.workspace }}/go/test-rusage.ndjson
+          TESTRUSAGE_SPAWN_OUT: ${{ github.workspace }}/go/test-spawns.tsv
           TESTHOST_REQUIRED_TOOLS: tmux,git
         run: |
           make test-integration-darwin
@@ -226,6 +237,7 @@ jobs:
             go/test-integration.json
             go/test-e2e.json
             go/test-rusage.ndjson
+            go/test-spawns.tsv
             go/runner-samples.ndjson
             go/runner-sampler.log
       - name: line-coverage strict of the darwin set (go/.cover-strict floors of go/.darwin-set packages; hard-fail)

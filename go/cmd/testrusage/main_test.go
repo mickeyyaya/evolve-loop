@@ -25,6 +25,9 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	case "echo":
 		helperEcho()
+	case "pkg":
+		os.Stdout.WriteString(os.Getenv(pkgEnv))
+		os.Exit(0)
 	case "exit":
 		os.Exit(7)
 	case "sleep":
@@ -121,6 +124,29 @@ func TestRun_FailingChild_PassesExitCodeThrough(t *testing.T) {
 	}
 	if len(recs) != 1 || recs[0].ExitCode != 7 {
 		t.Fatalf("records=%+v", recs)
+	}
+}
+
+func TestRun_ExportsPackageNameToChild(t *testing.T) {
+	t.Setenv(pkgEnv, "stale/value")
+	code, stdout, stderr, _ := runWrapper(t, "pkg", "")
+	if code != 0 || stdout != "cmd/testrusage" {
+		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
+	}
+}
+
+func TestChildEnv_AppendsPackageAfterInheritedEnv(t *testing.T) {
+	t.Setenv("TESTRUSAGE_PROBE", "kept")
+	env := childEnv()
+	if env[len(env)-1] != pkgEnv+"=cmd/testrusage" {
+		t.Fatalf("last=%q", env[len(env)-1])
+	}
+	found := false
+	for _, kv := range env {
+		found = found || kv == "TESTRUSAGE_PROBE=kept"
+	}
+	if !found {
+		t.Fatalf("inherited env lost: %v", env)
 	}
 }
 
