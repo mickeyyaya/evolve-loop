@@ -26,6 +26,13 @@ func flakyBuild(t *testing.T, failures int) (handoffReplay, string) {
 		journeyTest: test,
 	})
 	r.writeRunState(t, 0)
+	policyPath := filepath.Join(r.root, ".evolve", "policy.json")
+	if err := os.MkdirAll(filepath.Dir(policyPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(policyPath, []byte(`{"gates":{"floor_retake_load_per_core":1000000}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	r.commitBuild(t, map[string]string{
 		journeyPkg: "package flaky\n\nfunc Boot() int { return 1 }\n",
 	})

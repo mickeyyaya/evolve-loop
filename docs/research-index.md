@@ -1041,4 +1041,10 @@ approaches / decision / results / retro) — lives at
 |---|---|
 | [plans/incident-retrospective-2026-11.md](plans/incident-retrospective-2026-11.md) | Plan: four designs scored; the extension of the record system wins. It fixes the silent loss of evidence and the two redaction rules, and adds citation checks. It adds a wave retrospective with a complete scope, causes confirmed only by stored interventions, action tiers and a restart gate after a brake. The incident skills become portable to four CLI families, with eval sets, a pass^k runner and a refusal of a skill with no eval set. Components I14 to I26 and a widened I10; wave 194 is the worked example. |
 
+## 2026-11-30 — Build floor retry controller
+
+| Document | What it records |
+|---|---|
+| [research/build-floor-retry-controller-2026-11.md](research/build-floor-retry-controller-2026-11.md) | Four approaches to the retake of a red in the build floor, scored. The controller wins. It stops the retakes on a repeated failure at one tree, on a spent budget and on a host load over the threshold. The trace of the 14 floor runs of cycle 2707 and its replay move cause C2 from hypothesis. |
+
 <!-- GENERATED:research-index END -->

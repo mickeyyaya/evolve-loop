@@ -8,6 +8,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gotooltest"
+	"github.com/mickeyyaya/evolve-loop/go/internal/hostpressure"
 )
 
 var seatWorkspace string
@@ -19,6 +20,7 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	backoffSleep = func(time.Duration) {}
+	floorHostPressure = func() (hostpressure.Reading, error) { return hostpressure.Reading{Load1: 0, CPUs: 1}, nil }
 	defaultShipWindowTicker = func(time.Duration) (<-chan time.Time, func()) { return nil, func() {} }
 	if err := gotooltest.LimitProcess(); err != nil {
 		fmt.Fprintf(os.Stderr, "TestMain: %v\n", err)

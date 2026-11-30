@@ -61,6 +61,7 @@ func TestScanCacheFor_ReadsTheProjectPolicy(t *testing.T) {
 
 func TestGatesConfig_EveryGateStageIsOverridable(t *testing.T) {
 	t.Parallel()
+	defaults := Policy{}.GatesConfig()
 	got := Policy{Gates: &GatesPolicy{
 		ContractGate: "a", EvalGate: "b", TriageCapGate: "c", ReviewGate: "d", ReportSizeGate: "e",
 		TopNGate: "f", ManifestGate: "g", RepoContractGate: "h", ScanCacheGate: "i", ScanCacheMaxMB: 1, ScanCacheBudgetSeconds: 2,
@@ -69,7 +70,7 @@ func TestGatesConfig_EveryGateStageIsOverridable(t *testing.T) {
 		ContractGate: "a", EvalGate: "b", TriageCapGate: "c", ReviewGate: "d", ReportSizeGate: "e",
 		TopNGate: "f", ManifestGate: "g", RepoContractGate: "h", ScanCacheGate: "i", ScanCacheMaxMB: 1, ScanCacheBudgetSeconds: 2,
 		BaseRedRerun: 300 * time.Second, MainRedStop: "shadow", MainRedStopBound: 120 * time.Minute,
-		MainCIPoll: 10 * time.Minute,
+		MainCIPoll: 10 * time.Minute, FloorRetakeBudget: defaults.FloorRetakeBudget, FloorRetakeLoadPerCore: defaults.FloorRetakeLoadPerCore,
 	}
 	if got != want {
 		t.Fatalf("every dial an operator sets must win over its default;\n got %+v\nwant %+v", got, want)

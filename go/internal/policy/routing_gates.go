@@ -77,6 +77,10 @@ type GatesPolicy struct {
 
 	BaseRedRerunSeconds int `json:"base_red_rerun_seconds,omitempty"`
 
+	FloorRetakeBudget *int `json:"floor_retake_budget,omitempty"`
+
+	FloorRetakeLoadPerCore float64 `json:"floor_retake_load_per_core,omitempty"`
+
 	MainRedStop string `json:"main_red_stop,omitempty"`
 
 	MainRedStopBoundMinutes int `json:"main_red_stop_bound_minutes,omitempty"`
@@ -102,6 +106,10 @@ type GatesConfig struct {
 
 	BaseRedRerun time.Duration
 
+	FloorRetakeBudget int
+
+	FloorRetakeLoadPerCore float64
+
 	MainRedStop string
 
 	MainRedStopBound time.Duration
@@ -125,6 +133,8 @@ func defaultGatesConfig() GatesConfig {
 		ScanCacheMaxMB:         defaultScanCacheMaxMB,
 		ScanCacheBudgetSeconds: defaultScanCacheBudgetSeconds,
 		BaseRedRerun:           defaultBaseRedRerunSeconds * time.Second,
+		FloorRetakeBudget:      defaultFloorRetakeBudget,
+		FloorRetakeLoadPerCore: defaultFloorRetakeLoadPerCore,
 		MainRedStop:            "shadow",
 		MainRedStopBound:       defaultMainRedStopBoundMinutes * time.Minute,
 		MainCIPoll:             defaultMainCIPollMinutes * time.Minute,
@@ -162,6 +172,7 @@ func (p Policy) GatesConfig() GatesConfig {
 	}
 	c.applyScanCache(p.Gates)
 	c.applyBaseRedRerun(p.Gates)
+	c.applyFloorRetake(p.Gates)
 	c.applyMainRedStop(p.Gates)
 	c.PhaseIO = p.Gates.PhaseIO
 	return c
@@ -201,7 +212,18 @@ func (c *GatesConfig) applyBaseRedRerun(g *GatesPolicy) {
 	}
 }
 
+func (c *GatesConfig) applyFloorRetake(g *GatesPolicy) {
+	if g.FloorRetakeBudget != nil {
+		c.FloorRetakeBudget = max(*g.FloorRetakeBudget, 0)
+	}
+	if g.FloorRetakeLoadPerCore > 0 {
+		c.FloorRetakeLoadPerCore = g.FloorRetakeLoadPerCore
+	}
+}
+
 const (
+	defaultFloorRetakeBudget       = 3
+	defaultFloorRetakeLoadPerCore  = 1.5
 	defaultScanCacheMaxMB          = 2048
 	defaultScanCacheBudgetSeconds  = 60
 	defaultBaseRedRerunSeconds     = 300

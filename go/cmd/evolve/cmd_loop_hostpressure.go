@@ -17,10 +17,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/orchestrator"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
-	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
-
-const hostToolTimeout = 800 * time.Millisecond
 
 type hostSampler struct {
 	cfg      hostpressure.Config
@@ -140,14 +137,8 @@ func appendLine(path string) func([]byte) error {
 	}
 }
 
-func hostRun(name string, args ...string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), hostToolTimeout)
-	defer cancel()
-	return sysexec.Command(ctx, name, args...).Output()
-}
-
 func productionHostReader() func() (hostpressure.Reading, error) {
-	return hostpressure.Reader{ReadFile: os.ReadFile, Run: hostRun, CPUs: runtime.NumCPU}.Read
+	return hostpressure.SystemReader()
 }
 
 func realHostTicker(every time.Duration) (<-chan time.Time, func()) {

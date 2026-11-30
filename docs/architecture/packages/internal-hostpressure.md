@@ -8,6 +8,7 @@
 
 - **Parsers.** `parse.go` holds the text parsers that `cmd/hostsampler` used to hold: `ParseMeminfo`, `ParseVMStat` and `ParseSwapUsage`. The sampler now calls them. There is one copy. `ParseMemoryLevel` reads `kern.memorystatus_level`. Each parser fails with `ErrMissingField` or `ErrMacParse`, never with a zero.
 - **`Reader`.** `Reader{ReadFile, Run, CPUs}` takes its three seams as function values, so a test needs no host. `Read` tries `/proc/loadavg` first. If that file exists, it reads `/proc/meminfo` too (Linux). If not, it takes the macOS path.
+- **`SystemReader` and `SystemRun`.** `SystemReader` binds `Reader` to the real files, `runtime.NumCPU` and `SystemRun`, which runs a host tool with an 800 ms bound. `cmd/evolve` and the build floor of `internal/core` share it.
   - The macOS path runs `sysctl -n vm.loadavg` and `sysctl -n vm.swapusage`.
   - For the free memory it prefers `sysctl -n kern.memorystatus_level`, which gives a percent. If that call fails or gives junk, it runs `vm_stat` and `sysctl -n hw.memsize` and counts the used pages as active, wired and compressor pages.
   - A failed step returns an error. It never returns a zero reading, because a zero reads as no pressure.

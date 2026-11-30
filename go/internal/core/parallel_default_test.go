@@ -56,6 +56,7 @@ const (
 	swapsResumedLadderStore         = "test writes package variable resumedLadderStore"
 	swapsGitOnPath                  = "test puts a faulting git shim on the process PATH"
 	swapsRoundEvidenceResolver      = "test swaps package variable RoundEvidenceResolver"
+	swapsFloorHostPressure          = "test swaps package variable floorHostPressure"
 )
 
 var serialRequiredTests = map[string]string{
@@ -177,6 +178,22 @@ var serialRequiredTests = map[string]string{
 	"core.TestChangedPackageFloorChecks_ASecondRedFailsTheFloorAndNamesTheTest":                                   swapsBuildSelfCheckRunner,
 	"core.TestChangedPackageFloorChecks_TheFloorKeepsTheAuditTierScope":                                           swapsBuildSelfCheckRunner,
 	"core.TestRetakeFloorRun_WaitsOnTheLockFileOfTheAuditRetake":                                                  swapsFloorRetakeLockWait,
+	"core.TestFloorRetake_RepeatedFailureAtOneTreeGetsNoThirdRun":                                                 swapsBuildSelfCheckRunner,
+	"core.TestFloorRetake_RepeatedFailureAfterATreeChangeIsRetakenAgain":                                          swapsBuildSelfCheckRunner,
+	"core.TestFloorRetake_RepeatedFailureWithDifferentLinesIsNotDeterministic":                                    swapsBuildSelfCheckRunner,
+	"core.TestFloorRetake_RepeatedFailureIsClassifiedThroughTheExportedJudge":                                     swapsBuildSelfCheckRunner,
+	"core.TestFloorRetake_BudgetStopsTheRetakesOfACycle":                                                          swapsBuildSelfCheckRunner,
+	"core.TestFloorRetake_BudgetZeroRunsNoRetakeAndNamesTheBudget":                                                swapsBuildSelfCheckRunner,
+	"core.TestFloorRetake_BudgetIsCountedForEachCycle":                                                            swapsBuildSelfCheckRunner,
+	"core.TestFloorRetake_BudgetDefaultComesFromPolicyData":                                                       swapsBuildSelfCheckRunner,
+	"core.TestFloorRetake_HostLoadOverThresholdSkipsTheRetake":                                                    swapsBuildSelfCheckRunner,
+	"core.TestFloorRetake_HostLoadBelowThresholdRetakes":                                                          swapsBuildSelfCheckRunner,
+	"core.TestFloorRetake_HostLoadUnavailableRetakesAndSaysSo":                                                    swapsBuildSelfCheckRunner,
+	"core.TestFloorRetake_BudgetReplayOfCycle2707WorstCaseStaysWithinTheBudget":                                   swapsBuildSelfCheckRunner,
+	"core.TestFloorRetake_BudgetReplayOfCycle2707HostStateShapeMakesOneRetake":                                    swapsBuildSelfCheckRunner,
+	"core.TestFloorRetake_HostLoadDefaultReaderReadsTheRealHost":                                                  swapsFloorHostPressure,
+	"core.TestFloorRetake_BudgetBindsTheCoverFloorRetake":                                                         swapsCoverPass,
+	"core.TestFloorRetake_HostLoadThresholdDefaultComesFromPolicyData":                                            swapsFloorHostPressure,
 	"core.TestAddedTaggedTestFailures_AOneOffRedIsRetaken":                                                        swapsBuildSelfCheckTaggedRunner,
 	"core.TestAddedTaggedTestFailures_NeverRunsAnEnvExclusivePackage":                                             swapsBuildSelfCheckTaggedRunner,
 	"core.TestCoverChangedFailures_ARedTheRetakeConfirmedIsNotCancelledByAGreenUnitRun":                           swapsBuildSelfCheckRunner,

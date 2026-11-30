@@ -1,0 +1,115 @@
+{
+  "source": ".evolve/runs/cycle-2707/signals.ndjson (cycle 2707, run 01M8JD2K88DJTQE0KTC3XGHBYY, pid 68195)",
+  "floor_runs": [
+    {
+      "seq": 83,
+      "ts": "2026-11-29T01:35:14.531385Z",
+      "wait": "6m30.624s",
+      "mode": "acquired"
+    },
+    {
+      "seq": 86,
+      "ts": "2026-11-29T02:24:50.658482Z",
+      "wait": "7m14.719s",
+      "mode": "acquired"
+    },
+    {
+      "seq": 91,
+      "ts": "2026-11-29T02:52:15.05527Z",
+      "wait": "1m54.472s",
+      "mode": "acquired"
+    },
+    {
+      "seq": 92,
+      "ts": "2026-11-29T03:17:28.735675Z",
+      "wait": "3m1.603s",
+      "mode": "acquired"
+    },
+    {
+      "seq": 99,
+      "ts": "2026-11-29T03:46:54.18328Z",
+      "wait": "1m59.784s",
+      "mode": "acquired"
+    },
+    {
+      "seq": 100,
+      "ts": "2026-11-29T04:10:58.260416Z",
+      "wait": "1m17.982s",
+      "mode": "acquired"
+    },
+    {
+      "seq": 175,
+      "ts": "2026-11-29T05:00:48.505574Z",
+      "wait": "2m24.802s",
+      "mode": "acquired"
+    },
+    {
+      "seq": 176,
+      "ts": "2026-11-29T05:18:57.775124Z",
+      "wait": "2m31.416s",
+      "mode": "acquired"
+    },
+    {
+      "seq": 320,
+      "ts": "2026-11-29T14:39:42.870207Z",
+      "wait": "2m21.308s",
+      "mode": "acquired"
+    },
+    {
+      "seq": 321,
+      "ts": "2026-11-29T15:11:53.559374Z",
+      "wait": "0s",
+      "mode": "acquired"
+    },
+    {
+      "seq": 403,
+      "ts": "2026-11-29T16:41:39.366703Z",
+      "wait": "15m0.002s",
+      "mode": "unserialized"
+    },
+    {
+      "seq": 405,
+      "ts": "2026-11-29T17:21:59.263063Z",
+      "wait": "0s",
+      "mode": "acquired"
+    },
+    {
+      "seq": 413,
+      "ts": "2026-11-29T18:12:51.301392Z",
+      "wait": "15m0.003s",
+      "mode": "unserialized"
+    },
+    {
+      "seq": 414,
+      "ts": "2026-11-29T18:34:07.857306Z",
+      "wait": "0s",
+      "mode": "acquired"
+    }
+  ],
+  "retake_signals": [
+    {
+      "seq": 84,
+      "ts": "2026-11-29T01:53:35.421714Z",
+      "code": "BUILD_FLOOR_RETAKE_RED",
+      "pkg": "./cmd/evolve,./internal/lanebudget",
+      "tests": "TestParallelDefault_EveryTopLevelTestIsParallelOrListedSerial",
+      "retake": "red"
+    },
+    {
+      "seq": 85,
+      "ts": "2026-11-29T02:17:07.069473Z",
+      "code": "BUILD_FLOOR_RETAKE_RED",
+      "pkg": "./cmd/evolve",
+      "tests": "TestParallelDefault_EveryTopLevelTestIsParallelOrListedSerial",
+      "retake": "red"
+    },
+    {
+      "seq": 404,
+      "ts": "2026-11-29T17:09:50.547812Z",
+      "code": "BUILD_FLOOR_FLAKY_NEW_TEST",
+      "pkg": "./cmd/evolve",
+      "tests": "TestDiskFloorOneHome_NewKeyAloneIsOneFloorForEveryReader,TestDiskFloorOneHome_AnOldKeyStillSetsTheFloorAndWarnsNamingTheNewKey",
+      "retake": "green"
+    }
+  ]
+}

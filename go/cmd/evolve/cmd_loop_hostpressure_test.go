@@ -228,17 +228,6 @@ func TestHostConfig_FloorNeverExceedsTheCeiling(t *testing.T) {
 	}
 }
 
-func TestHostRun_RunsARealCommandAndReportsAFailure(t *testing.T) {
-	t.Parallel()
-	out, err := hostRun("echo", "hi")
-	if err != nil || string(out) != "hi\n" {
-		t.Fatalf("out %q err %v", out, err)
-	}
-	if _, err := hostRun("/nonexistent/binary"); err == nil {
-		t.Fatal("want an error from a missing binary")
-	}
-}
-
 func TestProductionHostReaderAndTickerAreWired(t *testing.T) {
 	t.Parallel()
 	if productionHostReader() == nil {

@@ -58,6 +58,7 @@ const (
 	floorRetakeRed
 	floorRetakeUnrunnable
 	floorRetakeNewTestRed
+	floorRetakeSkipped
 )
 
 func floorTestPackages(paths []string, warn io.Writer) []string {
@@ -77,6 +78,12 @@ func (in ReviewInput) retakeFloorRun(label, first string, covered []string, reru
 
 func (in ReviewInput) retakeFloorOutcome(label, first string, covered []string, rerun func() (string, floorRetakeOutcome)) (string, floorRetakeOutcome) {
 	release := in.acquireFloorRetakeLock()
+	plan := in.planFloorRetake(label, first)
+	if stop, stopped := plan.admit(); stopped {
+		release()
+		in.emitFloorRetakeSkipped(label, first, stop)
+		return first, floorRetakeSkipped
+	}
 	out, outcome := rerun()
 	release()
 	switch outcome {
@@ -89,7 +96,7 @@ func (in ReviewInput) retakeFloorOutcome(label, first string, covered []string, 
 		in.emitFloorRetakeGreen(label, tests)
 	case floorRetakeRed:
 		_, tests := goTestFailureLines(out)
-		in.emitFloorRetakeRed(label, tests)
+		in.emitFloorRetake(label, tests, floorRetakeRedShape.withClass(plan.settle(out)))
 	default:
 		fmt.Fprintf(in.errOut(), "[build-floor] WARN: the retake of %s could not run (%s), so the first red stands\n", label, strings.TrimSpace(out))
 	}
@@ -142,6 +149,11 @@ var floorRetakeNewTestShape = floorRetakeShape{
 	"A test that this cycle added gets no retake: the ship added-test backstop (phases/ship/repocontract.go) runs its package once and refuses a red. Make the test deterministic.",
 }
 
+func (s floorRetakeShape) withClass(class string) floorRetakeShape {
+	s.class = class
+	return s
+}
+
 func (s floorRetakeShape) correction(reds []baseattr.Key) string {
 	return fmt.Sprintf("%s was red on the first run and green on the retake, but the cycle added a test to its package. %s", baseattr.Names(reds), s.advice)
 }
@@ -187,6 +199,9 @@ type coverRed struct {
 }
 
 func coverRetakeResult(first, retake coverRed, status int) (coverRed, int) {
+	if retake.out == "" && status == coverStatusTestsFailed {
+		return first, coverStatusTestsFailed
+	}
 	if status == coverStatusPlumbingError {
 		return coverRed{out: first.out + "\nretake: " + retake.out, tags: first.tags}, coverStatusTestsFailed
 	}
