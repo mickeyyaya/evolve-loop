@@ -180,6 +180,13 @@ func TestCloseInheritedOnExec_AnUnreadableDescriptorListIsAnError(t *testing.T) 
 	t.Cleanup(func() { fdDir = prev })
 	cases := map[string]func(t *testing.T) string{
 		"missing directory": func(t *testing.T) string { return filepath.Join(t.TempDir(), "none") },
+		"a file, not a directory": func(t *testing.T) string {
+			path := filepath.Join(t.TempDir(), "fd")
+			if err := os.WriteFile(path, nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			return path
+		},
 		"a name that is not a descriptor": func(t *testing.T) string {
 			dir := t.TempDir()
 			if err := os.WriteFile(filepath.Join(dir, "x"), nil, 0o600); err != nil {

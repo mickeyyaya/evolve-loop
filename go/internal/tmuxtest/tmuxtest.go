@@ -155,20 +155,32 @@ func StopServer(socket string) error {
 }
 
 func closeInheritedOnExec() error {
-	entries, err := os.ReadDir(fdDir)
+	names, err := descriptorNames(fdDir)
 	if err != nil {
 		return fmt.Errorf("list the inherited descriptors in %s: %w", fdDir, err)
 	}
-	for _, e := range entries {
-		fd, err := strconv.Atoi(e.Name())
+	for _, name := range names {
+		fd, err := strconv.Atoi(name)
 		if err != nil {
-			return fmt.Errorf("read the descriptor %q in %s: %w", e.Name(), fdDir, err)
+			return fmt.Errorf("read the descriptor %q in %s: %w", name, fdDir, err)
 		}
 		if fd > 2 {
 			syscall.CloseOnExec(fd)
 		}
 	}
 	return nil
+}
+
+func descriptorNames(dir string) ([]string, error) {
+	f, err := os.Open(dir)
+	if err != nil {
+		return nil, err
+	}
+	names, readErr := f.Readdirnames(-1)
+	if err := errors.Join(readErr, f.Close()); err != nil {
+		return nil, err
+	}
+	return names, nil
 }
 
 func startOrphanGuard(socket string, owner int) error {
