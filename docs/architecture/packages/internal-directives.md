@@ -8,7 +8,7 @@
 
 - **Pure and environment-agnostic.** `Load` takes explicit paths and never reads `os.Getenv`, `LookupEnv` or `Environ`. The composition root resolves the home directory and the lane through `Resolve` and passes the paths in. The package thus stays unit-testable without `t.Setenv` (the flag-to-parameter conversion standard).
 - **Fail open.** A missing, unreadable or empty file gives an absent `Layer` (`Body == ""`). A directive can never block a cycle.
-- **Precedence by labelled concatenation.** `render` writes the global layer first, then the per-loop layer, under a safety preamble. When both layers are absent the block is empty.
+- **Precedence by labelled concatenation.** `render` writes the global layer first, then the per-loop layer, under a safety preamble. The block is a `###` section (`### Operator Directives`, with `####` layers), because the bridge puts it below the `## Cycle Context` boundary. When both layers are absent the block is empty.
 
 ## Invariants
 

@@ -96,12 +96,13 @@ internal/skilloverlay.Materialize(...)   (MATERIALIZER — pure)
 Prompt-assembly order (top→bottom), from `Adapter.Launch`:
 
 ```
-Correction > Operator Directives > Skills > Rules > Policy > Contract > Body > path footer
+Skills > Rules > Policy > Contract > Body > cycle-context boundary > Operator Directives, Correction > path footer
 ```
 
 Skills sit at the **persona altitude** (just above the profile Rules). The block
 is identical for every dispatch of a given phase/tier, so it stays in the
-cacheable prefix.
+cacheable prefix. Operator Directives and the Correction change between cycles,
+so they go under the cycle-context boundary.
 
 ### Resolution keys on the dispatched tier
 

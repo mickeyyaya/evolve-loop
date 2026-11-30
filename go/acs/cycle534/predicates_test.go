@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/bridge"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	_ "github.com/mickeyyaya/evolve-loop/go/internal/phases/audit"
 	_ "github.com/mickeyyaya/evolve-loop/go/internal/phases/build"
@@ -110,6 +111,35 @@ func TestC534_004_EmptyBodyYieldsStableEmptyPrefix(t *testing.T) {
 	}
 	if prefixA != prefixB {
 		t.Errorf("empty-body prefix must be stable across cycles; cycle1=%q cycle2=%q", prefixA, prefixB)
+	}
+}
+
+func TestC534_006_BridgeComposedPrefixByteIdenticalAcrossCycles(t *testing.T) {
+	root := acsassert.RepoRoot(t)
+	adapter := bridge.New()
+	compose := func(name, directives, correction string, cycle int, pc promptComposer) string {
+		req := core.PhaseRequest{Cycle: cycle, GoalHash: directives, ProjectRoot: root, Workspace: "/ws/" + directives}
+		out, err := adapter.ComposePrompt(core.BridgeRequest{
+			CLI: "claude-tmux", Profile: "/p", Agent: name,
+			Workspace: "/ws/" + directives, ArtifactPath: "/ws/" + directives + "/report.md",
+			Prompt:              pc.ComposePrompt(staticBody, req),
+			OperatorDirectives:  "## Operator Directives\n\n" + directives,
+			CorrectionDirective: correction,
+		})
+		if err != nil {
+			t.Fatalf("phase %q: bridge ComposePrompt: %v", name, err)
+		}
+		return out.Prompt
+	}
+	for name, pc := range composers(t) {
+		a := promptboundary.StaticPrefix(compose(name, "DIRECTIVES-CYCLE-100", "", 100, pc))
+		b := promptboundary.StaticPrefix(compose(name, "DIRECTIVES-CYCLE-200", "fix it", 200, pc))
+		if a != b {
+			t.Errorf("phase %q: bridge-composed static prefix drifted between cycles\n cycle100: %q\n cycle200: %q", name, a, b)
+		}
+		if strings.Contains(a, "DIRECTIVES-CYCLE-100") {
+			t.Errorf("phase %q: operator directives leaked above the cache boundary", name)
+		}
 	}
 }
 

@@ -311,14 +311,14 @@ func injectCorrection(prompt, directive string) string {
 	if directive == "" {
 		return prompt
 	}
-	return promptboundary.Place(prompt, "### Correction\n\n"+directive+"\n\n### Cycle facts\n")
+	return promptboundary.PlaceSection(prompt, "### Correction\n\n"+directive)
 }
 
 func injectOperatorDirectives(prompt, directives string) string {
 	if directives == "" {
 		return prompt
 	}
-	return directives + "\n\n---\n\n" + prompt
+	return promptboundary.PlaceSection(prompt, directives)
 }
 
 func SetModelCatalogDirFn(fn func() string) {
