@@ -45,3 +45,11 @@ func TestEntropyRuns_FlagsRandomRunsAndExemptsHexAndFlatRuns(t *testing.T) {
 		}
 	}
 }
+
+func TestKindsAreNamedAndDistinct(t *testing.T) {
+	t.Parallel()
+	kinds := map[string]bool{redact.KindAccount: true, redact.KindSecret: true, redact.KindEntropy: true}
+	if len(kinds) != 3 || redact.Token == "" || (redact.Finding{}).Kind != "" {
+		t.Errorf("kinds %v must be three distinct names", kinds)
+	}
+}

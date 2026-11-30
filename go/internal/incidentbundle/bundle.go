@@ -32,6 +32,12 @@ var idRE = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*$`)
 
 var digitRunRE = regexp.MustCompile(`\d+`)
 
+var findingPhrases = map[string]string{
+	redact.KindSecret:  "a secret",
+	redact.KindEntropy: "a high-entropy run",
+	redact.KindAccount: "an account name",
+}
+
 var errorMarkers = []string{"ERROR", "FATAL", "panic:"}
 
 type Entry struct {
@@ -136,7 +142,8 @@ func CheckAll(root string) (map[string][]string, error) {
 }
 
 func newEntry(seq int, source string, raw []byte, sum string, now time.Time) (Entry, []byte) {
-	redacted := redact.Secrets(string(raw))
+	redacted, findings := redact.Scan(string(raw))
+	address, _ := redact.Scan(source)
 	body := []byte(redacted)
 	id := fmt.Sprintf("src-%02d", seq)
 	copySum := digest(body)
@@ -151,9 +158,9 @@ func newEntry(seq int, source string, raw []byte, sum string, now time.Time) (En
 			SHA256:  copySum,
 		},
 		CapturedAt:    now.UTC().Format(time.RFC3339),
-		SourceAddress: source,
+		SourceAddress: address,
 		SourceSHA256:  sum,
-		Redactions:    strings.Count(redacted, redact.Token) - strings.Count(string(raw), redact.Token),
+		Redactions:    len(findings),
 		State:         StateFull,
 		Templates:     errorTemplates(redacted),
 	}, body
@@ -252,11 +259,9 @@ func checkCopy(dir string, entry Entry) []string {
 		problems = append(problems, fmt.Sprintf("%s: %s changed since capture (sha256 %s, manifest %s)", entry.ID, entry.Path, got, entry.SHA256))
 	}
 	text := string(body)
-	if redact.Secrets(text) != text {
-		problems = append(problems, fmt.Sprintf("%s: %s holds a secret that redaction would replace", entry.ID, entry.Path))
-	}
-	for _, run := range redact.EntropyRuns(text) {
-		problems = append(problems, fmt.Sprintf("%s: %s holds a high-entropy run of %d characters", entry.ID, entry.Path, len(run)))
+	_, findings := redact.Scan(text)
+	for _, finding := range findings {
+		problems = append(problems, fmt.Sprintf("%s: %s holds %s that redact.Scan would replace", entry.ID, entry.Path, findingPhrases[finding.Kind]))
 	}
 	return problems
 }
