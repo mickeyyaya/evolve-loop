@@ -228,6 +228,26 @@ This state is partial and interim:
 - T16 moved only the writers that freed a test. About 187 other `os.Stderr` writes stay in the non-test files of `internal/core`.
 - The `warn` parameter and the `*To` wrappers (for example `dispatchSignalsTo`) are interim. The target is one writer that the orchestrator owns and each cycle uses. Inbox item `core-one-diagnostics-writer` records the target and the steps.
 
+### 5.5 A private GOCACHE and HOME for each test run
+
+Wave 194: `TestDiskFloorOneHome_*` read the host go build cache (58 to 67 GB) and failed under load. The gates of cycles 2707, 2717 and 2720 stopped (`docs/plans/incident-retrospective-2026-11.md`, F2.20). The class is host state read by a test. A seeded large GOCACHE on the host must not change one test result.
+
+The chosen design has two parts in `internal/testhost`:
+
+- `IsolateHostState` runs first in `TestMain`. It points `GOCACHE` and `HOME` at a new temporary directory. It pins `GOMODCACHE` and `GOENV` to the host values, so `go` finds its modules and its config offline. It returns a restore function.
+- `RequirePrivateHostState(t)` fails a test when `GOCACHE` or `HOME` is not the private path. The message names the test and each leaked path. A `TestHostStateGuard_` test in `cmd/evolve` and in `internal/cli/gccmd` calls it, so a package that loses its `TestMain` isolation turns red.
+
+| Approach | Reads the host cache | Cost of one run | Catches a lost isolation | Score |
+|---|---|---|---|---|
+| A. Guard test only, no isolation | yes, the guard fails after the leak | none | yes | 4 / 10 |
+| B. Private GOCACHE and HOME per test run, with a guard (chosen) | no | one cold `go build` for each test run that builds a binary | yes | 9 / 10 |
+| C. Private GOCACHE and HOME per test, with `t.Setenv` | no | a cold build for each test; the test cannot be parallel | partly | 3 / 10 |
+| D. A copy of the host cache for each run | no | a copy of 58 to 67 GB | no | 1 / 10 |
+
+Why B wins: C makes each test serial (section 5.2), and D copies the host state that the incident was about. A does not remove the read, so a seeded cache still changes the run time.
+
+Measured build time of B, on 2026-11-30 (MacBook, 10 cores): a cold `go build ./cmd/evolve` with an empty GOCACHE takes 11.5 s. The same build with a warm host cache takes 0.5 s. One full `go test -count=1 ./cmd/evolve` run takes 383 s with B. The floor, the same run on the base commit with the host cache, takes 337 s. B adds about 46 s to the slowest package of the floor. The two runs shared the host with other work, so the difference includes noise.
+
 ## 6. Helpers: one home for each helper
 
 ### 6.1 The kits

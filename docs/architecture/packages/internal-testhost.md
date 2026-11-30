@@ -12,7 +12,9 @@ Before 2026-10-10, `.github/workflows/go.yml` ran `make test-integration` on `ma
 - A CI job can declare a tool required: `TESTHOST_REQUIRED_TOOLS` (`RequiredToolsEnv`) holds a comma-separated list. When a declared tool is missing, `Tool` fails on any host. The three Go test jobs of `.github/workflows/go.yml` (ubuntu Go 1.23, ubuntu Go 1.27, macOS) set `TESTHOST_REQUIRED_TOOLS: tmux,git`. Thus a runner image without tmux or git turns those checks red, and they do not skip in silence.
 - `Unavailable(t, reason)` skips with `reason`. If `GOOS` is `darwin` and `CI` is `true`, it fails with "CI requires this capability on macOS, but `<reason>`".
 - `Host` holds the three inputs: `GOOS`, `Getenv` and `LookPath`. The package functions use the process values. A unit test gives its own `Host`.
-- `T` is the part of `testing.TB` that the package uses: `Helper`, `Skip` and `Fatal`.
+- `T` is the part of `testing.TB` that the package uses: `Helper`, `Skip` and `Fatal`. `StateT` has `Helper`, `Name` and `Fatal`.
+- `IsolateHostState` (`hoststate.go`) gives a test process a private `GOCACHE` and `HOME`. It pins `GOMODCACHE` and `GOENV` to the host values first, so `go` keeps its modules and its config. It returns a restore function that puts the four variables back and removes the private directory. `TestMain` of `cmd/evolve` and `internal/cli/gccmd` calls it first.
+- `RequirePrivateHostState(t)` fails a test when `GOCACHE` or `HOME` is not the private path, and the message names the test and each leaked path. The `TestHostStateGuard_` test of each of the two packages calls it. The design and its measured cost: [test-system.md section 5.5](../test-system.md#55-a-private-gocache-and-home-for-each-test-run).
 
 The callers:
 
@@ -26,6 +28,7 @@ The callers:
 - **A declared tool fails on every host.** The ubuntu runner image has tmux. Main run 39422739711 (2026-10-20) passed 22 real-tmux bridge tests in each ubuntu job, with 0 skipped. The ciparitygate backstop says that CI runs that tier. The declaration makes that claim fail loudly when the image drops tmux (independent review of PR #1054).
 - **`CI=true` only.** GitHub Actions sets `CI=true`. Another value, such as `1`, keeps the skip.
 - **Test code only.** No production file imports the package.
+- **Private paths are compared by equality.** A test that sets its own `GOCACHE` with `t.Setenv` is not a host read, and only the guard test calls `RequirePrivateHostState`.
 
 ## Invariants
 

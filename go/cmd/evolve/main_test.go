@@ -18,6 +18,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/looppreflight"
 	"github.com/mickeyyaya/evolve-loop/go/internal/practicewatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
+	"github.com/mickeyyaya/evolve-loop/go/internal/testhost"
 	"github.com/mickeyyaya/evolve-loop/go/internal/tmuxtest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/usageevidence"
 )
@@ -27,6 +28,11 @@ var cellBinRoot string
 func fixedCellBinRoot() (string, error) { return cellBinRoot, nil }
 
 func TestMain(m *testing.M) {
+	restoreHostState, err := testhost.IsolateHostState()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "TestMain: %v\n", err)
+		os.Exit(1)
+	}
 	restore, err := gittest.IsolateHostCredentials()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "TestMain: isolate host credentials: %v\n", err)
@@ -123,6 +129,9 @@ func TestMain(m *testing.M) {
 	}
 	if err := restore(); err != nil {
 		fmt.Fprintf(os.Stderr, "TestMain: restore host credentials: %v\n", err)
+	}
+	if err := restoreHostState(); err != nil {
+		fmt.Fprintf(os.Stderr, "TestMain: restore host state: %v\n", err)
 	}
 	os.Exit(code)
 }

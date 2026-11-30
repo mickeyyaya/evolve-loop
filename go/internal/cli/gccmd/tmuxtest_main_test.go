@@ -6,10 +6,16 @@ import (
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/ipcenv"
+	"github.com/mickeyyaya/evolve-loop/go/internal/testhost"
 	"github.com/mickeyyaya/evolve-loop/go/internal/tmuxtest"
 )
 
 func TestMain(m *testing.M) {
+	restoreHostState, err := testhost.IsolateHostState()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "TestMain: %v\n", err)
+		os.Exit(1)
+	}
 	for _, name := range ipcenv.CellMarkers() {
 		if err := os.Unsetenv(name); err != nil {
 			fmt.Fprintf(os.Stderr, "TestMain: unset %s: %v\n", name, err)
@@ -22,6 +28,9 @@ func TestMain(m *testing.M) {
 		if code == 0 {
 			code = 1
 		}
+	}
+	if err := restoreHostState(); err != nil {
+		fmt.Fprintf(os.Stderr, "TestMain: restore host state: %v\n", err)
 	}
 	os.Exit(code)
 }
