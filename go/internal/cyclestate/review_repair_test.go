@@ -94,3 +94,47 @@ func TestCycleState_ReviewRepairOmittedWhenAbsentAndRoundTrips(t *testing.T) {
 		t.Fatalf("round trip = %+v (err %v)", back.ReviewRepair, err)
 	}
 }
+
+func TestReviewRepair_PendingFixRoundIsAPureSetterThatSurvivesWithRound(t *testing.T) {
+	t.Parallel()
+
+	first := (*ReviewRepair)(nil).WithRound(1, snap(4, "a", "OPEN"))
+	pending := first.WithPendingFixRound(1)
+	if pending.PendingFixRound != 1 || first.PendingFixRound != 0 {
+		t.Fatalf("pending = %d, original = %d, want 1 and 0: the setter returns a new value", pending.PendingFixRound, first.PendingFixRound)
+	}
+	if next := pending.WithRound(2, snap(3)); next.PendingFixRound != 1 || len(next.Rounds) != 2 {
+		t.Fatalf("after WithRound = %+v, want the pending round kept", next)
+	}
+	if cleared := pending.WithPendingFixRound(0); cleared.PendingFixRound != 0 || len(cleared.Rounds) != 1 {
+		t.Fatalf("cleared = %+v, want no pending round and the history kept", cleared)
+	}
+	if got := (*ReviewRepair)(nil).WithPendingFixRound(0); got != nil {
+		t.Fatalf("clearing an absent state = %+v, want nil so shadow state stays absent", got)
+	}
+	if got := (*ReviewRepair)(nil).WithPendingFixRound(2); got == nil || got.PendingFixRound != 2 {
+		t.Fatalf("setting on an absent state = %+v, want a state with round 2", got)
+	}
+}
+
+func TestReviewRepair_PendingAccessorIsNilSafe(t *testing.T) {
+	t.Parallel()
+
+	if (*ReviewRepair)(nil).Pending() != 0 || (&ReviewRepair{PendingFixRound: 3}).Pending() != 3 {
+		t.Fatal("Pending must read 0 for an absent state and the stored round otherwise")
+	}
+}
+
+func TestReviewRepair_PendingFixRoundWireNameAndOmitEmpty(t *testing.T) {
+	t.Parallel()
+
+	raw, err := json.Marshal(&ReviewRepair{Rounds: []RoundSnapshot{snap(1)}})
+	if err != nil || strings.Contains(string(raw), "pending_fix_round") {
+		t.Fatalf("zero pending = %s (err %v), want the key omitted", raw, err)
+	}
+	raw, _ = json.Marshal(&ReviewRepair{PendingFixRound: 2})
+	var back ReviewRepair
+	if !strings.Contains(string(raw), `"pending_fix_round":2`) || json.Unmarshal(raw, &back) != nil || back.PendingFixRound != 2 {
+		t.Fatalf("round trip = %s -> %+v", raw, back)
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/codereview"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phasecontract"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
@@ -133,5 +134,8 @@ func firstNonEmpty(vals ...string) string {
 }
 
 func decisionOnlyEdge(from, to Phase) bool {
+	if from == Phase(codereview.PhaseName) {
+		return to == PhaseTDD || to == PhaseBuild
+	}
 	return from == PhaseAudit && (to == PhaseTDD || to == PhaseBuild || to == PhaseAudit)
 }

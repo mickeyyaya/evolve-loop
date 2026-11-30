@@ -8,7 +8,7 @@ import (
 
 func (o *Orchestrator) recordReviewRound(cs CycleState, phase Phase, verdict string) *cyclestate.ReviewRepair {
 	if !reviewPhaseRecorded(phase, verdict) {
-		return cs.ReviewRepair
+		return o.clearReviewGrant(cs.ReviewRepair, phase)
 	}
 	req := codereview.Request{Workspace: cs.WorkspacePath, Cycle: cs.CycleID, Round: codereview.RoundFrom(cs.CompletedPhases)}
 	outcome := codereview.Record(req, codereview.Settings{Repair: o.workflowConfig.CodeReviewRepair, Index: o.workflowConfig.QualityIndex})
@@ -17,7 +17,7 @@ func (o *Orchestrator) recordReviewRound(cs CycleState, phase Phase, verdict str
 	o.signals.Emit(e)
 
 	state := cs.ReviewRepair
-	in := codereview.RoundInput{Round: req.Round, LedgerErr: outcome.Err, Config: o.workflowConfig.Convergence}
+	in := codereview.RoundInput{Round: req.Round, LedgerErr: outcome.Err, Config: o.reviewConvergence()}
 	if outcome.Err == nil {
 		var doc defectledger.Doc
 		doc, _, in.LedgerErr = defectledger.Read(req.Workspace)
@@ -27,10 +27,11 @@ func (o *Orchestrator) recordReviewRound(cs CycleState, phase Phase, verdict str
 		}
 	}
 	in.Snapshots = state.Snapshots()
-	round := codereview.RoundEvent(req, o.workflowConfig.CodeReviewRepair.Stage, codereview.DecideAfterReview(in))
+	decision := codereview.DecideAfterReview(in)
+	round := codereview.RoundEvent(req, o.workflowConfig.CodeReviewRepair.Stage, decision)
 	round.RunID = o.signalRunID()
 	o.signals.Emit(round)
-	return state
+	return o.withReviewGrant(state, decision, req.Round)
 }
 
 func (o *Orchestrator) recordReviewSkipped(cs CycleState, phase Phase) {

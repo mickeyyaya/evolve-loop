@@ -102,7 +102,7 @@ func (p Policy) defaultWorkflowConfig() WorkflowConfig {
 		BuildFloorEnforced:       true,
 		SizeBudgetMultipliers:    map[string]float64{"trivial": 1.0, "small": 1.0, "medium": 1.25, "large": 1.5},
 		InteractivePolicy:        "recommended_or_first",
-		CodeReviewRepair:         resolveJudgeRepair("code-review", p.codeReviewRepairPolicy()),
+		CodeReviewRepair:         resolveJudgeRepair("code-review", p.codeReviewRepairPolicy(), p.ConvergenceConfig().MaxFixRounds),
 		QualityIndex:             p.qualityIndexConfig(),
 		RetryLadder:              p.retryLadderConfig(),
 		Repair:                   p.repairConfig(),

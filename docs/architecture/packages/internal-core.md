@@ -2411,3 +2411,9 @@ The file is `main_red_park.go`. The design is in [gate-contract-g4-base-red-attr
 - **Proof.** `carriedPendingChange` proves that the pended change is byte for byte the audited change. `carriedFromBase` makes `identityCarryForward` prove it again from the audited base at each hop. `heldAuditedTree` gives the ship unwind the tree of the chain.
 - **Reset.** `supersedePreviousAuditRound` clears `Carry`, so a new audit starts a new chain.
 - **Report.** `RecoveryPathRebind` and `RecoveryPathReaudit` are the two paths that the wave report counts.
+
+## Review repair seam
+
+- **`decideAfterReview` is the only scheduler of the code-review re-entry.** It returns build only when the stage is enforce and the state holds a pending fix round. The live loop (`scheduleReentries`) and the resume path (`resolveResumeNext`) both call it, so they cannot disagree. `TestResumeNext_AGrantedFixRoundBeatsAPlanThatSkipsStraightToAudit` pins the resume call with a routing plan whose successor of code-review is audit.
+- **The edges are decision-only.** `decisionOnlyEdge` refuses code-review to build and code-review to tdd to the router. The registry `legal_successors` does not list code-review, because the load-time validator accepts only kernel phases there. The seam therefore does not use the legality graph.
+- **A grant is a Continue of the convergence ladder, and it serves one review.** `reviewConvergence` gives the ladder the `max_rounds` budget in place of `max_fix_rounds`, so the ladder is the only decider of the round limit. The `REVIEW_ROUND` signal and the grant therefore agree. Any other decision clears the pending round. A code-review that completes FAIL or SKIPPED at the enforce stage also clears it (`clearReviewGrant`). Pinned by `TestReviewFixGrant_*` and `TestReviewRepair_*`.

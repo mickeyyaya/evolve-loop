@@ -14,11 +14,13 @@ type FindingsRepairPolicy struct {
 type JudgeRepairPolicy struct {
 	Stage     string `json:"stage,omitempty"`
 	Threshold string `json:"threshold,omitempty"`
+	MaxRounds int    `json:"max_rounds,omitempty"`
 }
 
 type JudgeRepairConfig struct {
 	Stage     string
 	Threshold string
+	MaxRounds int
 	Warnings  []string
 }
 
@@ -31,12 +33,18 @@ func (p Policy) codeReviewRepairPolicy() *JudgeRepairPolicy {
 	return p.Workflow.FindingsRepair.CodeReview
 }
 
-func resolveJudgeRepair(judge string, jp *JudgeRepairPolicy) JudgeRepairConfig {
-	c := JudgeRepairConfig{Stage: "shadow", Threshold: defaultRepairThreshold}
+func resolveJudgeRepair(judge string, jp *JudgeRepairPolicy, fixRounds int) JudgeRepairConfig {
+	c := JudgeRepairConfig{Stage: "shadow", Threshold: defaultRepairThreshold, MaxRounds: fixRounds}
 	if jp == nil {
 		return c
 	}
 	key := "workflow.findings_repair." + judge
+	switch {
+	case jp.MaxRounds > 0:
+		c.MaxRounds = jp.MaxRounds
+	case jp.MaxRounds < 0:
+		c.Warnings = append(c.Warnings, fmt.Sprintf("%s.max_rounds: %d is not positive, falling back to %d", key, jp.MaxRounds, fixRounds))
+	}
 	switch jp.Stage {
 	case "", "shadow":
 	case "enforce":
