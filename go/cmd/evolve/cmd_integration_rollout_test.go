@@ -41,7 +41,7 @@ func seedCleanShadowPools(t *testing.T, b *loopBatchCoordinator, root string, po
 		rec := integration.WaveRecord{
 			Pool: pool, Epoch: 1, ShadowBase: testSha, Stage: policy.FleetIntegrationShadow,
 			Ended: true, LastCycle: pool + 2,
-			Members:   map[int]integration.MemberState{pool + 1: {Status: integration.MemberComposed}},
+			Members:   map[int]integration.MemberState{pool + 1: {Status: integration.MemberComposed, Landed: true}},
 			Decisions: []integration.FlushRecord{{Trigger: integration.TriggerWaveEnd, At: time.Unix(0, 0).UTC()}},
 		}
 		if err := store.Write(rec); err != nil {

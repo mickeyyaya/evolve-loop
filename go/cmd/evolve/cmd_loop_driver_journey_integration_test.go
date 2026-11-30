@@ -34,6 +34,9 @@ const (
 	journeyLaneShip       = "ship"
 	journeyLaneNoRecord   = "ship-without-record"
 	journeyLaneHalt       = "ship-then-halt"
+	journeyLaneStale      = "ship-from-a-stale-base"
+	journeyMainRef        = "refs/journey/main"
+	journeyLandAttempts   = 30
 	journeyArtifactDigest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	journeyEpoch          = 1_800_000_000
 )
@@ -85,6 +88,13 @@ func runJourneyLane(mode string, args []string) int {
 	return 0
 }
 
+func journeyDeliver(ctx context.Context, repo integration.Repo, mode string, cycle int) (integration.CommitIdentity, error) {
+	if mode == journeyLaneStale {
+		return journeyCommit(ctx, repo, journeyParent{cycle: cycle, ref: "refs/remotes/origin/main"})
+	}
+	return journeyLand(ctx, repo, cycle)
+}
+
 func journeyShip(mode, root string, pool int) error {
 	ctx := context.Background()
 	evolveDir := filepath.Join(root, ".evolve")
@@ -93,7 +103,7 @@ func journeyShip(mode, root string, pool int) error {
 		return err
 	}
 	repo := integration.Repo{Dir: root, Git: integration.SysGit()}
-	commit, err := journeyCommit(ctx, repo, cycle)
+	commit, err := journeyDeliver(ctx, repo, mode, cycle)
 	if err != nil {
 		return err
 	}
@@ -120,12 +130,39 @@ func journeyShip(mode, root string, pool int) error {
 	return err
 }
 
-func journeyCommit(ctx context.Context, repo integration.Repo, cycle int) (integration.CommitIdentity, error) {
+type journeyParent struct {
+	cycle int
+	ref   string
+}
+
+func journeyLand(ctx context.Context, repo integration.Repo, cycle int) (integration.CommitIdentity, error) {
+	var last error
+	for range journeyLandAttempts {
+		if _, last = repo.Git(ctx, repo.Dir, "", "fetch", "-q", "--no-tags", "--refmap=", "origin", "+refs/heads/main:"+journeyMainRef); last != nil {
+			continue
+		}
+		commit, err := journeyCommit(ctx, repo, journeyParent{cycle: cycle, ref: journeyMainRef})
+		if err != nil {
+			return commit, err
+		}
+		url, err := repo.Git(ctx, repo.Dir, "", "remote", "get-url", "origin")
+		if err != nil {
+			return commit, err
+		}
+		if _, last = repo.Git(ctx, repo.Dir, "", "push", "-q", strings.TrimSpace(url), commit.SHA+":refs/heads/main"); last == nil {
+			return commit, nil
+		}
+	}
+	return integration.CommitIdentity{}, last
+}
+
+func journeyCommit(ctx context.Context, repo integration.Repo, parent journeyParent) (integration.CommitIdentity, error) {
+	cycle := parent.cycle
 	git := func(stdin string, args ...string) (string, error) {
 		out, err := repo.Git(ctx, repo.Dir, stdin, args...)
 		return strings.TrimSpace(out), err
 	}
-	base, err := git("", "rev-parse", "refs/remotes/origin/main")
+	base, err := git("", "rev-parse", parent.ref)
 	if err != nil {
 		return integration.CommitIdentity{}, err
 	}
@@ -251,7 +288,7 @@ func TestJourney_EachRouteEndsInACleanWaveThatStatusReads(t *testing.T) {
 		t.Run(r.name, func(t *testing.T) {
 			t.Parallel()
 			f := newJourneyFixture(t, journeyLaneShip)
-			originBefore, trackingBefore := f.refs(t, f.origin), f.refs(t, f.repo, "refs/remotes/origin")
+			trackingBefore := f.refs(t, f.repo, "refs/remotes/origin")
 
 			f.dispatch(t, r)
 			got, code := f.status(t)
@@ -265,8 +302,8 @@ func TestJourney_EachRouteEndsInACleanWaveThatStatusReads(t *testing.T) {
 			if got.Counts["composed"] != r.lanes || got.Counts["shipped"] != r.lanes {
 				t.Errorf("composed = %d shipped = %d, want %d of each (counts %v)", got.Counts["composed"], got.Counts["shipped"], r.lanes, got.Counts)
 			}
-			if after := f.refs(t, f.origin); after != originBefore {
-				t.Errorf("shadow pushed to origin:\nbefore %s\nafter  %s", originBefore, after)
+			if after := f.refs(t, f.origin); strings.Count(after, "\n") != 0 || !strings.Contains(after, "refs/heads/main") {
+				t.Errorf("origin holds a ref other than main, so shadow pushed to it:\n%s", after)
 			}
 			if after := f.refs(t, f.repo, "refs/remotes/origin"); after != trackingBefore {
 				t.Errorf("shadow moved refs/remotes/origin:\nbefore %s\nafter  %s", trackingBefore, after)
@@ -295,7 +332,7 @@ func TestJourney_AShippedLaneWithNoRecordReadsNotClean(t *testing.T) {
 
 func TestJourney_TheHeldBaseIsTheLiveOriginMainAndTheTrackingRefStaysWhereItWas(t *testing.T) {
 	t.Parallel()
-	f := newJourneyFixture(t, journeyLaneShip)
+	f := newJourneyFixture(t, journeyLaneStale)
 	other := gittest.Clone(t, f.origin.Dir)
 	other.Git("commit", "-q", "--allow-empty", "-m", "a console merge")
 	other.Git("push", "-q", "origin", "HEAD:refs/heads/main")
@@ -311,8 +348,8 @@ func TestJourney_TheHeldBaseIsTheLiveOriginMainAndTheTrackingRefStaysWhereItWas(
 	if after := f.refs(t, f.repo, "refs/remotes/origin"); after != tracking {
 		t.Errorf("the held-base fetch moved the tracking ref:\nbefore %s\nafter  %s", tracking, after)
 	}
-	if got.Verdict != "clean" {
-		t.Errorf("verdict %q failed=%v: a lane forked before the console merge is not a conflict", got.Verdict, got.Failed)
+	if got.Counts["conflicted"] != 0 || got.Counts["composed"] != 2 {
+		t.Errorf("counts %v failed=%v: a lane forked before the console merge is composed, not a conflict", got.Counts, got.Failed)
 	}
 }
 

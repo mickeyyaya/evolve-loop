@@ -218,6 +218,10 @@ An absent root exits 2. A root with no `.evolve` exits 1 and says that no wave r
 
 It prints the batches, the members and their states, the order, the decisions, the failures, the counts and the verdict.
 
+The line `disagreements: N` follows the verdict line. A disagreement is a member that composed in shadow and did not land, or a member that conflicted in shadow and did land. The line names the cycles when N is above 0. Each disagreement is also a failed condition, so the verdict is `not clean` and the pool does not count toward the enforce gate.
+
+The JSON form has `disagreements` and `disagreed_cycles`. A pool with no composed member has the verdict `no evidence`, and the enforce line never says ready for it. `Disagreements` in `go/internal/integration/verdict.go` holds the rule.
+
 - `--pool N` selects a pool. `--wave N` keeps the operator's wave number, resolved through `wave.Store` and the cycle range. A wave with several pools prints each one. `status` prints both numbers.
 - `wave.Record` has no ceiling, so the wave range comes from the next record.
 - `status` reads `wave.ReadRunRange` over `(pool, LastCycle]`. It counts the cycles with `Cycle.Shipped`. A range that cannot be read is a failed condition. A record with no `LastCycle` cannot be counted, so it is a failed condition too.
