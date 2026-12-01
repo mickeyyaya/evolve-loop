@@ -43,3 +43,7 @@
   - No genesis and `GenesisRequired` true: `refuse`. The first finding has the key `genesis`.
 - A `grandfather` record counts only when its key is in the genesis `keys`. A `verified` record counts for its own key. A record whose value is not `enforce` counts for nothing.
 - `ErrGenesisRequired` names decision D18. `ErrUnresolvedStageKey` names a key that has no effective stage.
+
+## The identical-rebase scorer (10x T2a)
+
+`ScorerFor("gates.identical_rebase.stage")` returns the scorer `identical-rebase`. The default scorer counts an escape only from `Outcome.Failed`, which the seal does not fill. The scorer instead maps `treeidentity.Classify` of the record fields: `escape` to `ClassEscape`, `conflict` to `ClassConflict`, `false-stop` to `ClassFalseStop` and each other class to `ClassNone`. The package imports `treeidentity`, never the reverse. Pinned by `TestScore_Wave194ReplayIsNotReady` and `TestScore_OneUnresolvedRedBlocksSeventyCleanDecisions`.

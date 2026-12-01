@@ -323,6 +323,7 @@
 ./internal/treestate
 # treedelta — the byte-exact change between a base and a tree; the carry across a rebase (ADR-0105 B3/B4) proves identity with it.
 ./internal/treedelta
+./internal/treeidentity
 # shipmanifest — the one selection of "which paths Ship commits": declared report manifest, porcelain parsing, the staging pathspec.
 ./internal/shipmanifest
 

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/ledger"
 	"github.com/mickeyyaya/evolve-loop/go/internal/auditledger"
@@ -141,14 +142,16 @@ func (r composedGateRun) gate(ctx context.Context, gate, target, override string
 	cmd.Dir = r.worktree
 	cmd.Env = lanebudget.Env(ciparity.CIEnv(os.Environ()))
 	cmd.Stdout, cmd.Stderr = tail, tail
+	started := time.Now()
 	err := cmd.Run()
+	elapsed := time.Since(started)
 	if err == nil {
-		return ciparity.GateOutcome{Status: "pass"}
+		return ciparity.GateOutcome{Status: "pass", Elapsed: elapsed}
 	}
 	fmt.Fprintf(r.log, "[orchestrator] composed-tree gate %s (make %s) failed in %s: %v; its output tail rides in the %s event\n", gate, target, r.worktree, err, core.CodeComposedGateDeclined)
 	reds := baseattr.ParseGoTest(tail.String())
 	reds.Flags = composedGateFlags[gate]
-	return ciparity.GateOutcome{Status: "fail", Tail: tail.lastLines(20), Reds: reds}
+	return ciparity.GateOutcome{Status: "fail", Tail: tail.lastLines(20), Reds: reds, Elapsed: elapsed}
 }
 
 type tailWriter struct {

@@ -1,6 +1,10 @@
 package ciparity
 
-import "github.com/mickeyyaya/evolve-loop/go/internal/baseattr"
+import (
+	"time"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/baseattr"
+)
 
 var RequiredComposedGates = []string{"compile", "test", "acs", "apicover"}
 
@@ -15,9 +19,10 @@ func MissingComposedGates(results map[string]string) []string {
 }
 
 type GateOutcome struct {
-	Status string
-	Tail   string
-	Reds   baseattr.Reds
+	Status  string
+	Tail    string
+	Reds    baseattr.Reds
+	Elapsed time.Duration
 }
 
 func GateStatuses(results map[string]GateOutcome) map[string]string {

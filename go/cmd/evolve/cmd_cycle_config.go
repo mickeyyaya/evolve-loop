@@ -27,6 +27,7 @@ func policyStagesOf(g policy.GatesConfig, r policy.RecoveryPolicy, rt policy.Rou
 		PhaseRecovery: r.PhaseRecovery, SpineFloor: r.SpineFloor, FatalPane: r.FatalPane,
 		RouterReplan: rt.RouterReplan, ParallelEvaluate: pe.Stage, ParallelEvaluateConcurrency: pe.Concurrency,
 		RoutingJudge: rt.RoutingJudge, ReconDigest: rt.ReconDigest, RePlanMaxDepth: rt.ReplanDepth,
+		IdenticalRebase: g.IdenticalRebaseStage,
 	}
 }
 

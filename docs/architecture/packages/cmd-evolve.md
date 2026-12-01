@@ -1071,3 +1071,7 @@ The measurements and the reasons are in the package note. The new package is not
 ## The resume identity parameter (W2.2)
 
 `evolve cycle resume` and `evolve loop --resume` take `--accept-identity-change`. The parameter lets a resume go on when the phase graph, the phase contracts or the policy changed since the cycle started. The ledger records the override. `resumeIdentityConfig` reads `resume.identity.stage` from the policy and wires the identity computer into the orchestrator ([internal-core](internal-core.md#resume-identity-w22)).
+
+## The identical-rebase stage and the time of each gate (10x T2a)
+
+`policyStagesOf` copies `gates.identical_rebase.stage` into `config.PolicyStages`, so core reads the stage from its routing config ([internal-policy](internal-policy.md#gatesidentical_rebase-10x-t2a)). `composedGateRun.gate` times each composed gate and sets `GateOutcome.Elapsed` for a pass and a fail. `evolve stage verify gates.identical_rebase.stage` scores the key with the scorer `identical-rebase` and reads `ready` only at 70 clean decisions. Pinned by `TestStageVerify_TheIdenticalRebaseKeyNeedsSeventyDecisions`. The slice adds no verb and no flag.

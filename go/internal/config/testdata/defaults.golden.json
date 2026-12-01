@@ -16,6 +16,7 @@
   "MergeGate": 1,
   "ParallelEvaluate": 0,
   "ScoutDecompose": 0,
+  "IdenticalRebase": 1,
   "Mandatory": [
     "scout",
     "build",

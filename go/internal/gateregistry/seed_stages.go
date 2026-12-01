@@ -11,14 +11,16 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/phases/ship"
 	"github.com/mickeyyaya/evolve-loop/go/internal/selfheal"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treeidentity"
 )
 
 type stageSeed struct {
-	key     string
-	signal  signalcenter.Code
-	site    gatecontract.EmitSite
-	fields  []string
-	closure []string
+	key       string
+	signal    signalcenter.Code
+	site      gatecontract.EmitSite
+	fields    []string
+	closure   []string
+	promotion gatecontract.Promotion
 }
 
 var stageSeeds = []stageSeed{
@@ -129,6 +131,14 @@ var stageSeeds = []stageSeed{
 		site:   gatecontract.EmitSite{Path: "internal/selfheal/repair_item.go", Func: "repairRouted", Ref: "CodeRepairRouted"},
 		fields: []string{"stage", "tier", "would_route", "would_refuse_audit"},
 	},
+	{
+		key:       treeidentity.StageKey,
+		signal:    core.CodeIdenticalRebaseShadow,
+		site:      gatecontract.EmitSite{Path: "internal/core/identity_carry_forward.go", Func: "emitIdenticalRebaseShadow", Ref: "CodeIdenticalRebaseShadow"},
+		fields:    []string{"stage", "would_skip", "tree_proof", "scan_scope", "gap_path", "change_paths", "outcome", "resolution", "gates", "recheck_ms", "red_keys"},
+		closure:   []string{"internal/treeidentity"},
+		promotion: gatecontract.Promotion{MinDecisions: 70},
+	},
 }
 
 func StageEntries() []gatecontract.Entry {
@@ -147,6 +157,7 @@ func (s stageSeed) entry() gatecontract.Entry {
 		Fields:        append([]string(nil), s.fields...),
 		Closure:       append([]string(nil), s.closure...),
 		PolicySubtree: subtreeOf(s.key),
+		Promotion:     s.promotion,
 	}
 	if s.site != (gatecontract.EmitSite{}) {
 		shadow.EmitSites = []gatecontract.EmitSite{s.site}

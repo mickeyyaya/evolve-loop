@@ -21,7 +21,7 @@ func TestApplyPolicyStages_ProjectsEveryDialAndWarnsOnTypos(t *testing.T) {
 	l, events := observed(t)
 	in := sentinelStages()
 	before := sentinelStages()
-	ps := PolicyStages{"enforce", "enfroce", "shadow", "off", "enforce", "shadow", "enforce", "off", "advisory", "shadow", 5, true, true, 2}
+	ps := PolicyStages{"enforce", "enfroce", "shadow", "off", "enforce", "shadow", "enforce", "off", "advisory", "shadow", 5, true, true, 2, ""}
 	got, ws := l.ApplyPolicyStages(in, ps)
 	want := sentinelStages()
 	want.ContractGate, want.EvalGate, want.TriageCapGate, want.TopNGate, want.ReviewGate = StageEnforce, StageOff, StageShadow, StageOff, StageEnforce
@@ -45,7 +45,7 @@ func TestApplyPolicyStages_ProjectsEveryDialAndWarnsOnTypos(t *testing.T) {
 }
 
 func TestApplyPolicyStages_GateLadderRejectsAdvisoryRouterLadderAcceptsIt(t *testing.T) {
-	ps := PolicyStages{"advisory", "enforce", "enforce", "enforce", "off", "shadow", "enforce", "enforce", "advisory", "off", 3, false, false, 1}
+	ps := PolicyStages{"advisory", "enforce", "enforce", "enforce", "off", "shadow", "enforce", "enforce", "advisory", "off", 3, false, false, 1, ""}
 	got, ws := New().ApplyPolicyStages(defaults(), ps)
 	if got.ContractGate != StageOff || got.RouterReplan != StageAdvisory {
 		t.Errorf("ContractGate=%v (want Off) RouterReplan=%v (want Advisory)", got.ContractGate, got.RouterReplan)

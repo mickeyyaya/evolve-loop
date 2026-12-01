@@ -209,3 +209,8 @@
   - `evolve ship` reads the key from the policy of the worktree that holds `main` in the hub, and not from the worktree where it runs.
   - `LoadOrDefaults` is not used for the key. Its fail-closed default turns a corrupt file into `github`, and then a push can follow.
 - **Pinned by** `TestIntegrationMainSource_DefaultsToGitHubAndRejectsUnknownWords` and `TestIntegrationPolicy_RefusesAnUnknownKeyOfTheBlock`. The documentation of the key is in [policy-config](../policy-config.md).
+## gates.identical_rebase (10x T2a)
+
+- **The key.** `gates.identical_rebase.stage` has the type `config.GateStageSetting`. The words are `off`, `shadow` and `enforce`. The default is `shadow`. Another word is refused when the policy loads. `GatesConfig.IdenticalRebaseStage` holds the word.
+- **The wiring.** `policyStagesOf` in `cmd/evolve/cmd_cycle_config.go` copies the word into `config.PolicyStages`. Core reads it from its routing config. Pinned by `TestIdenticalRebaseStage_IsANamedStageKeyAndReadsThroughEffectiveStages` and `TestPolicyStagesOf_CarriesTheIdenticalRebaseStage`.
+- **The fail-closed policy.** A refused policy file does not set the key. The key then reads `shadow`, so a refused file never turns the skip on.

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gatecontract"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treeidentity"
 )
 
 type Kind string
@@ -188,7 +189,10 @@ func DefaultScorer() Scorer {
 	return defaultScorer{}
 }
 
-func ScorerFor(_ string) Scorer {
+func ScorerFor(key string) Scorer {
+	if key == treeidentity.StageKey {
+		return identicalRebaseScorer{}
+	}
 	return DefaultScorer()
 }
 

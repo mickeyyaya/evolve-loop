@@ -103,6 +103,7 @@ func defaultRollout() RolloutStages {
 		MergeGate:        StageShadow,
 		ParallelEvaluate: StageOff,
 		ScoutDecompose:   StageOff,
+		IdenticalRebase:  StageShadow,
 	}
 }
 

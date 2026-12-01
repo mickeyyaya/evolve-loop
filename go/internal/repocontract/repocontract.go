@@ -266,6 +266,9 @@ var treeReadingSelections = []TestSelection{
 	{Package: "./internal/tmuxtest", Tests: []string{
 		"TestEveryTmuxTestPackageUsesTheOrphanGuard",
 	}},
+	{Package: "./internal/treeidentity", Tests: []string{
+		"TestTreeIdentity_TheScopeRuleAgreesWithChangedpkgs",
+	}},
 	{Package: "./test/structure", Tests: []string{
 		"TestEveryGoTestArgvGoesThroughTheLaneBudget",
 		"TestEveryMakeRunGoesThroughTheLaneBudget",

@@ -109,9 +109,29 @@ func TestPolicyStagesOf_ProjectsThePolicyAccessors(t *testing.T) {
 		ContractGate: "shadow", EvalGate: "off", TriageCapGate: "shadow", TopNGate: "off", ReviewGate: "enforce",
 		PhaseRecovery: "enforce", SpineFloor: "shadow", FatalPane: "shadow", RouterReplan: "advisory", ParallelEvaluate: "shadow",
 		ParallelEvaluateConcurrency: 7, RoutingJudge: true, ReconDigest: true, RePlanMaxDepth: 4,
+		IdenticalRebase: "shadow",
 	}
 	if got != want {
 		t.Fatalf("policyStagesOf:\n got %+v\nwant %+v", got, want)
+	}
+}
+
+func TestPolicyStagesOf_CarriesTheIdenticalRebaseStage(t *testing.T) {
+	t.Parallel()
+	pol := policy.Policy{Gates: &policy.GatesPolicy{IdenticalRebase: &policy.IdenticalRebasePolicy{Stage: "enforce"}}}
+
+	got := policyStagesOf(pol.GatesConfig(), pol.RecoveryConfig(), pol.RouterConfig(), pol.ParallelEvaluateConfig())
+	cfg, _ := config.New().ApplyPolicyStages(config.RoutingConfig{}, got)
+
+	if got.IdenticalRebase != "enforce" {
+		t.Errorf("PolicyStages.IdenticalRebase = %q, want the policy value enforce", got.IdenticalRebase)
+	}
+	if cfg.IdenticalRebase != config.StageEnforce {
+		t.Errorf("the routing config reads %v, want enforce: core reads the stage from o.cfg", cfg.IdenticalRebase)
+	}
+	unset := policy.Policy{}
+	if def := policyStagesOf(unset.GatesConfig(), unset.RecoveryConfig(), unset.RouterConfig(), unset.ParallelEvaluateConfig()); def.IdenticalRebase != "shadow" {
+		t.Errorf("an unset key carries %q, want shadow", def.IdenticalRebase)
 	}
 }
 

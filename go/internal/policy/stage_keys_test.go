@@ -65,6 +65,7 @@ var effectiveStageDefaults = map[string]string{
 	"healing.live_reaction.stage":                "shadow",
 	"healing.repair_cycle.stage":                 "shadow",
 	"gates.scan_cache_gate":                      "shadow",
+	"gates.identical_rebase.stage":               "shadow",
 	"boundary.ratchet_merge.stage":               "shadow",
 	"resume.identity.stage":                      "shadow",
 	"handoff.build-audit.stage":                  "shadow",

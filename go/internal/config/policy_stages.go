@@ -10,6 +10,7 @@ type PolicyStages struct {
 	ParallelEvaluateConcurrency                                 int
 	RoutingJudge, ReconDigest                                   bool
 	RePlanMaxDepth                                              int
+	IdenticalRebase                                             string
 }
 
 type RoutingKnobs struct {
@@ -34,6 +35,9 @@ func (l *Loader) ApplyPolicyStages(cfg RoutingConfig, ps PolicyStages) (RoutingC
 	cfg.RoutingJudge = ps.RoutingJudge
 	cfg.ReconDigest = ps.ReconDigest
 	cfg.RePlanMaxDepth = ps.RePlanMaxDepth
+	if ps.IdenticalRebase != "" {
+		cfg.IdenticalRebase = parseEvidenceStage(ps.IdenticalRebase, "gates.identical_rebase.stage", &ws)
+	}
 	stamp(ws, "step", "policy", "source", "policy")
 	l.emit("Loader.ApplyPolicyStages", ws)
 	return cfg, ws

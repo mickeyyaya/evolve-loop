@@ -8,12 +8,37 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/auditledger"
 	"github.com/mickeyyaya/evolve-loop/go/internal/ciparity"
+	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/treefence"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treeidentity"
 )
 
 var identityPatchID = compositionPatchID
 
-const identicalRebaseMethod = "identical-rebase"
+const (
+	identicalRebaseMethod = "identical-rebase"
+
+	CodeIdenticalRebaseShadow signalcenter.Code = "ORCHESTRATOR_IDENTICAL_REBASE_SHADOW"
+)
+
+func init() {
+	signalcenter.RegisterCode(signalcenter.ModuleOrchestrator, CodeIdenticalRebaseShadow, "the identity carry of a byte-identical rebase proved the composed tree by tree id (10x T2a) and decided whether a skip of the composed re-check would be safe. The composed re-check still ran. fields.stage is shadow or enforce; would_skip, tree_proof, scan_scope, gap_path, audited_base, audited_tree, git_head, composed_tree, expected_tree, change_paths, main_paths, outcome (green or red), gates, ms_compile, ms_test, ms_acs, ms_apicover, recheck_ms, red_keys and resolution (none, or unresolved for a red until the resolver of slice 2)")
+}
+
+func (o *Orchestrator) emitIdenticalRebaseShadow(cycle int, runID string, fields map[string]string) {
+	o.signals.Emit(signalcenter.Event{
+		Cycle: cycle, RunID: runID, Module: signalcenter.ModuleOrchestrator,
+		Origin: "Orchestrator.identityCarryForward", Kind: signalcenter.KindPhaseOutcome,
+		Severity: signalcenter.SeverityInfo, Code: CodeIdenticalRebaseShadow,
+		Reason: "identical rebase (" + fields["stage"] + "): would_skip=" + fields["would_skip"] + " tree_proof=" + fields["tree_proof"] + " scan_scope=" + fields["scan_scope"] + " outcome=" + fields["outcome"],
+		Fields: map[string]string{
+			"stage": fields["stage"], "would_skip": fields["would_skip"], "tree_proof": fields["tree_proof"], "scan_scope": fields["scan_scope"],
+			"gap_path": fields["gap_path"], "change_paths": fields["change_paths"], "outcome": fields["outcome"], "resolution": fields["resolution"],
+			"gates": fields["gates"], "recheck_ms": fields["recheck_ms"], "red_keys": fields["red_keys"],
+		},
+	})
+	o.recordStage(cycle, treeidentity.StageKey, fields)
+}
 
 func (o *Orchestrator) identityCarryForward(ctx context.Context, cycle int, cs CycleState, base0, projectRoot string) bool {
 	if !o.CompositionFastPathWired() || cs.ActiveWorktree == "" {
@@ -38,7 +63,8 @@ func (o *Orchestrator) identityCarryForward(ctx context.Context, cycle int, cs C
 	if err != nil || !identical {
 		return decline("the pended change is not byte for byte the audited one (err=%v)", err)
 	}
-	gates, outcomes, ok := o.gatesOnIntactTree(WithRecheckSite(ctx, RecheckSite{ProjectRoot: projectRoot, Cycle: cycle, AuditedBase: base0}), worktree, tree1)
+	trees := identicalTrees{base0: base0, tree0: tree0, base1: base1, tree1: tree1}
+	gates, outcomes, ok := o.recheckAndDecide(ctx, cycle, cs, projectRoot, trees)
 	if !ok {
 		return decline("the composed-tree gates did not leave the tree as they found it")
 	}

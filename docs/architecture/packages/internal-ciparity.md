@@ -42,3 +42,4 @@ Each entry of the env-exclusive table declares an exclusion tag. For `internal/b
 - A graduation seam must consult `PackageDirHasProductionGoFiles` before it flags a package. Without that check, a package can pass the build seam and fail at audit for the same vacuous reason.
 
 - `GateOutcome.Reds` holds the named failed tests of a red composed gate and the `go test` flags of the gate. The orchestrator runs them on main before it re-audits the lane (`TestComposedGatesTo_ARedGateCarriesItsNamedTestsAndFlags`).
+- `GateOutcome.Elapsed` is the wall time of one composed gate, for a pass and for a fail (10x T2a). A gate that the scope of the change skips has no time. The identical-rebase decision sums the times into `recheck_ms`. Pinned by `TestComposedGatesTo_EachGateReportsItsOwnElapsedTime`.

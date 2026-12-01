@@ -2411,3 +2411,13 @@ The file is `main_red_park.go`. The design is in [gate-contract-g4-base-red-attr
 - **Proof.** `carriedPendingChange` proves that the pended change is byte for byte the audited change. `carriedFromBase` makes `identityCarryForward` prove it again from the audited base at each hop. `heldAuditedTree` gives the ship unwind the tree of the chain.
 - **Reset.** `supersedePreviousAuditRound` clears `Carry`, so a new audit starts a new chain.
 - **Report.** `RecoveryPathRebind` and `RecoveryPathReaudit` are the two paths that the wave report counts.
+
+## The identical-rebase decision (10x T2a, slice 1)
+
+Spec: [throughput-t2a.md](../throughput-t2a.md). The identity carry proves the composed tree by tree id with `treeidentity.Prove`, and decides with `treeidentity.Decide`. The stage `gates.identical_rebase.stage` comes from `o.cfg.IdenticalRebase`. The value `off` records nothing. The values `shadow` and `enforce` both run the composed re-check in this slice, because the actor port is not built yet.
+
+- **One emit function.** `emitIdenticalRebaseShadow` in `identity_carry_forward.go` emits `ORCHESTRATOR_IDENTICAL_REBASE_SHADOW` and records the same decision through `recordStage` at once. The call comes after the gates have run, so each decision has one emission and one outcome.
+- **Signal against chain record.** The signal center keeps 12 fields. So the signal carries the 11 fields that a person needs to triage. The chain record carries all of them, with the gate times, the trees and the bases. Pinned by `TestIdentityCarry_ShadowRunsTheGatesAndRecordsTheDecision`.
+- **A red decision.** A red re-check with `would_skip=true` gets `resolution=unresolved` until slice 2. The scorer counts it as an escape. Pinned by `TestIdentityCarry_ARedGateStillDeclinesAndTheDecisionIsAnUnresolvedRed`.
+- **No gate output, no decision.** When the gates do not leave the tree as they found it, the carry declines before any decision exists.
+- **The time of each gate.** `ms_compile`, `ms_test`, `ms_acs`, `ms_apicover` and `recheck_ms` come from `ciparity.GateOutcome.Elapsed`.

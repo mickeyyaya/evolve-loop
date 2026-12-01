@@ -15,4 +15,5 @@ type RolloutStages struct {
 	MergeGate        Stage
 	ParallelEvaluate Stage
 	ScoutDecompose   Stage
+	IdenticalRebase  Stage
 }

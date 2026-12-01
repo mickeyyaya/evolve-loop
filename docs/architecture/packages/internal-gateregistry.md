@@ -49,3 +49,6 @@
 - `TestGenesisRequiredIsOneWay` pins `genesis_required` against a floor in the test. The value may go from false to true and never back. The operator raises the floor and the file in one change.
 - The ratchet file and its tests are on the protected surface (the `gateregistry` row of the manifest). A lane cannot weaken them.
 - The key `resume.identity.stage` has a seed since W2.2. Its signal is `CYCLE_RESUME_IDENTITY_SHADOW`. The emit site is `emitResumeIdentityShadow` in `internal/core/resume_identity.go`. Its closure is `internal/cycleidentity`. The seed test pins the row.
+- The seed type has the field `promotion` (10x T2a). `entry()` copies it into `Shadow.Promotion`. The key `gates.identical_rebase.stage` is the first row that sets it: `MinDecisions` 70 and zero for each other number.
+- The key `gates.identical_rebase.stage` has the signal `ORCHESTRATOR_IDENTICAL_REBASE_SHADOW`. The emit site is `emitIdenticalRebaseShadow` in `internal/core/identity_carry_forward.go`. The closure is `internal/treeidentity`.
+- The ratchet row of that key holds the same numbers, so a lane cannot lower them. Pinned by `TestStageEntries_TheIdenticalRebaseEntryCarriesItsPromotion`.

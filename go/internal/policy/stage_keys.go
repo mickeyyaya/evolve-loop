@@ -211,6 +211,7 @@ var stageReaders = map[string]stageReader{
 	"resume.identity.stage":                      plainStage(func(p Policy) string { return string(p.ResumeIdentityStage()) }),
 	"healing.repair_cycle.stage":                 plainStage(func(p Policy) string { return string(p.HealingRepairCycle().Stage) }),
 	"gates.scan_cache_gate":                      plainStage(func(p Policy) string { return p.GatesConfig().ScanCacheGate }),
+	"gates.identical_rebase.stage":               plainStage(func(p Policy) string { return p.GatesConfig().IdenticalRebaseStage }),
 	"handoff.build-audit.stage":                  handoffStage("build-audit"),
 	"handoff.intent-scout.stage":                 handoffStage("intent-scout"),
 	"handoff.scout-triage.stage":                 handoffStage("scout-triage"),

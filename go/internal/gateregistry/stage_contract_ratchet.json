@@ -1094,6 +1094,46 @@
         "window_cycles": 0,
         "max_false_stop_pct": 0
       }
+    },
+    {
+      "key": "gates.identical_rebase.stage",
+      "rules": [
+        "no-registry-entry",
+        "string-typed-stage",
+        "no-signal",
+        "signal-unregistered",
+        "no-emit-site",
+        "no-would-fields",
+        "would-field-missing"
+      ],
+      "signal": "ORCHESTRATOR_IDENTICAL_REBASE_SHADOW",
+      "fields": [
+        "stage",
+        "would_skip",
+        "tree_proof",
+        "scan_scope",
+        "gap_path",
+        "change_paths",
+        "outcome",
+        "resolution",
+        "gates",
+        "recheck_ms",
+        "red_keys"
+      ],
+      "emit_sites": [
+        {
+          "path": "internal/core/identity_carry_forward.go",
+          "func": "emitIdenticalRebaseShadow",
+          "ref": "CodeIdenticalRebaseShadow"
+        }
+      ],
+      "promotion": {
+        "max_escapes": 0,
+        "max_false_stops": 0,
+        "min_decisions": 70,
+        "window_cycles": 0,
+        "max_false_stop_pct": 0
+      }
     }
   ],
   "violations": [

@@ -4,6 +4,8 @@ import (
 	"maps"
 	"path/filepath"
 	"time"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/config"
 )
 
 const defaultObservationMaskWindow = 10
@@ -71,6 +73,8 @@ type GatesPolicy struct {
 
 	RepoContractGate string `json:"repo_contract_gate,omitempty"`
 
+	IdenticalRebase *IdenticalRebasePolicy `json:"identical_rebase,omitempty"`
+
 	ScanCacheGate          string `json:"scan_cache_gate,omitempty"`
 	ScanCacheMaxMB         int    `json:"scan_cache_max_mb,omitempty"`
 	ScanCacheBudgetSeconds int    `json:"scan_cache_budget_seconds,omitempty"`
@@ -90,7 +94,13 @@ type GatesPolicy struct {
 	PhaseIO string `json:"phase_io,omitempty"`
 }
 
+type IdenticalRebasePolicy struct {
+	Stage config.GateStageSetting `json:"stage,omitempty"`
+}
+
 type GatesConfig struct {
+	IdenticalRebaseStage string
+
 	ContractGate     string
 	EvalGate         string
 	TriageCapGate    string
@@ -121,6 +131,7 @@ type GatesConfig struct {
 
 func defaultGatesConfig() GatesConfig {
 	return GatesConfig{
+		IdenticalRebaseStage:   "shadow",
 		ContractGate:           "enforce",
 		EvalGate:               "enforce",
 		TriageCapGate:          "enforce",
@@ -169,6 +180,9 @@ func (p Policy) GatesConfig() GatesConfig {
 	}
 	if p.Gates.RepoContractGate != "" {
 		c.RepoContractGate = p.Gates.RepoContractGate
+	}
+	if p.Gates.IdenticalRebase != nil && p.Gates.IdenticalRebase.Stage != "" {
+		c.IdenticalRebaseStage = string(p.Gates.IdenticalRebase.Stage)
 	}
 	c.applyScanCache(p.Gates)
 	c.applyBaseRedRerun(p.Gates)
