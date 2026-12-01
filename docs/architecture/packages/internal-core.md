@@ -1005,6 +1005,7 @@ The reasons that the comments of the orchestrator, phase advisor, phase binding,
     - The seal runs on a context without the cancel of the cycle, bounded by `stageSealBudget`. The `exit` of the seal is `completed`, `failed`, `parked`, `deadline` or `unended`.
     - A seal that fails emits `ORCHESTRATOR_STAGE_EVIDENCE_FAULT` and never changes the verdict of the cycle. A cycle with no decision seals nothing and stays quiet.
     - `emitLadderDecision` is the emit site of the key `workflow.retry_ladder.stage`. It records the fields of the signal and `would_stop`.
+    - `emitSpendLimit` is the emit site of the key `workflow.cycle_spend.stage` (`StageKeyCycleSpend`). At the stop point of `checkCycleSpend`, at both stages, it records the fields of the signal, `would_stop` and the spend of the cycle. An `over` writes no record.
   - `PhaseBoundaryCheckpointer` and `QuotaBoundaryCheckpointer` are package-level hooks set by the checkpoint package, because core cannot import it without a cycle.
   - `specFor` canonicalizes the phase name before the lookup, so the core and router spellings of one phase cannot miss each other.
     - The registry is the single source of truth and wins over `builtinControlSpec`.

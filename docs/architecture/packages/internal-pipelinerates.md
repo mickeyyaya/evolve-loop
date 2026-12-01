@@ -20,7 +20,7 @@
   | `/audit-rounds` | the audit rounds for each started cycle |
   | `/unmeasured-calls` | the calls with no measured usage |
   | `/handoff-would-stops`, `/handoff-stops` | the counts of the `REPAIR_HANDOFF` decisions `would_stop` and `stop` |
-  | `/spend-limit-would-stops`, `/spend-limit-stops` | the cycles with a `CYCLE_SPEND_LIMIT` decision `would_stop` or `stop` |
+  | `/spend-limit-would-stops`, `/spend-limit-stops` | the cycles with a `CYCLE_SPEND_LIMIT` decision `would_stop` or `stop`. A cycle that is only `over` counts in neither. |
   | `/false-stops` | the cycles with a `would_stop` of either check that shipped |
 
   A window with no ship has `n` 0, so the panel publishes `no_data`, not a cost of 0 (`TestCostPerShip_AWaveWithNoShipHasNoDataNotAZeroCost`). PQ1 is the convergence rate of ADR-0158: shipped cycles divided by started cycles.

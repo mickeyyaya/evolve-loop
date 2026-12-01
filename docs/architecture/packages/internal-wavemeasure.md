@@ -29,7 +29,7 @@
   | `convergence_rate` | the shipped cycles divided by the started cycles |
   | `handoff_stops` | the cycles that the fixability check sealed `handed-off` (`REPAIR_HANDOFF` with `decision: stop`) |
   | `handoff_would_stops` | the repair rounds that started with a hand-off finding that blocks (`decision: would_stop`, ADR-0158 metric 5) |
-  | `spend_limit_stops`, `spend_limit_would_stops` | the cycles with a `CYCLE_SPEND_LIMIT` `stop` or `would_stop` decision |
+  | `spend_limit_stops`, `spend_limit_would_stops` | the cycles with a `CYCLE_SPEND_LIMIT` `stop` or `would_stop` decision. A cycle that is only `over` counts in neither, so the figure is the count of stop points. |
   | `false_stops` | the cycles with a `would_stop` of either check that then shipped (ADR-0158 decision 26). The target before a flip to `enforce` is 0. |
 
   A failed cycle adds its spend to the numerator, because its spend bought no ship. With no shipped cycle, each figure for each shipped cycle is `null`, not 0. With no cycle, the two rates are `null` too (`TestCompute_AWaveWithNoShipHasNoDefinedCost`, `TestCompute_AWaveWithNoCycleHasNoDefinedRate`). `wave status` prints one `cost:` line under the measures line (`cmd/evolve` `TestWaveStatus_TextPrintsOneCostLine`).

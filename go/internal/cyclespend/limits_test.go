@@ -64,6 +64,42 @@ func TestJudge_ShadowWouldStopAndAtTheLimitNothingStops(t *testing.T) {
 	}
 }
 
+func TestDecide_TheStopPointIsTheFirstFailedAuditWithARetroEdgeAtBothStages(t *testing.T) {
+	t.Parallel()
+	over := Spend{LLMMillis: 160 * 60_000}
+	stopPoint := Facts{Failed: true, RetroLegal: true}
+	for name, tc := range map[string]struct {
+		spend Spend
+		facts Facts
+		want  string
+	}{
+		"under the limits, even at a stop point":            {Spend{}, stopPoint, ActionNone},
+		"over at a passing boundary":                        {over, Facts{}, ActionOver},
+		"over seen before, passing boundary":                {over, Facts{OverSeen: true}, ActionNone},
+		"shadow stop point":                                 {over, stopPoint, ActionWouldStop},
+		"enforce stop point":                                {over, Facts{Enforce: true, Failed: true, RetroLegal: true}, ActionStop},
+		"stop point that is also the first over":            {over, Facts{Failed: true, RetroLegal: true, OverSeen: false}, ActionWouldStop},
+		"stop point after an over":                          {over, Facts{Failed: true, RetroLegal: true, OverSeen: true}, ActionWouldStop},
+		"failed audit with no retro edge, as in cycle 2669": {over, Facts{Enforce: true, Failed: true, OverSeen: true}, ActionNone},
+		"failed with no retro edge, first over":             {over, Facts{Failed: true}, ActionOver},
+		"retro edge without a failed verdict":               {over, Facts{Enforce: true, RetroLegal: true, OverSeen: true}, ActionNone},
+		"a stop point came before, shadow":                  {over, Facts{Failed: true, RetroLegal: true, StopSeen: true}, ActionNone},
+		"a stop point came before, enforce":                 {over, Facts{Enforce: true, Failed: true, RetroLegal: true, StopSeen: true}, ActionNone},
+	} {
+		if got := Decide(tc.spend, defaultLimits, tc.facts); got.Action != tc.want {
+			t.Errorf("%s: Decide = %+v, want %s", name, got, tc.want)
+		}
+	}
+}
+
+func TestDecide_NamesTheLimitThatPassedAndItsValue(t *testing.T) {
+	t.Parallel()
+	got := Decide(Spend{AuditRounds: 3}, defaultLimits, Facts{Failed: true, RetroLegal: true})
+	if got.Action != ActionWouldStop || got.Limit != LimitAuditRounds || got.Value != "3" || got.Max != "2" {
+		t.Errorf("Decide = %+v, want would_stop on max_audit_rounds at 3 of 2", got)
+	}
+}
+
 func TestDecision_SummaryNamesTheLimitTheValueAndTheMax(t *testing.T) {
 	t.Parallel()
 	d := Judge(Spend{AuditRounds: 3}, defaultLimits, ActionStop)

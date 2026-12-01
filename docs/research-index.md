@@ -1073,4 +1073,10 @@ approaches / decision / results / retro) — lives at
 |---|---|
 | [architecture/throughput-t3d.md](architecture/throughput-t3d.md) | Spec of plan component T3d, re-scoped under ADR-0177: GitHub CI runs only for a release, and the local floor is the everyday verify. Host logs show `cmd/evolve` at 420.9 s to 995.3 s in the lane tiers, the longest wall of each log. Declared `go test` shards win. Slice 1 keeps the release macOS margin with a chain. Slice 2a measures the host walls for the go/no-go, and slice 2 runs a fan on the local floor. |
 
+## 2026-12-01 — Throughput T4d: a retry cycle starts from the prior diff, and the spend limit defers and re-plans
+
+| Document | What it records |
+|---|---|
+| [architecture/throughput-t4d.md](architecture/throughput-t4d.md) | The spec of record for component T4d of the 10x throughput plan. It holds 13 findings from the run directories, the wave logs, the stage chain and the code. The spend shadow marks the over, not the stop point: 87 overs and 26 stop points, 12 of which shipped. Five designs are scored. The design gives 21 decisions, the bar of two full waves with 0 false stops, 17 acceptance tests and six build slices. The decider sits in `internal/cyclespend`, the closure of its registry row, and each slice lands as a console unit after local-first S1. |
+
 <!-- GENERATED:research-index END -->

@@ -24,6 +24,16 @@ func TestComposePrompt_AuditRepairFindingsReachTheAgent(t *testing.T) {
 	}
 }
 
+func TestComposePrompt_AuditRepairSectionTellsTheBuilderItRebuildsInTheSameCycle(t *testing.T) {
+	req := core.PhaseRequest{Context: map[string]string{core.CtxKeyAuditRepairFindings: auditRepairFixtureReason}}
+
+	out := hooks{}.ComposePrompt("BODY", req)
+
+	if !strings.Contains(out, "You are rebuilding in the SAME cycle") || !strings.Contains(out, "Do not restart the task from scratch") {
+		t.Errorf("the repair prompt lost the rule that the builder keeps its prior work:\n%s", out)
+	}
+}
+
 func TestComposePrompt_NoAuditRepairFindings_LeavesPromptUnchanged(t *testing.T) {
 	base := hooks{}.ComposePrompt("BODY", core.PhaseRequest{Context: map[string]string{}})
 

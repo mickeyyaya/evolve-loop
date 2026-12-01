@@ -331,7 +331,7 @@ The block sets the spend limit of one cycle ([ADR-0158](adr/0158-a-repair-round-
 
 | Key | Range | Meaning | Default |
 |---|---|---|---|
-| `stage` | `0`, `off`, `shadow`, `enforce` | `shadow`: the first passed limit records `CYCLE_SPEND_LIMIT` with `decision: would_stop`, and the flow of today runs. `enforce`: the first boundary over the limit records `over`. The cycle stops at the first failed phase that has a legal edge to retro (a failed audit), records `stop` and seals `handed-off`. A passing audit still ships. | `shadow` |
+| `stage` | `0`, `off`, `shadow`, `enforce` | `shadow`: the first boundary over the limit records `CYCLE_SPEND_LIMIT` with `decision: over`. The first failed audit with a legal edge to retro records `decision: would_stop` with the spend, and the flow of today runs. `enforce`: the first boundary over the limit that is not a stop point records `over`. The cycle stops at the first failed phase that has a legal edge to retro (a failed audit), records `stop` and seals `handed-off`. A passing audit still ships. | `shadow` |
 | `max_llm_minutes` | 10 to 600 | the LLM minutes of the cycle | 90 |
 | `max_fresh_tokens` | 100000 to 20000000 | input, output and cache-write tokens | 2500000 |
 | `max_cache_read_tokens` | 1000000 to 500000000 | cache-read tokens | 40000000 |

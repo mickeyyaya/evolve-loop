@@ -39,6 +39,34 @@ func Judge(s Spend, l Limits, onOver string) Decision {
 	return Decision{Action: onOver, Limit: limit, Value: value, Max: maxValue}
 }
 
+type Facts struct {
+	Enforce    bool
+	Failed     bool
+	RetroLegal bool
+	OverSeen   bool
+	StopSeen   bool
+}
+
+func Decide(s Spend, l Limits, f Facts) Decision {
+	if f.StopSeen {
+		return Decision{Action: ActionNone}
+	}
+	onOver := ActionWouldStop
+	if f.Enforce {
+		onOver = ActionStop
+	}
+	d := Judge(s, l, onOver)
+	switch {
+	case d.Action == ActionNone:
+	case f.Failed && f.RetroLegal:
+	case !f.OverSeen:
+		d.Action = ActionOver
+	default:
+		d.Action = ActionNone
+	}
+	return d
+}
+
 func (l Limits) firstOver(s Spend) (limit, value, maxValue string, over bool) {
 	switch {
 	case s.LLMMinutes() > float64(l.MaxLLMMinutes):
