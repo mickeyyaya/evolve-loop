@@ -213,7 +213,8 @@ func chdirArgs(dir string) []string {
 }
 
 func RunIn(ctx context.Context, dir string, cycle int, pkg string) (Verdict, error) {
-	stdout, wait, err := execCommand(ctx, lanebudget.Env(ipcenv.GoTestEnv()), append([]string{"go"}, append(chdirArgs(dir), lanebudget.Args([]string{"test", "-json", "-count=1", pkg})...)...)...)
+	procs := lanebudget.ProcsFor(ctx)
+	stdout, wait, err := execCommand(ctx, lanebudget.EnvFor(procs, ipcenv.GoTestEnv()), append([]string{"go"}, append(chdirArgs(dir), lanebudget.ArgsFor(procs, []string{"test", "-json", "-count=1", pkg})...)...)...)
 	if err != nil {
 		return Verdict{}, HostFailure(fmt.Errorf("acsrunner: %w", err))
 	}

@@ -12,6 +12,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/acsrunner"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
+	"github.com/mickeyyaya/evolve-loop/go/internal/lanebudget"
 )
 
 func l2TipRepo(t *testing.T) (integration.Repo, string) {
@@ -31,7 +32,7 @@ func TestL2Adapters_RunAGoTestAPredicateRunAndAnAffectedSetOnACheckedOutTip(t *t
 	t.Parallel()
 	repo, tip := l2TipRepo(t)
 	checkout := l2Checkout(repo, filepath.Join(repo.Dir, ".evolve"))
-	ctx := context.Background()
+	ctx := lanebudget.WithProcs(context.Background(), 2)
 
 	set, err := l2Affected(checkout)(tip, []string{"./p"})
 	if err != nil || len(set) == 0 {
@@ -76,10 +77,10 @@ func TestL2Adapters_ACommandThatCannotStartIsAHostFailureAndAKilledOneIsNamed(t 
 	if _, err := l2PackageTest(checkout, broken)(context.Background(), tip, "./p"); !acsrunner.IsHostFailure(err) {
 		t.Errorf("l2PackageTest = %v, want a host failure", err)
 	}
-	if out, code, err := sysL2Command(context.Background(), t.TempDir(), "sh", "-c", "echo hi"); err != nil || code != 0 || !strings.Contains(out, "hi") {
+	if out, code, err := sysL2Command(lanebudget.WithProcs(context.Background(), 2), t.TempDir(), "sh", "-c", "echo hi"); err != nil || code != 0 || !strings.Contains(out, "hi") {
 		t.Errorf("sysL2Command = %q, %d, %v", out, code, err)
 	}
-	if _, code, err := sysL2Command(context.Background(), t.TempDir(), "sh", "-c", "kill -9 $$"); !errors.Is(err, errL2CommandKilled) || code != -1 {
+	if _, code, err := sysL2Command(lanebudget.WithProcs(context.Background(), 2), t.TempDir(), "sh", "-c", "kill -9 $$"); !errors.Is(err, errL2CommandKilled) || code != -1 {
 		t.Errorf("sysL2Command of a killed command = %d, %v, want the killed error", code, err)
 	}
 }

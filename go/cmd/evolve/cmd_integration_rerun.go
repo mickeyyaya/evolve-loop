@@ -67,7 +67,7 @@ func rerunLocalFloor(env integrationEnv, target rerunTarget, c cliIO) int {
 		}
 		tip = head
 	}
-	ci := env.localCI(integration.Repo{Dir: env.Root, Git: env.Git}, root)
+	ci := env.localCI(integration.Repo{Dir: env.Root, Git: env.Git}, root, c.stderr)
 	rec, coverage, err := ci.Read(tip)
 	switch {
 	case err != nil:

@@ -1,6 +1,8 @@
 package policy
 
 import (
+	"errors"
+	"fmt"
 	"maps"
 	"path/filepath"
 	"time"
@@ -92,6 +94,24 @@ type GatesPolicy struct {
 	MainCIPollMinutes int `json:"main_ci_poll_minutes,omitempty"`
 
 	PhaseIO string `json:"phase_io,omitempty"`
+
+	CPUTokenPool *int `json:"cpu_token_pool,omitempty"`
+
+	CPUTokenConsole *int `json:"cpu_token_console,omitempty"`
+}
+
+var ErrCPUTokenBelowOne = errors.New("a CPU token value is below 1")
+
+func (g *GatesPolicy) validate() error {
+	if g == nil {
+		return nil
+	}
+	for key, value := range map[string]*int{"cpu_token_pool": g.CPUTokenPool, "cpu_token_console": g.CPUTokenConsole} {
+		if value != nil && *value < 1 {
+			return fmt.Errorf("gates.%s: %d: %w", key, *value, ErrCPUTokenBelowOne)
+		}
+	}
+	return nil
 }
 
 type IdenticalRebasePolicy struct {
@@ -100,6 +120,9 @@ type IdenticalRebasePolicy struct {
 
 type GatesConfig struct {
 	IdenticalRebaseStage string
+
+	CPUTokenPool    int
+	CPUTokenConsole int
 
 	ContractGate     string
 	EvalGate         string
@@ -189,6 +212,7 @@ func (p Policy) GatesConfig() GatesConfig {
 	c.applyFloorRetake(p.Gates)
 	c.applyMainRedStop(p.Gates)
 	c.PhaseIO = p.Gates.PhaseIO
+	c.applyCPUTokens(p.Gates)
 	return c
 }
 
@@ -217,6 +241,15 @@ func (c *GatesConfig) applyMainRedStop(g *GatesPolicy) {
 	}
 	if g.MainCIPollMinutes > 0 {
 		c.MainCIPoll = time.Duration(g.MainCIPollMinutes) * time.Minute
+	}
+}
+
+func (c *GatesConfig) applyCPUTokens(g *GatesPolicy) {
+	if g.CPUTokenPool != nil {
+		c.CPUTokenPool = *g.CPUTokenPool
+	}
+	if g.CPUTokenConsole != nil {
+		c.CPUTokenConsole = *g.CPUTokenConsole
 	}
 }
 

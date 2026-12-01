@@ -295,6 +295,8 @@ Spec: [local-first-integration](../local-first-integration.md). Plan: [local-fir
 - **`LocalCI`.** It is the `CI` and the `MainCI` of the local train. `Open` writes the tip to `refs/evolve/batch/<branch>` and pushes nothing.
   - `Watch` answers from the verdict record `<dir>/<sha>.json`.
   - With no record, `Watch` runs each `PackStep` of `Pack` in order and stops at the first red tier. It writes the record with the schema `LocalCISchema` and the profile `batch`. Each tier has its seconds and its output. `keepOutput` (`tieroutput.go`) limits the output to 4096 bytes. It keeps each line that holds `--- FAIL`, `panic:`, `make: ***` or `timed out`, and each line that starts with `FAIL`. The tail of the output fills the rest of the limit.
+  - Each tier also has `tokens`, the k of its run, read from the context with `ProcsOf`. A record from before the cap has no `tokens`, and a reader takes that as "no cap". A rerun keeps the `tokens` of each kept tier and stamps the new tiers.
+  - Pinned by `TestLocalCIWatchKeepsTheTokensOfEachTierBesideItsSeconds`, `TestLocalCIRerunKeepsTheTokensOfEachKeptTierAndStampsTheNewTier` and `TestL2Pack_EachStepRecordsTheKOfItsContext`.
   - Pinned by `TestLocalCIRunKeepsTheFailureLineThatFallsOutsideTheTail`, `TestLocalCIRunKeepsEachKindOfFailureMarker` and `TestLocalCIRunKeepsTheFailureLinesFirstWhenTheyFillTheLimit`.
   - `MainPlane` reads `git worktree list --porcelain` and returns the path of the worktree that holds main. On a bare hub, the first entry is the bare repository, and `MainPlane` never returns it. Pinned by `TestMainPlaneOnABareHubFindsTheLinkedWorktreeThatHoldsMain`.
   - `Rerun` drops the red tier from the record. It then runs that tier and the tiers behind it again.

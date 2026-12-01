@@ -53,7 +53,7 @@ func redFloorJourneyAt(t *testing.T, policyBody, redTier string, redCalls int) (
 	floor := &flakyFloor{redTier: redTier, redCalls: redCalls}
 	j.env.Run = floor.run
 	head := j.mainHead()
-	ci := j.env.localCI(integration.Repo{Dir: j.work.Dir, Git: integration.SysGit()}, j.work.Dir)
+	ci := j.env.localCI(integration.Repo{Dir: j.work.Dir, Git: integration.SysGit()}, j.work.Dir, io.Discard)
 	if verdict, err := ci.Watch(context.Background(), integration.PR{Tip: head}); err != nil || (redCalls > 0) != (verdict == integration.Red) {
 		t.Fatalf("seed floor of %s = %q, %v", head, verdict, err)
 	}
@@ -77,7 +77,7 @@ func TestIntegrationRerunOfARedMainAtLocalRunsTheRedTierAgainAndGoesGreen(t *tes
 	if len(after) == 0 || !strings.Contains(after[0], "cover-changed") {
 		t.Errorf("the rerun must start at the red tier and skip the green ones: %v", after)
 	}
-	rec, coverage, err := j.env.localCI(integration.Repo{Dir: j.work.Dir, Git: integration.SysGit()}, j.work.Dir).Read(head)
+	rec, coverage, err := j.env.localCI(integration.Repo{Dir: j.work.Dir, Git: integration.SysGit()}, j.work.Dir, io.Discard).Read(head)
 	if err != nil || coverage != integration.Covers || rec.Verdict != integration.Green {
 		t.Errorf("record = %+v, %v, %v; want green", rec, coverage, err)
 	}

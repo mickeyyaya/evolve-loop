@@ -151,7 +151,7 @@ func (b *loopBatchCoordinator) productionEnforceActor(repo integration.Repo, poo
 	ports := env.ports()
 	composer := integration.Composer{
 		Repo:  ports.Repo,
-		Gate:  l2Gate(l2Checkout(ports.Repo, b.cfg.EvolveDir), env.Run),
+		Gate:  env.consoleProcs(b.cfg.ProjectRoot, b.stderr).gate(l2Gate(l2Checkout(ports.Repo, b.cfg.EvolveDir), env.Run)),
 		Regen: env.regenPort(ports.Repo, b.cfg.ProjectRoot, b.stderr),
 	}
 	inboxOpts := inboxmover.Options{ProjectRoot: b.cfg.ProjectRoot, Stderr: b.stderr, Now: b.clock, Signals: b.deps.Signals}

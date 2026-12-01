@@ -18,6 +18,7 @@ const CauseBatch = "batch"
 type TestOutcome struct {
 	Green  bool
 	Output string
+	Tokens int
 }
 
 type PackageTest func(ctx context.Context, tip, pkg string) (TestOutcome, error)

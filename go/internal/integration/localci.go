@@ -36,6 +36,7 @@ type TierResult struct {
 	Name    string  `json:"name"`
 	Green   bool    `json:"green"`
 	Seconds float64 `json:"seconds"`
+	Tokens  int     `json:"tokens,omitempty"`
 	Output  string  `json:"output,omitempty"`
 }
 
@@ -173,7 +174,7 @@ func (c LocalCI) run(ctx context.Context, rec VerdictRecord) (VerdictRecord, err
 		if err != nil {
 			return VerdictRecord{}, fmt.Errorf("integration: floor tier %s at %s: %w", step.Name, rec.Commit, err)
 		}
-		rec.Tiers = append(rec.Tiers, TierResult{Name: step.Name, Green: out.Green, Seconds: c.now().Sub(started).Seconds(), Output: keepOutput(out.Output)})
+		rec.Tiers = append(rec.Tiers, TierResult{Name: step.Name, Green: out.Green, Seconds: c.now().Sub(started).Seconds(), Tokens: out.Tokens, Output: keepOutput(out.Output)})
 		if !out.Green {
 			rec.Verdict, rec.Red = Red, []string{step.Name}
 			break

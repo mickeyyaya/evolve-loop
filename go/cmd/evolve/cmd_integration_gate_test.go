@@ -15,6 +15,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/acsrunner"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
+	"github.com/mickeyyaya/evolve-loop/go/internal/lanebudget"
 	"github.com/mickeyyaya/evolve-loop/go/internal/overlap"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
@@ -22,6 +23,7 @@ import (
 type gateHarness struct {
 	mu        sync.Mutex
 	ran       map[string]int
+	ks        []int
 	dirs      []string
 	checkouts int
 	released  int
@@ -45,9 +47,11 @@ func (h *gateHarness) checkout(_ context.Context, _ string) (string, func(), err
 	}, nil
 }
 
-func (h *gateHarness) run(_ context.Context, dir string, argv ...string) (string, int, error) {
+func (h *gateHarness) run(ctx context.Context, dir string, argv ...string) (string, int, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	k, _ := lanebudget.ProcsOf(ctx)
+	h.ks = append(h.ks, k)
 	if h.ran == nil {
 		h.ran = map[string]int{}
 	}
@@ -281,6 +285,7 @@ func newGateTrain(t *testing.T, files ...string) *gateTrain {
 	ledger := &gateLedger{}
 	env := productionIntegrationEnv(w.plane.Dir, time.Now())
 	env.Run = cmds.run
+	env.Tokens = fixedCPUs(14)
 	b, _ := driverCoordinator(t)
 	b.cfg = loopConfig{ProjectRoot: w.plane.Dir, EvolveDir: evolveDir, Epoch: integration.NewEpochHolder(evolveDir)}
 	seedCleanShadowPools(t, b, w.plane.Dir, 1, 2)
@@ -339,6 +344,17 @@ func TestGateJourney_AGreenBatchMergesEveryMemberAndRunsTheGateOnEach(t *testing
 	}
 	if want := map[string]int{"go build ./...": 2, "go vet ./...": 2}; !maps.Equal(g.cmds.ran, want) {
 		t.Errorf("the gate ran %v, want build and vet once for each member: %v", g.cmds.ran, want)
+	}
+}
+
+func TestGateJourney_EachGateCommandOfTheLoopDriverRunsAtTheConsoleK(t *testing.T) {
+	t.Parallel()
+	g := newGateTrain(t, "a.txt", "b.txt")
+
+	g.endWave(t)
+
+	if len(g.cmds.ks) == 0 || slices.ContainsFunc(g.cmds.ks, func(k int) bool { return k != 6 }) {
+		t.Errorf("the gate commands of the loop driver ran at k %v, want every one at 6", g.cmds.ks)
 	}
 }
 

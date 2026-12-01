@@ -38,7 +38,7 @@ func l2Specs() []packSpec {
 }
 
 func PackageTestArgv(pkg string) []string {
-	return append([]string{"go"}, lanebudget.Args([]string{"test", "-count=1", pkg})...)
+	return []string{"go", "test", "-count=1", pkg}
 }
 
 func ACSDurableArgv() []string {
@@ -74,6 +74,7 @@ func (s packSpec) test(checkout Checkout, run Command) PackageTest {
 			return TestOutcome{}, acsrunner.HostFailure(err)
 		}
 		red := exit != 0 || (s.listing && strings.TrimSpace(out) != "")
-		return TestOutcome{Green: !red, Output: out}, nil
+		tokens, _ := lanebudget.ProcsOf(ctx)
+		return TestOutcome{Green: !red, Output: out, Tokens: tokens}, nil
 	}
 }

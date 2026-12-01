@@ -36,6 +36,7 @@ type integrationEnv struct {
 	Chain          integration.ChainPort
 
 	Run    integration.Command
+	Tokens *consoleTokens
 	Settle func(ctx context.Context) error
 	Emit   stopEmit
 	KeyRun stopKeyRun
@@ -82,6 +83,7 @@ func productionIntegrationEnv(root string, now time.Time) integrationEnv {
 		Derived:        core.DerivedWorktree,
 		Chain:          ledgerChain{root: root},
 		Run:            sysL2Command,
+		Tokens:         &consoleTokens{},
 		Settle:         pauseFor(registrationWait),
 		Emit:           emitIntegrationSignal,
 		KeyRun:         attributedKeyRun(baseattr.GoTestRunner(ipcenv.GoTestEnv())),

@@ -60,12 +60,12 @@ func (e integrationEnv) trainFor(projectRoot string, warn io.Writer) (t integrat
 	return t, nil
 }
 
-func (e integrationEnv) localCI(repo integration.Repo, projectRoot string) integration.LocalCI {
+func (e integrationEnv) localCI(repo integration.Repo, projectRoot string, warn io.Writer) integration.LocalCI {
 	evolveDir := paths.EvolveDirOf(projectRoot)
 	return integration.LocalCI{
 		Repo: repo,
 		Dir:  filepath.Join(evolveDir, localCIDir),
-		Pack: integration.LocalPack(l2Checkout(repo, evolveDir), e.Run),
+		Pack: e.consoleProcs(projectRoot, warn).pack(integration.LocalPack(l2Checkout(repo, evolveDir), e.Run)),
 	}
 }
 
@@ -94,7 +94,7 @@ func (e integrationEnv) trainPorts(projectRoot, source string, warn io.Writer) t
 
 func (e integrationEnv) localPorts(projectRoot string, warn io.Writer) trainPorts {
 	repo := integration.Repo{Dir: e.Root, Git: e.Git}
-	ci := e.localCI(repo, projectRoot)
+	ci := e.localCI(repo, projectRoot, warn)
 	main := integration.LocalMain{Repo: repo}
 	return trainPorts{
 		Repo: repo, CI: ci, Main: main, Host: integration.RecordHost{Root: e.Root, Main: main}, Sync: integration.LocalSync{Repo: repo},
@@ -145,7 +145,7 @@ func recordBranchVerb(env integrationEnv, args []string, stdout, stderr io.Write
 
 func (e integrationEnv) peekMainCI(projectRoot, source string) integration.MainCI {
 	if source == policy.MainSourceLocal {
-		return integration.LocalPeek{CI: e.localCI(integration.Repo{Dir: e.Root, Git: e.Git}, projectRoot)}
+		return integration.LocalPeek{CI: e.localCI(integration.Repo{Dir: e.Root, Git: e.Git}, projectRoot, io.Discard)}
 	}
 	return integration.PeekCI{CI: e.ports().CI}
 }

@@ -30,4 +30,4 @@
 
 ## Host failure (cycle 2442)
 
-`HostFailure` and `IsHostFailure` mark a run that the host stopped: a signal kill of `go test`, a cancelled context or a start error. `Run` returns one even when a predicate red was read, because a kill decides nothing about the predicates. A package that does not compile keeps its synthetic red and a plain error. `RunIn` runs `go -C <dir> test` for a checkout.
+`HostFailure` and `IsHostFailure` mark a run that the host stopped: a signal kill of `go test`, a cancelled context or a start error. `Run` returns one even when a predicate red was read, because a kill decides nothing about the predicates. A package that does not compile keeps its synthetic red and a plain error. `RunIn` runs `go -C <dir> test` for a checkout. It takes k from `lanebudget.ProcsFor(ctx)`: the k that the console put in the context, or the lane share when the context holds none. Pinned by `TestRunIn_AContextWithKRunsGoTestAtKAndASiblingWithNoKKeepsTheLaneShare`.

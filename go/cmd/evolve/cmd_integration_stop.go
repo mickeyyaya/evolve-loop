@@ -72,11 +72,12 @@ func (w stopWiring) emit(e signalcenter.Event) {
 func (w stopWiring) hold() *selfheal.StopHold {
 	evolveDir := paths.EvolveDirOf(w.projectRoot)
 	gates := policy.LoadOrDefaults(filepath.Join(evolveDir, "policy.json"), w.warn).GatesConfig()
+	procs := w.env.consoleProcs(w.projectRoot, w.warn)
 	return &selfheal.StopHold{
 		EvolveDir: evolveDir, Enforced: gates.MainRedStopEnforced(), Warn: w.warn, Emit: w.emit,
 		Event: signalcenter.Event{Origin: batchEventOrigin},
 		Run: selfheal.KeyRun(core.CIKeysStayRed(func(ctx context.Context, rev string, reds baseattr.Reds) ([]baseattr.Key, error) {
-			return w.env.KeyRun(w.projectRoot, w.warn)(ctx, rev, reds)
+			return w.env.KeyRun(w.projectRoot, w.warn)(procs.scope(ctx), rev, reds)
 		})),
 	}
 }

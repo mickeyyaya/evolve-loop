@@ -5,6 +5,7 @@ package lanebudget
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"runtime"
@@ -122,10 +123,47 @@ func EnvFor(procs int, env []string) []string {
 	return append(slices.Clip(env), "GOMAXPROCS="+strconv.Itoa(procs))
 }
 
+type procsKey struct{}
+
+func WithProcs(ctx context.Context, procs int) context.Context {
+	return context.WithValue(ctx, procsKey{}, procs)
+}
+
+func ProcsOf(ctx context.Context) (int, bool) {
+	procs, ok := ctx.Value(procsKey{}).(int)
+	return procs, ok && procs >= 1
+}
+
+func ProcsFor(ctx context.Context) int {
+	if procs, ok := ProcsOf(ctx); ok {
+		return procs
+	}
+	return Current()
+}
+
+func Pool(configured, cpus int, warn io.Writer) int {
+	if configured < 1 {
+		return max(1, cpus-2)
+	}
+	if configured > cpus {
+		fmt.Fprintf(warn, "[lanebudget] WARN gates.cpu_token_pool %d is above the %d CPUs of this host, so the pool is %d\n", configured, cpus, cpus)
+		return cpus
+	}
+	return configured
+}
+
+func ConsoleShare(pool, console, cpus int) int {
+	if console >= 1 {
+		return min(console, cpus)
+	}
+	return max(1, pool/2)
+}
+
 func Runner(run sysexec.RunFunc) sysexec.RunFunc {
 	return func(ctx context.Context, name, dir string, args, env []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 		if name == "go" && isGoTest(args) {
-			args, env = Args(args), Env(env)
+			procs := ProcsFor(ctx)
+			args, env = ArgsFor(procs, args), EnvFor(procs, env)
 		}
 		return run(ctx, name, dir, args, env, stdin, stdout, stderr)
 	}

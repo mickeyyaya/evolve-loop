@@ -24,9 +24,23 @@ const l2CheckoutDir = "l2-checkouts"
 
 var errL2CommandKilled = errors.New("the batch test command was killed by a signal")
 
+var errL2NoProcs = errors.New("the local floor holds no CPU share k in its context, so it starts no process")
+
+func l2CommandArgv(procs int, argv []string) []string {
+	if argv[0] != "go" {
+		return argv
+	}
+	return append([]string{"go"}, lanebudget.ArgsFor(procs, argv[1:])...)
+}
+
 func sysL2Command(ctx context.Context, dir string, argv ...string) (string, int, error) {
+	procs, ok := lanebudget.ProcsOf(ctx)
+	if !ok {
+		return "", -1, errL2NoProcs
+	}
+	argv = l2CommandArgv(procs, argv)
 	tail := newTailWriter(64 * 1024)
-	code, err := sysexec.DefaultRunner(ctx, argv[0], dir, argv[1:], lanebudget.Env(ciparity.CIEnv(os.Environ())), nil, tail, tail)
+	code, err := sysexec.DefaultRunner(ctx, argv[0], dir, argv[1:], lanebudget.EnvFor(procs, ciparity.CIEnv(os.Environ())), nil, tail, tail)
 	if err == nil && code == -1 {
 		err = errL2CommandKilled
 	}
@@ -35,13 +49,14 @@ func sysL2Command(ctx context.Context, dir string, argv ...string) (string, int,
 
 func (e integrationEnv) batchTest(repo integration.Repo, projectRoot string, warn io.Writer) integration.BatchTest {
 	checkout := l2Checkout(repo, paths.EvolveDirOf(projectRoot))
+	procs := e.consoleProcs(projectRoot, warn)
 	return integration.BatchTest{
-		Composer:   integration.Composer{Repo: repo, Stage: l2Stage(projectRoot, warn), Gate: l2Gate(checkout, e.Run)},
+		Composer:   integration.Composer{Repo: repo, Stage: l2Stage(projectRoot, warn), Gate: procs.gate(l2Gate(checkout, e.Run))},
 		Affected:   l2Affected(checkout),
-		Test:       l2PackageTest(checkout, e.Run),
-		Predicates: l2Predicates(checkout),
+		Test:       procs.packageTest(l2PackageTest(checkout, e.Run)),
+		Predicates: procs.predicates(l2Predicates(checkout)),
 		Verdicts:   &tipVerdicts{green: map[string]bool{}},
-		Pack:       integration.L2Pack(checkout, e.Run),
+		Pack:       procs.pack(integration.L2Pack(checkout, e.Run)),
 	}
 }
 

@@ -51,6 +51,9 @@ func (p Policy) validate() error {
 	if err := p.Preflight.validate(); err != nil {
 		return fmt.Errorf("preflight.%w", err)
 	}
+	if err := p.Gates.validate(); err != nil {
+		return err
+	}
 	if err := p.validateDiskFloor(); err != nil {
 		return err
 	}
