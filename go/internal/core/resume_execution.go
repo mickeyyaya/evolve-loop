@@ -189,6 +189,12 @@ func (r *resumeExecution) run() (result CycleResult, retErr error) {
 			result, phaseTimings = dispatch.endResumeOnBlocker(next, &dispatchResult{resp: resp, attemptCount: attempts, phaseReq: phaseReq}, blocked.diag, result, phaseTimings, &cursor)
 			break
 		}
+		if handback := (tddHandback{}); errors.As(err, &handback) {
+			dispatch.result, dispatch.phaseTimings = result, phaseTimings
+			dispatch.handBackToTDD(handback, &dispatchResult{resp: resp, attemptCount: attempts}, &cursor)
+			cs, result, phaseTimings = dispatch.cs, dispatch.result, dispatch.phaseTimings
+			continue
+		}
 		if errors.Is(err, ErrAllFamiliesExhausted) {
 			pauseOnQuotaWall()
 			return result, err
@@ -216,14 +222,7 @@ func (r *resumeExecution) run() (result CycleResult, retErr error) {
 			}
 		}
 
-		if err := o.ledger.Append(ctx, LedgerEntry{
-			TS:       o.now().UTC().Format(time.RFC3339),
-			Cycle:    cycle,
-			Role:     string(next),
-			Kind:     "phase",
-			ExitCode: 0,
-		}); err != nil {
-			lerr := fmt.Errorf("ledger append for %s: %w", next, err)
+		if lerr := o.appendResumedPhaseLedger(ctx, cycle, next); lerr != nil {
 			o.recordPhaseOutcome(&result, &phaseTimings, cs.WorkspacePath, phaseOutcomeFrom(next, resp, attempts, lerr.Error(), cs.PhaseStartedAt))
 			return result, lerr
 		}
@@ -330,6 +329,26 @@ func sealResumedBuildEntry(next Phase, projectRoot string, cs CycleState, cycle 
 		return predicateBase{}, fmt.Errorf("resume seal predicate base: %w", err)
 	}
 	return predicates, nil
+}
+
+func (o *Orchestrator) appendResumedPhaseLedger(ctx context.Context, cycle int, phase Phase) error {
+	err := o.ledger.Append(ctx, LedgerEntry{
+		TS:       o.now().UTC().Format(time.RFC3339),
+		Cycle:    cycle,
+		Role:     string(phase),
+		Kind:     "phase",
+		ExitCode: 0,
+	})
+	if err != nil {
+		return fmt.Errorf("ledger append for %s: %w", phase, err)
+	}
+	return nil
+}
+
+func (cr *cycleRun) handBackToTDD(h tddHandback, dr *dispatchResult, cursor *resumeCursor) {
+	cr.routePredicateDefectToTDD(dr, h.route)
+	cursor.advance(h.phase, dr.resp.Verdict)
+	cursor.schedule(cr.scheduledNext)
 }
 
 func resumedEndOutcome(err error, next Phase, resp PhaseResponse, attempts int, startedAt string) (recovery.PhaseOutcome, bool) {

@@ -25,9 +25,13 @@ type resumedBuildRun struct {
 	stderr     *strings.Builder
 	signals    []signalcenter.Event
 	directives []string
+	storage    *fakeStorage
+	tdd        *fakeRunner
 }
 
 type resumedSetup struct {
+	reroutesSpent int
+	writeFailAt   int
 	failures      []string
 	defects       []string
 	decision      string
@@ -38,6 +42,7 @@ type resumedSetup struct {
 	from          Phase
 	base          func(t *testing.T, workspace, repoDir string)
 	enforceLadder bool
+	statePath     string
 }
 
 func sealedBase(t *testing.T, workspace, repoDir string) {
@@ -132,8 +137,11 @@ func runResumedWith(t *testing.T, in resumedSetup) *resumedBuildRun {
 	}
 	run := &resumedBuildRun{workspace: ws, repoDir: repo.Dir, stderr: &strings.Builder{}}
 	wt := &fakeWorktree{path: repo.Dir}
-	st := &fakeStorage{state: State{LastCycleNumber: 9}, cycleState: CycleState{CycleID: 9, WorkspacePath: ws, ActiveWorktree: wt.path}}
+	st := &fakeStorage{state: State{LastCycleNumber: 9}, cycleState: CycleState{CycleID: 9, WorkspacePath: ws, ActiveWorktree: wt.path, PredicateReroutes: in.reroutesSpent}, writeCSFailAt: in.writeFailAt}
+	run.storage = st
+	run.tdd = &fakeRunner{name: string(PhaseTDD)}
 	runners := buildRunners(nil)
+	runners[PhaseTDD] = run.tdd
 	var build PhaseRunner = claimingBuild{defects: in.defects, dispatches: &run.dispatches}
 	if in.runner != nil {
 		build = in.runner(run)
@@ -157,7 +165,7 @@ func runResumedWith(t *testing.T, in resumedSetup) *resumedBuildRun {
 		opts = append(opts, WithWorkflowConfig(ladderWorkflow(policy.RetryLadderEnforce)))
 	}
 	o := NewOrchestrator(st, &fakeLedger{}, runners, opts...)
-	run.result, run.err = o.RunCycleFromPhase(context.Background(), CycleRequest{ProjectRoot: root, GoalHash: "lane-goal", Env: in.env}, &ResumePoint{Phase: string(from), CycleID: 9})
+	run.result, run.err = o.RunCycleFromPhase(context.Background(), CycleRequest{ProjectRoot: root, GoalHash: "lane-goal", Env: in.env}, &ResumePoint{Phase: string(from), CycleID: 9, StatePath: in.statePath})
 	center.Flush()
 	return run
 }

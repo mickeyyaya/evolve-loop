@@ -67,6 +67,21 @@ func (cr *cycleRun) tddReroute(next Phase, dr *dispatchResult, owned tddOwned, p
 	return tddRoute{Brief: append(slices.Clone(owned.Predicates), owned.Audit...), Reason: reason}, true
 }
 
+type tddRouteInput struct {
+	owned    tddOwned
+	previous []string
+	rounds   blockerRounds
+	refused  blockerStatement
+}
+
+func (cr *cycleRun) claimTDDRoute(next Phase, dr *dispatchResult, in tddRouteInput) (tddRoute, bool) {
+	route, ok := cr.tddReroute(next, dr, in.owned, in.previous)
+	if ok && in.rounds.Claim {
+		cr.sendRefusal(next, in.refused)
+	}
+	return route, ok
+}
+
 func samePredicateFailures(prev, cur []string) bool {
 	return slices.EqualFunc(prev, cur, func(a, b string) bool {
 		return predicateFailureIdentity(a) == predicateFailureIdentity(b)

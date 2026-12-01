@@ -47,10 +47,7 @@ func (cr *cycleRun) reviewWithCorrections(next Phase, dr *dispatchResult) (loopA
 				return cr.endOnBlocker(next, dr, outcome, diag)
 			}
 			owned := tddOwnedFailures(rr.Failures, cr.cycle)
-			if route, ok := cr.tddReroute(next, dr, owned, prevPredicates); ok {
-				if rounds.Claim {
-					cr.sendRefusal(next, refused)
-				}
+			if route, ok := cr.claimTDDRoute(next, dr, tddRouteInput{owned: owned, previous: prevPredicates, rounds: rounds, refused: refused}); ok {
 				return cr.routePredicateDefectToTDD(dr, route), nil
 			}
 			act := nextCorrection(interaction.CorrectionInput{

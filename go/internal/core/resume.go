@@ -447,17 +447,20 @@ func (rv resumedCorrector) correct(req PhaseRequest, resp PhaseResponse, review 
 	maxCorrections := lr.correctionLimitFor(phase, o.retryConfig.ContractCorrectionRetries)
 	conv := o.newFloorConvergence(rv.cycle, phase, review.Failures)
 	var refused blockerStatement
+	var prevPredicates []string
 	for correction := 1; !review.Approve; correction++ {
 		var outcome BlockerOutcome
 		var diag Diagnostic
 		outcome, diag, refused = lr.provenBlocker(phase, o.reviewInputFor(cs, phase, rv.scope.projectRoot, resp), review)
 		rounds := blockerRoundsDecision(outcome)
 		if rounds.End {
-			if outcome == Routable {
-				return resp, resumedBlocker{diag: diag}
-			}
-			return resp, NewBlockerEnd(outcome, diag)
+			return resp, blockerEndError(outcome, diag)
 		}
+		owned := tddOwnedFailures(review.Failures, rv.cycle)
+		if route, ok := lr.claimTDDRoute(phase, &dispatchResult{}, tddRouteInput{owned: owned, previous: prevPredicates, rounds: rounds, refused: refused}); ok {
+			return resp, tddHandback{route: route, phase: phase}
+		}
+		prevPredicates = owned.Predicates
 		if correction > maxCorrections && !lr.climbResumed(phase, review, &req) && !conv.grant() {
 			break
 		}
@@ -476,11 +479,9 @@ func (rv resumedCorrector) correct(req PhaseRequest, resp PhaseResponse, review 
 			return corrected, err
 		}
 		resp = corrected
-		if err := o.recoverPhaseLeak(rv.ctx, rv.scope); err != nil {
+		if review, err = rv.rereview(resp); err != nil {
 			return resp, err
 		}
-		o.normalizeBuildWorktree(rv.ctx, phase, cs, rv.scope.projectRoot)
-		review = o.performEffectsAndReview(rv.ctx, o.reviewInputFor(cs, phase, rv.scope.projectRoot, resp))
 		conv.observe(review.Failures)
 	}
 	if review.Approve {
@@ -490,6 +491,15 @@ func (rv resumedCorrector) correct(req PhaseRequest, resp PhaseResponse, review 
 	return rv.reject(resp, review, maxCorrections+conv.used)
 }
 
+func (rv resumedCorrector) rereview(resp PhaseResponse) (ReviewResult, error) {
+	o, cs, phase := rv.o, rv.scope.cycleState, rv.scope.phase
+	if err := o.recoverPhaseLeak(rv.ctx, rv.scope); err != nil {
+		return ReviewResult{}, err
+	}
+	o.normalizeBuildWorktree(rv.ctx, phase, cs, rv.scope.projectRoot)
+	return o.performEffectsAndReview(rv.ctx, o.reviewInputFor(cs, phase, rv.scope.projectRoot, resp)), nil
+}
+
 func (rv resumedCorrector) reject(resp PhaseResponse, review ReviewResult, corrections int) (PhaseResponse, error) {
 	cs, phase := rv.scope.cycleState, rv.scope.phase
 	phaseErr := fmt.Errorf("resume review gate: phase %q deliverable rejected after %d correction(s): %s", phase, corrections, review.Reason)
@@ -497,6 +507,22 @@ func (rv resumedCorrector) reject(resp PhaseResponse, review ReviewResult, corre
 		return rv.o.degradeExhaustedReview(rv.ctx, cs, phase, phaseErr), nil
 	}
 	return resp, resumedRejection{err: phaseErr}
+}
+
+func blockerEndError(outcome BlockerOutcome, diag Diagnostic) error {
+	if outcome == Routable {
+		return resumedBlocker{diag: diag}
+	}
+	return NewBlockerEnd(outcome, diag)
+}
+
+type tddHandback struct {
+	route tddRoute
+	phase Phase
+}
+
+func (h tddHandback) Error() string {
+	return fmt.Sprintf("resume review gate: phase %q finding belongs to TDD: %s", h.phase, h.route.Reason)
 }
 
 type resumedRejection struct{ err error }
