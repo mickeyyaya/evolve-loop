@@ -1054,6 +1054,13 @@ The measurements and the reasons are in the package note. The new package is not
   - `localCI` reads the pack from `integration.L2Pack` over `l2Checkout`. So the floor of a landing and the pack of the prefix layer have one list.
   - A dry run swaps the `MainCI` for `LocalPeek` (`peekMainCI`).
 - **`evolve integration record --branch B (--reviewed | --class NAME)`.** `recordBranchVerb` writes the record of a branch with `Train.RecordBranch`. It shares `recordBinder` with `record-pr`. Pinned by `TestRecordBranchWritesBranchKeyedRecord`, `TestRecordBranchRefusesAMergeCommit` and `TestRecordBranchRefusesTheGitHubSourceAndBadArguments`.
+- **`evolve integration rerun [--tip SHA] [--project-root P]`.** `rerunVerb` (`cmd_integration_rerun.go`) reruns the red tier of the verdict record of a tip through `LocalCI.Rerun`. It uses the one `localCI` pack.
+  - The default tip is the head of local main, read through the hub plane (`hubRootOf`).
+  - A green record prints `<tip> is green; no tier ran` and runs nothing. No record exits 2 and names `evolve integration batch`. At `github` it exits 1 and names `gh run rerun --failed`, and it makes no `gh` call.
+  - The result is one line: `<tip> tier <name> <verdict>`. A red result exits 1.
+  - `cliIO.mainSource` selects the advice of a main refusal. At `local`, `mainRefusalHint` names `evolve integration rerun`.
+  - The agent class is denied, because the allowlist of the contract does not name the verb. Like `record`, it has no `coreVerbs` row.
+  - Pinned by `TestIntegrationRerunOfARedMainAtLocalRunsTheRedTierAgainAndGoesGreen`, `TestIntegrationRerunAtGitHubRefusesAndNamesGhRunRerun`, `TestMainRefusalAdviceNamesRerunAtLocalAndKeepsTheGitHubText` and `TestIntegrationBatchAtLocalOnARedMainAdvisesTheRerunVerb`. The incident: [2026-12-01](../../incidents/2026-12-01-the-first-local-batch-refused-on-a-flaky-base.md).
 - **`evolve wave next`.** `checkWaveMainSource` runs after the policy parse of `loadWaveInputs`, so the rebuild remedy for an unknown policy key still comes first. At `local` it refuses with the code `main_source_local` (exit 3) in a real run and in a dry run. Pinned by `TestWaveNextRefusesLocalSourceBeforeLaneSupport`.
 - **`evolve ship`.** `runShipCmd` sets `ship.Options.MainSource` through `resolveShipMainSource`. An unreadable policy or an unknown word refuses the ship with exit 1.
   - `resolveShipMainSource` calls `mainSourceOf`, so the ship reads the key from the hub like each other reader.

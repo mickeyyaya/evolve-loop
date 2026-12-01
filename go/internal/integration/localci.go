@@ -93,21 +93,25 @@ func (c LocalCI) Watch(ctx context.Context, pr PR) (Verdict, error) {
 }
 
 func (c LocalCI) Rerun(ctx context.Context, pr PR) error {
+	_, err := c.RerunRecord(ctx, pr)
+	return err
+}
+
+func (c LocalCI) RerunRecord(ctx context.Context, pr PR) (VerdictRecord, error) {
 	if err := c.needPack(); err != nil {
-		return err
+		return VerdictRecord{}, err
 	}
 	rec, ok, err := c.Read(pr.Tip)
 	if err != nil {
-		return err
+		return VerdictRecord{}, err
 	}
 	if !ok {
-		return fmt.Errorf("%w: %s", errNoVerdictRecord, pr.Tip)
+		return VerdictRecord{}, fmt.Errorf("%w: %s", errNoVerdictRecord, pr.Tip)
 	}
 	if rec.Verdict == Red {
 		rec.Tiers = rec.Tiers[:len(rec.Tiers)-1]
 	}
-	_, err = c.run(ctx, rec)
-	return err
+	return c.run(ctx, rec)
 }
 
 func (c LocalCI) Read(commit string) (VerdictRecord, bool, error) {
@@ -143,7 +147,7 @@ func (c LocalCI) run(ctx context.Context, rec VerdictRecord) (VerdictRecord, err
 		if err != nil {
 			return VerdictRecord{}, fmt.Errorf("integration: floor tier %s at %s: %w", step.Name, rec.Commit, err)
 		}
-		rec.Tiers = append(rec.Tiers, TierResult{Name: step.Name, Green: out.Green, Seconds: c.now().Sub(started).Seconds(), Output: tail(out.Output)})
+		rec.Tiers = append(rec.Tiers, TierResult{Name: step.Name, Green: out.Green, Seconds: c.now().Sub(started).Seconds(), Output: keepOutput(out.Output)})
 		if !out.Green {
 			rec.Verdict, rec.Red = Red, []string{step.Name}
 			break
@@ -151,13 +155,6 @@ func (c LocalCI) run(ctx context.Context, rec VerdictRecord) (VerdictRecord, err
 	}
 	rec.FinishedAt = c.now().UTC()
 	return rec, c.write(rec)
-}
-
-func tail(s string) string {
-	if len(s) <= tierOutputLimit {
-		return s
-	}
-	return s[len(s)-tierOutputLimit:]
 }
 
 func (c LocalCI) write(rec VerdictRecord) error {

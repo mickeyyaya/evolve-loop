@@ -111,6 +111,26 @@ func TestLocalCIRerunRunsTheRedTierAgainAndTheTiersBehindIt(t *testing.T) {
 	}
 }
 
+func TestLocalCIRerunRecordReturnsTheRecordThatItWrote(t *testing.T) {
+	t.Parallel()
+	flaky := &scriptedTier{name: "flaky", reply: func(call int) (TestOutcome, error) { return TestOutcome{Green: call > 1}, nil }}
+	ci := newScriptedCI(t, flaky)
+	pr := PR{Tip: sha('e')}
+	if _, err := ci.Watch(context.Background(), pr); err != nil {
+		t.Fatal(err)
+	}
+
+	rec, err := ci.RerunRecord(context.Background(), pr)
+
+	stored, _, _ := ci.Read(pr.Tip)
+	if err != nil || rec.Verdict != Green || rec.Commit != pr.Tip || len(rec.Tiers) != 1 || rec.FinishedAt != stored.FinishedAt {
+		t.Fatalf("RerunRecord = %+v, %v; want the green record that is on disk: %+v", rec, err, stored)
+	}
+	if _, err := newScriptedCI(t, flaky).RerunRecord(context.Background(), pr); err == nil {
+		t.Error("RerunRecord with no record must fail")
+	}
+}
+
 func TestLocalCIRerunOfAGreenRecordRunsNothing(t *testing.T) {
 	t.Parallel()
 	build := &scriptedTier{name: "build", reply: greenTier("build")}

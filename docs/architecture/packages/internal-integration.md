@@ -294,11 +294,14 @@ Spec: [local-first-integration](../local-first-integration.md). Plan: [local-fir
   - Pinned by `TestLocalMainFastForwardMovesCheckedOutWorktree`, `TestLocalMainFastForwardRefusesMovedBase` and `TestLocalMainFastForwardNeedsAWorktreeThatHoldsMain`.
 - **`LocalCI`.** It is the `CI` and the `MainCI` of the local train. `Open` writes the tip to `refs/evolve/batch/<branch>` and pushes nothing.
   - `Watch` answers from the verdict record `<dir>/<sha>.json`.
-  - With no record, `Watch` runs each `PackStep` of `Pack` in order and stops at the first red tier. It writes the record with the schema `LocalCISchema` and the profile `batch`. Each tier has its seconds and the tail of its output.
+  - With no record, `Watch` runs each `PackStep` of `Pack` in order and stops at the first red tier. It writes the record with the schema `LocalCISchema` and the profile `batch`. Each tier has its seconds and its output. `keepOutput` (`tieroutput.go`) limits the output to 4096 bytes. It keeps each line that holds `--- FAIL`, `panic:`, `make: ***` or `timed out`, and each line that starts with `FAIL`. The tail of the output fills the rest of the limit.
+  - Pinned by `TestLocalCIRunKeepsTheFailureLineThatFallsOutsideTheTail`, `TestLocalCIRunKeepsEachKindOfFailureMarker` and `TestLocalCIRunKeepsTheFailureLinesFirstWhenTheyFillTheLimit`.
+  - `MainPlane` reads `git worktree list --porcelain` and returns the path of the worktree that holds main. On a bare hub, the first entry is the bare repository, and `MainPlane` never returns it. Pinned by `TestMainPlaneOnABareHubFindsTheLinkedWorktreeThatHoldsMain`.
   - `Rerun` drops the red tier from the record. It then runs that tier and the tiers behind it again.
   - A host failure of a tier writes no record.
   - `Watch` and `Rerun` return `ErrNoPack` when `Pack` has no step. A floor with no step runs no tier, and it passes each batch. The check runs before `Read`, so a record that exists does not hide a floor that is wired wrong. Pinned by `TestLocalCIWithNoPackRefusesWatchAndRerunEvenWhenARecordExists`.
   - `Read` refuses a record that is not sound. A wrong schema, a wrong commit, an unknown verdict and a record with no tier, red or green, are not sound. Pinned by `TestLocalCIReadRefusesAGreenRecordWithNoTier`. A tip that is not a full object id never names a path.
+  - `RerunRecord` is `Rerun` that also returns the record that it wrote. `evolve integration rerun` prints its line from that record. Pinned by `TestLocalCIRerunRecordReturnsTheRecordThatItWrote`.
   - Pinned by `TestLocalCIWatchRunsEachTierAndWritesTheVerdictRecordOfTheTip`, `TestLocalCIRerunRunsTheRedTierAgainAndTheTiersBehindIt` and `TestLocalCIReadRefusesAnUnsoundRecordAndATipThatIsNotAnObjectID`.
 - **`LocalPeek`.** It reads a record and never runs a tier. A tip with no record gives `ErrRunPending`. So a dry run prints `CI pending` for a base that was not verified.
 - **The pack once for each batch.** The composition root builds `Train.L2` with no `Pack` and with the stage `enforce` at `local`. The prefix layer then tests only the affected packages of each record.

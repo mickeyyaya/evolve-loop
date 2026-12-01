@@ -51,6 +51,41 @@ func TestShipManualAtLocalSourceCommitsWithoutPush(t *testing.T) {
 	}
 }
 
+func TestShipReleaseAtLocalSourceStillPushesTheBranch(t *testing.T) {
+	t.Parallel()
+	r, res, err := shipDirectAt(t, ClassRelease, policy.MainSourceLocal)
+
+	if err != nil {
+		t.Fatalf("shipDirect: %v\n%s", err, strings.Join(res.Logs, "\n"))
+	}
+	if pushes := pushCalls(r); len(pushes) != 1 || !strings.Contains(pushes[0], "push origin cl/unit") {
+		t.Errorf("pushes = %v, want one push of the branch by a release-class ship at the local source", pushes)
+	}
+	if !strings.Contains(strings.Join(res.Logs, "\n"), "pushed to origin/cl/unit") {
+		t.Errorf("logs lack the push: %v", res.Logs)
+	}
+}
+
+func TestKeepsBranchLocalOnlyForAManualShipAtTheLocalSource(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		class  Class
+		source string
+		want   bool
+	}{
+		{ClassManual, policy.MainSourceLocal, true},
+		{ClassManual, policy.MainSourceGitHub, false},
+		{ClassManual, "", false},
+		{ClassRelease, policy.MainSourceLocal, false},
+		{ClassCycle, policy.MainSourceLocal, false},
+		{ClassTrivial, policy.MainSourceLocal, false},
+	} {
+		if got := (&Options{Class: c.class, MainSource: c.source}).keepsBranchLocal(); got != c.want {
+			t.Errorf("class %q at source %q: keepsBranchLocal = %v, want %v", c.class, c.source, got, c.want)
+		}
+	}
+}
+
 func TestShipManualAtGitHubSourceStillPushesTheBranch(t *testing.T) {
 	t.Parallel()
 	for _, source := range []string{"", policy.MainSourceGitHub} {

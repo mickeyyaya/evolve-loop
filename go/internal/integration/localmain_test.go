@@ -59,6 +59,63 @@ func TestMainPlaneFindsTheWorktreeThatHoldsMainFromAnotherWorktree(t *testing.T)
 	}
 }
 
+type bareHub struct {
+	hub     Repo
+	mainDir string
+	console Repo
+}
+
+func newBareHub(t *testing.T) bareHub {
+	t.Helper()
+	g := gittest.Fixture(t)
+	g.Write("base.txt", "base\n")
+	g.Git("add", ".")
+	g.Git("commit", "-q", "-m", "base")
+	root := t.TempDir()
+	hubDir := filepath.Join(root, ".repo.git")
+	run := func(dir string, args ...string) {
+		t.Helper()
+		if _, err := SysGit()(context.Background(), dir, "", args...); err != nil {
+			t.Fatalf("git %v: %v", args, err)
+		}
+	}
+	g.CloneBare(g.Dir, hubDir)
+	mainDir := filepath.Join(root, "runtime")
+	consoleDir := filepath.Join(root, "console")
+	run(hubDir, "worktree", "add", "-q", mainDir, "main")
+	run(hubDir, "worktree", "add", "-q", "-b", "console", consoleDir, "main")
+	return bareHub{hub: Repo{Dir: hubDir, Git: SysGit()}, mainDir: mainDir, console: Repo{Dir: consoleDir, Git: SysGit()}}
+}
+
+func TestMainPlaneOnABareHubFindsTheLinkedWorktreeThatHoldsMain(t *testing.T) {
+	t.Parallel()
+	h := newBareHub(t)
+	want, _ := filepath.EvalSymlinks(h.mainDir)
+
+	for name, repo := range map[string]Repo{"from the bare hub": h.hub, "from a linked worktree": h.console} {
+		plane, err := MainPlane(context.Background(), repo)
+
+		got, _ := filepath.EvalSymlinks(plane)
+		if err != nil || got != want {
+			t.Errorf("%s: MainPlane = %q, %v; want the linked worktree %q and never the bare repository", name, plane, err, want)
+		}
+	}
+}
+
+func TestMainPlaneOnABareHubWithNoWorktreeOnMainHasNoPlane(t *testing.T) {
+	t.Parallel()
+	h := newBareHub(t)
+	if _, err := SysGit()(context.Background(), h.hub.Dir, "", "worktree", "remove", "--force", h.mainDir); err != nil {
+		t.Fatal(err)
+	}
+
+	plane, err := MainPlane(context.Background(), h.hub)
+
+	if !errors.Is(err, ErrNoPlane) || plane != "" {
+		t.Errorf("MainPlane = %q, %v; want ErrNoPlane, because the bare repository holds no checkout of main", plane, err)
+	}
+}
+
 func TestLocalMainHeadReadsTheLocalMainRef(t *testing.T) {
 	t.Parallel()
 	h := newLocalHub(t)

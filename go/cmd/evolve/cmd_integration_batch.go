@@ -99,22 +99,26 @@ func fixItemCloser(root string, warn io.Writer) func(id string) error {
 }
 
 type cliIO struct {
-	stdout io.Writer
-	stderr io.Writer
+	stdout     io.Writer
+	stderr     io.Writer
+	mainSource string
 }
 
 func (c cliIO) fail(err error) int {
 	fmt.Fprintf(c.stderr, "%s%v\n", integrationPrefix, err)
 	var mainRefusal *integration.MainRefusal
 	if errors.As(err, &mainRefusal) {
-		fmt.Fprintln(c.stderr, mainRefusalHint(mainRefusal))
+		fmt.Fprintln(c.stderr, mainRefusalHint(mainRefusal, c.mainSource))
 	}
 	return refusalExit(err)
 }
 
-func mainRefusalHint(r *integration.MainRefusal) string {
+func mainRefusalHint(r *integration.MainRefusal, source string) string {
 	if r.Reason == string(integration.MainPending) {
 		return "Next: wait for the CI run of main to finish, then run the batch again"
+	}
+	if source == policy.MainSourceLocal {
+		return fmt.Sprintf("Next: run evolve integration rerun when the red is a flake, or land the fix alone with %s <PR>", mainRedFixFlag)
 	}
 	return fmt.Sprintf("Next: rerun the failed job of main when the red is a flake, or land the fix alone with %s <PR>", mainRedFixFlag)
 }
@@ -153,14 +157,14 @@ func batchVerb(env integrationEnv, args []string, stdout, stderr io.Writer) int 
 	}
 	source, err := mainSourceOf(root)
 	if err != nil {
-		return cliIO{stdout, stderr}.fail(err)
+		return cliIO{stdout: stdout, stderr: stderr}.fail(err)
 	}
 	t, runs := env.train(root, source, stderr)
 	t.MainRedFix, t.Progress = redFix, batchProgress(stdout, runs, stopWiring{env: env, projectRoot: root, warn: stderr})
 	if dry {
 		t.MainCI = env.peekMainCI(root, source)
 	}
-	return runBatch(t, batchRequest{prs: prs, dry: dry}, cliIO{stdout, stderr})
+	return runBatch(t, batchRequest{prs: prs, dry: dry}, cliIO{stdout: stdout, stderr: stderr, mainSource: source})
 }
 
 func batchProgress(w io.Writer, runs *integration.RunLog, signals stopWiring) func(integration.Step) {
@@ -358,7 +362,7 @@ func recordPRVerb(env integrationEnv, args []string, stdout, stderr io.Writer) i
 	if err != nil {
 		return usageFail(stderr, err, integrationRecordUsage)
 	}
-	c := cliIO{stdout, stderr}
+	c := cliIO{stdout: stdout, stderr: stderr}
 	bind, err := recordBinder(env, reviewed, class)
 	if err != nil {
 		return c.fail(err)

@@ -18,6 +18,7 @@ import (
 const (
 	localCIDir                   = "local-ci"
 	integrationRecordBranchUsage = "usage: evolve integration record --branch B (--reviewed | --class NAME)"
+	integrationRerunUsage        = "usage: evolve integration rerun [--tip SHA] [--project-root P]"
 )
 
 func mainSourceOf(projectRoot string) (string, error) {
@@ -124,7 +125,7 @@ func recordBranchVerb(env integrationEnv, args []string, stdout, stderr io.Write
 	if err != nil {
 		return usageFail(stderr, err, integrationRecordBranchUsage)
 	}
-	c := cliIO{stdout, stderr}
+	c := cliIO{stdout: stdout, stderr: stderr}
 	source, err := mainSourceOf(env.Root)
 	if err != nil {
 		return c.fail(err)

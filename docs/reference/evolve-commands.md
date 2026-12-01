@@ -476,6 +476,7 @@ evolve integration status [--pool N] [--wave N] [--project-root P] [--json]
 evolve integration record-pr --pr N (--reviewed | --class NAME)
 evolve integration record --branch B (--reviewed | --class NAME)
 evolve integration batch [--dry-run] [--main-red-fix] [--project-root P] [PR...]
+evolve integration rerun [--tip SHA] [--project-root P]
 ```
 
 - **What it does:** Lands reviewed console PRs as one batch behind one CI run. Reports the integration state of a wave. At `integration.main_source: local`, it lands the records on the local main with no GitHub call.
@@ -487,11 +488,16 @@ evolve integration batch [--dry-run] [--main-red-fix] [--project-root P] [PR...]
   - Each landed record gets `landed_local` and the main SHA. Its PR stays open.
   - A conflict or a red batch ejects a record. The brief goes into `deliverable-<ref>.brief.txt` beside the record.
   - `record --branch` writes the record of a branch that has no PR number.
+  - `rerun` runs the red tier of the verdict record of a tip again, and the tiers behind it. The default tip is the head of local main. A green record prints that it is green, and it runs nothing. A tip with no record exits 2, and the message names `integration batch`, which makes the first record. The result is one line: the tip, the tier and the verdict.
+  - When main is red, the advice of `batch` names `evolve integration rerun` for a flake. At `github` the advice is unchanged.
+  - The stored output of a tier keeps each failure line, with the tail, inside 4096 bytes. A failure line holds `--- FAIL`, `panic:`, `make: ***` or `timed out`, or it starts with `FAIL`.
 - **Effect and safety:** `watch` and `status` are READ-ONLY. `record-pr` and `record` WRITE-LOCAL. `batch` WRITES-GIT and WRITES-REMOTE (push, PR create and merge, inbox move). `batch --dry-run` previews. It refuses (exit 1) when main CI is not green or a main-red stop holds. `--main-red-fix` lands exactly one PR.
 - **Effect at `local`:** `batch` WRITES-GIT only. It moves the local main and writes records. "Main CI" is the verdict record of the head of main. A head with no record is `pending` in a dry run. `record` refuses to run at `github`, and it refuses a merge commit.
+- **Effect of `rerun`:** WRITES-LOCAL. It writes the verdict record. At `github` it refuses and makes no call.
 - **Caution:** At `github`, `integration batch` pushes to `origin/main`. The name "batch" does not show it. The agent class of `record` is denied, because the allowlist of the contract does not name it.
 - **Output:** `--json` on `status` only.
 - **Exit codes:** `watch`: 0 green, 1 red, 2 no run or `gh` failed, 10. `status`: 0 clean, 1 not clean, 2 root or store absent, 10. `record-pr`, `record` and `batch`: 0, 1 refused or not green, 2 git or `gh` failure, 10. A policy file that does not parse, or a `main_source` word that is not `github` or `local`, exits `2` at `batch`, `record-pr` and `record`. The key never falls back to `github`.
+- **Exit codes of `rerun`:** 0 green after the rerun or already green. 1 still red, or refused at `github`. 2 git or IO failure, or no verdict record. 10 usage.
 - **Called by:** the operator and console at the wave boundary. `status` is a core verb that is always available.
 - **Policy conformance:** CD-30: not in `--help`. CD-12: `batch` and `record-pr` are not standard verbs. Help text differs: the registry summary omits `status` and `--main-red-fix`.
 
