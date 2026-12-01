@@ -52,9 +52,9 @@ func TestLocalCIWatchRunsEachTierAndWritesTheVerdictRecordOfTheTip(t *testing.T)
 	if err != nil || verdict != Green {
 		t.Fatalf("Watch = %q, %v; want green", verdict, err)
 	}
-	rec, ok, readErr := ci.Read(sha('a'))
-	if readErr != nil || !ok || rec.Verdict != Green || len(rec.Tiers) != 2 || rec.Profile != LocalCIProfile || rec.Tiers[0].Seconds != 2 {
-		t.Fatalf("record = %+v, %v, %v; want a green batch record of two timed tiers", rec, ok, readErr)
+	rec, coverage, readErr := ci.Read(sha('a'))
+	if readErr != nil || coverage != Covers || rec.Verdict != Green || len(rec.Tiers) != 2 || rec.Profile != LocalCIProfile || rec.Tiers[0].Seconds != 2 {
+		t.Fatalf("record = %+v, %v, %v; want a green batch record of two timed tiers", rec, coverage, readErr)
 	}
 	if _, err := os.Stat(VerdictPath(ci.Dir, sha('a'))); err != nil {
 		t.Errorf("the record is not at .evolve/local-ci/<sha>.json: %v", err)
@@ -175,7 +175,7 @@ func TestLocalCIWithNoPackRefusesWatchAndRerunEvenWhenARecordExists(t *testing.T
 	if _, err := empty.Watch(context.Background(), PR{Tip: sha('8')}); !errors.Is(err, ErrNoPack) {
 		t.Fatalf("Watch of a tip with no record = %v, want ErrNoPack", err)
 	}
-	if _, ok, _ := empty.Read(sha('8')); ok {
+	if _, coverage, _ := empty.Read(sha('8')); coverage != Absent {
 		t.Error("a LocalCI with no pack wrote a verdict record")
 	}
 }
@@ -191,8 +191,8 @@ func TestLocalCIReadRefusesAGreenRecordWithNoTier(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, ok, err := ci.Read(sha('9')); ok || err == nil {
-		t.Fatalf("Read = ok %v, %v; want a refusal of a green record that ran no tier", ok, err)
+	if _, coverage, err := ci.Read(sha('9')); coverage != Absent || err == nil {
+		t.Fatalf("Read = %v, %v; want a refusal of a green record that ran no tier", coverage, err)
 	}
 	if verdict, err := ci.Watch(context.Background(), PR{Tip: sha('9')}); err == nil || verdict == Green {
 		t.Fatalf("Watch = %q, %v; must not pass a green record that ran no tier", verdict, err)
@@ -209,7 +209,7 @@ func TestLocalCIWatchWritesNoRecordWhenTheHostFails(t *testing.T) {
 	if !errors.Is(err, boom) {
 		t.Fatalf("Watch = %v, want the host failure", err)
 	}
-	if _, ok, _ := ci.Read(sha('1')); ok {
+	if _, coverage, _ := ci.Read(sha('1')); coverage != Absent {
 		t.Error("a host failure left a verdict record")
 	}
 }
@@ -230,8 +230,8 @@ func TestLocalCIReadRefusesAnUnsoundRecordAndATipThatIsNotAnObjectID(t *testing.
 		if err := os.WriteFile(VerdictPath(ci.Dir, commit), []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if _, ok, err := ci.Read(commit); ok || err == nil {
-			t.Errorf("Read(%s…) = ok %v, %v; want the unsound refusal", commit[:3], ok, err)
+		if _, coverage, err := ci.Read(commit); coverage != Absent || err == nil {
+			t.Errorf("Read(%s…) = %v, %v; want the unsound refusal", commit[:3], coverage, err)
 		}
 	}
 	if _, _, err := ci.Read("../escape"); err == nil {

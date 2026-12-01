@@ -1047,16 +1047,16 @@ The measurements and the reasons are in the package note. The new package is not
   - `integrationEnv.train` takes the source as a parameter and reads no policy for it.
   - Pinned by `TestEveryMainSourceReaderRefusesACorruptPolicyAndAnUnknownWord`.
 - **The train.** `integrationEnv.train` stays the one place that builds `integration.Train`. It asks `trainPorts` for the ports of the source, and `TestIntegrationTrainIsBuiltOnlyBehindTheStopGate` keeps that rule. The composition root is the one place that chooses between the sources. `Train` holds no mode word.
-  - At `local`, `localPorts` gives `LocalCI` as the `CI` and the `MainCI`. It gives `LocalMain` as the `Main`, `RecordHost` as the `Host` and `LocalSync` as the `Sync`. It gives no head CI. It also builds the `L2` layer with no `Pack` and with the stage `enforce`. `LocalCI` runs the pack once for each batch.
-  - At `github`, `FetchSync` is the `Sync`, and `L2` keeps its pack.
-  - Pinned by `TestTrainForChoosesThePortsOfTheMainSource`.
+  - At `local`, `localPorts` gives `LocalCI` as the `CI` and the `MainCI`. It gives `LocalMain` as the `Main`, `RecordHost` as the `Host` and `LocalSync` as the `Sync`. It gives no head CI and builds no `L2` layer, so the stage of `L2` is the zero value. `LocalCI` runs the pack once for each batch on the tip.
+  - At `github`, `FetchSync` is the `Sync`, and `L2` keeps its pack of six steps.
+  - Pinned by `TestTrainForChoosesThePortsOfTheMainSource`, which also pins that the pack at `local` ends with `acs-durable` and that the pack at `github` has no such step. `TestIntegrationBatchLocalTestsTheTipOnce` pins that a local batch runs no package command, and `TestIntegrationBatchLocalRunsTheDurableACSTier` pins that a red `acs-durable` ejects the record.
   - The stop gate still wraps the `CI` and the `Main`. So a main-red stop holds a local landing as it holds a GitHub landing.
-  - `localCI` reads the pack from `integration.L2Pack` over `l2Checkout`. So the floor of a landing and the pack of the prefix layer have one list.
+  - `localCI` reads the pack from `integration.LocalPack` over `l2Checkout`. It is the pack of the layer at `github` and the tier `acs-durable`. The floor tier `acs-durable` of `evolve floor` reads the argv from `integration.ACSDurableArgv`, so the argv has one home.
   - A dry run swaps the `MainCI` for `LocalPeek` (`peekMainCI`).
 - **`evolve integration record --branch B (--reviewed | --class NAME)`.** `recordBranchVerb` writes the record of a branch with `Train.RecordBranch`. It shares `recordBinder` with `record-pr`. Pinned by `TestRecordBranchWritesBranchKeyedRecord`, `TestRecordBranchRefusesAMergeCommit` and `TestRecordBranchRefusesTheGitHubSourceAndBadArguments`.
 - **`evolve integration rerun [--tip SHA] [--project-root P]`.** `rerunVerb` (`cmd_integration_rerun.go`) reruns the red tier of the verdict record of a tip through `LocalCI.Rerun`. It uses the one `localCI` pack.
   - The default tip is the head of local main, read through the hub plane (`hubRootOf`).
-  - A green record prints `<tip> is green; no tier ran` and runs nothing. No record exits 2 and names `evolve integration batch`. At `github` it exits 1 and names `gh run rerun --failed`, and it makes no `gh` call.
+  - A green record prints `<tip> is green; no tier ran` and runs nothing. No record exits 2 and names `evolve integration batch`. A record that does not cover the current pack exits 2 and says so. Pinned by `TestIntegrationRerunSaysWhenTheRecordDoesNotCoverTheCurrentPack`. At `github` it exits 1 and names `gh run rerun --failed`, and it makes no `gh` call.
   - The result is one line: `<tip> tier <name> <verdict>`. A red result exits 1.
   - `cliIO.mainSource` selects the advice of a main refusal. At `local`, `mainRefusalHint` names `evolve integration rerun`.
   - The agent class is denied, because the allowlist of the contract does not name the verb. Like `record`, it has no `coreVerbs` row.

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/yamlcodec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
 
@@ -49,7 +50,7 @@ var floorTierTable = []floorTier{
 	staticFloorTier("vet", "go vet ./...", "GOOS=darwin go vet ./..."),
 	staticFloorTier("integration", "make test-integration"),
 	staticFloorTier("e2e", "make test-e2e"),
-	staticFloorTier("acs-durable", "go test -count=1 -tags acs ./acs/regression/..."),
+	staticFloorTier("acs-durable", strings.Join(integration.ACSDurableArgv(), " ")),
 	staticFloorTier("apicover", "make apicover-check"),
 	staticFloorTier("cover", "make cover-strict"),
 	staticFloorTier("ratchet", "go run ./cmd/evolve ratchet check --root ."),

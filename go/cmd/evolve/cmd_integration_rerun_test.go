@@ -77,9 +77,9 @@ func TestIntegrationRerunOfARedMainAtLocalRunsTheRedTierAgainAndGoesGreen(t *tes
 	if len(after) == 0 || !strings.Contains(after[0], "cover-changed") {
 		t.Errorf("the rerun must start at the red tier and skip the green ones: %v", after)
 	}
-	rec, ok, err := j.env.localCI(integration.Repo{Dir: j.work.Dir, Git: integration.SysGit()}, j.work.Dir).Read(head)
-	if err != nil || !ok || rec.Verdict != integration.Green {
-		t.Errorf("record = %+v, %v, %v; want green", rec, ok, err)
+	rec, coverage, err := j.env.localCI(integration.Repo{Dir: j.work.Dir, Git: integration.SysGit()}, j.work.Dir).Read(head)
+	if err != nil || coverage != integration.Covers || rec.Verdict != integration.Green {
+		t.Errorf("record = %+v, %v, %v; want green", rec, coverage, err)
 	}
 	if len(j.ghCalls) != 0 {
 		t.Errorf("gh calls: %v", j.ghCalls)
@@ -269,6 +269,26 @@ func TestMainRefusalAdviceNamesRerunAtLocalAndKeepsTheGitHubText(t *testing.T) {
 		if !strings.Contains(got, c.want) || strings.Contains(got, c.absent) || !strings.Contains(got, mainRedFixFlag) {
 			t.Errorf("source %q: stderr = %q, want %q, the fix flag and not %q", c.source, got, c.want, c.absent)
 		}
+	}
+}
+
+func TestIntegrationRerunSaysWhenTheRecordDoesNotCoverTheCurrentPack(t *testing.T) {
+	t.Parallel()
+	j := newLocalJourney(t, localPolicy)
+	head := j.mainHead()
+	dir := filepath.Join(j.work.Dir, ".evolve", localCIDir)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	body := `{"schema":"` + integration.LocalCISchema + `","commit":"` + head + `","profile":"batch","verdict":"green","tiers":[{"name":"repo-contract","green":true}]}`
+	if err := os.WriteFile(integration.VerdictPath(dir, head), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	rc, out, errb := j.run("rerun")
+
+	if rc == 0 || out != "" || !strings.Contains(errb, "does not cover the current pack") || !strings.Contains(errb, "evolve integration batch") {
+		t.Fatalf("rerun rc=%d out=%q err=%q; want a failure that says the record does not cover the pack", rc, out, errb)
 	}
 }
 

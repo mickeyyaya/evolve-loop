@@ -14,7 +14,6 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
-	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
 
 type localJourney struct {
@@ -330,8 +329,12 @@ func TestTrainForChoosesThePortsOfTheMainSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := local.Sync.(integration.LocalSync); !ok || local.L2.Pack != nil || local.L2.Composer.Stage != policy.FleetIntegrationEnforce {
-		t.Errorf("local train: Sync %T, L2.Pack nil %v, stage %q; want LocalSync, no per-batch pack and the enforce stage", local.Sync, local.L2.Pack == nil, local.L2.Composer.Stage)
+	if _, ok := local.Sync.(integration.LocalSync); !ok || local.L2.Pack != nil || local.L2.Composer.Stage != "" {
+		t.Errorf("local train: Sync %T, L2.Pack nil %v, stage %q; want LocalSync, no per-batch pack and the zero stage", local.Sync, local.L2.Pack == nil, local.L2.Composer.Stage)
+	}
+	localCI, ok := local.MainCI.(integration.LocalCI)
+	if !ok || len(localCI.Pack) == 0 || localCI.Pack[len(localCI.Pack)-1].Name != "acs-durable" {
+		t.Errorf("local main CI = %T with pack %v; want a LocalCI whose pack ends with acs-durable", local.MainCI, localCI.Pack)
 	}
 	if _, ok := local.Host.(integration.RecordHost); !ok {
 		t.Errorf("local train host = %T, want RecordHost", local.Host)
@@ -343,6 +346,9 @@ func TestTrainForChoosesThePortsOfTheMainSource(t *testing.T) {
 	}
 	if _, ok := github.Sync.(integration.FetchSync); !ok || github.L2.Pack == nil {
 		t.Errorf("github train: Sync %T, L2.Pack nil %v; want FetchSync and the pack kept", github.Sync, github.L2.Pack == nil)
+	}
+	if n := len(github.L2.Pack); n != 6 || slices.ContainsFunc(github.L2.Pack, func(s integration.PackStep) bool { return s.Name == "acs-durable" }) {
+		t.Errorf("github layer pack has %d steps %v; want the six steps with no acs-durable", n, github.L2.Pack)
 	}
 	if _, ok := github.Host.(integration.GhHost); !ok {
 		t.Errorf("github train host = %T, want GhHost", github.Host)

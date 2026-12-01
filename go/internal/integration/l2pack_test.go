@@ -48,3 +48,42 @@ func TestL2Pack_ANonZeroExitIsRedAndACheckoutFailureIsAnError(t *testing.T) {
 		t.Error("a failed checkout must be an error")
 	}
 }
+
+func TestLocalPack_IsTheLayerPackAndTheDurableACSTierAtItsEnd(t *testing.T) {
+	t.Parallel()
+	checkout := func(context.Context, string) (string, func(), error) { return "/tree", func() {}, nil }
+	var cmds []string
+	var run Command = func(_ context.Context, _ string, argv ...string) (string, int, error) {
+		cmds = append(cmds, strings.Join(argv, " "))
+		return "", 0, nil
+	}
+	layer, local := L2Pack(checkout, run), LocalPack(checkout, run)
+	if len(local) != len(layer)+1 || len(layer) != 6 {
+		t.Fatalf("LocalPack has %d steps and L2Pack %d, want one more and six", len(local), len(layer))
+	}
+	for i, step := range layer {
+		if local[i].Name != step.Name {
+			t.Errorf("step %d = %q, want %q", i, local[i].Name, step.Name)
+		}
+	}
+	last := local[len(local)-1]
+	if _, err := last.Run(context.Background(), "tip", last.Name); err != nil {
+		t.Fatal(err)
+	}
+	if last.Name != "acs-durable" || cmds[0] != "go test -count=1 -tags acs ./acs/regression/..." {
+		t.Errorf("last step = %q running %q, want acs-durable running the durable ACS suite", last.Name, cmds)
+	}
+	if got := strings.Join(ACSDurableArgv(), " "); got != cmds[0] {
+		t.Errorf("ACSDurableArgv = %q, want the argv that the tier ran: %q", got, cmds[0])
+	}
+}
+
+func TestACSDurableArgvIsAFreshSliceOnEachCall(t *testing.T) {
+	t.Parallel()
+	first := ACSDurableArgv()
+	first[0] = "changed"
+
+	if got := ACSDurableArgv()[0]; got != "go" {
+		t.Errorf("the argv head = %q after a caller changed its copy, want go", got)
+	}
+}

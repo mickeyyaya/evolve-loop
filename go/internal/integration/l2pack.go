@@ -41,8 +41,20 @@ func PackageTestArgv(pkg string) []string {
 	return append([]string{"go"}, lanebudget.Args([]string{"test", "-count=1", pkg})...)
 }
 
+func ACSDurableArgv() []string {
+	return []string{"go", "test", "-count=1", "-tags", "acs", "./acs/regression/..."}
+}
+
 func L2Pack(checkout Checkout, run Command) []PackStep {
-	specs := l2Specs()
+	return packOf(l2Specs(), checkout, run)
+}
+
+func LocalPack(checkout Checkout, run Command) []PackStep {
+	specs := append(l2Specs(), packSpec{name: "acs-durable", argv: ACSDurableArgv()})
+	return packOf(specs, checkout, run)
+}
+
+func packOf(specs []packSpec, checkout Checkout, run Command) []PackStep {
 	steps := make([]PackStep, len(specs))
 	for i, spec := range specs {
 		steps[i] = PackStep{Name: spec.name, Run: spec.test(checkout, run)}

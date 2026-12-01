@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -60,17 +61,8 @@ func TestLocalLandingRunsPackOncePerBatch(t *testing.T) {
 	if got := r.floorRuns(); got != 1 {
 		t.Errorf("the floor tier ran %d times for a batch of three, want 1: %v", got, r.packRuns)
 	}
-	affected := 0
-	for _, key := range r.seams.keys {
-		if strings.HasPrefix(key, "affected ") {
-			affected++
-		}
-	}
-	if affected != 3 {
-		t.Errorf("the prefix layer asked for the affected packages %d times, want 3 (one for each record): %v", affected, r.seams.keys)
-	}
-	if !slices.Contains(r.seams.testRuns, "A+B+C ./internal/gamma/...") {
-		t.Errorf("the prefix layer did not test the package of the last record on the composed tree: %v", r.seams.testRuns)
+	if got := r.floorRuns(); got != 1 || len(r.packRuns) != 2 {
+		t.Errorf("pack runs = %v, want the two tiers once on the tip", r.packRuns)
 	}
 }
 
@@ -109,6 +101,35 @@ func TestLocalCIRedBatchSplitsAndLandsCleanHalf(t *testing.T) {
 	}
 	if r.record(t, 3).LandedLocal() {
 		t.Error("the ejected record must not be marked landed_local")
+	}
+	named := regexp.MustCompile(`the CI of the batch is red: batch (\d+), tip ([0-9a-f]{40})`).FindStringSubmatch(string(brief))
+	if named == nil {
+		t.Fatalf("the brief of record 3 names no batch and no tip: %s", brief)
+	}
+	if !r.f.holdsFile(named[2], fileGamma) || r.f.holdsFile(named[2], fileDelta) {
+		t.Errorf("the tip %s of the brief is not the tip of the batch of record 3 alone", named[2])
+	}
+}
+
+func TestTrainAtLocalSourceRefusesABaseThatIsRedOnATierItsRecordLacks(t *testing.T) {
+	t.Parallel()
+	r := newLocalRig(t)
+	r.unit(t, 1, fileAlpha)
+	r.unit(t, 2, fileBeta)
+	r.seedTiers(t, r.f.base, "floor")
+	r.lintRed = func(string) bool { return true }
+
+	_, err := r.train.Plan(context.Background(), []int{1, 2})
+
+	var refusal *MainRefusal
+	if !errors.As(err, &refusal) || refusal.SHA != r.f.base {
+		t.Fatalf("Plan = %v, want a MainRefusal of the base %s", err, r.f.base)
+	}
+	if got := r.mainHead(t); got != r.f.base {
+		t.Errorf("a refused batch moved local main to %s", got)
+	}
+	if r.record(t, 1).LandedLocal() || r.record(t, 2).LandedLocal() {
+		t.Error("a refused batch must land no record")
 	}
 }
 

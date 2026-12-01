@@ -17,9 +17,9 @@
 
 | | Count |
 |---|---|
-| Incidents mapped | 86 |
-| Distinct failure modes (coverage-map rows) | 141 |
-| ✅ covered (a test fails if the bug comes back) | 92 |
+| Incidents mapped | 87 |
+| Distinct failure modes (coverage-map rows) | 144 |
+| ✅ covered (a test fails if the bug comes back) | 95 |
 | 🟡 partial (related test, doesn't pin the exact mode) | 11 |
 | ❌ none (no regression test) | 38 |
 | ⛔ untestable (external infra / live CLI) | 0 |
@@ -52,6 +52,8 @@ Recounted on 2026-12-01: the record of the first local batch adds 1 incident and
 The map now holds 81 incidents and 130 rows. Of these, 89 are covered, 11 are partial and 30 have no test. Before these rows, main held 69 incidents and 115 rows. Of these, 86 were covered, 11 partial and 18 with no test. PR #1597 had flipped two of them to covered.
 
 Recounted on 2026-11-21: the record of the wave 185 stall adds 1 incident and 5 rows. All five rows have no test yet, and each names the item that tracks it. The map now holds 82 incidents and 135 rows. Of these, 89 are covered, 11 are partial and 35 have no test. Before these rows, main held 81 incidents and 130 rows (89 covered, 11 partial, 30 with no test).
+
+Recounted on 2026-12-01: the record of the local batch layer adds 1 incident and 3 rows. All three rows are covered by the tests of slice S1c-1. The summary table counts 87 incidents and 144 rows, of which 95 are covered, 11 are partial and 38 have no test.
 
 **Historical baseline.** The 2026-05-29 13-agent parallel sweep counted 14
 incidents and 73 distinct failure modes: 40 covered, 20 partial, 10 with no
@@ -210,6 +212,9 @@ not the coverage map, which is the hand-maintained per-incident record.
 | [2026-12-01 — the first local batch refused on a flaky base](2026-12-01-the-first-local-batch-refused-on-a-flaky-base.md) | At `local`, no verb reran the floor of main, and the advice line named a GitHub job rerun. | `cmd/evolve/cmd_integration_rerun.go`, `cmd/evolve/cmd_integration_batch.go` | ✅ | `cmd/evolve/cmd_integration_rerun_test.go::TestIntegrationRerunOfARedMainAtLocalRunsTheRedTierAgainAndGoesGreen`, `::TestIntegrationBatchAtLocalOnARedMainAdvisesTheRerunVerb` |
 | [2026-12-01 — the first local batch refused on a flaky base](2026-12-01-the-first-local-batch-refused-on-a-flaky-base.md) | The verdict record kept only the last 4096 bytes of a tier, so the line that names the failed package was cut. | `integration/tieroutput.go` | ✅ | `integration/localci_output_test.go::TestLocalCIRunKeepsTheFailureLineThatFallsOutsideTheTail` |
 | [2026-12-01 — the first local batch refused on a flaky base](2026-12-01-the-first-local-batch-refused-on-a-flaky-base.md) | The local floor starts about 42 test binaries at once, so it makes the host load that flakes it. | `integration/l2pack.go` | ❌ | proposal: the bounded test parallelism of the local floor, component T1 of the 10x plan |
+| [2026-12-01 — the local batch tested each record as a layer](2026-12-01-the-local-batch-tested-each-record-as-a-layer.md) | At `local`, `localPorts` forced a prefix layer, so a batch of N records ran N layers, and layer 1 alone took about 2.5 h. | `cmd/evolve/cmd_integration_local.go` | ✅ | `cmd/evolve/cmd_integration_local_tip_test.go::TestIntegrationBatchLocalTestsTheTipOnce` |
+| [2026-12-01 — the local batch tested each record as a layer](2026-12-01-the-local-batch-tested-each-record-as-a-layer.md) | The tag-free tests under `go/acs/regression/` ran only in the layer, so with no layer no tier ran them. | `integration/l2pack.go`, `acs/regression` | ✅ | `cmd/evolve/cmd_integration_local_tip_test.go::TestIntegrationBatchLocalRunsTheDurableACSTier` and `repocontract/acs_tier_home_test.go::TestEveryUntaggedACSTestIsInTheDurableTier` |
+| [2026-12-01 — the local batch tested each record as a layer](2026-12-01-the-local-batch-tested-each-record-as-a-layer.md) | `LocalCI.Read` passed a stored record without a compare of its tier names with the pack, so a new tier never ran on an old base. | `integration/localci.go` | ✅ | `integration/localci_cover_test.go::TestLocalCIWatchRunsTheTiersThatTheRecordLacks` and `integration/local_train_test.go::TestTrainAtLocalSourceRefusesABaseThatIsRedOnATierItsRecordLacks` |
 
 ## Prioritized gap backlog (13-agent sweep; agent confidence in parens)
 

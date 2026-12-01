@@ -41,13 +41,13 @@ type localRig struct {
 	f     composeFixture
 	root  string
 	git   *recordedGit
-	seams *batchSeams
 	train Train
 	ci    LocalCI
 
 	mu       sync.Mutex
 	packRuns []string
 	packRed  func(tip string) bool
+	lintRed  func(tip string) bool
 }
 
 func newLocalRig(t *testing.T) *localRig {
@@ -55,18 +55,14 @@ func newLocalRig(t *testing.T) *localRig {
 	f := newComposeFixture(t)
 	git := &recordedGit{inner: SysGit()}
 	f.repo = Repo{Dir: f.g.Dir, Git: git.git}
-	r := &localRig{f: f, root: t.TempDir(), git: git, seams: newSeams(f)}
+	r := &localRig{f: f, root: t.TempDir(), git: git}
 	pack := []PackStep{
 		{Name: "floor", Run: r.pack},
-		{Name: "lint", Run: func(context.Context, string, string) (TestOutcome, error) { return TestOutcome{Green: true}, nil }},
+		{Name: "lint", Run: r.pack},
 	}
 	r.ci = LocalCI{Repo: f.repo, Dir: filepath.Join(r.root, ".evolve", "local-ci"), Pack: pack}
-	l2 := r.seams.batchTest(f)
-	l2.Pack = nil
-	l2.Composer.Stage = policy.FleetIntegrationEnforce
 	r.train = Train{
 		Composer: Composer{Repo: f.repo, Stage: policy.FleetIntegrationShadow},
-		L2:       l2,
 		CI:       r.ci,
 		Main:     LocalMain{Repo: f.repo},
 		Host:     RecordHost{Root: r.root, Main: LocalMain{Repo: f.repo}},
@@ -82,8 +78,12 @@ func (r *localRig) pack(_ context.Context, tip, name string) (TestOutcome, error
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.packRuns = append(r.packRuns, name+" "+tip)
-	if r.packRed != nil && r.packRed(tip) {
-		return TestOutcome{Output: "--- FAIL: the floor is red at " + tip}, nil
+	red := r.packRed
+	if name == "lint" {
+		red = r.lintRed
+	}
+	if red != nil && red(tip) {
+		return TestOutcome{Output: "--- FAIL: the " + name + " tier is red at " + tip}, nil
 	}
 	return TestOutcome{Green: true}, nil
 }
@@ -102,7 +102,16 @@ func (r *localRig) floorRuns() int {
 
 func (r *localRig) seedGreen(t *testing.T, commit string) {
 	t.Helper()
-	rec := VerdictRecord{Schema: LocalCISchema, Commit: commit, Profile: LocalCIProfile, Verdict: Green, Tiers: []TierResult{{Name: "floor", Green: true}, {Name: "lint", Green: true}}}
+	r.seedTiers(t, commit, "floor", "lint")
+}
+
+func (r *localRig) seedTiers(t *testing.T, commit string, names ...string) {
+	t.Helper()
+	tiers := make([]TierResult, len(names))
+	for i, name := range names {
+		tiers[i] = TierResult{Name: name, Green: true}
+	}
+	rec := VerdictRecord{Schema: LocalCISchema, Commit: commit, Profile: LocalCIProfile, Verdict: Green, Tiers: tiers}
 	if err := r.ci.write(rec); err != nil {
 		t.Fatal(err)
 	}

@@ -304,10 +304,13 @@ Spec: [local-first-integration](../local-first-integration.md). Plan: [local-fir
   - `RerunRecord` is `Rerun` that also returns the record that it wrote. `evolve integration rerun` prints its line from that record. Pinned by `TestLocalCIRerunRecordReturnsTheRecordThatItWrote`.
   - Pinned by `TestLocalCIWatchRunsEachTierAndWritesTheVerdictRecordOfTheTip`, `TestLocalCIRerunRunsTheRedTierAgainAndTheTiersBehindIt` and `TestLocalCIReadRefusesAnUnsoundRecordAndATipThatIsNotAnObjectID`.
 - **`LocalPeek`.** It reads a record and never runs a tier. A tip with no record gives `ErrRunPending`. So a dry run prints `CI pending` for a base that was not verified.
-- **The pack once for each batch.** The composition root builds `Train.L2` with no `Pack` and with the stage `enforce` at `local`. The prefix layer then tests only the affected packages of each record.
+- **The pack once for each batch.** At `local`, the composition root builds no `Train.L2`. The stage of `L2` is the zero value, so `batcher.compose` calls no layer after a prefix.
   - `LocalCI.Pack` runs the pack once on the batch tip.
-  - The production wiring gives it the same `L2Pack` list.
-  - Pinned by `TestLocalLandingRunsPackOncePerBatch`.
+  - The production wiring gives it `LocalPack`: the steps of `l2Specs` and then the step `acs-durable`. `L2Pack` and `l2Specs` do not change, so the layer at `github` keeps its six steps. `ACSDurableArgv` is the one home of the argv of `acs-durable`, and the floor tier table reads it too.
+  - Pinned by `TestLocalLandingRunsPackOncePerBatch`, `TestLocalPack_IsTheLayerPackAndTheDurableACSTierAtItsEnd` and `TestEveryUntaggedACSTestIsInTheDurableTier`.
+- **A record covers the pack.** An unsound record stays an error. A sound record is covered when its tier names start the pack in order, and it is red or has a tier for each step. `Read` returns one `Coverage` value with the record: `Absent` for no record, `Partial` for another sound record, and `Covers` for a covered one. For a `Partial` record, `Read` returns the matching tiers, and `Watch` runs each step after them. `LocalPeek` answers `ErrRunPending`, and `RerunRecord` says that the record does not cover the pack.
+  - Pinned by `TestLocalCIReadNamesTheCoverageOfEachRecord`, `TestLocalCIWatchRunsThePackForARedRecordWhoseTiersDoNotStartIt`, `TestLocalCIWatchRunsTheTiersThatTheRecordLacks`, `TestLocalCIWatchRunsTheWholePackForARecordInAnotherOrder`, `TestLocalCIReadKeepsTheErrorOfAnUnsoundRecordThatAlsoLacksTheTiers`, `TestLocalPeekReportsPendingForARecordThatLacksATier`, `TestLocalCIRerunSaysWhenTheRecordDoesNotCoverThePack` and `TestTrainAtLocalSourceRefusesABaseThatIsRedOnATierItsRecordLacks`.
+- **A red record names its batch.** `Merger.split` takes the batch PR. When the halves reach one record, the ejection wraps `ErrCIRed` with the batch number and the tip. Pinned by `TestLocalCIRedBatchSplitsAndLandsCleanHalf`.
 - **The `MainSync` port.** `Train.Sync` has three methods: `Sync`, `Unheld` and `Base`. `FetchSync` is the adapter at `github`. `LocalSync` is the adapter at `local`.
   - `LocalSync.Sync` copies `refs/heads/main` to `refs/evolve/main` with `update-ref`. It fetches no pull head.
   - `FetchSync.Sync` fetches `origin/main` and the head of each PR. It skips a reference that is not a PR number.

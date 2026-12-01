@@ -147,7 +147,7 @@ func (m Merger) splitRed(ctx context.Context, b Batch, pr PR, recs []Deliverable
 	if err := m.holdBase(ctx, b, pr, recs); err != nil {
 		return err
 	}
-	return m.split(ctx, recs, out)
+	return m.split(ctx, recs, pr, out)
 }
 
 func (m Merger) holdBase(ctx context.Context, b Batch, pr PR, recs []DeliverableRecord) error {
@@ -235,10 +235,10 @@ func (m Merger) fastForward(ctx context.Context, b Batch) (bool, error) {
 	return true, nil
 }
 
-func (m Merger) split(ctx context.Context, recs []DeliverableRecord, out *Outcome) error {
+func (m Merger) split(ctx context.Context, recs []DeliverableRecord, pr PR, out *Outcome) error {
 	if len(recs) == 1 {
 		out.Ejected = append(out.Ejected, recs[0].Ref())
-		return m.Eject(ctx, recs[0], ErrCIRed)
+		return m.Eject(ctx, recs[0], fmt.Errorf("%w: batch %d, tip %s", ErrCIRed, pr.Number, pr.Tip))
 	}
 	m.step(Step{Kind: StepSplit, PRs: refsOf(recs)})
 	half := len(recs) / 2

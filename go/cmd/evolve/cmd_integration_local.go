@@ -65,7 +65,7 @@ func (e integrationEnv) localCI(repo integration.Repo, projectRoot string) integ
 	return integration.LocalCI{
 		Repo: repo,
 		Dir:  filepath.Join(evolveDir, localCIDir),
-		Pack: integration.L2Pack(l2Checkout(repo, evolveDir), e.Run),
+		Pack: integration.LocalPack(l2Checkout(repo, evolveDir), e.Run),
 	}
 }
 
@@ -96,12 +96,9 @@ func (e integrationEnv) localPorts(projectRoot string, warn io.Writer) trainPort
 	repo := integration.Repo{Dir: e.Root, Git: e.Git}
 	ci := e.localCI(repo, projectRoot)
 	main := integration.LocalMain{Repo: repo}
-	l2 := e.batchTest(repo, projectRoot, warn)
-	l2.Pack = nil
-	l2.Composer.Stage = policy.FleetIntegrationEnforce
 	return trainPorts{
 		Repo: repo, CI: ci, Main: main, Host: integration.RecordHost{Root: e.Root, Main: main}, Sync: integration.LocalSync{Repo: repo},
-		L2: l2, MainCI: ci, Runs: integration.NewRunLog(),
+		MainCI: ci, Runs: integration.NewRunLog(),
 	}
 }
 

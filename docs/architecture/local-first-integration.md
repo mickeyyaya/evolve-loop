@@ -60,8 +60,8 @@ PR #1961 shows the path of one console unit. Its record is `.evolve/waves/integr
 1. `evolve integration batch` reads the record. The commit `c774079d02` is in the hub store, so nothing is fetched.
 2. The batch composes the commit onto `refs/heads/main` with `git merge-tree`. On 2026-11-30 at 17:40Z, `refs/heads/main` was `7e3fd9f188`.
 3. The composed commit has the message "evolve-pr 1961: integrate" and the line `Source-PR: #1961`, as on `main` today (`8c239d5e60 evolve-pr 1952: integrate`).
-4. The prefix layer tests the affected packages of `go/internal/repocontract`, because the commit adds `go/internal/repocontract/bin_wrappers_test.go`. The tests run on darwin, the OS of the job that failed in step 3.
-5. After the last record, the `batch` profile runs one time on the batch tip.
+4. The batch runs no test for each record. The commit adds `go/internal/repocontract/bin_wrappers_test.go`. The tier `repo-contract` runs that package on darwin, the OS of the job in step 3.
+5. After the last record, the `batch` profile runs one time on the batch tip. Its seven tiers are the six steps of the GitHub layer pack and the tier `acs-durable`.
 6. If the tip is green and the head of main is still the base, the plane runs `git merge --ff-only <tip>`.
 7. The record gets `landed_local` and the new main SHA. PR #1961 stays open.
 8. At the next release, GitHub main gets the composed commit. The settle then closes PR #1961 with the comment for a landed PR.
@@ -129,7 +129,7 @@ The train keeps its engine. At `local`, `evolve integration batch` builds it wit
 | `Main` | `GitMain` | `LocalMain` | `Head` reads `refs/heads/main`. `FastForward` runs `merge --ff-only` in the plane. The check that the head equals the base lives in `batchpr.go`, and not in the adapter. |
 | `Sync` | `FetchSync` | `LocalSync` | `Sync` copies `refs/heads/main` to `refs/evolve/main` and fetches nothing. `Unheld` refuses a record whose head the hub does not hold. `Base` names `main`. |
 | `CI` | `GhCI` | `LocalCI` | `Open` writes the tip to `refs/evolve/batch/<branch>`. `Watch` runs the `batch` profile in a detached checkout. `Rerun` runs the red tiers once more. |
-| `MainCI` | `GhCI` | `LocalCI` | It reads the verdict record of the base. With no record, the real run runs the `batch` profile on the base. |
+| `MainCI` | `GhCI` | `LocalCI` | It reads the verdict record of the base. With no record, `Watch` runs the `batch` profile on the base. With a record that lacks a tier, it runs the missing tiers. |
 | `PRHost` | `GhHost` | `RecordHost` | `Ready` lists the records. `Close` marks a record `landed_local`. `Comment` writes the brief beside the record. |
 | `HeadCI` | `PeekCI` | none | `checkHeadCI` returns at once when `HeadCI` is nil (`train.go:114-117`). |
 
@@ -144,9 +144,7 @@ flowchart TD
     B -- "red" --> X["refuse the batch, exit 1"]
     B -- "green" --> C["compose the next record with merge-tree"]
     C -- "conflict" --> E["eject the record and write its brief"]
-    C --> P["prefix layer: affected packages of the record"]
-    P -- "red twice" --> E
-    P -- "green" --> N{"more records"}
+    C --> N{"more records"}
     E --> N
     N -- "yes" --> C
     N -- "no" --> F["batch profile one time on the tip"]
@@ -159,7 +157,9 @@ flowchart TD
 
 **The rules that stay (D8).** The order is `OrderDeliverables`. A conflict ejects a record with a brief. A red verdict gets one rerun, then a split in halves down to one record (`batchpr.go:238-249`). After `MaxMoves = 3` moves of main, the batch stops (`batchpr.go:16`). `--main-red-fix` keeps its meaning: one named unit lands on a red main, and the stop judges it.
 
-**What changes (D7, D9).** The pack runs one time on the batch tip, not after each prefix. Today the layer runs the pack after each prefix (`batchtest.go:195`). The prefix layer still tests the affected packages of each record, so a culprit is ejected before the full floor.
+**What changes (D7, D9).** The pack runs one time on the batch tip, and no layer runs after a prefix. At `github`, the layer runs the pack after each prefix (`batchtest.go:195`), and that stays. At `local`, `localPorts` builds no batch test, so a batch of N records costs one verify. The tier `acs-durable` ends the local pack, so the tag-free tests under `go/acs/regression/` keep a tier. The design and its evidence: [local-first-s1c](local-first-s1c.md), D1 to D3 and D21 to D23.
+
+**A red names its batch and its tip.** When the halves reach one red record, the brief says `batch <number>, tip <sha>`. At `local`, the file `.evolve/local-ci/<tip>.json` then holds the red tier and its output.
 
 **The writers of main.** The fast-forward checks that the head equals the base (`batchpr.go:228-236`). It then runs `git merge --ff-only`, the command that the lane path runs today (`go/internal/phases/ship/landing/integrate.go:35`). At `local`, the fast-forward also runs inside the ship window, the lease in which a lane ship verifies and lands (`go/internal/phases/ship/native.go:279-284`). So a lane and a landing never move main at the same time. If a tracked file of the plane blocks the merge, the landing exits with an error and moves nothing.
 
@@ -219,6 +219,10 @@ At `local`, GitHub main is the release mirror. A red on GitHub main tells nothin
 ### Solution
 
 **The verdict record.** Each local floor run writes `.evolve/local-ci/<sha>.json`. It holds the commit, the base, the profile, each tier with its command, exit code and times, and the verdict. It also lists the red packages and tests. A green landing writes the record of its tip, so the new head of main has a record with no second run.
+
+**The pack and the record (D22).** A record passes a commit only when it covers the current pack. Its tier names must start the pack in order, and it must be red or have a tier for each step.
+
+An unsound record stays an error. For a sound record that does not cover the pack, `Watch` runs only the tiers that the record lacks. `LocalPeek` answers `CI pending`. `evolve integration rerun` says that the record does not cover the pack. So a new tier runs on the base once, and no old record hides it.
 
 A commit inherits the Go verdict of its parent only if the router selects no Go and no landing suite (D16). The closeout commits of plan F2.8 change `knowledge-base/cycles/`, and the router sends that path to the Go and landing suites (`required.yml:85`). So the first batch of S1 verifies the base first. From S3, the closeout commits land as a bookkeeping unit, so each head keeps a record (D26).
 

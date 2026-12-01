@@ -12,9 +12,9 @@ func storedOutput(t *testing.T, out string) string {
 	if _, err := ci.Watch(context.Background(), PR{Tip: sha('7')}); err != nil {
 		t.Fatal(err)
 	}
-	rec, ok, err := ci.Read(sha('7'))
-	if err != nil || !ok {
-		t.Fatalf("Read = %v, %v; want the record", ok, err)
+	rec, coverage, err := ci.Read(sha('7'))
+	if err != nil || coverage != Covers {
+		t.Fatalf("Read = %v, %v; want the record that covers the pack", coverage, err)
 	}
 	return rec.Tiers[0].Output
 }

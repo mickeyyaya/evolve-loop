@@ -68,11 +68,13 @@ func rerunLocalFloor(env integrationEnv, target rerunTarget, c cliIO) int {
 		tip = head
 	}
 	ci := env.localCI(integration.Repo{Dir: env.Root, Git: env.Git}, root)
-	rec, ok, err := ci.Read(tip)
+	rec, coverage, err := ci.Read(tip)
 	switch {
 	case err != nil:
 		return c.fail(err)
-	case !ok:
+	case coverage == integration.Partial:
+		return c.fail(fmt.Errorf("the verdict record of %s does not cover the current pack, so there is no red tier to rerun. Next: run evolve integration batch, which runs the tiers that the record lacks", tip))
+	case coverage == integration.Absent:
 		return c.fail(fmt.Errorf("no verdict record of %s, so there is no red tier to rerun. Next: run evolve integration batch, which makes the first record", tip))
 	case rec.Verdict == integration.Green:
 		fmt.Fprintf(c.stdout, "%s is green; no tier ran\n", tip)

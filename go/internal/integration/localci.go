@@ -20,7 +20,17 @@ const (
 
 var errNoVerdictRecord = errors.New("integration: no verdict record to rerun")
 
+var errPackNotCovered = errors.New("integration: the verdict record does not cover the current pack")
+
 var ErrNoPack = errors.New("integration: the local floor has no pack step, so it would pass a batch that no tier ran")
+
+type Coverage int
+
+const (
+	Absent Coverage = iota
+	Partial
+	Covers
+)
 
 type TierResult struct {
 	Name    string  `json:"name"`
@@ -80,12 +90,13 @@ func (c LocalCI) Watch(ctx context.Context, pr PR) (Verdict, error) {
 	if err := c.needPack(); err != nil {
 		return "", err
 	}
-	rec, ok, err := c.Read(pr.Tip)
+	rec, coverage, err := c.Read(pr.Tip)
 	if err != nil {
 		return "", err
 	}
-	if !ok {
-		if rec, err = c.run(ctx, VerdictRecord{Commit: pr.Tip}); err != nil {
+	if coverage != Covers {
+		rec.Commit = pr.Tip
+		if rec, err = c.run(ctx, rec); err != nil {
 			return "", err
 		}
 	}
@@ -101,11 +112,14 @@ func (c LocalCI) RerunRecord(ctx context.Context, pr PR) (VerdictRecord, error) 
 	if err := c.needPack(); err != nil {
 		return VerdictRecord{}, err
 	}
-	rec, ok, err := c.Read(pr.Tip)
+	rec, coverage, err := c.Read(pr.Tip)
 	if err != nil {
 		return VerdictRecord{}, err
 	}
-	if !ok {
+	switch coverage {
+	case Partial:
+		return VerdictRecord{}, fmt.Errorf("%w: %s", errPackNotCovered, pr.Tip)
+	case Absent:
 		return VerdictRecord{}, fmt.Errorf("%w: %s", errNoVerdictRecord, pr.Tip)
 	}
 	if rec.Verdict == Red {
@@ -114,22 +128,34 @@ func (c LocalCI) RerunRecord(ctx context.Context, pr PR) (VerdictRecord, error) 
 	return c.run(ctx, rec)
 }
 
-func (c LocalCI) Read(commit string) (VerdictRecord, bool, error) {
+func (c LocalCI) Read(commit string) (VerdictRecord, Coverage, error) {
 	if err := fullObjectID(commit); err != nil {
-		return VerdictRecord{}, false, err
+		return VerdictRecord{}, Absent, err
 	}
 	raw, err := os.ReadFile(VerdictPath(c.Dir, commit))
 	if errors.Is(err, fs.ErrNotExist) {
-		return VerdictRecord{}, false, nil
+		return VerdictRecord{}, Absent, nil
 	}
 	if err != nil {
-		return VerdictRecord{}, false, fmt.Errorf("integration: read the verdict record of %s: %w", commit, err)
+		return VerdictRecord{}, Absent, fmt.Errorf("integration: read the verdict record of %s: %w", commit, err)
 	}
 	var rec VerdictRecord
 	if err := json.Unmarshal(raw, &rec); err != nil || !rec.sound(commit) {
-		return VerdictRecord{}, false, fmt.Errorf("integration: the verdict record of %s is not a sound %s record of that commit: %v", commit, LocalCISchema, err)
+		return VerdictRecord{}, Absent, fmt.Errorf("integration: the verdict record of %s is not a sound %s record of that commit: %v", commit, LocalCISchema, err)
 	}
-	return rec, true, nil
+	if matched := c.matchedTiers(rec); matched < len(rec.Tiers) || (rec.Verdict == Green && matched < len(c.Pack)) {
+		rec.Tiers = rec.Tiers[:matched]
+		return rec, Partial, nil
+	}
+	return rec, Covers, nil
+}
+
+func (c LocalCI) matchedTiers(rec VerdictRecord) int {
+	matched := 0
+	for matched < len(rec.Tiers) && matched < len(c.Pack) && rec.Tiers[matched].Name == c.Pack[matched].Name {
+		matched++
+	}
+	return matched
 }
 
 func (r VerdictRecord) sound(commit string) bool {
@@ -177,11 +203,11 @@ func (c LocalCI) write(rec VerdictRecord) error {
 }
 
 func (p LocalPeek) Watch(_ context.Context, pr PR) (Verdict, error) {
-	rec, ok, err := p.CI.Read(pr.Tip)
+	rec, coverage, err := p.CI.Read(pr.Tip)
 	if err != nil {
 		return "", err
 	}
-	if !ok {
+	if coverage != Covers {
 		return "", fmt.Errorf("integration: no verdict record of %s: %w", pr.Tip, ErrRunPending)
 	}
 	return rec.Verdict, nil
