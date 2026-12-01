@@ -52,6 +52,7 @@ Each Go package directory has one page. The page holds what the code cannot say:
 | `internal/triagecap` | bounds the coverage floors triage may commit per cycle | [internal-triagecap.md](internal-triagecap.md) |
 | `internal/covchanged` | the changed-function coverage gate: its parsers, its measurement, its verdict and its git adapter (one engine for the verb, the target and the floor) | [internal-covchanged.md](internal-covchanged.md) |
 | `internal/coversplit` | the coverage runs of a test package split from the package it tests: the `go/.cover-split` list, the plan, the profile merge and the guard | [internal-coversplit.md](internal-coversplit.md) |
+| `internal/runnerroute` | decides the host class of each test package (the Mac or a Linux host) and sums a rusage stream by route | [internal-runnerroute.md](internal-runnerroute.md) |
 | `internal/cli/agentcmd` | the `evolve agent run` and `evolve agent list` commands: one read-only phase agent with no cycle (ADR-0152) | [internal-cli-agentcmd.md](internal-cli-agentcmd.md) |
 | `internal/cli/cloudcmd` | the `evolve cloud list` command: the cloud sessions of the launch records | [internal-cli-cloudcmd.md](internal-cli-cloudcmd.md) |
 | `internal/cli/phasecmd` | the `evolve phase` and `evolve phases` commands | [internal-cli-phasecmd.md](internal-cli-phasecmd.md) |

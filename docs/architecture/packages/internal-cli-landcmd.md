@@ -9,7 +9,8 @@
 ## Design
 
 - `RunPR(args, stdin, stdout, stderr, deps)` dispatches `pr merge`, `pr window`, `pr boundary` and `pr refresh`.
-- `RunCI(args, stdin, stdout, stderr, deps)` dispatches `ci classify`, `ci watch`, `ci telemetry` and `ci darwin-set`.
+- `RunCI(args, stdin, stdout, stderr, deps)` dispatches `ci classify`, `ci watch`, `ci telemetry`, `ci runner-share` and `ci darwin-set`.
+- `ci runner-share` reads one local rusage file and prints the Linux-portable share of its CPU. It routes each package through [`internal/runnerroute`](internal-runnerroute.md). It opens no network connection.
 - `go/cmd/evolve/cmd_pr.go` and `go/cmd/evolve/cmd_ci.go` are the only non-test `cmd_pr*` and `cmd_ci*` files left in `main`. `cmd_pr.go` builds `Deps` with `landDeps()`, and both shims hand over to `RunPR` and `RunCI`.
 - `Deps` holds five functions from `main`: `ResolveRoot`, `PrintVerbJSON`, `NewSignalCenter`, `DarwinSet` and `RefreshWorktree`. Both entrypoints pass the `Deps` value down to handlers, with no package global.
 - `MainCIFetcher(root, warn)` gives the CI source of the ship phase: `ciwatch.NewGHClassifySource(root, module).LatestRunOn`. It reads the module path from `go/go.mod`, and an unreadable `go.mod` gets one WARN line on `warn`.

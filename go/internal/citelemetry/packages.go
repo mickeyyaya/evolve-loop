@@ -2,6 +2,7 @@ package citelemetry
 
 import (
 	"cmp"
+	"errors"
 	"slices"
 	"strings"
 	"time"
@@ -43,9 +44,25 @@ type Rusage struct {
 	ExitCode  int     `json:"exit_code"`
 }
 
-type rusageRecord struct {
+type PackageRusage struct {
 	Rusage
 	Package string `json:"package"`
+	Note    string `json:"note,omitempty"`
+}
+
+const UnavailableNote = "rusage: unavailable"
+
+var errNoPackage = errors.New("rusage line has no package")
+
+func (r PackageRusage) Unavailable() bool { return r.Note == UnavailableNote }
+
+func DecodeRusage(data []byte) ([]PackageRusage, error) {
+	return decodeChecked(data, func(r PackageRusage) error {
+		if r.Package == "" {
+			return errNoPackage
+		}
+		return nil
+	})
 }
 
 type Sampler struct {
@@ -182,7 +199,7 @@ func runnerCPUs(jobName string) int {
 	return ubuntuRunnerCPUs
 }
 
-func modulePrefix(records []rusageRecord, runs []*packageRun) string {
+func modulePrefix(records []PackageRusage, runs []*packageRun) string {
 	votes := map[string]int{}
 	for _, r := range records {
 		for _, p := range runs {
@@ -200,7 +217,7 @@ func modulePrefix(records []rusageRecord, runs []*packageRun) string {
 	return best
 }
 
-func joinRusage(records []rusageRecord, runs []*packageRun) map[string]*Rusage {
+func joinRusage(records []PackageRusage, runs []*packageRun) map[string]*Rusage {
 	prefix := modulePrefix(records, runs)
 	joined := map[string]*Rusage{}
 	for _, r := range records {
@@ -274,7 +291,7 @@ func withPackages(rep Report, bound artifacts, jobName string) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
-	records, err := decodeLines[rusageRecord](bound.rusage)
+	records, err := DecodeRusage(bound.rusage)
 	if err != nil {
 		return Report{}, err
 	}

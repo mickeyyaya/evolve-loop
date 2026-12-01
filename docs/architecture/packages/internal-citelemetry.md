@@ -9,6 +9,8 @@
 ## Design
 
 - **Entry point.** `Run(jobsFile, bindings)` reads the jobs document. Each binding is `<job name>=<directory>`. The directory holds `test-integration.json`, and optionally `test-rusage.ndjson` and `runner-samples.ndjson`. A missing optional file is an empty list.
+- **Rusage decoder.** `DecodeRusage(data)` is the one decoder of the `test-rusage.ndjson` line. It returns `PackageRusage` (the line of `cmd/testrusage`, with the field `Note`). A malformed line, or a line with no `package`, gives an error that names the line number. `evolve ci telemetry` and `evolve ci runner-share` both call it.
+- **Unavailable note.** The constant `UnavailableNote` and the method `PackageRusage.Unavailable()` are the one home of the note text. `cmd/testrusage` writes the constant, and `evolve ci runner-share` reads the method. A change of the text therefore cannot make a line count as a measured 0 CPU-s.
 - **Path.** L5 is the longest job, from start to completion. L4 is the longest step of that job.
 - **Path, packages.** L3 is the package with the longest wall time in the artifacts bound to that job. L2 is the larger part of the package floor: the serial sum or the longest parallel test. L1 is the slowest test of that part. The path stops at the level where the evidence stops.
 - **Shards.** An event can hold a `Shard` field (`testlatency -shard`). The package keys each run by package and shard, and prints the label `<package> shard <name>`.

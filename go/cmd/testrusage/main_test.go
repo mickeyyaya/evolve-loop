@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/citelemetry"
 )
 
 const helperEnv = "TESTRUSAGE_HELPER"
@@ -299,7 +301,7 @@ func TestRun_StdoutCopyFailure_IsReported(t *testing.T) {
 
 func TestBuildRecord_NoRusage_ZeroUsageAndNote(t *testing.T) {
 	rec := buildRecord(&os.ProcessState{}, time.Second, 3)
-	if rec.Note != "rusage: unavailable" || rec.UserS != 0 || rec.SystemS != 0 || rec.PeakRSSMB != 0 || rec.ExitCode != 3 || rec.WallS != 1 {
+	if !(citelemetry.PackageRusage{Note: rec.Note}).Unavailable() || rec.UserS != 0 || rec.SystemS != 0 || rec.PeakRSSMB != 0 || rec.ExitCode != 3 || rec.WallS != 1 {
 		t.Fatalf("rec=%+v", rec)
 	}
 }

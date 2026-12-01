@@ -678,14 +678,15 @@ evolve ci watch (--sha S | --pr N | --tag T) [--workflow W]... [--cycle N] [--pr
 evolve ci darwin-set <generate|check> [--project-root P]
 evolve ci docs-tests [--project-root P]       (paths on stdin)
 evolve ci telemetry --jobs FILE [--job-artifacts "JOB=DIR"]... [--json]
+evolve ci runner-share --rusage FILE [--darwin-set FILE] [--cover-split FILE] [--json] [--project-root P]
 ```
 
-- **What it does:** Decides if a red CI run is a real failure, a pre-existing failure, a flake or unknown. Waits for the CI of a SHA, PR or tag. Keeps the darwin test set in step.
-- **How it works:** `classify` reads runs, jobs and logs with `gh` and the main-branch history. It files fix-first inbox items for tests that were red on the base. `watch` polls `gh` until the workflows end. `darwin-set generate` writes the darwin test set file.
-- **Effect and safety:** `classify` reads the network and WRITES-LOCAL (inbox items). `watch` reads the network. `darwin-set generate` WRITES-LOCAL. No dry-run.
+- **What it does:** Decides if a red CI run is a real failure, a pre-existing failure, a flake or unknown. Waits for the CI of a SHA, PR or tag. Keeps the darwin test set in step. `runner-share` gives the share of the test CPU that can run on a Linux host.
+- **How it works:** `runner-share` reads one local rusage file, where each line is one run of its package. It routes each package with the darwin set and the cover split, and it prints the packages, runs, CPU and wall time of each route. `classify` reads runs, jobs and logs with `gh` and the main-branch history. It files fix-first inbox items for tests that were red on the base. `watch` polls `gh` until the workflows end. `darwin-set generate` writes the darwin test set file.
+- **Effect and safety:** `classify` reads the network and WRITES-LOCAL (inbox items). `watch` reads the network. `darwin-set generate` WRITES-LOCAL. `runner-share` reads local files only. No dry-run.
 - **Caution:** `classify --rerun` WRITES-REMOTE: it runs `gh run rerun --failed` and starts GitHub jobs again.
-- **Output:** `--json` on `classify` and `telemetry`. A tab table otherwise.
-- **Exit codes:** `classify`: 0 retry-safe, 1 not retry-safe or no finished run, 2 I/O, 10 usage. `watch`: 0 green, 1 red, 2 not observable, 10 usage.
+- **Output:** `--json` on `classify`, `telemetry` and `runner-share`. A tab table otherwise.
+- **Exit codes:** `classify`: 0 retry-safe, 1 not retry-safe or no finished run, 2 I/O, 10 usage. `watch`: 0 green, 1 red, 2 not observable, 10 usage. `runner-share`: 0 printed, 2 unreadable or malformed input, 10 usage.
 - **Called by:** CI (`ci docs-tests`), the loop and console review. The boundary calls a `ci latency` sub-verb that does not exist.
 - **Policy conformance:** CD-12: `darwin-set` and `docs-tests` are not standard verbs. Help text differs: the registry names only `classify` and `watch`.
 

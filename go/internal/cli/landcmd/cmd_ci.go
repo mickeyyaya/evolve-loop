@@ -24,7 +24,8 @@ const (
 		"usage: evolve ci watch (--sha S | --pr N | --tag T) [--workflow W]... [--cycle N] [--project-root P]\n" +
 		"usage: evolve ci darwin-set <generate|check> [--project-root P]\n" +
 		"usage: evolve ci docs-tests [--project-root P]\n" +
-		"usage: evolve ci telemetry --jobs FILE [--job-artifacts \"JOB NAME=DIR\"]... [--json]"
+		"usage: evolve ci telemetry --jobs FILE [--job-artifacts \"JOB NAME=DIR\"]... [--json]\n" +
+		"usage: evolve ci runner-share --rusage FILE [--darwin-set FILE] [--cover-split FILE] [--json] [--project-root P]"
 	ciClassifyPrefix = "evolve ci classify: "
 	ciModuleDir      = "go"
 	ciMainWindow     = 10
@@ -124,6 +125,10 @@ func ciSubverbRunner(name string, deps Deps) func([]string, io.Writer, io.Writer
 		}
 	case "telemetry":
 		return runCITelemetry
+	case "runner-share":
+		return func(args []string, stdout, stderr io.Writer) int {
+			return runCIRunnerShare(args, stdout, stderr, deps)
+		}
 	case "darwin-set":
 		return deps.DarwinSet
 	}

@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/citelemetry"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
 
@@ -22,7 +23,6 @@ const (
 	outEnv            = "TESTRUSAGE_OUT"
 	exitStartFailure  = 127
 	exitWaitFailure   = 1
-	usageNote         = "rusage: unavailable"
 	exitUsage         = 2
 	signalExitOffset  = 128
 	bytesPerMB        = 1 << 20
@@ -121,7 +121,7 @@ func buildRecord(ps *os.ProcessState, wall time.Duration, code int) Record {
 	r := Record{Package: packageName(cwd), WallS: wall.Seconds(), ExitCode: code}
 	u, ok := usageOf(ps, runtime.GOOS)
 	if !ok {
-		r.Note = usageNote
+		r.Note = citelemetry.UnavailableNote
 		return r
 	}
 	r.UserS, r.SystemS, r.PeakRSSMB = u.UserS, u.SystemS, u.PeakRSSMB

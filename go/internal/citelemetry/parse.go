@@ -72,15 +72,32 @@ func parseJobs(data []byte) ([]job, error) {
 	return jobs, nil
 }
 
+type LineError struct {
+	Line int
+	Err  error
+}
+
+func (e *LineError) Error() string { return fmt.Sprintf("line %d: %v", e.Line, e.Err) }
+
+func (e *LineError) Unwrap() error { return e.Err }
+
 func decodeLines[T any](data []byte) ([]T, error) {
+	return decodeChecked(data, func(T) error { return nil })
+}
+
+func decodeChecked[T any](data []byte, check func(T) error) ([]T, error) {
 	var rows []T
 	for n, line := range bytes.Split(data, []byte("\n")) {
 		if len(bytes.TrimSpace(line)) == 0 {
 			continue
 		}
 		var row T
-		if err := json.Unmarshal(line, &row); err != nil {
-			return nil, fmt.Errorf("line %d: %w", n+1, err)
+		err := json.Unmarshal(line, &row)
+		if err == nil {
+			err = check(row)
+		}
+		if err != nil {
+			return nil, &LineError{Line: n + 1, Err: err}
 		}
 		rows = append(rows, row)
 	}

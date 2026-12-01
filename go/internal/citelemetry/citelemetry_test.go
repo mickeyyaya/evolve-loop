@@ -192,14 +192,14 @@ func TestLimitOf_FirstRuleThatHoldsWins(t *testing.T) {
 
 func TestJoinRusage_UsesTheModulePrefixWithTheMostVotesAndTheExactPath(t *testing.T) {
 	runs := []*packageRun{{name: "a/go/cmd/x"}, {name: "a/go/internal/cmd/x"}, {name: "a/go/internal/xcmd/x"}, {name: "b/go/cmd/x"}}
-	joined := joinRusage([]rusageRecord{{Package: "cmd/x"}, {Package: "internal/cmd/x"}}, runs)
+	joined := joinRusage([]PackageRusage{{Package: "cmd/x"}, {Package: "internal/cmd/x"}}, runs)
 	if len(joined) != 2 || joined["a/go/cmd/x"] == nil || joined["a/go/internal/cmd/x"] == nil {
 		t.Errorf("joined = %v, want the a/go prefix and nothing else", joined)
 	}
-	if got := modulePrefix([]rusageRecord{{Package: "cmd/x"}}, runs); got != "a/go" {
+	if got := modulePrefix([]PackageRusage{{Package: "cmd/x"}}, runs); got != "a/go" {
 		t.Errorf("prefix = %q, want the lexically first of the tied prefixes a/go", got)
 	}
-	if got := modulePrefix([]rusageRecord{{Package: "cmd/none"}}, runs); got != "" {
+	if got := modulePrefix([]PackageRusage{{Package: "cmd/none"}}, runs); got != "" {
 		t.Errorf("prefix = %q, want empty without a vote", got)
 	}
 }
