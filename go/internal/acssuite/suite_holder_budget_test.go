@@ -1,21 +1,18 @@
 package acssuite
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/lanebudget"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
-	"github.com/mickeyyaya/evolve-loop/go/internal/verifylock"
 )
 
-func holderSuiteRun(t *testing.T, holdLock bool, center *signalcenter.Center) (log string) {
+func holderSuiteRun(t *testing.T, lockUnusable bool, center *signalcenter.Center) (log string) {
 	t.Helper()
 	bin, logDir := t.TempDir(), t.TempDir()
 	log = filepath.Join(logDir, "go-test.log")
@@ -34,15 +31,8 @@ func holderSuiteRun(t *testing.T, holdLock bool, center *signalcenter.Center) (l
 	if err := os.MkdirAll(filepath.Join(root, ".evolve", "runs", "cycle-7"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if holdLock {
-		hold, err := verifylock.Acquire(context.Background(), root, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(hold)
-		saved := suiteLockWait
-		suiteLockWait = 50 * time.Millisecond
-		t.Cleanup(func() { suiteLockWait = saved })
+	if lockUnusable {
+		makeLockUnusable(t, root)
 	}
 	if _, err := Run(Options{Root: root, ProjectRoot: root, Cycle: 7, GoTimeout: generousBudget, Signals: center}); err != nil {
 		t.Fatal(err)
@@ -80,7 +70,7 @@ func TestRun_TheSuiteThatHoldsTheHostLockSplitsTheHolderShare(t *testing.T) {
 	}
 }
 
-func TestRun_ASuiteThatLostTheHostLockKeepsTheLaneShare(t *testing.T) {
+func TestRun_ASuiteWithAnUnusableHostLockKeepsTheLaneShare(t *testing.T) {
 	requireParallelHost(t)
 	log := holderSuiteRun(t, true, nil)
 

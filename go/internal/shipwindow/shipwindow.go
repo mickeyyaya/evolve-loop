@@ -107,6 +107,10 @@ type Lease struct {
 	beat  *beat
 }
 
+func NextTicketName(now time.Time, pid int) string {
+	return fmt.Sprintf("%020d-%09d-%d", now.UnixNano(), atomic.AddUint64(&ticketSeq, 1), pid)
+}
+
 func PathIn(evolveDir string) string {
 	return filepath.Join(evolveDir, FileName)
 }
@@ -117,7 +121,7 @@ func Acquire(ctx context.Context, evolveDir string, opts Options) (*Lease, error
 	if err := os.MkdirAll(queueDir, 0o755); err != nil {
 		return nil, fmt.Errorf("shipwindow: queue dir: %w", err)
 	}
-	ticket := fmt.Sprintf("%020d-%09d-%d", o.Now().UnixNano(), atomic.AddUint64(&ticketSeq, 1), o.OwnerPID)
+	ticket := NextTicketName(o.Now(), o.OwnerPID)
 	ticketPath := filepath.Join(queueDir, ticket)
 	if err := os.WriteFile(ticketPath, []byte(strconv.Itoa(o.OwnerPID)+"\n"), 0o644); err != nil {
 		return nil, fmt.Errorf("shipwindow: enqueue: %w", err)

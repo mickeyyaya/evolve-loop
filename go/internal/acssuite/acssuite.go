@@ -7,6 +7,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -32,8 +33,6 @@ import (
 const DefaultTimeout = 60 * time.Second
 
 const evidenceMax = 600
-
-var suiteLockWait = verifylock.MaxWait
 
 const SkipExitCode = 77
 
@@ -98,7 +97,10 @@ type Options struct {
 	GoModuleDir string
 	GoTimeout   time.Duration
 	Signals     *signalcenter.Center
-	GoExec      func(ctx context.Context, moduleDir, pkgPattern string, env []string) (rawJSON string, err error)
+
+	Context           context.Context
+	LockLongWaitAfter time.Duration
+	GoExec            func(ctx context.Context, moduleDir, pkgPattern string, env []string) (rawJSON string, err error)
 }
 
 func Run(opts Options) (Verdict, error) {
@@ -106,7 +108,10 @@ func Run(opts Options) (Verdict, error) {
 	if err != nil {
 		return Verdict{}, err
 	}
-	release, share := acquireSuiteLock(opts)
+	release, share, err := acquireSuiteLock(opts)
+	if err != nil {
+		return Verdict{}, err
+	}
 	defer release()
 
 	cfg, refusals := loadLaneConfig(opts.stateRoot())
@@ -157,14 +162,25 @@ func (o Options) stateRoot() string {
 	return o.Root
 }
 
-func acquireSuiteLock(opts Options) (release func(), share int) {
-	observer := verifylock.Observer{Signals: opts.Signals, Cycle: opts.Cycle, Source: "acs-suite"}
-	release, lockErr := observer.AcquireWithin(context.Background(), opts.Root, suiteLockWait, os.Stderr)
+func (o Options) lockContext() context.Context {
+	if o.Context == nil {
+		return context.Background()
+	}
+	return o.Context
+}
+
+func acquireSuiteLock(opts Options) (release func(), share int, err error) {
+	ctx := opts.lockContext()
+	observer := verifylock.Observer{Signals: opts.Signals, Cycle: opts.Cycle, Source: "acs-suite", LongWaitAfter: opts.LockLongWaitAfter}
+	release, lockErr := observer.Acquire(ctx, opts.Root, os.Stderr)
+	if errors.Is(lockErr, verifylock.ErrAbandoned) {
+		return nil, 0, fmt.Errorf("acssuite: the context ended in the queue for the host verification lock, so the suite did not start: %w", lockErr)
+	}
 	if lockErr != nil {
 		recordUnserializedSuite(opts, lockErr)
-		return func() {}, lanebudget.ShareFor(false)
+		return func() {}, lanebudget.ShareFor(false), nil
 	}
-	return release, lanebudget.ShareFor(true)
+	return release, lanebudget.ShareFor(true), nil
 }
 
 func recordUnserializedSuite(opts Options, lockErr error) {

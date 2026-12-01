@@ -26,7 +26,7 @@ func (g Gates) Run(ctx context.Context, req auditfix.GateRequest) (auditfix.Verd
 	in := core.ReviewInputFor(cs, core.PhaseBuild, g.ProjectRoot)
 	in.Cycle, in.Workspace, in.Worktree, in.Protected = req.Cycle, req.Workspace, req.Worktree, g.Protected
 	reasons := g.Floor.Failures(ctx, in)
-	acs, err := g.ACS(acssuite.Options{Root: req.Worktree, ProjectRoot: g.ProjectRoot, Cycle: req.Cycle})
+	acs, err := g.ACS(acssuite.Options{Root: req.Worktree, ProjectRoot: g.ProjectRoot, Cycle: req.Cycle, Context: ctx})
 	if err != nil {
 		return auditfix.Verdict{}, fmt.Errorf("auditfixports: acs: %w", err)
 	}

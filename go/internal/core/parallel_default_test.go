@@ -30,7 +30,6 @@ const (
 	swapsChallengeTokenRead         = "test swaps package variable challengeTokenRead"
 	swapsCoverChangedProfiler       = "test swaps package variable coverChangedProfiler"
 	swapsCoverPass                  = "test swaps package variable coverPass"
-	swapsCoverLockWait              = "test swaps package variable coverLockWait"
 	swapsFloorRunSeams              = "test swaps package variables buildSelfCheckRunner and coverPass"
 	swapsCoverStrictRunner          = "test swaps package variable coverStrictRunner"
 	swapsCoveringTestsDeriver       = "test swaps package variable coveringTestsDeriver"
@@ -127,7 +126,7 @@ var serialRequiredTests = map[string]string{
 	"core.TestUnitAndCoverFloors_SubtractOnlyKeysRedOnTheBase":                                                    swapsBuildSelfCheckRunner,
 	"core.TestShipJourney_AFailedContinueAfterAResolveKeepsTheAuditedCommit":                                      swapsGitOnPath,
 	"core.TestScopedCoverProfile_SplitPartsOfDifferentModesArePlumbingErrors":                                     swapsCoverPass,
-	"core.TestBuildFloorCover_ARunThatLostTheHostLockKeepsTheLaneBudget":                                          swapsCoverLockWait,
+	"core.TestBuildFloorCover_ARunWithAnUnusableHostLockKeepsTheLaneBudget":                                       setsEnv,
 	"core.TestBuildFloorCover_EachLockAcquireEmitsOneWaitSignal":                                                  setsEnv,
 	"core.TestBuildFloorCover_TheRunThatHoldsTheHostLockGetsTheHolderBudget":                                      setsEnv,
 	"core.TestShipJourney_AFailedStageReadIsNotTheLaneDeletingTheItem":                                            swapsGitOnPath,
@@ -256,8 +255,6 @@ var serialRequiredTests = map[string]string{
 	"core.TestCoverChangedFailures_StrictRunnerDefaultMeasuresOnlyTheChangedStrictPackages":                       swapsCoverChangedProfiler,
 	"core.TestCoverChangedFailures_UncoveredFunction":                                                             swapsStderr,
 	"core.TestCoverStrictFailures_ARunnerErrorWarnsAndLeavesTheHandoffAlone":                                      swapsCoverStrictRunner,
-	"core.TestScopedCoverFunc_BehindAHeldLockWaitsOnlyItsBoundThenRunsUnserialized":                               swapsCoverLockWait,
-	"core.TestScopedCoverFunc_ALostSingleFlightIsAnAbnormalEventNamingTheLockPath":                                swapsCoverLockWait,
 	"core.TestCoveringTests_AvailableToTestAmplificationWithoutFreshBuild":                                        swapsCoveringTestsDeriver,
 	"core.TestDecideAfterRetro_ABlockingDecisionEndsTheCycleNamingTheAction":                                      swapsFailureDecide,
 	"core.TestRecordAndBranch_ARetroBranchTheStateMachineForbidsAborts":                                           swapsFailureDecide,

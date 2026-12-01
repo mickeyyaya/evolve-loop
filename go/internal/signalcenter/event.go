@@ -226,6 +226,8 @@ const CodeHostDiskLow Code = "HOST_DISK_LOW"
 
 const CodeLogAccessShadow Code = "LOG_ACCESS_SHADOW"
 const CodeHostVerifyLockWait Code = "HOST_VERIFY_LOCK_WAIT"
+const CodeHostVerifyLockLongWait Code = "HOST_VERIFY_LOCK_LONG_WAIT"
+const CodeHostVerifyLockHeld Code = "HOST_VERIFY_LOCK_HELD"
 const CodeFixProofMissing Code = "FIX_PROOF_MISSING"
 
 var codeRE = regexp.MustCompile(`^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$`)

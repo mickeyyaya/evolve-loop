@@ -173,6 +173,20 @@ func TestSandboxGitWritePaths_ALinkedWorktreePaneMayTakeTheHostVerificationLock(
 	}
 }
 
+func TestSandboxGitWritePaths_ALinkedWorktreePaneMayWriteTheHostVerificationQueueFolderBesideTheLock(t *testing.T) {
+	t.Parallel()
+	worktree, common := linkedWorktreeFixture(t, "ref: refs/heads/feature", true)
+	writes, _, err := sandboxGitWritePaths(worktree, "darwin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	queue := filepath.Join(common, "evolve-verify.queue")
+	lock, _ := verifylock.LockPath(worktree)
+	if verifylock.QueueDir(lock) != queue || !slices.Contains(writes, queue) {
+		t.Errorf("verifylock.QueueDir = %q, grants = %v; want %s granted so the pane can take a ticket", verifylock.QueueDir(lock), writes, queue)
+	}
+}
+
 func realLinkedWorktree(t *testing.T) (worktree, store string) {
 	t.Helper()
 	main := gittest.Fixture(t)

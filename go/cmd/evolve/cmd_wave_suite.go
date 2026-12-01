@@ -10,6 +10,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/ipcenv"
 	"github.com/mickeyyaya/evolve-loop/go/internal/lanebudget"
+	"github.com/mickeyyaya/evolve-loop/go/internal/verifylock"
 )
 
 func runWaveSuite(env waveEnv, args []string, stdout, stderr io.Writer) int {
@@ -40,6 +41,12 @@ func runWaveSuite(env waveEnv, args []string, stdout, stderr io.Writer) int {
 			return cliExitRefused
 		}
 		defer release()
+		unlock, lockErr := verifylock.Observer{Source: "wave-suite"}.Acquire(context.Background(), plane.root, stderr)
+		if lockErr != nil {
+			fmt.Fprintf(stderr, "%sthe host verification lock is unusable (%v); the suite runs without its place in the queue\n", wavePrefix, lockErr)
+		} else {
+			defer unlock()
+		}
 	}
 	code, err := env.suiteRun(context.Background(), "go", filepath.Join(plane.root, "go"), lanebudget.Args([]string{"test", "-count=1", "./..."}), ipcenv.GoTestEnv(), nil, stdout, stderr)
 	if err != nil {

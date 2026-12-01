@@ -209,13 +209,18 @@ func TestGates_RunTheFloorAndTheCycleACSOnThePatchedWorktree(t *testing.T) {
 			return acssuite.Verdict{RedIDs: []string{"AC-3"}}, nil
 		}}
 
-	got, err := g.Run(context.Background(), auditfix.GateRequest{Cycle: 2035, Workspace: ws, Worktree: "/wt/2035"})
+	type ctxKey struct{}
+	ctx := context.WithValue(context.Background(), ctxKey{}, "gate")
+	got, err := g.Run(ctx, auditfix.GateRequest{Cycle: 2035, Workspace: ws, Worktree: "/wt/2035"})
 
 	if err != nil || got.Pass || !slices.Equal(got.Reasons, []string{"cover-changed 92%", "acs red: AC-3"}) {
 		t.Fatalf("Run = %+v, %v, want the floor and the ACS reasons", got, err)
 	}
 	if floorIn.Phase != string(core.PhaseBuild) || floorIn.Worktree != "/wt/2035" || floorIn.RunID != "run-2035" || floorIn.WorktreeBaseSHA != "abc123" || floorIn.ProjectRoot != root || floorIn.Protected == nil {
 		t.Fatalf("floor input = %+v, want the build floor input of the cycle", floorIn)
+	}
+	if acsOpts.Context != ctx {
+		t.Fatalf("acs context = %v, want the context of the gate run", acsOpts.Context)
 	}
 	if acsOpts.Root != "/wt/2035" || acsOpts.ProjectRoot != root || acsOpts.Cycle != 2035 {
 		t.Fatalf("acs options = %+v", acsOpts)

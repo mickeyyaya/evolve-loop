@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -324,8 +325,6 @@ const (
 	coverStatusPlumbingError
 )
 
-var coverLockWait = verifylock.MaxWait
-
 func coverTestArgs(share int, profile string, pkgs, tags []string) []string {
 	args := []string{"test", "-count=1", "-timeout", addedtests.PackageTimeout}
 	args = append(args, covchanged.TagFlags(tags)...)
@@ -356,11 +355,15 @@ func firstCoverPass(ctx context.Context, in ReviewInput, plan coverPlan) (coverP
 	plan.in = in
 	root := filepath.Dir(plan.moduleDir)
 	share := plan.share
-	observer := verifylock.Observer{Signals: in.Signals, Cycle: in.Cycle, RunID: in.RunID, Source: "build-floor"}
-	if release, lerr := observer.AcquireWithin(ctx, root, coverLockWait, in.errOut()); lerr == nil {
+	observer := verifylock.Observer{Signals: in.Signals, Cycle: in.Cycle, RunID: in.RunID, Source: "build-floor", LongWaitAfter: in.LockLongWaitAfter}
+	release, lerr := observer.Acquire(ctx, root, in.errOut())
+	switch {
+	case lerr == nil:
 		defer release()
 		share = lanebudget.ShareFor(true)
-	} else {
+	case errors.Is(lerr, verifylock.ErrAbandoned):
+		return plan, coverRed{out: "the context ended in the queue for the host verification lock, so the coverage pass did not start: " + lerr.Error()}, coverStatusPlumbingError
+	default:
 		in.recordUnserializedFloor(root, lerr)
 	}
 	splits, err := coversplit.Load(plan.moduleDir)

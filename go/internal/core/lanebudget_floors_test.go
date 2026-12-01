@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/ipcenv"
 	"github.com/mickeyyaya/evolve-loop/go/internal/lanebudget"
@@ -100,7 +99,7 @@ func TestListACSPredicates_ALaneListRunCarriesTheLaneCPUBudget(t *testing.T) {
 	}
 }
 
-func holderFloorRun(t *testing.T, in ReviewInput, holdLock bool) (probe string, line string, profile string) {
+func holderFloorRun(t *testing.T, in ReviewInput, lockUnusable bool) (probe string, line string, profile string) {
 	t.Helper()
 	probe, _ = laneWithFakeGo(t)
 	t.Setenv(ipcenv.FleetWidthKey, "3")
@@ -110,15 +109,11 @@ func holderFloorRun(t *testing.T, in ReviewInput, holdLock bool) (probe string, 
 	if err := os.MkdirAll(moduleDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if holdLock {
-		hold, err := verifylock.Acquire(context.Background(), root, nil)
-		if err != nil {
+	if lockUnusable {
+		lock, _ := verifylock.LockPath(root)
+		if err := os.MkdirAll(lock, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(hold)
-		prev := coverLockWait
-		coverLockWait = 50 * time.Millisecond
-		t.Cleanup(func() { coverLockWait = prev })
 	}
 	profile, _, status, _ := scopedCoverProfile(context.Background(), in, moduleDir, []string{"./internal/x"}, nil)
 	t.Cleanup(func() { _ = os.RemoveAll(filepath.Dir(profile)) })
@@ -139,7 +134,7 @@ func TestBuildFloorCover_TheRunThatHoldsTheHostLockGetsTheHolderBudget(t *testin
 	}
 }
 
-func TestBuildFloorCover_ARunThatLostTheHostLockKeepsTheLaneBudget(t *testing.T) {
+func TestBuildFloorCover_ARunWithAnUnusableHostLockKeepsTheLaneBudget(t *testing.T) {
 	_, line, profile := holderFloorRun(t, ReviewInput{}, true)
 
 	lane := strconv.Itoa(lanebudget.Procs(runtime.NumCPU(), 3))

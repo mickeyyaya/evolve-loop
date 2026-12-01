@@ -177,6 +177,6 @@ func (w *Writer) EmitVerifySingleFlightUnavailable(cycle int, source, lockPath s
 		Severity:        SeverityWarn,
 		Cycle:           cycle,
 		Details:         fmt.Sprintf("the host verification lock %s was not taken (%v), so this run went unserialized", lockPath, err),
-		RemediationHint: "an EPERM means the pane lacks the lock file in its sandbox write grants; a wait-bound miss means another lane held the lock past verifylock.MaxWait",
+		RemediationHint: "an EPERM means the pane lacks the lock file or the queue folder in its sandbox write grants; a wait never ends in this event, because a waiter keeps its place in the queue until its turn or until its context ends",
 	})
 }

@@ -7,11 +7,13 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/lanebudget"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
+	"github.com/mickeyyaya/evolve-loop/go/internal/verifylock"
 )
 
 type suiteCall struct {
@@ -71,6 +73,105 @@ func TestWaveSuite_ALiveWaveWithAFreeSlotRunsAndReleasesTheSlot(t *testing.T) {
 	}
 	if _, err := os.Stat(lanebudget.SuiteSlotPath(filepath.Join(root, ".evolve"))); !os.IsNotExist(err) {
 		t.Errorf("slot after the suite: %v, want it released", err)
+	}
+}
+
+func TestWaveSuite_ALiveWaveQueuesBehindALaneThatHoldsTheHostLockAndStartsNoGoTestUntilItReleases(t *testing.T) {
+	t.Parallel()
+	root := liveWaveRoot(t)
+	hold, err := verifylock.Acquire(context.Background(), root, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	started := make(chan struct{})
+	env := defaultWaveEnv()
+	env.suiteRun = func(context.Context, string, string, []string, []string, io.Reader, io.Writer, io.Writer) (int, error) {
+		close(started)
+		return 0, nil
+	}
+	finished := make(chan int, 1)
+	go func() {
+		var stdout, stderr bytes.Buffer
+		finished <- runWaveWith(env, []string{"suite", "--project-root", root}, &stdout, &stderr)
+	}()
+
+	select {
+	case <-started:
+		t.Fatal("the suite started its go test while a lane held the host verification lock")
+	case <-time.After(700 * time.Millisecond):
+	}
+	hold()
+	select {
+	case <-started:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the suite never started after the lane released the lock")
+	}
+	if rc := <-finished; rc != 0 {
+		t.Errorf("rc = %d, want 0", rc)
+	}
+	lock, _ := verifylock.LockPath(root)
+	if left, _ := os.ReadDir(verifylock.QueueDir(lock)); len(left) != 0 {
+		t.Errorf("tickets left after the suite: %d", len(left))
+	}
+}
+
+func TestWaveSuite_TheSuiteHoldsTheHostLockWhileItsGoTestRunsAndReleasesItAfter(t *testing.T) {
+	t.Parallel()
+	root := liveWaveRoot(t)
+	var recordDuring string
+	env := defaultWaveEnv()
+	env.suiteRun = func(context.Context, string, string, []string, []string, io.Reader, io.Writer, io.Writer) (int, error) {
+		lock, _ := verifylock.LockPath(root)
+		raw, _ := os.ReadFile(lock)
+		recordDuring = string(raw)
+		return 0, nil
+	}
+	var stdout, stderr bytes.Buffer
+
+	rc := runWaveWith(env, []string{"suite", "--project-root", root}, &stdout, &stderr)
+
+	if rc != 0 || !strings.Contains(recordDuring, `"source":"wave-suite"`) {
+		t.Errorf("rc = %d, holder record during the run = %q, want source wave-suite", rc, recordDuring)
+	}
+	after, err := verifylock.Acquire(context.Background(), root, nil)
+	if err != nil {
+		t.Fatalf("the lock must be free after the suite: %v", err)
+	}
+	after()
+}
+
+func TestWaveSuite_AnUnusableHostLockWarnsAndStillRunsTheSuite(t *testing.T) {
+	t.Parallel()
+	root := liveWaveRoot(t)
+	lock, _ := verifylock.LockPath(root)
+	if err := os.MkdirAll(lock, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var calls []suiteCall
+	var stdout, stderr bytes.Buffer
+
+	rc := runWaveWith(suiteEnv(0, nil, &calls), []string{"suite", "--project-root", root}, &stdout, &stderr)
+
+	if rc != 0 || len(calls) != 1 || !strings.Contains(stderr.String(), "host verification lock is unusable") {
+		t.Errorf("rc = %d, calls = %d, stderr = %q, want a warning and one suite run", rc, len(calls), stderr.String())
+	}
+}
+
+func TestWaveSuite_NoLiveWaveTakesNoHostLock(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	hold, err := verifylock.Acquire(context.Background(), root, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer hold()
+	var calls []suiteCall
+	var stdout, stderr bytes.Buffer
+
+	rc := runWaveWith(suiteEnv(0, nil, &calls), []string{"suite", "--project-root", root}, &stdout, &stderr)
+
+	if rc != 0 || len(calls) != 1 {
+		t.Errorf("rc = %d, calls = %d, want the suite to run at once when no wave runs", rc, len(calls))
 	}
 }
 

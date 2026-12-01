@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"os"
+	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/baseattr"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
@@ -25,11 +26,13 @@ type ReviewInput struct {
 	Protected      func(string) bool
 	Stderr         io.Writer
 	Signals        *signalcenter.Center
-	residuals      *floorResidualLog
-	added          floorAdded
-	cover          coverRun
-	baseRun        baseattr.Runner
-	MainRedStop    MainRedSink
+
+	LockLongWaitAfter time.Duration
+	residuals         *floorResidualLog
+	added             floorAdded
+	cover             coverRun
+	baseRun           baseattr.Runner
+	MainRedStop       MainRedSink
 }
 
 func (in ReviewInput) errOut() io.Writer {

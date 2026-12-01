@@ -3,6 +3,7 @@ package verifylock
 import (
 	"bytes"
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -10,45 +11,56 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/addedtests"
 )
 
-func TestAcquireWithin_AWaiterBehindAHeldLockGivesUpAtTheBoundAndSaysSo(t *testing.T) {
+func TestAcquireProject_AWaiterBehindAHeldLockHasNoBoundOfItsOwnAndNeverRunsUnserialized(t *testing.T) {
+	fastPolls(t, 20*time.Millisecond)
 	root := t.TempDir()
 	hold, err := Acquire(context.Background(), root, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer hold()
-
-	start := time.Now()
-	release, err := acquireWithin(context.Background(), root, 100*time.Millisecond, nil)
-	waited := time.Since(start)
-
-	if err == nil {
-		release()
-		t.Fatal("a waiter behind a held lock must give up at its bound, not take the lock")
+	type result struct {
+		grant Grant
+		err   error
 	}
-	if waited > 5*time.Second {
-		t.Fatalf("waited %s for a 100ms bound; the bound must end the wait", waited)
+	done := make(chan result, 1)
+	go func() {
+		g, err := AcquireProject(context.Background(), root, nil, Claim{LongWaitAfter: 50 * time.Millisecond})
+		done <- result{g, err}
+	}()
+
+	select {
+	case r := <-done:
+		t.Fatalf("the waiter returned (err %v) while the holder still held the lock; a wait must end only at the grant or the end of its context", r.err)
+	case <-time.After(500 * time.Millisecond):
 	}
-	if !strings.Contains(err.Error(), "100ms") || !strings.Contains(err.Error(), "unserialized") {
-		t.Errorf("error %q must name the bound and say the run goes unserialized, so the caller's WARN is self-explaining", err)
+	hold()
+
+	select {
+	case r := <-done:
+		if r.err != nil {
+			t.Fatalf("the waiter must get the lock at the release: %v", r.err)
+		}
+		r.grant.Release()
+	case <-time.After(5 * time.Second):
+		t.Fatal("the waiter never got the lock after the release")
 	}
 }
 
-func TestAcquireWithin_AFreeLockIsTakenAndReleased(t *testing.T) {
+func TestAcquireProject_AFreeLockIsTakenAndReleased(t *testing.T) {
 	root := t.TempDir()
-	release, err := acquireWithin(context.Background(), root, MaxWait, nil)
+	release, err := Acquire(context.Background(), root, nil)
 	if err != nil {
 		t.Fatalf("a free lock must be taken: %v", err)
 	}
 	release()
-	again, err := acquireWithin(context.Background(), root, 100*time.Millisecond, nil)
+	again, err := Acquire(context.Background(), root, nil)
 	if err != nil {
 		t.Fatalf("the lock must be free again after release: %v", err)
 	}
 	again()
 }
 
-func TestAcquireWithin_TheCallersOwnDeadlineIsNotReportedAsTheBound(t *testing.T) {
+func TestAcquireProject_TheCallersOwnDeadlineIsTheErrorAndNamesNoBound(t *testing.T) {
 	root := t.TempDir()
 	hold, err := Acquire(context.Background(), root, nil)
 	if err != nil {
@@ -58,35 +70,34 @@ func TestAcquireWithin_TheCallersOwnDeadlineIsNotReportedAsTheBound(t *testing.T
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
 
-	_, err = acquireWithin(ctx, root, MaxWait, nil)
+	_, err = Acquire(ctx, root, nil)
 
-	if err == nil || strings.Contains(err.Error(), "wait bound") {
-		t.Errorf("a caller whose own deadline passed must get its own deadline error, not a claim that the %s wait bound passed; got %v", MaxWait, err)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("err = %v, want the caller's own deadline error", err)
 	}
 }
 
-func TestMaxWait_EndsBeforeAHungHolderUsesItsWholeGoTestBudget(t *testing.T) {
+func TestDefaultLongWaitAfter_ReportsBeforeAHungHoldersGoTestBudgetEnds(t *testing.T) {
 	hold, err := time.ParseDuration(addedtests.PackageTimeout)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if MaxWait <= 0 || MaxWait >= hold {
-		t.Errorf("MaxWait = %s; it must be positive and shorter than the %s a holder may run under, so a waiter behind a hung holder degrades to unserialized instead of waiting out the hang", MaxWait, hold)
+	if DefaultLongWaitAfter != 15*time.Minute || DefaultLongWaitAfter >= hold {
+		t.Errorf("DefaultLongWaitAfter = %s; it must be 15m and shorter than the %s a holder may run, so a waiter behind a hung holder says so before the hang ends", DefaultLongWaitAfter, hold)
 	}
 }
 
-func TestAcquireWithin_ResolvesTheLockAsAcquireDoes(t *testing.T) {
+func TestAcquireProject_ResolvesTheLockAsAcquireDoes(t *testing.T) {
 	root := t.TempDir()
-	hold, err := Acquire(context.Background(), root, nil)
+	var warn bytes.Buffer
+
+	grant, err := AcquireProject(context.Background(), root, &warn, Claim{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer hold()
-	var warn bytes.Buffer
-
-	_, _ = acquireWithin(context.Background(), root, 100*time.Millisecond, &warn)
+	grant.Release()
 
 	if !strings.Contains(warn.String(), "PER-WORKTREE") {
-		t.Errorf("AcquireWithin must resolve the lock exactly as Acquire does (a temp dir has no hub, so Acquire warns PER-WORKTREE); warn = %q", warn.String())
+		t.Errorf("AcquireProject must resolve the lock exactly as Acquire does (a temp dir has no hub, so it warns PER-WORKTREE); warn = %q", warn.String())
 	}
 }

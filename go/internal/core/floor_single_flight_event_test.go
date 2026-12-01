@@ -11,25 +11,21 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/verifylock"
 )
 
-func TestScopedCoverFunc_ALostSingleFlightIsAnAbnormalEventNamingTheLockPath(t *testing.T) {
+func TestScopedCoverFunc_AnUnusableLockIsAnAbnormalEventNamingTheLockPath(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	moduleDir := filepath.Join(root, "go")
 	writeCoverFixture(t, moduleDir)
-	hold, err := verifylock.Acquire(context.Background(), root, nil)
-	if err != nil {
+	lock, _ := verifylock.LockPath(root)
+	if err := os.MkdirAll(lock, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	defer hold()
-	saved := coverLockWait
-	coverLockWait = 200 * time.Millisecond
-	defer func() { coverLockWait = saved }()
 	in := ReviewInput{Cycle: 7, Workspace: t.TempDir(), Stderr: &injectedStderr{}}
-	lock, _ := verifylock.LockPath(root)
 
 	_, _, status := scopedCoverFunc(context.Background(), in, moduleDir, []string{"./p"})
 
 	raw, _ := os.ReadFile(filepath.Join(in.Workspace, "abnormal-events.jsonl"))
-	if status != coverStatusOK || !strings.Contains(string(raw), `"verify-single-flight-unavailable"`) || !strings.Contains(string(raw), lock) || !strings.Contains(string(raw), "wait bound") {
+	if status != coverStatusOK || !strings.Contains(string(raw), `"verify-single-flight-unavailable"`) || !strings.Contains(string(raw), lock) {
 		t.Errorf("status = %d, abnormal events = %q; want the unserialized run recorded with the lock path %s and the error", status, raw, lock)
 	}
 }
@@ -63,5 +59,26 @@ func TestRecordUnserializedFloor_AnAbsentWorkspaceIsReportedAndNotCreated(t *tes
 
 	if _, err := os.Stat(in.Workspace); !os.IsNotExist(err) || !strings.Contains(errOut.String(), "not recorded as an abnormal event") {
 		t.Errorf("workspace stat = %v, stderr = %q; want no workspace created and a WARN that the event was not recorded", err, errOut.String())
+	}
+}
+
+func TestScopedCoverFunc_AnUnusableLockWithAnEndedContextIsStillAnAbnormalEventAndNotAnAbandon(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	moduleDir := filepath.Join(root, "go")
+	writeCoverFixture(t, moduleDir)
+	lock, _ := verifylock.LockPath(root)
+	if err := os.MkdirAll(lock, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	in := ReviewInput{Cycle: 7, Workspace: t.TempDir(), Stderr: &injectedStderr{}}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	scopedCoverFunc(ctx, in, moduleDir, []string{"./p"})
+
+	raw, _ := os.ReadFile(filepath.Join(in.Workspace, "abnormal-events.jsonl"))
+	if !strings.Contains(string(raw), `"verify-single-flight-unavailable"`) {
+		t.Errorf("abnormal events = %q; an unusable lock is recorded even when the context has ended", raw)
 	}
 }

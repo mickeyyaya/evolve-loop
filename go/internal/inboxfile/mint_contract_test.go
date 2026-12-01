@@ -192,6 +192,41 @@ func TestMint_RefusesNonObjectInput(t *testing.T) {
 	}
 }
 
+func TestMint_QueuesBehindTheBumpLockAndLeavesNoQueueFolderInTheInbox(t *testing.T) {
+	inbox := t.TempDir()
+	queueDir := filepath.Join(inbox, ".bump.queue")
+	release, err := verifylock.AcquireAt(context.Background(), filepath.Join(inbox, ".bump.lock"), io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := inboxfile.Mint(inbox, itemJSON(t, nil), tick(1))
+		done <- err
+	}()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		if ents, err := os.ReadDir(queueDir); err == nil && len(ents) == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the waiting Mint took no ticket in .bump.queue")
+		}
+		<-time.After(10 * time.Millisecond)
+	}
+	release()
+	if err := <-done; err != nil {
+		t.Fatalf("Mint after release: %v", err)
+	}
+
+	if _, err := os.Stat(queueDir); !os.IsNotExist(err) {
+		t.Errorf("stat .bump.queue = %v, want it removed with the last ticket", err)
+	}
+	if names := jsonFiles(t, inbox); len(names) != 1 {
+		t.Errorf("inbox json files = %v, want exactly the minted item", names)
+	}
+}
+
 func TestMint_WaitsForTheBumpLockBeforeFiling(t *testing.T) {
 	inbox := t.TempDir()
 	release, err := verifylock.AcquireAt(context.Background(), filepath.Join(inbox, ".bump.lock"), io.Discard)

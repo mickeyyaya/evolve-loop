@@ -8,45 +8,122 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/verifylock"
 )
 
-func TestScopedCoverFunc_BehindAHeldLockWaitsOnlyItsBoundThenRunsUnserialized(t *testing.T) {
-	root := t.TempDir()
-	moduleDir := filepath.Join(root, "go")
+type coverRunResult struct {
+	profile string
+	status  int
+}
+
+const lockMarkerTest = "package p\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc TestMarksTheLockRecord(t *testing.T) {\n\traw, err := os.ReadFile(\"../../.evolve/evolve-verify.lock\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif err := os.WriteFile(\"../ran.marker\", raw, 0o644); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n"
+
+func lockMarkerFixture(t *testing.T, root string) (moduleDir, marker string) {
+	t.Helper()
+	moduleDir = filepath.Join(root, "go")
 	writeCoverFixture(t, moduleDir)
+	if err := os.WriteFile(filepath.Join(moduleDir, "p", "p_test.go"), []byte(lockMarkerTest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return moduleDir, filepath.Join(moduleDir, "ran.marker")
+}
+
+func scopedCoverProfileAsync(ctx context.Context, in ReviewInput, moduleDir string) <-chan coverRunResult {
+	done := make(chan coverRunResult, 1)
+	go func() {
+		profile, _, status, _ := scopedCoverProfile(ctx, in, moduleDir, []string{"./p"}, nil)
+		done <- coverRunResult{profile, status}
+	}()
+	return done
+}
+
+func TestScopedCoverProfile_BehindAHeldLockWaitsInTheQueueStartsNoGoTestAndRecordsNoAbnormalEvent(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	moduleDir, probe := lockMarkerFixture(t, root)
+	hold, err := verifylock.Acquire(context.Background(), root, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stderr := &injectedStderr{}
+	in := ReviewInput{Cycle: 7, Workspace: t.TempDir(), Stderr: stderr, LockLongWaitAfter: 100 * time.Millisecond}
+	done := scopedCoverProfileAsync(context.Background(), in, moduleDir)
+
+	waitUntil(t, "the long-wait WARN", func() bool { return strings.Contains(stderr.String(), "keeps its place in the queue") })
+	if _, err := os.Stat(probe); !os.IsNotExist(err) {
+		t.Fatalf("a go test started while another lane held the lock (probe stat %v)", err)
+	}
+	hold()
+	var got coverRunResult
+	select {
+	case got = <-done:
+	case <-time.After(30 * time.Second):
+		t.Fatal("the floor never ran after the holder released")
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(filepath.Dir(got.profile)) })
+
+	if got.status != coverStatusOK {
+		t.Errorf("status = %d, want coverStatusOK after the release", got.status)
+	}
+	if _, err := os.Stat(filepath.Join(in.Workspace, "abnormal-events.jsonl")); !os.IsNotExist(err) {
+		t.Errorf("abnormal events stat = %v, want none: a long queue is not a fault", err)
+	}
+	raw, _ := os.ReadFile(probe)
+	if !strings.Contains(string(raw), `"source":"build-floor"`) || !strings.Contains(string(raw), `"cycle":7`) {
+		t.Errorf("holder record seen by the go test = %q, want source build-floor and cycle 7", raw)
+	}
+}
+
+func TestScopedCoverProfile_AContextThatEndsInTheQueueIsAPlumbingErrorStartsNoGoTestAndLeavesNoTicket(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	moduleDir, probe := lockMarkerFixture(t, root)
+	lock, _ := verifylock.LockPath(root)
 	hold, err := verifylock.Acquire(context.Background(), root, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer hold()
-	saved := coverLockWait
-	coverLockWait = 200 * time.Millisecond
-	defer func() { coverLockWait = saved }()
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	center := signalcenter.New()
+	in := ReviewInput{Cycle: 7, Workspace: t.TempDir(), Stderr: &injectedStderr{}, Signals: center}
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 
-	var status int
-	start := time.Now()
-	stderr := captureStderr(t, func() { _, _, status = scopedCoverFunc(ctx, ReviewInput{}, moduleDir, []string{"./p"}) })
-	waited := time.Since(start)
+	got := <-scopedCoverProfileAsync(ctx, in, moduleDir)
 
-	if status != coverStatusOK {
-		t.Fatalf("status = %d, want coverStatusOK: a waiter past its bound must still run the coverage pass, unserialized", status)
+	if got.status != coverStatusPlumbingError {
+		t.Errorf("status = %d, want coverStatusPlumbingError (%d)", got.status, coverStatusPlumbingError)
 	}
-	if waited > 45*time.Second {
-		t.Fatalf("the coverage pass took %s behind a held lock with a 200ms wait bound; the wait must end at the bound, not at the caller's deadline", waited)
+	if _, err := os.Stat(probe); !os.IsNotExist(err) {
+		t.Errorf("a go test started with an ended context (probe stat %v)", err)
 	}
-	if !strings.Contains(stderr, "running unserialized") || !strings.Contains(stderr, "wait bound") {
-		t.Errorf("a waiter that gives up must say so and name the bound; stderr:\n%s", stderr)
+	queue, _ := os.ReadDir(filepath.Join(filepath.Dir(lock), "evolve-verify.queue"))
+	if len(queue) != 0 {
+		t.Errorf("tickets left in the queue: %d", len(queue))
+	}
+	var outcomes []string
+	for _, e := range center.Recent() {
+		if e.Code == signalcenter.CodeHostVerifyLockWait {
+			outcomes = append(outcomes, e.Fields["outcome"])
+		}
+	}
+	if len(outcomes) != 1 || outcomes[0] != "abandoned" {
+		t.Errorf("wait outcomes = %v, want exactly [abandoned]", outcomes)
+	}
+	if _, err := os.Stat(filepath.Join(in.Workspace, "abnormal-events.jsonl")); !os.IsNotExist(err) {
+		t.Errorf("abnormal events stat = %v, want none for an ended context", err)
 	}
 }
 
-func TestCoverLockWait_IsTheSharedVerificationWaitBound(t *testing.T) {
-	t.Parallel()
-
-	if coverLockWait != verifylock.MaxWait {
-		t.Errorf("coverLockWait = %s, want verifylock.MaxWait (%s): the floor's coverage pass waits for the host lock exactly as long as the ACS suite does", coverLockWait, verifylock.MaxWait)
+func waitUntil(t *testing.T, what string, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(20 * time.Second)
+	for !cond() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
 

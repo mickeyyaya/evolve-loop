@@ -14,6 +14,19 @@ func TestRegistry_HostDiskLowBelongsToTheHostModule(t *testing.T) {
 	}
 }
 
+func TestRegistry_HostVerifyLockLongWaitAndHeldBelongToTheHostModule(t *testing.T) {
+	t.Parallel()
+	for _, code := range []Code{CodeHostVerifyLockLongWait, CodeHostVerifyLockHeld} {
+		owner, registered := IsRegistered(code)
+		if !registered || owner != ModuleHost || !code.BelongsTo(ModuleHost) {
+			t.Errorf("owner = %q, registered = %v, want %s registered by %s", owner, registered, code, ModuleHost)
+		}
+	}
+	if CodeHostVerifyLockLongWait != "HOST_VERIFY_LOCK_LONG_WAIT" || CodeHostVerifyLockHeld != "HOST_VERIFY_LOCK_HELD" {
+		t.Errorf("the code strings changed: %s, %s", CodeHostVerifyLockLongWait, CodeHostVerifyLockHeld)
+	}
+}
+
 func TestRegistry_HostVerifyLockWaitBelongsToTheHostModule(t *testing.T) {
 	t.Parallel()
 	owner, registered := IsRegistered(CodeHostVerifyLockWait)

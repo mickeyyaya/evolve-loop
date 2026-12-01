@@ -282,8 +282,10 @@ It carries audited work forward across fleet rebases and failed cycles, and conn
   - `TestGoTestTimeouts_AreTheSharedPackageBudget` (`internal/guards`) fails any `-timeout` or `-test.timeout` in non-test code under `go/internal` or `go/cmd` whose value is not `addedtests.PackageTimeout`.
   - A go-test argv with no `-timeout` uses Go's 10 m default; `phase_bindings_selfcheck.go` and `addedtests/budget.go` stay on the protected surface.
   - **Hold time and wait time are separate budgets.** The coverage pass holds `verifylock` while it runs, up to the 20 m budget.
-  - A lane queued behind a hung holder waits at most `verifylock.MaxWait` (15 min, `coverLockWait`), then runs unserialized with a WARN (`verifylock.AcquireWithin`).
-  - Pinned by `TestScopedCoverFunc_BehindAHeldLockWaitsOnlyItsBoundThenRunsUnserialized` and `TestCoverLockWait_IsTheSharedVerificationWaitBound`.
+  - A lane queued behind a holder waits in a first-come first-served queue with no bound of its own (`verifylock.Observer.Acquire`). It never runs unserialized for a wait. At 15 minutes it prints one WARN line and emits `HOST_VERIFY_LOCK_LONG_WAIT`, and it keeps its place. `ReviewInput.LockLongWaitAfter` moves that mark in a test.
+  - When the context of the floor ends in the queue, `firstCoverPass` returns `coverStatusPlumbingError` and starts no `go test`. The ticket is removed. An unusable lock keeps the old path: the abnormal event, a WARN line and a run at the lane share.
+  - The holder record names `build-floor` and the cycle.
+  - Pinned by `TestScopedCoverProfile_BehindAHeldLockWaitsInTheQueueStartsNoGoTestAndRecordsNoAbnormalEvent`, `TestScopedCoverProfile_AContextThatEndsInTheQueueIsAPlumbingErrorStartsNoGoTestAndLeavesNoTicket` and `TestScopedCoverFunc_AnUnusableLockIsAnAbnormalEventNamingTheLockPath`.
   - `realGoUnitTest` takes no lock, and a sandboxed lane pane cannot open the lock file (`verifylock-unreachable-from-sandboxed-pane`).
   - Pinned also by `TestUnitTestArgs_RunAChangedPackageUnderTheSharedBudget`, `TestCoverTestArgs_RunTheCoveragePassUnderTheSharedBudget` and `TestTaggedTestArgs_RunAnAddedPackageUnderShipsBackstopBudget`.
 
@@ -1231,7 +1233,7 @@ The reasons that the comments of the orchestrator, phase advisor, phase binding,
 - **The apicover floor is diff-scoped.**
   - Touched-file violations hard-fail while older package debt WARNs; a coverage profile prevents false-green exports.
   - The coverage run takes `verifylock` and degrades to unserialized runs on lock contention instead of skipping.
-  - When it cannot take the lock, `ReviewInput.recordUnserializedFloor` writes `verify-single-flight-unavailable` (`TestScopedCoverFunc_ALostSingleFlightIsAnAbnormalEventNamingTheLockPath`, [internal-verifylock](internal-verifylock.md)).
+  - When the lock is unusable, `ReviewInput.recordUnserializedFloor` writes `verify-single-flight-unavailable` (`TestScopedCoverFunc_AnUnusableLockIsAnAbnormalEventNamingTheLockPath`, [internal-verifylock](internal-verifylock.md)).
 - **Packages with no Go files under the default tags are dropped before the selfcheck.** `go test` on one is a setup failure ("build constraints exclude all Go files"), not a test failure. This is the second line of defense; the first is that modern `acs` packages are not enrolled in `.apicover-enforce` (see its rationale block). Pinned by `TestBuildTagVisiblePackagesDropsACSPackages` and `TestAPICoverEnforceDoesNotEnrollModernACSPackages`.
 - **A failing package's diagnostic keeps the last 400 bytes.** `go test` writes its `--- FAIL` lines, panics and stack traces at the end, and this text is the whole story the next builder is handed. Complete output carries no elision marker, so the marker stays a trustworthy signal. Pinned by `TestBuildFloorSelfCheckFailures_KeepsTailDiagnostic`.
 - **`docsFloorWarn` is read as text by an ACS predicate.** `go/acs/cycle1151` counts the lines of that function's body (`acsassert.CountInGoFunc`, comments included) that contain `docsfloor.IsArchitectureClass(` or `docsfloor.LabelArchitecture(`, and requires exactly one labeler. A comment inside `docsFloorWarn` must never spell either call with its opening parenthesis.

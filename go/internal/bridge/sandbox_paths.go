@@ -76,7 +76,7 @@ func sandboxGitWritePaths(worktree, goos string) (writes, denies []string, err e
 	}
 	writes = []string{filepath.Join(common, "objects")}
 	if lock, hub := verifylock.LockPath(worktree); hub {
-		writes = append(writes, lock)
+		writes = append(writes, lock, verifylock.QueueDir(lock))
 	}
 	for _, name := range []string{"index", "index.lock", "HEAD", "HEAD.lock", "logs/HEAD", "logs/HEAD.lock", "COMMIT_EDITMSG"} {
 		writes = append(writes, filepath.Join(info.GitDir, name))

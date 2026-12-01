@@ -15,6 +15,21 @@ func TestFileName_IsPathInBasename(t *testing.T) {
 	}
 }
 
+func TestNextTicketName_IsTimeSequencePidAndSortsByTime(t *testing.T) {
+	early := NextTicketName(time.Unix(100, 0), 42)
+	late := NextTicketName(time.Unix(200, 0), 7)
+
+	if !strings.HasPrefix(early, "00000000100000000000-") || !strings.HasSuffix(early, "-42") {
+		t.Errorf("early ticket = %q, want the nanosecond time first and the pid last", early)
+	}
+	if !(early < late) {
+		t.Errorf("ticket names must sort by enqueue time: %q !< %q", early, late)
+	}
+	if again := NextTicketName(time.Unix(100, 0), 42); again == early {
+		t.Errorf("the sequence must make equal-time tickets differ: %q", again)
+	}
+}
+
 func TestRelease_TokenMismatchLeavesForeignLease(t *testing.T) {
 	dir := t.TempDir()
 	l, err := Acquire(context.Background(), dir, Options{})
