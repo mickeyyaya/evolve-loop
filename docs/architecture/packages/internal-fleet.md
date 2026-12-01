@@ -88,6 +88,8 @@
   - The `select` handles `ctx.Done()` once and then sets its channel to nil. A cancel with running lanes does not spin the loop.
   - The pool emits `PoolFloorHold` once when the hold starts and once when it ends. A wake runs `fill`, and then `resupply` when a slot stays free.
 
+- **`PoolTransition.Width`** (throughput T5a). Each transition carries the real width of its pool, `p.width()`: the lower of the target, the concurrency and the window, and at least 1. The decider of [internal-poolrotation](internal-poolrotation.md) needs it, because `Target` is not the width when `fleet.concurrency` is below `fleet.count`. Pinned by `TestRunPool_EachTransitionCarriesTheRealWidthOfThePool`.
+
 ## Findings
 
 - **Fleet trial #1** (cycle 467 scout H1): a dirty `.evolve/policy.json` in the main checkout killed an audit-PASSED lane at ship time. `PreflightControlPlane` moved the check to wave start.

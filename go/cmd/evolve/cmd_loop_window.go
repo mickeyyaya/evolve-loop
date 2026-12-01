@@ -188,12 +188,10 @@ func (b *loopBatchCoordinator) dispatchPool(iteration int, fleetConfig policy.Fl
 	b.floorHold = hold
 	run, mode := b.poolRunner(fleetConfig, launch.LaunchFn(), iteration)
 	ran, results, err := planAndRunPool(
-		b.ctx,
+		withPoolID(b.ctx, launch.Pool),
 		fleetConfig,
 		productionWavePreflight(b.cfg.ProjectRoot),
-		func(depth int) poolPlanFn {
-			return poolPlanner{cfg: b.cfg, storage: b.deps.Storage, stderr: b.stderr, signals: b.deps.Signals}.plan(depth)
-		},
+		b.planPool,
 		run,
 		iteration,
 	)

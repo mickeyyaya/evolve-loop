@@ -215,3 +215,15 @@ The window takes a second limit, the host ceiling. The package starts no timer f
 - **`Pool.Hold`.** It passes the `fleet.Hold` of the host sentinel to `fleet.PoolConfig`. The hold lives in the fleet pool, not in the window. A second writer of the window ceiling overwrites the host pressure value.
 - **The idle cause `disk_floor`.** `idleCause` returns it right after `system_halt` when the transition has `Held` set. The underfill WARN skips this cause, as it does for `host_pressure`, so a hold is never reported as underfill or as `supply_empty` (`TestPool_AHoldReportsDiskFloorNotUnderfill`).
 - **The code.** `LOOP_ORCH_POOL_FLOOR_HOLD` (INFO) maps from `PoolFloorHold`. It carries `held`, `live` and `target`. It is not an idle or held transition, so it never raises an underfill WARN.
+
+## Rotation record (throughput T5a, slice S1)
+
+The pool records the decision of continuous admission at each close. It changes no admission. The design is [throughput-t5a](../throughput-t5a.md). The decider is [internal-poolrotation](internal-poolrotation.md).
+
+- **The fields.** `Pool.ID` is the pool id that the loop minted. `Pool.Rotation` is a `*RotationPorts` with three function values: `Stage`, `Integration` and `FirstEnforce(pool)`. A pool with no `Rotation` writes no record. The pool tests of before keep their events.
+- **The tracker.** `Run` allocates `Pool.tracker` as a pointer, as it allocates `sysHalt`, because `Pool` is passed by value and `transition` has a value receiver. `transition` runs only on the goroutine of `fleet.RunPool`, so the tracker needs no lock. It observes each transition at each stage, so a change of the stage loses no close.
+- **The record.** `recordRotation` runs at the end of `transition`. When the tracker fires, it reads the stage, then the integration stage, then the first enforce pool. At stage `shadow` it calls `poolrotation.Decide` and publishes `LOOP_ORCH_ROTATION` with `applied=false`. At any other stage it writes nothing. Pinned by `TestRotation_AShadowPoolRecordsOneDecisionAtItsRunCapClose` and `TestRotation_AtStageOffTheTrackerWatchesButNoRecordIsWritten`.
+- **A failed port.** An error from any of the three ports publishes one `LOOP_ORCH_ROTATION_PORT_FAILED` (WARN) with the fields `pool`, `port` and `error`. The pool writes no record, does not call `Decide` and drains as before. Pinned by `TestRotation_AFailedPortWritesOneWarnAndNoRecord`.
+- **No slot sample.** The record has no field `live` and no field `target`. The live sum is in `live_sum`. So `lanetime.ReadStream` skips the record, and `IdleUse` and `SlotUse` give the same result with or without it. Pinned by `TestRotation_TheRecordChangesNoSlotSampleAndNoIdleReading`.
+- **Words.** The close words equal the idle cause words, and the kind words equal the `fleet.PoolTransitionKind` words. Pinned by `TestRotation_TheCloseWordsAreTheIdleCauseWords` and `TestRotation_TheKindWordsAreTheTransitionKinds`.
+- **`idleCause`.** Its first four cases call `poolrotation.CloseOf`, so the close order has one home.

@@ -154,12 +154,12 @@ func TestRunPool_EachResuppliedTodoIsNamedByOneTransition(t *testing.T) {
 		mu.Unlock()
 	})
 	want := []PoolTransition{
-		{Kind: PoolLaunched, Todo: "A", Live: 1, Target: 1},
-		{Kind: PoolExited, Todo: "A", Live: 0, Target: 1},
-		{Kind: PoolResupplied, Todo: "B", Live: 0, Target: 1, Pending: 1},
-		{Kind: PoolBackfilled, Todo: "B", Live: 1, Target: 1},
-		{Kind: PoolExited, Todo: "B", Live: 0, Target: 1},
-		{Kind: PoolIdle, Live: 0, Target: 1},
+		{Kind: PoolLaunched, Todo: "A", Live: 1, Target: 1, Width: 1},
+		{Kind: PoolExited, Todo: "A", Live: 0, Target: 1, Width: 1},
+		{Kind: PoolResupplied, Todo: "B", Live: 0, Target: 1, Width: 1, Pending: 1},
+		{Kind: PoolBackfilled, Todo: "B", Live: 1, Target: 1, Width: 1},
+		{Kind: PoolExited, Todo: "B", Live: 0, Target: 1, Width: 1},
+		{Kind: PoolIdle, Live: 0, Target: 1, Width: 1},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("transitions =\n%+v\nwant\n%+v", got, want)

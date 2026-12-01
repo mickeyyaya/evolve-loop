@@ -47,6 +47,7 @@ type PoolTransition struct {
 	Todo    string
 	Live    int
 	Target  int
+	Width   int
 	Pending int
 	Capped  bool
 	Stopped bool
@@ -196,7 +197,7 @@ func (p *pool) live(id string) bool {
 
 func (p *pool) emit(kind PoolTransitionKind, todo string) {
 	if p.onTransition != nil {
-		p.onTransition(PoolTransition{Kind: kind, Todo: todo, Live: len(p.running), Target: p.cfg.Target, Pending: len(p.pending), Capped: p.capped(), Stopped: p.stopped(), Held: p.holding()})
+		p.onTransition(PoolTransition{Kind: kind, Todo: todo, Live: len(p.running), Target: p.cfg.Target, Width: p.width(), Pending: len(p.pending), Capped: p.capped(), Stopped: p.stopped(), Held: p.holding()})
 	}
 }
 

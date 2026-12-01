@@ -644,6 +644,47 @@
       }
     },
     {
+      "key": "fleet.orchestrator.continuous.stage",
+      "rules": [
+        "no-registry-entry",
+        "string-typed-stage",
+        "no-signal",
+        "signal-unregistered",
+        "no-emit-site",
+        "no-would-fields",
+        "would-field-missing"
+      ],
+      "signal": "LOOP_ORCH_ROTATION",
+      "fields": [
+        "pool",
+        "stage",
+        "applied",
+        "would_rotate",
+        "would_free",
+        "rule",
+        "cause",
+        "live_sum",
+        "width",
+        "integration",
+        "first_enforce_pool",
+        "deferred"
+      ],
+      "emit_sites": [
+        {
+          "path": "internal/orchestrator/rotation.go",
+          "func": "recordRotation",
+          "ref": "CodeRotation"
+        }
+      ],
+      "promotion": {
+        "max_escapes": 0,
+        "max_false_stops": 0,
+        "min_decisions": 0,
+        "window_cycles": 0,
+        "max_false_stop_pct": 0
+      }
+    },
+    {
       "key": "audit_cascade.stage",
       "rules": [
         "no-registry-entry",

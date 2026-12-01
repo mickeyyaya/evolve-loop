@@ -244,6 +244,9 @@ var treeReadingSelections = []TestSelection{
 	{Package: "./internal/phases/ship", Tests: []string{
 		"TestLanding_OneConstructionSite",
 	}},
+	{Package: "./internal/poolrotation", Tests: []string{
+		"TestNoDecisionBuiltOutsideTheDecider",
+	}},
 	{Package: "./internal/reachabilityprobe", Tests: []string{
 		"TestBuildImportGraph_Named",
 	}},

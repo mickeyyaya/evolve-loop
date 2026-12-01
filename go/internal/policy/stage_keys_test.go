@@ -49,6 +49,7 @@ var effectiveStageDefaults = map[string]string{
 	"fleet.orchestrator.stage":                   "shadow",
 	"fleet.integration.stage":                    "shadow",
 	"fleet.orchestrator.window.adaptive.stage":   "off",
+	"fleet.orchestrator.continuous.stage":        "off",
 	"audit_cascade.stage":                        "off",
 	"isolation.i2.stage":                         "shadow",
 	"isolation.i3.stage":                         "shadow",
@@ -92,6 +93,7 @@ var effectiveStageProbes = map[string]stageProbe{
 	"workflow.findings_repair.code-review.stage": {set: "enforce", want: "shadow"},
 	"fleet.orchestrator.window.adaptive.stage":   {set: "enforce", want: "enforce", with: map[string]string{"fleet.orchestrator.stage": "enforce"}},
 	"fleet.budget.stage":                         {set: "enforce", want: "enforce"},
+	"fleet.orchestrator.continuous.stage":        {set: "shadow", want: "shadow", with: map[string]string{"fleet.orchestrator.stage": "enforce"}},
 }
 
 func probeFor(key string) stageProbe {

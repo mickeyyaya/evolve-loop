@@ -613,6 +613,7 @@ All keys are under `.evolve/policy.json` `fleet`, decoded by `policy.FleetConfig
 | `orchestrator.run_max_lanes` | int | `4 × count` | the lanes that one run launches before its boundary |
 | `orchestrator.window.start` | int | 4 | the window at the start of a run (§10). At least 1, at most `count`. |
 | `orchestrator.window.min` | int | 4 | the smallest window after a conflict (§10). At least 1, at most `window.start`. Unset, it is 4 or `window.start`, whichever is smaller. |
+| `orchestrator.continuous.stage` | `off` \| `shadow` | `off` | continuous admission ([throughput-t5a](throughput-t5a.md)). At `shadow`, the pool records at each close if the next pool can start at once, and drains as before. `enforce` is refused until slice S4. |
 
 `scheduling` goes away when the orchestrator is at `enforce`: the orchestrator always uses the pool. A policy with `scheduling` set then gets one WARN.
 
@@ -630,6 +631,8 @@ All keys are under `.evolve/policy.json` `fleet`, decoded by `policy.FleetConfig
 | `LOOP_ORCH_LANE_BACKFILLED` | `loop` | §7: a freed slot took the next admissible todo. INFO. |
 | `LOOP_ORCH_POOL_IDLE` | `loop` | §7: a slot stays free after a lane exit. INFO. |
 | `LOOP_ORCH_POOL_RESUPPLIED` | `loop` | §7: a resupply after a lane exit added a todo that the run did not hold. INFO. |
+| `LOOP_ORCH_ROTATION` | `loop` | [throughput-t5a](throughput-t5a.md): at the first free slot after a close, at `continuous.stage` `shadow`. `applied` is false. INFO. Fields `pool`, `stage`, `applied`, `would_rotate`, `would_free`, `rule`, `cause`, `live_sum`, `width`, `integration`, `first_enforce_pool`, `deferred`. |
+| `LOOP_ORCH_ROTATION_PORT_FAILED` | `loop` | a port of the rotation record failed, so the pool wrote no record. WARN. Fields `pool`, `port`, `error`. |
 | `LOOP_ORCH_LANE_STALLED` | `errors` | §8 |
 | `LOOP_ORCH_LANE_DEADLINE` | `errors` | §8 |
 | `LOOP_ORCH_LANE_LATE_EXIT` | `loop` | §8: a lane exited after its deadline. INFO. |

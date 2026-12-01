@@ -98,6 +98,13 @@ var stageSeeds = []stageSeed{
 		fields:  []string{"old", "new", "sized", "cause", "stage", "applied", "cpus", "load1", "load_per_core", "mem_available_pct", "swap_used_mb", "score"},
 		closure: []string{"internal/hostpressure"},
 	},
+	{
+		key:     "fleet.orchestrator.continuous.stage",
+		signal:  orchestrator.CodeRotation,
+		site:    gatecontract.EmitSite{Path: "internal/orchestrator/rotation.go", Func: "recordRotation", Ref: "CodeRotation"},
+		fields:  []string{"pool", "stage", "applied", "would_rotate", "would_free", "rule", "cause", "live_sum", "width", "integration", "first_enforce_pool", "deferred"},
+		closure: []string{"internal/poolrotation"},
+	},
 	{key: "audit_cascade.stage", signal: "AUDIT_CASCADE_SHADOW", closure: []string{"internal/auditcascade"}},
 	{key: "isolation.i2.stage"},
 	{key: "isolation.i3.stage"},

@@ -1073,6 +1073,12 @@ approaches / decision / results / retro) — lives at
 |---|---|
 | [architecture/throughput-t3d.md](architecture/throughput-t3d.md) | Spec of plan component T3d, re-scoped under ADR-0177: GitHub CI runs only for a release, and the local floor is the everyday verify. Host logs show `cmd/evolve` at 420.9 s to 995.3 s in the lane tiers, the longest wall of each log. Declared `go test` shards win. Slice 1 keeps the release macOS margin with a chain. Slice 2a measures the host walls for the go/no-go, and slice 2 runs a fan on the local floor. |
 
+## 2026-12-01 — Throughput T5a: the next pool admits while the last pool ends, so the pool does not drain
+
+| Document | What it records |
+|---|---|
+| [architecture/throughput-t5a.md](architecture/throughput-t5a.md) | The spec of component T5a of the 10x throughput plan, with 24 measured findings. A replay of wave 194 puts all 30.67 idle slot-hours in two drains, and the run cap began both. It scores four options and picks a rotation with no drain. At a run-cap close, the next pool admits into each slot that the closed pool frees. The spec gives one pure decider in a leaf package, 15 decisions, the enforce bar after T2b, 29 red-first tests and six build slices. Revision 2 answers the critic review: the loader no longer reads the T2b stage, and the first slice lists its five protected files. |
+
 ## 2026-12-01 — Throughput T4d: a retry cycle starts from the prior diff, and the spend limit defers and re-plans
 
 | Document | What it records |

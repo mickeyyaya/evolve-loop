@@ -19,6 +19,8 @@ type FleetOrchestratorPolicy struct {
 	FileCells            []string           `json:"file_cells,omitempty"`
 	Window               *FleetWindowPolicy `json:"window,omitempty"`
 	Capacity             map[string]float64 `json:"capacity,omitempty"`
+
+	Continuous *FleetContinuousPolicy `json:"continuous,omitempty"`
 }
 
 type FleetWindowPolicy struct {
@@ -40,6 +42,7 @@ type OrchestratorConfig struct {
 	WindowStart             int
 	WindowMin               int
 	Adaptive                AdaptiveConfig
+	Continuous              string
 	fileCells               string
 	lockTimeoutsPerCycleMax float64
 }
@@ -108,6 +111,9 @@ func (o FleetOrchestratorPolicy) validate() error {
 	if err := validateCapacity(o.Capacity); err != nil {
 		return err
 	}
+	if err := o.Continuous.validate(); err != nil {
+		return err
+	}
 	return o.Window.validate()
 }
 
@@ -159,6 +165,7 @@ func orchestratorConfig(o *FleetOrchestratorPolicy, count int) OrchestratorConfi
 	}
 	c.fileCells = strings.Join(o.FileCells, fileCellsSeparator)
 	c.lockTimeoutsPerCycleMax = o.Capacity[capacityBoundKey]
+	c.Continuous = o.Continuous.resolve()
 	c.WindowStart, c.WindowMin = o.Window.resolve()
 	if o.Window != nil {
 		c.Adaptive = o.Window.Adaptive.resolve()

@@ -13,6 +13,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/admission"
 	"github.com/mickeyyaya/evolve-loop/go/internal/cyclestate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/fleet"
+	"github.com/mickeyyaya/evolve-loop/go/internal/poolrotation"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
@@ -52,8 +53,11 @@ type Pool struct {
 	Benched       func() bool
 	Hold          fleet.Hold
 	LiveWidthFile string
+	ID            int
+	Rotation      *RotationPorts
 
 	sysHalt *atomic.Bool
+	tracker *poolrotation.Tracker
 }
 
 var transitionCodes = map[fleet.PoolTransitionKind]signalcenter.Code{
@@ -84,6 +88,7 @@ func (p Pool) Run(ctx context.Context, backlog []fleet.Todo) []fleet.Result {
 		next = in.Gate(next)
 	}
 	p.sysHalt = new(atomic.Bool)
+	p.tracker = new(poolrotation.Tracker)
 	live := new(atomic.Int64)
 	launch := p.Launch
 	if p.Leases != nil {
@@ -190,6 +195,7 @@ func (p Pool) transition(t fleet.PoolTransition) {
 		uReason := fmt.Sprintf("pool underfilled: %d of %d lanes live, min_lanes %d", t.Live, t.Target, p.MinLanes)
 		p.Publish.emitIdle(CodePoolUnderfilled, uReason, uFields, cause)
 	}
+	p.recordRotation(t)
 }
 
 func (p Pool) recover(lane Lane, ret Return) {

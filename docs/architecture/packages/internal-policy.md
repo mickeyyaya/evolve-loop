@@ -214,3 +214,12 @@
 - **The key.** `gates.identical_rebase.stage` has the type `config.GateStageSetting`. The words are `off`, `shadow` and `enforce`. The default is `shadow`. Another word is refused when the policy loads. `GatesConfig.IdenticalRebaseStage` holds the word.
 - **The wiring.** `policyStagesOf` in `cmd/evolve/cmd_cycle_config.go` copies the word into `config.PolicyStages`. Core reads it from its routing config. Pinned by `TestIdenticalRebaseStage_IsANamedStageKeyAndReadsThroughEffectiveStages` and `TestPolicyStagesOf_CarriesTheIdenticalRebaseStage`.
 - **The fail-closed policy.** A refused policy file does not set the key. The key then reads `shadow`, so a refused file never turns the skip on.
+## fleet.orchestrator.continuous (throughput T5a, slice S1)
+
+`FleetOrchestratorPolicy.Continuous` is a pointer to `FleetContinuousPolicy` (`fleet_continuous.go`). It has one key, `stage`, of the type `ContinuousStage`. The words are `off` and `shadow`. The stage key is `fleet.orchestrator.continuous.stage`, and its default is `off`.
+
+- **`enforce` is refused.** `Parse` refuses `enforce` with a message that says "built in slice S4", because no enforce branch exists yet. Slice S4 adds the value and, with it, the check that `enforce` needs `fleet.orchestrator.stage: enforce`, as the adaptive window does. Pinned by `TestFleetContinuous_EnforceIsRefusedUntilItsBranchIsBuilt`.
+- **No check over two blocks.** `shadow` loads at each orchestrator stage and with each `fleet.integration.stage`. So a one-value rollback of T2b or of the orchestrator leaves the policy loadable. A check over two blocks can make `policy.Load` fail, and each `LoadOrDefaults` reader then gets the compiled defaults. Pinned by `TestFleetContinuous_ShadowLoadsAtEveryOrchestratorStage` and `TestFleetContinuous_ARollbackOfTheIntegrationStageLeavesThePolicyLoadable`.
+- **The reader.** `OrchestratorConfig.Continuous` holds the word as written, and `""` when the key is absent. The stage reader of `stage_keys.go` maps `""` to `off`. Pinned by `TestFleetContinuous_TheStageDefaultsToOff`.
+- **Inert below enforce.** The pool records only inside the orchestrated pool, which runs at orchestrator `enforce`. At orchestrator `shadow` the key is inert. `evolve stage status` does not mark that, as it does not for the adaptive window.
+- **Errors.** Each refusal wraps `ErrFleetContinuous`.

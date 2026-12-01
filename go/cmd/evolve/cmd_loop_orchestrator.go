@@ -102,6 +102,7 @@ func (b *loopBatchCoordinator) orchestratorPool(fc policy.FleetConfig, launch fl
 		Stage:         fc.Orchestrator.Stage,
 		Window:        b.laneWindow(fc),
 		LiveWidthFile: liveWidthFile(b.cfg.EvolveDir),
+		Rotation:      b.rotationPorts(),
 	}
 }
 
@@ -125,6 +126,7 @@ func (b *loopBatchCoordinator) cellAdmissionWithFileGrain(oc policy.Orchestrator
 func (b *loopBatchCoordinator) orchestratedRun(fc policy.FleetConfig, launch fleet.LaunchFn, iteration int) poolRunFn {
 	return func(ctx context.Context, backlog []fleet.Todo, resupply poolSupplyFn) []fleet.Result {
 		pool := b.orchestratorPool(fc, launch, iteration)
+		pool.ID = poolIDOf(ctx)
 		pool.Resupply = b.orchestratorResupply(resupply, iteration)
 		intake := orchestrator.NewIntake(max(pool.Target, 1))
 		if pool.Admit != nil {

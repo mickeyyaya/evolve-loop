@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/fleet"
+	"github.com/mickeyyaya/evolve-loop/go/internal/poolrotation"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
@@ -51,15 +52,10 @@ func (p Publish) emitIdle(code signalcenter.Code, reason string, fields map[stri
 }
 
 func (p Pool) idleCause(t fleet.PoolTransition) IdleCause {
+	if closed := poolrotation.CloseOf(poolrotation.State{SystemHalt: p.systemHalted(), Held: t.Held, Stopped: t.Stopped, Capped: t.Capped}); closed != poolrotation.CloseNone {
+		return IdleCause(closed)
+	}
 	switch {
-	case p.systemHalted():
-		return CauseSystemHalt
-	case t.Held:
-		return CauseDiskFloor
-	case t.Stopped:
-		return CauseOperatorStop
-	case t.Capped:
-		return CauseRunCap
 	case p.FamilyHolds.Summary() != "":
 		return CauseFamilyHeld
 	case t.Pending == 0:

@@ -1075,3 +1075,12 @@ The measurements and the reasons are in the package note. The new package is not
 ## The identical-rebase stage and the time of each gate (10x T2a)
 
 `policyStagesOf` copies `gates.identical_rebase.stage` into `config.PolicyStages`, so core reads the stage from its routing config ([internal-policy](internal-policy.md#gatesidentical_rebase-10x-t2a)). `composedGateRun.gate` times each composed gate and sets `GateOutcome.Elapsed` for a pass and a fail. `evolve stage verify gates.identical_rebase.stage` scores the key with the scorer `identical-rebase` and reads `ready` only at 70 clean decisions. Pinned by `TestStageVerify_TheIdenticalRebaseKeyNeedsSeventyDecisions`. The slice adds no verb and no flag.
+## The rotation record wiring (throughput T5a, slice S1)
+
+`cmd_loop_rotation.go` wires the ports of the rotation record. The design is [throughput-t5a](../throughput-t5a.md).
+
+- **The pool id.** `dispatchPool` puts `launch.Pool` in the run context (`withPoolID`). `orchestratedRun` reads it (`poolIDOf`) into `orchestrator.Pool.ID`. The spec names a parameter on three functions, but a context value keeps the signatures that about 35 tests call. A pool with no id has id 0. Pinned by `TestDispatchPool_GivesTheMintedPoolIDToTheRotationRecord` and `TestPoolID_TheContextCarriesTheMintedIDAndDefaultsToZero`.
+- **The stage port.** `continuousStage` reads `fleet.orchestrator.continuous.stage` through `policy.Load` at each close. A policy that does not load is an error, not the compiled defaults. Pinned by `TestOrchestratedRun_TheStageIsReadAtTheCloseNotAtThePoolStart` and `TestOrchestratedRun_APolicyThatDoesNotLoadAtTheCloseWritesOneWarnAndNoRecord`.
+- **The integration port.** It is `integrationStage`, which reads the policy. From slice S3 it reads the stage that the driver admitted.
+- **The first-enforce port.** `firstEnforcePool` calls `integration.HeldBy(store, 0)` and returns `held && by == pool`. `HeldBy(store, pool)` gives `held=false` for the first enforce pool itself. The store is `waveStoreOf`. Pinned by `TestOrchestratedRun_TheRotationRecordNamesTheMintedPoolAndTheFirstEnforcePool`.
+- **The seam.** `loopBatchCoordinator.poolPlan` replaces the planner of `dispatchPool` in a test, as `newDriver` does for the driver.

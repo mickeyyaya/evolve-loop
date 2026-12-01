@@ -931,3 +931,5 @@
 ./internal/cli/gccmd
 ./internal/gctest
 ./internal/cli/clilint
+# the pool close decider of continuous admission (throughput T5a). 100% API + 100% line coverage gated.
+./internal/poolrotation
