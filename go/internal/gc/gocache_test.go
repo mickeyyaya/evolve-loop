@@ -467,24 +467,23 @@ func TestTrimGoCache_EmptyExecutableDirIsTrimmedAndUnreadableInnerTreeIsReported
 	}
 }
 
-func TestTrimGoCache_CapSkipsHeldExecutableDirAndTakesNextUnheldEntry(t *testing.T) {
+func TestTrimGoCache_CapTakesTheLeastRecentExecutableDirFirst(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
 	dir := t.TempDir()
-	heldDir := makeExecutableDir(t, dir, "0a/0a01-d", map[string]int{"exe": 500}, 20*time.Hour, now)
-	freeDir := makeExecutableDir(t, dir, "0b/0b01-d", map[string]int{"exe": 400}, 10*time.Hour, now)
-	held := func(p string) (bool, error) { return p == heldDir, nil }
+	oldDir := makeExecutableDir(t, dir, "0a/0a01-d", map[string]int{"exe": 500}, 20*time.Hour, now)
+	newDir := makeExecutableDir(t, dir, "0b/0b01-d", map[string]int{"exe": 400}, 10*time.Hour, now)
 
-	rep := TrimGoCache(dir, GoCacheBounds{Now: now, MaxBytes: 600}, os.RemoveAll, SparingHeld(held))
+	rep := TrimGoCache(dir, GoCacheBounds{Now: now, MaxBytes: 600}, os.RemoveAll)
 
-	if want := (CacheTrimReport{CapFiles: 1, CapBytes: 400, RemainingBytes: 500}); !reflect.DeepEqual(rep, want) {
+	if want := (CacheTrimReport{CapFiles: 1, CapBytes: 500, RemainingBytes: 400}); !reflect.DeepEqual(rep, want) {
 		t.Fatalf("report = %+v, want %+v", rep, want)
 	}
-	if _, err := os.Stat(heldDir); err != nil {
-		t.Errorf("held dir removed: %v", err)
+	if _, err := os.Stat(oldDir); !os.IsNotExist(err) {
+		t.Errorf("least recent dir survived: %v", err)
 	}
-	if _, err := os.Stat(freeDir); !os.IsNotExist(err) {
-		t.Errorf("unheld dir survived although cache remained over cap: %v", err)
+	if _, err := os.Stat(newDir); err != nil {
+		t.Errorf("more recent dir removed: %v", err)
 	}
 }
 
@@ -498,40 +497,6 @@ func TestListShard_IgnoresArchiveNamedDirectoryWithoutDSuffix(t *testing.T) {
 
 	if len(entries) != 0 || len(errs) != 0 {
 		t.Fatalf("entries=%+v errs=%q, want archive-named directory ignored", entries, errs)
-	}
-}
-
-func TestTrimGoCache_AgeTrimSparesHeldDirAndReportsLivenessFailure(t *testing.T) {
-	t.Parallel()
-	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
-	dir := t.TempDir()
-	heldDir := makeExecutableDir(t, dir, "0a/0a01-d", map[string]int{"exe": 500}, 30*time.Hour, now)
-	freeDir := makeExecutableDir(t, dir, "0b/0b01-d", map[string]int{"exe": 400}, 30*time.Hour, now)
-
-	rep := TrimGoCache(dir, ageOnly(now), os.RemoveAll, SparingHeld(func(p string) (bool, error) {
-		return p == heldDir, nil
-	}))
-
-	if want := (CacheTrimReport{Files: 1, Bytes: 400, RemainingBytes: 500}); !reflect.DeepEqual(rep, want) {
-		t.Fatalf("report = %+v, want %+v", rep, want)
-	}
-	if _, err := os.Stat(heldDir); err != nil {
-		t.Errorf("held stale dir removed: %v", err)
-	}
-	if _, err := os.Stat(freeDir); !os.IsNotExist(err) {
-		t.Errorf("free stale dir survived: %v", err)
-	}
-
-	probeErr := errors.New("lsof failed")
-	errRep := TrimGoCache(dir, ageOnly(now), os.RemoveAll, SparingHeld(func(string) (bool, error) {
-		return false, probeErr
-	}))
-
-	if errRep.Files != 0 || len(errRep.Errors) != 1 || !strings.Contains(errRep.Errors[0], "liveness unknown") {
-		t.Fatalf("errRep = %+v, want liveness error recorded and held dir spared", errRep)
-	}
-	if _, err := os.Stat(heldDir); err != nil {
-		t.Errorf("dir with unknown liveness was removed: %v", err)
 	}
 }
 

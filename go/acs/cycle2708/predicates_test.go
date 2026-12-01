@@ -8,7 +8,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -63,15 +62,12 @@ func buildCache(t *testing.T, now time.Time, files []cacheFile) string {
 	return dir
 }
 
-func notHeld(string) (bool, error) { return false, nil }
-
-func trimContext(dir string, pol gc.Policy, held func(string) (bool, error)) gc.CheckContext {
+func trimContext(dir string, pol gc.Policy) gc.CheckContext {
 	return gc.CheckContext{
 		Policy: pol,
 		GoCache: gc.GoCacheSource{
-			Dir:  dir,
-			Now:  func() time.Time { return fixtureNow },
-			Held: held,
+			Dir: dir,
+			Now: func() time.Time { return fixtureNow },
 		},
 	}
 }
@@ -136,7 +132,7 @@ func TestC2708_001_TheAgeRuleListsEachUnusedEntryWithItsSizeAndAge(t *testing.T)
 		{"trim.txt", 10, 40 * time.Hour},
 		{"fuzz/0a1b-a", 10, 40 * time.Hour},
 	})
-	got := scanByRel(t, dir, trimContext(dir, gc.Policy{GoCacheTTLHours: 24}, notHeld))
+	got := scanByRel(t, dir, trimContext(dir, gc.Policy{GoCacheTTLHours: 24}))
 	wantItem(t, got, "00/0a1b-a", "remove", agedRule, 10, 30*time.Hour)
 	wantItem(t, got, "ff/ff01-d", "remove", agedRule, 25, 31*time.Hour)
 	if len(got) != 2 {
@@ -150,7 +146,7 @@ func TestC2708_002_TheCapRuleListsTheLeastRecentlyUsedEntryAndAgeOffListsNoAgeEn
 		{"bb/bb01-a", sixHundredMB, 4 * time.Hour},
 		{"cc/cc01-a", 10, 1 * time.Hour},
 	})
-	got := scanByRel(t, dir, trimContext(dir, gc.Policy{GoCacheMaxGB: 1}, notHeld))
+	got := scanByRel(t, dir, trimContext(dir, gc.Policy{GoCacheMaxGB: 1}))
 	wantItem(t, got, "aa/aa01-a", "remove", cappedRule, sixHundredMB, 5*time.Hour)
 	if len(got) != 1 {
 		t.Errorf("listed %d entries, want only the oldest one over the cap: %+v", len(got), got)
@@ -162,41 +158,34 @@ func TestC2708_003_AnEntryTheAgeRuleTakesIsNeverCountedAgainstTheCap(t *testing.
 		{"00/0a1b-a", sixHundredMB, 30 * time.Hour},
 		{"aa/aa01-a", sixHundredMB, 5 * time.Hour},
 	})
-	got := scanByRel(t, dir, trimContext(dir, gc.Policy{GoCacheTTLHours: 24, GoCacheMaxGB: 1}, notHeld))
+	got := scanByRel(t, dir, trimContext(dir, gc.Policy{GoCacheTTLHours: 24, GoCacheMaxGB: 1}))
 	wantItem(t, got, "00/0a1b-a", "remove", agedRule, sixHundredMB, 30*time.Hour)
 	if len(got) != 1 {
 		t.Errorf("listed %d entries, want the age victim alone (the rest fits the cap): %+v", len(got), got)
 	}
 }
 
-func TestC2708_004_AHeldEntryAndAnEntryOfUnknownLivenessAreListedButSpared(t *testing.T) {
+func TestC2708_004_AnEntryInsideTheInUseWindowIsNotListedAndEveryAgedEntryIsRemovedByUseTimeAlone(t *testing.T) {
 	dir := buildCache(t, fixtureNow, []cacheFile{
 		{"00/0a1b-a", 10, 30 * time.Hour},
 		{"00/0a1c-a", 10, 30 * time.Hour},
-		{"00/0a1d-a", 10, 30 * time.Hour},
+		{"00/0a1d-a", 10, 30 * time.Minute},
 	})
-	held := func(p string) (bool, error) {
-		switch filepath.Base(p) {
-		case "0a1b-a":
-			return true, nil
-		case "0a1c-a":
-			return false, errors.New("lsof unavailable")
-		}
-		return false, nil
-	}
-	cc := trimContext(dir, gc.Policy{GoCacheTTLHours: 24}, held)
+	cc := trimContext(dir, gc.Policy{GoCacheTTLHours: 24})
 	got := scanByRel(t, dir, cc)
-	wantItem(t, got, "00/0a1b-a", "spare_held", agedRule, 10, 30*time.Hour)
-	wantItem(t, got, "00/0a1c-a", "spare_unknown", agedRule, 10, 30*time.Hour)
-	wantItem(t, got, "00/0a1d-a", "remove", agedRule, 10, 30*time.Hour)
+	wantItem(t, got, "00/0a1b-a", "remove", agedRule, 10, 30*time.Hour)
+	wantItem(t, got, "00/0a1c-a", "remove", agedRule, 10, 30*time.Hour)
+	if _, listed := got["00/0a1d-a"]; listed || len(got) != 2 {
+		t.Errorf("Scan listed %d entries, want the 2 aged entries and not the entry inside the in-use window: %+v", len(got), got)
+	}
 	if err := goCacheCheck(t).Apply(context.Background(), cc); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
-	if !exists(dir, "00/0a1b-a") || !exists(dir, "00/0a1c-a") {
-		t.Errorf("Apply removed a spared entry")
+	if exists(dir, "00/0a1b-a") || exists(dir, "00/0a1c-a") {
+		t.Errorf("Apply left an aged entry in place")
 	}
-	if exists(dir, "00/0a1d-a") {
-		t.Errorf("Apply left the unheld age victim in place")
+	if !exists(dir, "00/0a1d-a") {
+		t.Errorf("Apply removed an entry inside the in-use window")
 	}
 }
 
@@ -209,7 +198,7 @@ func TestC2708_005_ScanRemovesNothingAndApplyRemovesExactlyTheListedRemoveEntrie
 		{"ff/ff01-d/payload", 25, 31 * time.Hour},
 		{"README", 10, 50 * time.Hour},
 	})
-	cc := trimContext(dir, gc.Policy{GoCacheTTLHours: 24, GoCacheMaxGB: 1}, notHeld)
+	cc := trimContext(dir, gc.Policy{GoCacheTTLHours: 24, GoCacheMaxGB: 1})
 	planned := scanByRel(t, dir, cc)
 	if len(planned) != 3 {
 		t.Fatalf("planned %d entries, want the 2 age victims and the 1 cap victim: %+v", len(planned), planned)
@@ -236,7 +225,7 @@ func TestC2708_005_ScanRemovesNothingAndApplyRemovesExactlyTheListedRemoveEntrie
 
 func TestC2708_006_AMissingCacheDirIsAnErrorForScanAndApply(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "absent")
-	cc := trimContext(missing, gc.Policy{GoCacheTTLHours: 24}, notHeld)
+	cc := trimContext(missing, gc.Policy{GoCacheTTLHours: 24})
 	if items, err := goCacheCheck(t).Scan(context.Background(), cc); err == nil {
 		t.Errorf("Scan of a missing cache returned %+v with no error", items)
 	}
@@ -314,8 +303,8 @@ func fileDigest(t *testing.T, path string) string {
 func TestC2708_009_TheExistingGoCacheTestsAreUnchangedAndPass(t *testing.T) {
 	mod := acsassert.GoModuleDir(t)
 	pinned := map[string]string{
-		"internal/gc/gocache_test.go":               "f327fc7994310c749b73c16cad4807af5727e5a4e55e18d0be63b5178e249e1a",
-		"internal/cli/gccmd/cmd_gc_gocache_test.go": "2d6135a30a1b66153a95ccc48f11ee8cb2509fd91f77290cbbfe31fe1ffe2f93",
+		"internal/gc/gocache_test.go":               "ef51fe8e6fcff6930f8d3888c93119c5a4fdcc8c0cb872acc79ee41a63563c96",
+		"internal/cli/gccmd/cmd_gc_gocache_test.go": "a76a3377b55bfc53a1e7558015f8d128132adb1aca7dec991a56702e8df782c7",
 	}
 	for rel, want := range pinned {
 		if got := fileDigest(t, filepath.Join(mod, filepath.FromSlash(rel))); got != want {
@@ -335,11 +324,11 @@ func TestC2708_009_TheExistingGoCacheTestsAreUnchangedAndPass(t *testing.T) {
 	acsassert.GoTests(t, acsassert.GoTestSpec{
 		Dir:     mod,
 		Package: "./internal/cli/gccmd",
-		Pattern: "^(TestRunGC_TrimsGoBuildCacheEntriesUnusedPastThePolicyTTL|TestRunGC_TrimsTheGoBuildCacheToItsCapLeastRecentlyUsedFirst|TestGCGoCache_UsesRemoveAllForExecutableDirsAndSparesHeldOnes)$",
+		Pattern: "^(TestRunGC_TrimsGoBuildCacheEntriesUnusedPastThePolicyTTL|TestRunGC_TrimsTheGoBuildCacheToItsCapLeastRecentlyUsedFirst|TestGCGoCache_TrimsExecutableDirsWithRemoveAllAndNeverStartsLsof)$",
 		Names: []string{
 			"TestRunGC_TrimsGoBuildCacheEntriesUnusedPastThePolicyTTL",
 			"TestRunGC_TrimsTheGoBuildCacheToItsCapLeastRecentlyUsedFirst",
-			"TestGCGoCache_UsesRemoveAllForExecutableDirsAndSparesHeldOnes",
+			"TestGCGoCache_TrimsExecutableDirsWithRemoveAllAndNeverStartsLsof",
 		},
 	})
 }

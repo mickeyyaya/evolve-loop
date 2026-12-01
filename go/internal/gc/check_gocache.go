@@ -10,9 +10,8 @@ import (
 )
 
 type GoCacheSource struct {
-	Dir  string
-	Now  func() time.Time
-	Held func(path string) (bool, error)
+	Dir string
+	Now func() time.Time
 }
 
 type gocacheCheck struct{}
@@ -27,12 +26,9 @@ func (src GoCacheSource) bounds(pol Policy) GoCacheBounds {
 	return GoCacheBounds{Now: now(), UnusedFor: time.Duration(pol.GoCacheTTLHours) * time.Hour, MaxBytes: pol.GoCacheMaxBytes()}
 }
 
-func goCacheItem(d goCacheDecision, rule string, now time.Time) CheckItem {
-	evidence := fmt.Sprintf("size=%d age=%s", d.entry.size, now.Sub(d.entry.mtime))
-	if d.err != nil {
-		evidence += fmt.Sprintf("; spared: liveness unknown: %v", d.err)
-	}
-	return CheckItem{Subject: d.entry.path(), Action: string(d.action), Rule: rule, Evidence: evidence}
+func goCacheItem(e goCacheEntry, rule string, now time.Time) CheckItem {
+	evidence := fmt.Sprintf("size=%d age=%s", e.size, now.Sub(e.mtime))
+	return CheckItem{Subject: e.path(), Action: string(tempActionRemove), Rule: rule, Evidence: evidence}
 }
 
 func (gocacheCheck) Scan(_ context.Context, cc CheckContext) ([]CheckItem, error) {
@@ -52,11 +48,10 @@ func (gocacheCheck) Scan(_ context.Context, cc CheckContext) ([]CheckItem, error
 	unused, rest := splitUnused(entries, b)
 	items := []CheckItem{}
 	for _, e := range unused {
-		action, err := decideHold(e.path(), src.Held)
-		items = append(items, goCacheItem(goCacheDecision{entry: e, action: action, err: err}, "gocache.age", b.Now))
+		items = append(items, goCacheItem(e, "gocache.age", b.Now))
 	}
-	for _, d := range decideOverCap(rest, b, src.Held) {
-		items = append(items, goCacheItem(d, "gocache.cap", b.Now))
+	for _, e := range leastRecentlyUsedOverCap(rest, b) {
+		items = append(items, goCacheItem(e, "gocache.cap", b.Now))
 	}
 	return items, nil
 }
@@ -69,15 +64,9 @@ func (gocacheCheck) Apply(_ context.Context, cc CheckContext) error {
 	if _, err := os.Stat(src.Dir); err != nil {
 		return fmt.Errorf("go build cache %s: %w", src.Dir, err)
 	}
-	rep := TrimGoCache(src.Dir, src.bounds(cc.Policy), os.RemoveAll, SparingHeld(src.Held))
-	var failures []string
-	for _, e := range rep.Errors {
-		if !strings.HasPrefix(e, "spared ") {
-			failures = append(failures, e)
-		}
-	}
-	if len(failures) > 0 {
-		return errors.New(strings.Join(failures, "; "))
+	rep := TrimGoCache(src.Dir, src.bounds(cc.Policy), os.RemoveAll)
+	if len(rep.Errors) > 0 {
+		return errors.New(strings.Join(rep.Errors, "; "))
 	}
 	return nil
 }

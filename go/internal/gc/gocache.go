@@ -51,18 +51,14 @@ type goCacheEntry struct {
 
 func (e goCacheEntry) path() string { return filepath.Join(e.shard, e.name) }
 
-func TrimGoCache(dir string, b GoCacheBounds, remove func(string) error, opts ...TempOption) CacheTrimReport {
-	var cfg tempConfig
-	for _, o := range opts {
-		o(&cfg)
-	}
+func TrimGoCache(dir string, b GoCacheBounds, remove func(string) error) CacheTrimReport {
 	entries, errs := listGoCache(dir)
 	sortLeastRecentlyUsedFirst(entries)
 	rep := CacheTrimReport{Errors: errs, RemainingBytes: totalSize(entries)}
 	unused, rest := splitUnused(entries, b)
-	overCap := selectOverCap(rest, b, cfg.held, &rep.Errors)
-	rep.Files, rep.Bytes = rep.releaseVictims(unused, b.unusedBefore(), remove, cfg.held)
-	rep.CapFiles, rep.CapBytes = rep.releaseVictims(overCap, b.Now.Add(-GoCacheInUseWindow), remove, nil)
+	overCap := leastRecentlyUsedOverCap(rest, b)
+	rep.Files, rep.Bytes = rep.release(unused, b.unusedBefore(), remove)
+	rep.CapFiles, rep.CapBytes = rep.release(overCap, b.Now.Add(-GoCacheInUseWindow), remove)
 	rep.RemainingBytes -= rep.Bytes + rep.CapBytes
 	return rep
 }
@@ -197,79 +193,23 @@ func sortLeastRecentlyUsedFirst(entries []goCacheEntry) {
 }
 
 func leastRecentlyUsedOverCap(leastRecentFirst []goCacheEntry, b GoCacheBounds) []goCacheEntry {
-	return selectOverCap(leastRecentFirst, b, nil, nil)
-}
-
-func sparedByHolder(path string, held func(string) (bool, error), errs *[]string) bool {
-	if held == nil {
-		return false
-	}
-	isHeld, err := held(path)
-	if err != nil {
-		*errs = append(*errs, fmt.Sprintf("spared %s: liveness unknown: %v", path, err))
-		return true
-	}
-	return isHeld
-}
-
-type goCacheDecision struct {
-	entry  goCacheEntry
-	action tempAction
-	err    error
-}
-
-func decideHold(path string, held func(string) (bool, error)) (tempAction, error) {
-	if held == nil {
-		return tempActionRemove, nil
-	}
-	isHeld, err := held(path)
-	switch {
-	case err != nil:
-		return tempActionSpareUnknown, err
-	case isHeld:
-		return tempActionSpareHeld, nil
-	}
-	return tempActionRemove, nil
-}
-
-func decideOverCap(leastRecentFirst []goCacheEntry, b GoCacheBounds, held func(string) (bool, error)) []goCacheDecision {
 	total := totalSize(leastRecentFirst)
 	if b.MaxBytes <= 0 || total <= b.MaxBytes {
 		return nil
 	}
 	inUseSince := b.Now.Add(-GoCacheInUseWindow)
-	var decisions []goCacheDecision
+	var victims []goCacheEntry
 	for _, e := range leastRecentFirst {
 		if total <= b.MaxBytes || !e.mtime.Before(inUseSince) {
 			break
 		}
-		action, err := decideHold(e.path(), held)
-		decisions = append(decisions, goCacheDecision{entry: e, action: action, err: err})
-		if action == tempActionRemove {
-			total -= e.size
-		}
-	}
-	return decisions
-}
-
-func selectOverCap(leastRecentFirst []goCacheEntry, b GoCacheBounds, held func(string) (bool, error), errs *[]string) []goCacheEntry {
-	var victims []goCacheEntry
-	for _, d := range decideOverCap(leastRecentFirst, b, held) {
-		switch d.action {
-		case tempActionRemove:
-			victims = append(victims, d.entry)
-		case tempActionSpareUnknown:
-			*errs = append(*errs, fmt.Sprintf("spared %s: liveness unknown: %v", d.entry.path(), d.err))
-		}
+		victims = append(victims, e)
+		total -= e.size
 	}
 	return victims
 }
 
 func (r *CacheTrimReport) release(victims []goCacheEntry, unusedBefore time.Time, remove func(string) error) (files int, bytes int64) {
-	return r.releaseVictims(victims, unusedBefore, remove, nil)
-}
-
-func (r *CacheTrimReport) releaseVictims(victims []goCacheEntry, unusedBefore time.Time, remove func(string) error, held func(string) (bool, error)) (files int, bytes int64) {
 	for _, e := range victims {
 		mtime, ok, err := entryMtime(e)
 		if err != nil {
@@ -277,9 +217,6 @@ func (r *CacheTrimReport) releaseVictims(victims []goCacheEntry, unusedBefore ti
 			continue
 		}
 		if ok && !mtime.Before(unusedBefore) {
-			continue
-		}
-		if ok && sparedByHolder(e.path(), held, &r.Errors) {
 			continue
 		}
 		if err := remove(e.path()); err != nil && !errors.Is(err, fs.ErrNotExist) {

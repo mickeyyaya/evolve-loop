@@ -19,15 +19,15 @@ import (
 )
 
 type midWaveFixture struct {
-	root       string
-	tmp        string
-	heldTemp   string
-	staleTemp  string
-	liveSocket string
-	freshEntry string
-	mappedDir  string
-	staleEntry string
-	cacheDir   string
+	root        string
+	tmp         string
+	heldTemp    string
+	staleTemp   string
+	liveSocket  string
+	freshEntry  string
+	staleExeDir string
+	staleEntry  string
+	cacheDir    string
 }
 
 func newMidWaveFixture(t *testing.T) midWaveFixture {
@@ -46,7 +46,7 @@ func newMidWaveFixture(t *testing.T) midWaveFixture {
 	gctest.WritePolicy(t, root, `{"go_cache_ttl_hours":24,"temp_ttl_hours":1}`)
 	tmp := t.TempDir()
 	t.Setenv("TMPDIR", tmp)
-	f := midWaveFixture{root: root, tmp: tmp, staleEntry: stale, freshEntry: fresh, mappedDir: mapped, cacheDir: cacheDir,
+	f := midWaveFixture{root: root, tmp: tmp, staleEntry: stale, freshEntry: fresh, staleExeDir: mapped, cacheDir: cacheDir,
 		heldTemp: filepath.Join(tmp, "go-build111111"), staleTemp: filepath.Join(tmp, "go-build222222"), liveSocket: filepath.Join(tmp, "tmux-live-sockets")}
 	for _, dir := range []string{f.heldTemp, f.staleTemp, f.liveSocket} {
 		if err := os.Mkdir(dir, 0o755); err != nil {
@@ -69,7 +69,7 @@ func (f midWaveFixture) run(t *testing.T, mutate func(*gcRun)) MidWaveRun {
 			r.cancellable = true
 			r.exec = func(_ context.Context, name, _ string, _, _ []string, _ io.Reader, out, _ io.Writer) (int, error) {
 				if name == "lsof" {
-					_, _ = io.WriteString(out, "p4242\nn"+f.heldTemp+"\nn"+f.mappedDir+"\n")
+					_, _ = io.WriteString(out, "p4242\nn"+f.heldTemp+"\nn"+f.staleExeDir+"\n")
 				}
 				return 0, nil
 			}
@@ -95,13 +95,13 @@ func TestMidWave_LeavesLiveResourcesInPlace(t *testing.T) {
 	if out.Skipped != "" || out.Err != "" {
 		t.Fatalf("the run did not complete: %+v", out)
 	}
-	for name, path := range map[string]string{"held temp dir": f.heldTemp, "fresh cache entry": f.freshEntry, "mapped -d dir": f.mappedDir, "live socket dir": f.liveSocket} {
+	for name, path := range map[string]string{"held temp dir": f.heldTemp, "fresh cache entry": f.freshEntry, "live socket dir": f.liveSocket} {
 		if gone(path) {
 			t.Errorf("the mid-wave run removed the %s %s", name, path)
 		}
 	}
-	if !gone(f.staleEntry) || !gone(f.staleTemp) {
-		t.Errorf("the run kept a stale resource: cache entry %v temp %v", !gone(f.staleEntry), !gone(f.staleTemp))
+	if !gone(f.staleEntry) || !gone(f.staleTemp) || !gone(f.staleExeDir) {
+		t.Errorf("the run kept a stale resource: cache entry %v temp %v mapped dir %v", !gone(f.staleEntry), !gone(f.staleTemp), !gone(f.staleExeDir))
 	}
 }
 
@@ -116,7 +116,7 @@ func TestMidWave_RunsOnlyCacheScope(t *testing.T) {
 		r.cancellable = true
 		r.exec = func(_ context.Context, name, _ string, _, _ []string, _ io.Reader, out, _ io.Writer) (int, error) {
 			if name == "lsof" {
-				_, _ = io.WriteString(out, "p4242\nn"+f.heldTemp+"\nn"+f.mappedDir+"\n")
+				_, _ = io.WriteString(out, "p4242\nn"+f.heldTemp+"\nn"+f.staleExeDir+"\n")
 			}
 			return 0, nil
 		}
@@ -130,7 +130,7 @@ func TestMidWave_RunsOnlyCacheScope(t *testing.T) {
 	if signalled != 0 {
 		t.Fatalf("the mid-wave run signalled %d processes", signalled)
 	}
-	want := []string{"remove 0a1b2c-d", "removeAll go-build222222"}
+	want := []string{"removeAll 0c1b2c-d", "remove 0a1b2c-d", "removeAll go-build222222"}
 	if strings.Join(steps, ",") != strings.Join(want, ",") {
 		t.Fatalf("removals = %v, want exactly the cache step and the temp step %v", steps, want)
 	}

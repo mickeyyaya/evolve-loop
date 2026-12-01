@@ -174,14 +174,14 @@ func TestGCGoCache_AHostWithoutGoHasNoCacheToTrimWhileAnUnusableCacheFailsTheSte
 	}
 }
 
-func TestGCGoCache_UsesRemoveAllForExecutableDirsAndSparesHeldOnes(t *testing.T) {
+func TestGCGoCache_TrimsExecutableDirsWithRemoveAllAndNeverStartsLsof(t *testing.T) {
 	cache := t.TempDir()
 	t.Setenv("GOCACHE", cache)
-	heldDir := filepath.Join(cache, "0a", "0a01-d")
+	oldDir := filepath.Join(cache, "0a", "0a01-d")
 	freeDir := filepath.Join(cache, "0b", "0b01-d")
 	staleFile := filepath.Join(cache, "0c", "0c01-a")
 	old := time.Now().Add(-30 * time.Hour)
-	for _, f := range []string{filepath.Join(heldDir, "exe"), filepath.Join(freeDir, "exe"), staleFile} {
+	for _, f := range []string{filepath.Join(oldDir, "exe"), filepath.Join(freeDir, "exe"), staleFile} {
 		if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -192,16 +192,16 @@ func TestGCGoCache_UsesRemoveAllForExecutableDirsAndSparesHeldOnes(t *testing.T)
 			t.Fatal(err)
 		}
 	}
-	for _, d := range []string{heldDir, freeDir} {
+	for _, d := range []string{oldDir, freeDir} {
 		if err := os.Chtimes(d, old, old); err != nil {
 			t.Fatal(err)
 		}
 	}
 	var stdout, stderr bytes.Buffer
 	r := newGCRun(context.Background(), false, &stdout, &stderr, testDeps())
-	r.exec = func(_ context.Context, name, _ string, _, _ []string, _ io.Reader, out, _ io.Writer) (int, error) {
+	r.exec = func(_ context.Context, name, _ string, _, _ []string, _ io.Reader, _, _ io.Writer) (int, error) {
 		if name == "lsof" {
-			_, _ = io.WriteString(out, "p4242\nn"+filepath.Join(heldDir, "exe")+"\n")
+			t.Errorf("the go build cache trim started lsof")
 		}
 		return 0, nil
 	}
@@ -214,8 +214,8 @@ func TestGCGoCache_UsesRemoveAllForExecutableDirsAndSparesHeldOnes(t *testing.T)
 	if failed {
 		t.Fatalf("goCache failed: stderr=%s", stderr.String())
 	}
-	if _, err := os.Stat(heldDir); err != nil {
-		t.Errorf("held dir removed: %v", err)
+	if _, err := os.Stat(oldDir); !os.IsNotExist(err) {
+		t.Errorf("stale dir survived: %v", err)
 	}
 	if _, err := os.Stat(freeDir); !os.IsNotExist(err) {
 		t.Errorf("free dir survived: %v", err)
@@ -223,7 +223,7 @@ func TestGCGoCache_UsesRemoveAllForExecutableDirsAndSparesHeldOnes(t *testing.T)
 	if _, err := os.Stat(staleFile); !os.IsNotExist(err) {
 		t.Errorf("stale file survived: %v", err)
 	}
-	if len(removedDirs) != 1 || removedDirs[0] != freeDir || len(removedFiles) != 1 || removedFiles[0] != staleFile {
+	if len(removedDirs) != 2 || len(removedFiles) != 1 || removedFiles[0] != staleFile {
 		t.Errorf("removedDirs=%v removedFiles=%v", removedDirs, removedFiles)
 	}
 }

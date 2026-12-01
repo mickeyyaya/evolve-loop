@@ -3,9 +3,6 @@
 package cycle2613
 
 import (
-	"context"
-	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -70,16 +67,6 @@ func exists(p string) bool {
 	return err == nil
 }
 
-func lsofListing(openPaths ...string) func(context.Context, string, string, []string, []string, io.Reader, io.Writer, io.Writer) (int, error) {
-	return func(_ context.Context, _, _ string, _, _ []string, _ io.Reader, stdout, _ io.Writer) (int, error) {
-		fmt.Fprint(stdout, "p4242\n")
-		for _, p := range openPaths {
-			fmt.Fprintf(stdout, "n%s\n", p)
-		}
-		return 0, nil
-	}
-}
-
 func TestC2613_001_ExecutableDirUnusedPastTheHorizonIsTrimmedAndItsBytesCountInTheCap(t *testing.T) {
 	cache := t.TempDir()
 	stale := writeTree(t, cache, "0a/0a01-d", map[string]int{"exe": 300, "pkg/obj.o": 200}, now.Add(-30*time.Hour))
@@ -107,45 +94,38 @@ func TestC2613_002_ExecutableDirBytesCountInTheCapAndTheLeastRecentlyUsedEntryGo
 	}
 }
 
-func TestC2613_003_ExecutableDirWithAFileInTheHolderSnapshotStaysAndTheFreeDirGoes(t *testing.T) {
+func TestC2613_003_ExecutableDirInsideTheInUseWindowStaysWhateverTheAgeHorizon(t *testing.T) {
 	cache := t.TempDir()
-	stamp := now.Add(-30 * time.Hour)
-	heldDir := writeTree(t, cache, "0a/0a01-d", map[string]int{"exe": 300, "pkg/mapped.so": 200}, stamp)
-	freeDir := writeTree(t, cache, "0b/0b01-d", map[string]int{"exe": 250}, stamp)
-	probe := gc.LiveHolderProbe(context.Background(), lsofListing(filepath.Join(heldDir, "pkg", "mapped.so")))
+	recent := writeTree(t, cache, "0a/0a01-d", map[string]int{"exe": 300, "pkg/mapped.so": 200}, now.Add(-90*time.Minute))
+	stale := writeTree(t, cache, "0b/0b01-d", map[string]int{"exe": 250}, now.Add(-30*time.Hour))
 
-	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, UnusedFor: 24 * time.Hour}, os.RemoveAll, gc.SparingHeld(probe))
+	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, UnusedFor: time.Hour}, os.RemoveAll)
 
 	if want := (gc.CacheTrimReport{Files: 1, Bytes: 250, RemainingBytes: 500}); !reflect.DeepEqual(rep, want) {
-		t.Errorf("RED: report = %+v, want %+v: the held dir's 500 bytes remain", rep, want)
+		t.Errorf("RED: report = %+v, want %+v: the dir used 90 minutes ago keeps its 500 bytes", rep, want)
 	}
-	if !exists(filepath.Join(heldDir, "pkg", "mapped.so")) || exists(freeDir) {
-		t.Errorf("RED: held dir present = %v, free dir present = %v, want the held dir kept and the free dir gone", exists(heldDir), exists(freeDir))
-	}
-}
-
-func TestC2613_004_HeldExecutableDirIsSparedFromTheCapAndNeverCountedAsTrimmed(t *testing.T) {
-	cache := t.TempDir()
-	heldDir := writeTree(t, cache, "0a/0a01-d", map[string]int{"exe": 500}, now.Add(-20*time.Hour))
-	writeTree(t, cache, "0b/0b01-d", map[string]int{"exe": 400}, now.Add(-10*time.Hour))
-	probe := gc.LiveHolderProbe(context.Background(), lsofListing(filepath.Join(heldDir, "exe")))
-
-	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, MaxBytes: 600}, os.RemoveAll, gc.SparingHeld(probe))
-
-	if !exists(heldDir) || rep.CapBytes != 400 || rep.RemainingBytes != 500 {
-		t.Errorf("RED: held dir present = %v, report = %+v, want the held dir kept, 400 cap bytes trimmed, 500 remaining", exists(heldDir), rep)
+	if !exists(recent) || exists(stale) {
+		t.Errorf("RED: recent dir present = %v, stale dir present = %v, want the recent dir kept and the stale dir gone", exists(recent), exists(stale))
 	}
 }
 
-func TestC2613_005_UnknownLivenessSparesTheDirAndReportsTheError(t *testing.T) {
+func TestC2613_004_ExecutableDirInsideTheInUseWindowIsSparedFromTheCapAndNeverCountedAsTrimmed(t *testing.T) {
 	cache := t.TempDir()
-	stale := writeTree(t, cache, "0a/0a01-d", map[string]int{"exe": 300}, now.Add(-30*time.Hour))
-	unknown := func(string) (bool, error) { return false, fmt.Errorf("holder snapshot unavailable") }
+	recent := writeTree(t, cache, "0a/0a01-d", map[string]int{"exe": 500}, now.Add(-time.Hour))
+	old := writeTree(t, cache, "0b/0b01-d", map[string]int{"exe": 400}, now.Add(-10*time.Hour))
 
-	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, UnusedFor: 24 * time.Hour}, os.RemoveAll, gc.SparingHeld(unknown))
+	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, MaxBytes: 100}, os.RemoveAll)
 
-	if !exists(stale) || rep.Files != 0 || rep.RemainingBytes != 300 || len(rep.Errors) != 1 {
-		t.Errorf("RED: dir present = %v, report = %+v, want nothing trimmed, 300 bytes remaining, one error", exists(stale), rep)
+	if !exists(recent) || exists(old) || rep.CapBytes != 400 || rep.RemainingBytes != 500 {
+		t.Errorf("RED: recent dir present = %v, old dir present = %v, report = %+v, want the recent dir kept, 400 cap bytes trimmed, 500 remaining", exists(recent), exists(old), rep)
+	}
+}
+
+func TestC2613_005_TheTrimTakesNoHolderCheckSoALoadedHostCannotSpareEveryEntry(t *testing.T) {
+	trim := reflect.TypeOf(gc.TrimGoCache)
+
+	if trim.IsVariadic() || trim.NumIn() != 3 {
+		t.Errorf("RED: TrimGoCache = %v, want exactly (dir, bounds, remove) with no holder option", trim)
 	}
 }
 
@@ -227,14 +207,11 @@ func TestC2613_007_EvolveGcTrimsAStaleExecutableDirAndNamesTheTrimmedEntry(t *te
 	}
 }
 
-func TestC2613_008_EvolveGcSparesAnExecutableDirALiveProcessHolds(t *testing.T) {
-	if _, err := exec.LookPath("lsof"); err != nil {
-		t.Fatalf("RED: lsof is required for the live holder probe: %v", err)
-	}
+func TestC2613_008_EvolveGcTrimsAnExecutableDirByUseTimeEvenWhenAProcessHoldsAFileInIt(t *testing.T) {
 	p := newGCProject(t)
-	held := writeTree(t, p.cache, "0a/0a01-d", map[string]int{"exe": 300, "pkg/mapped.so": 200}, longUnused)
-	free := writeTree(t, p.cache, "0b/0b01-d", map[string]int{"exe": 100}, longUnused)
-	f, err := os.Open(filepath.Join(held, "pkg", "mapped.so"))
+	open := writeTree(t, p.cache, "0a/0a01-d", map[string]int{"exe": 300, "pkg/mapped.so": 200}, longUnused)
+	recent := writeTree(t, p.cache, "0b/0b01-d", map[string]int{"exe": 100}, time.Time{})
+	f, err := os.Open(filepath.Join(open, "pkg", "mapped.so"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +219,7 @@ func TestC2613_008_EvolveGcSparesAnExecutableDirALiveProcessHolds(t *testing.T) 
 
 	out := p.run(t)
 
-	if !exists(filepath.Join(held, "pkg", "mapped.so")) || exists(free) {
-		t.Errorf("RED: held file present = %v, free dir present = %v, output:\n%s", exists(held), exists(free), acsassert.OutputTail(out, 20))
+	if exists(open) || !exists(recent) {
+		t.Errorf("RED: open dir present = %v, recent dir present = %v, output:\n%s", exists(open), exists(recent), acsassert.OutputTail(out, 20))
 	}
 }

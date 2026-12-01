@@ -85,5 +85,5 @@ func (r gcRun) goCacheSource() gc.GoCacheSource {
 		fmt.Fprintf(r.stderr, "evolve gc check: go build cache check skipped: %v\n", err)
 		return gc.GoCacheSource{}
 	}
-	return gc.GoCacheSource{Dir: dir, Held: gc.LiveHolderProbe(r.ctx, r.exec)}
+	return gc.GoCacheSource{Dir: dir}
 }

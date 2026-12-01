@@ -2,10 +2,8 @@ package gc
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 )
@@ -71,8 +69,8 @@ func checkGoCacheEntry(t *testing.T, dir, rel string, size int64, age time.Durat
 	return p
 }
 
-func checkGoCacheContext(dir string, pol Policy, held func(string) (bool, error)) CheckContext {
-	return CheckContext{Policy: pol, GoCache: GoCacheSource{Dir: dir, Now: func() time.Time { return checkGoCacheNow }, Held: held}}
+func checkGoCacheContext(dir string, pol Policy) CheckContext {
+	return CheckContext{Policy: pol, GoCache: GoCacheSource{Dir: dir, Now: func() time.Time { return checkGoCacheNow }}}
 }
 
 func lockedGoCacheShard(t *testing.T, dir string) {
@@ -88,7 +86,7 @@ func lockedGoCacheShard(t *testing.T, dir string) {
 }
 
 func TestGoCacheCheck_ScanAndApplyRefuseAMissingCacheDir(t *testing.T) {
-	cc := checkGoCacheContext(filepath.Join(t.TempDir(), "gone"), Policy{GoCacheTTLHours: 24}, nil)
+	cc := checkGoCacheContext(filepath.Join(t.TempDir(), "gone"), Policy{GoCacheTTLHours: 24})
 	if items, err := (gocacheCheck{}).Scan(context.Background(), cc); err == nil || items != nil {
 		t.Fatalf("Scan = %v, %v, want an error", items, err)
 	}
@@ -100,7 +98,7 @@ func TestGoCacheCheck_ScanAndApplyRefuseAMissingCacheDir(t *testing.T) {
 func TestGoCacheCheck_ScanAndApplyReportAnUnreadableShard(t *testing.T) {
 	dir := t.TempDir()
 	lockedGoCacheShard(t, dir)
-	cc := checkGoCacheContext(dir, Policy{GoCacheTTLHours: 24}, nil)
+	cc := checkGoCacheContext(dir, Policy{GoCacheTTLHours: 24})
 	if items, err := (gocacheCheck{}).Scan(context.Background(), cc); err == nil || items != nil {
 		t.Fatalf("Scan = %v, %v, want the list error", items, err)
 	}
@@ -109,35 +107,21 @@ func TestGoCacheCheck_ScanAndApplyReportAnUnreadableShard(t *testing.T) {
 	}
 }
 
-func TestGoCacheCheck_ScanListsHoldStatesWithTheirEvidence(t *testing.T) {
+func TestGoCacheCheck_ScanListsEveryEntryOlderThanTheTTLForRemoval(t *testing.T) {
 	dir := t.TempDir()
-	held := checkGoCacheEntry(t, dir, "ab/ab01-a", 2, 30*time.Hour)
-	unknown := checkGoCacheEntry(t, dir, "ab/ab02-a", 3, 31*time.Hour)
-	free := checkGoCacheEntry(t, dir, "ab/ab03-a", 4, 32*time.Hour)
-	probe := func(p string) (bool, error) {
-		switch p {
-		case held:
-			return true, nil
-		case unknown:
-			return false, errors.New("lsof failed")
-		}
-		return false, nil
-	}
-	items, err := (gocacheCheck{}).Scan(context.Background(), checkGoCacheContext(dir, Policy{GoCacheTTLHours: 24}, probe))
+	first := checkGoCacheEntry(t, dir, "ab/ab01-a", 2, 30*time.Hour)
+	second := checkGoCacheEntry(t, dir, "ab/ab02-a", 3, 31*time.Hour)
+	checkGoCacheEntry(t, dir, "ab/ab03-a", 4, 3*time.Hour)
+	items, err := (gocacheCheck{}).Scan(context.Background(), checkGoCacheContext(dir, Policy{GoCacheTTLHours: 24}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	actions := map[string]string{}
-	evidence := map[string]string{}
+	subjects := map[string]string{}
 	for _, it := range items {
-		actions[it.Subject] = it.Action
-		evidence[it.Subject] = it.Evidence
+		subjects[it.Subject] = it.Action + " " + it.Rule
 	}
-	if len(items) != 3 || actions[free] != "remove" || actions[held] == "remove" || actions[unknown] == "remove" || actions[held] == actions[unknown] {
-		t.Fatalf("actions = %v, want free removed and the held and unknown entries spared with distinct actions", actions)
-	}
-	if !strings.Contains(evidence[unknown], "liveness unknown: lsof failed") || strings.Contains(evidence[held], "liveness unknown") {
-		t.Fatalf("evidence = %v", evidence)
+	if len(items) != 2 || subjects[first] != "remove gocache.age" || subjects[second] != "remove gocache.age" {
+		t.Fatalf("items = %+v, want the two entries older than the TTL under gocache.age", items)
 	}
 }
 
@@ -145,7 +129,7 @@ func TestGoCacheCheck_ScanListsTheLeastRecentEntryOverTheCapAndApplyRemovesIt(t 
 	dir := t.TempDir()
 	old := checkGoCacheEntry(t, dir, "ab/ab01-a", 700_000_000, 10*time.Hour)
 	recent := checkGoCacheEntry(t, dir, "ab/ab02-a", 700_000_000, 5*time.Hour)
-	cc := checkGoCacheContext(dir, Policy{GoCacheTTLHours: 24, GoCacheMaxGB: 1}, nil)
+	cc := checkGoCacheContext(dir, Policy{GoCacheTTLHours: 24, GoCacheMaxGB: 1})
 	items, err := (gocacheCheck{}).Scan(context.Background(), cc)
 	if err != nil {
 		t.Fatal(err)
@@ -161,23 +145,6 @@ func TestGoCacheCheck_ScanListsTheLeastRecentEntryOverTheCapAndApplyRemovesIt(t 
 	}
 	if _, err := os.Stat(recent); err != nil {
 		t.Errorf("recent entry removed: %v", err)
-	}
-}
-
-func TestGoCacheCheck_ApplySparesEntriesOfUnknownLivenessWithoutFailing(t *testing.T) {
-	dir := t.TempDir()
-	aged := checkGoCacheEntry(t, dir, "ab/ab01-a", 2, 30*time.Hour)
-	capped := checkGoCacheEntry(t, dir, "ab/ab02-a", 700_000_000, 10*time.Hour)
-	checkGoCacheEntry(t, dir, "ab/ab03-a", 700_000_000, 5*time.Hour)
-	probe := func(string) (bool, error) { return false, errors.New("lsof failed") }
-	cc := checkGoCacheContext(dir, Policy{GoCacheTTLHours: 24, GoCacheMaxGB: 1}, probe)
-	if err := (gocacheCheck{}).Apply(context.Background(), cc); err != nil {
-		t.Fatalf("Apply = %v, want spared entries to be no failure", err)
-	}
-	for _, p := range []string{aged, capped} {
-		if _, err := os.Stat(p); err != nil {
-			t.Errorf("entry of unknown liveness removed: %v", err)
-		}
 	}
 }
 

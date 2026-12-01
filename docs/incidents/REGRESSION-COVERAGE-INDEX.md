@@ -17,9 +17,9 @@
 
 | | Count |
 |---|---|
-| Incidents mapped | 87 |
-| Distinct failure modes (coverage-map rows) | 144 |
-| ✅ covered (a test fails if the bug comes back) | 95 |
+| Incidents mapped | 88 |
+| Distinct failure modes (coverage-map rows) | 145 |
+| ✅ covered (a test fails if the bug comes back) | 96 |
 | 🟡 partial (related test, doesn't pin the exact mode) | 11 |
 | ❌ none (no regression test) | 38 |
 | ⛔ untestable (external infra / live CLI) | 0 |
@@ -48,6 +48,8 @@ Recounted on 2026-11-27: the record of the inboxcmd Deps leak adds 1 incident an
 Recounted on 2026-11-28: the record of the focus pool test race adds 1 incident and 1 covered row (PR #1873).
 
 Recounted on 2026-12-01: the record of the first local batch adds 1 incident and 3 rows. Two rows are covered. One row has no test yet and names its plan component.
+
+Recounted on 2026-12-01: the record of the go build cache trim that spared every entry adds 1 incident and 1 covered row.
 
 The map now holds 81 incidents and 130 rows. Of these, 89 are covered, 11 are partial and 30 have no test. Before these rows, main held 69 incidents and 115 rows. Of these, 86 were covered, 11 partial and 18 with no test. PR #1597 had flipped two of them to covered.
 
@@ -215,6 +217,7 @@ not the coverage map, which is the hand-maintained per-incident record.
 | [2026-12-01 — the local batch tested each record as a layer](2026-12-01-the-local-batch-tested-each-record-as-a-layer.md) | At `local`, `localPorts` forced a prefix layer, so a batch of N records ran N layers, and layer 1 alone took about 2.5 h. | `cmd/evolve/cmd_integration_local.go` | ✅ | `cmd/evolve/cmd_integration_local_tip_test.go::TestIntegrationBatchLocalTestsTheTipOnce` |
 | [2026-12-01 — the local batch tested each record as a layer](2026-12-01-the-local-batch-tested-each-record-as-a-layer.md) | The tag-free tests under `go/acs/regression/` ran only in the layer, so with no layer no tier ran them. | `integration/l2pack.go`, `acs/regression` | ✅ | `cmd/evolve/cmd_integration_local_tip_test.go::TestIntegrationBatchLocalRunsTheDurableACSTier` and `repocontract/acs_tier_home_test.go::TestEveryUntaggedACSTestIsInTheDurableTier` |
 | [2026-12-01 — the local batch tested each record as a layer](2026-12-01-the-local-batch-tested-each-record-as-a-layer.md) | `LocalCI.Read` passed a stored record without a compare of its tier names with the pack, so a new tier never ran on an old base. | `integration/localci.go` | ✅ | `integration/localci_cover_test.go::TestLocalCIWatchRunsTheTiersThatTheRecordLacks` and `integration/local_train_test.go::TestTrainAtLocalSourceRefusesABaseThatIsRedOnATierItsRecordLacks` |
+| [2026-12-01 — the go build cache trim spared every entry on a busy host](2026-12-01-the-go-build-cache-trim-spared-every-entry.md) | The trim sent each entry through an `lsof` holder check. On a loaded host the check timed out, `sparedByHolder` spared the entry, and nothing was removed while the cache reached 136 GiB. | `cli/gccmd/cmd_gc_gocache_test.go` (`TestGCGoCache_TrimsExecutableDirsWithRemoveAllAndNeverStartsLsof`), `cli/gccmd/cmd_gc_midwave_test.go` (`TestMidWave_LeavesLiveResourcesInPlace`, `TestMidWave_RunsOnlyCacheScope`); preserved by `gc/gocache_liveness_test.go` (`TestTrimGoCache_AnEntryInsideTheInUseWindowIsNeverRemoved`) | ✅ | item `gc-go-cache-trim-fails-closed-under-load` |
 
 ## Prioritized gap backlog (13-agent sweep; agent confidence in parens)
 

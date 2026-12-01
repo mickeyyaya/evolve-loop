@@ -97,7 +97,7 @@ func TestGCRunGoCacheSource_AnUnresolvableCacheIsSkippedWithANotice(t *testing.T
 
 	src := r.goCacheSource()
 
-	if src.Dir != "" || src.Held != nil || !strings.Contains(stderr.String(), "go build cache check skipped") {
+	if src.Dir != "" || !strings.Contains(stderr.String(), "go build cache check skipped") {
 		t.Fatalf("src = %+v, stderr = %q, want an empty source and a skip notice", src, stderr.String())
 	}
 }

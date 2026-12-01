@@ -432,7 +432,7 @@ func (r gcRun) goCache(pol gc.Policy) bool {
 		}
 		return r.remove(p)
 	}
-	rep := gc.TrimGoCache(dir, gc.GoCacheBounds{Now: time.Now(), UnusedFor: time.Duration(pol.GoCacheTTLHours) * time.Hour, MaxBytes: capBytes}, remove, gc.SparingHeld(gc.LiveHolderProbe(r.ctx, r.exec)))
+	rep := gc.TrimGoCache(dir, gc.GoCacheBounds{Now: time.Now(), UnusedFor: time.Duration(pol.GoCacheTTLHours) * time.Hour, MaxBytes: capBytes}, remove)
 	if pol.GoCacheTTLHours > 0 {
 		r.summary("%d go build cache file(s) would be trimmed (%s unused > %dh in %s)", "trimmed %d go build cache file(s) (%s unused > %dh in %s)", rep.Files, gcSize(rep.Bytes), pol.GoCacheTTLHours, dir)
 	} else {
