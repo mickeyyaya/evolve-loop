@@ -10,11 +10,6 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/pkg/acsassert"
 )
 
-func goDir(t *testing.T) string {
-	t.Helper()
-	return filepath.Join(acsassert.RepoRoot(t), "go")
-}
-
 func repoFile(t *testing.T, rel string) string {
 	t.Helper()
 	return filepath.Join(acsassert.RepoRoot(t), rel)
@@ -22,7 +17,7 @@ func repoFile(t *testing.T, rel string) string {
 
 func runNamedTest(t *testing.T, pkg, name string) (passed bool, out string) {
 	t.Helper()
-	dir := goDir(t)
+	dir := acsassert.GoModuleDir(t)
 	stdout, stderr, _, _ := acsassert.SubprocessOutput(
 		"go", "test", "-C", dir, "-race", "-count=1", "-v",
 		"-run", "^"+name+"$", pkg,
@@ -33,12 +28,12 @@ func runNamedTest(t *testing.T, pkg, name string) (passed bool, out string) {
 
 func TestC661_001_ThreeSamePatternRetrosCountThreeAndBumpOnce(t *testing.T) {
 	passed, out := runNamedTest(t, "./internal/recurrence/...",
-		"TestLedger_ThreeSamePatternCountsThreeAndBumpsOnce")
+		"TestLedger_ThreeSamePatternCountsThreeAndAutofilesOnce")
 	if !passed {
-		t.Fatalf("RED: TestLedger_ThreeSamePatternCountsThreeAndBumpsOnce did not run+PASS.\n"+
+		t.Fatalf("RED: TestLedger_ThreeSamePatternCountsThreeAndAutofilesOnce did not run+PASS.\n"+
 			"Builder must create leaf package internal/recurrence whose ledger upsert makes three\n"+
-			"same-pattern retro closeouts yield count=3 and ONE idempotent weight bump on the linked\n"+
-			"open inbox item.\nOutput:\n%s", out)
+			"same-pattern retro closeouts yield count=3 and ONE idempotent autofile hand-off for\n"+
+			"the pattern.\nOutput:\n%s", out)
 	}
 }
 
@@ -53,7 +48,7 @@ func TestC661_002_CountGE2NoOpenItemAutofilesExactlyOnce(t *testing.T) {
 }
 
 func TestC661_003_RetroDecisionConsultsLedgerForcesAdapt(t *testing.T) {
-	dir := goDir(t)
+	dir := acsassert.GoModuleDir(t)
 	if _, errOut, code, err := acsassert.SubprocessOutput(
 		"go", "build", "-C", dir, "./internal/core/...",
 	); code != 0 || err != nil {

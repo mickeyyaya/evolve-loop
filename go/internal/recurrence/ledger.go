@@ -28,39 +28,16 @@ type Ledger struct {
 	Entries map[string]*Entry `json:"entries"`
 }
 
-type InboxItem struct {
-	ID     string
-	Weight float64
-}
-
-type Escalator interface {
-	OpenItemForPattern(pattern string) (item InboxItem, ok bool)
-	Bump(id string, newWeight float64) error
-}
-
 type Autofiler interface {
 	Autofile(pattern string, count int) error
 }
 
 type EscalationPolicy struct {
 	Threshold int
-	Step      float64
-	Cap       float64
 }
 
 func DefaultEscalationPolicy() EscalationPolicy {
-	return EscalationPolicy{Threshold: 2, Step: 0.03, Cap: 0.99}
-}
-
-func (p EscalationPolicy) Target(base float64, count int) float64 {
-	if count < 1 {
-		count = 1
-	}
-	w := base + p.Step*float64(count-1)
-	if w > p.Cap {
-		return p.Cap
-	}
-	return w
+	return EscalationPolicy{Threshold: 2}
 }
 
 func NewLedger() *Ledger {
@@ -109,7 +86,7 @@ func (l *Ledger) ItemCounts() map[string]int {
 	return counts
 }
 
-func (l *Ledger) RecordClosure(pattern string, cycle int, esc Escalator, af Autofiler, pol EscalationPolicy) error {
+func (l *Ledger) RecordClosure(pattern string, cycle int, af Autofiler, pol EscalationPolicy) error {
 	if l.Entries == nil {
 		l.Entries = map[string]*Entry{}
 	}
@@ -131,12 +108,6 @@ func (l *Ledger) RecordClosure(pattern string, cycle int, esc Escalator, af Auto
 	}
 	e.BumpedCycle = cycle
 
-	if esc != nil {
-		if item, ok := esc.OpenItemForPattern(pattern); ok {
-			e.FixItemID = item.ID
-			return esc.Bump(item.ID, pol.Target(item.Weight, e.Count))
-		}
-	}
 	if af != nil && !e.Autofiled {
 		if err := af.Autofile(pattern, e.Count); err != nil {
 			return err

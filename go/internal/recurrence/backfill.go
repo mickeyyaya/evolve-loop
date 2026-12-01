@@ -48,7 +48,7 @@ func BackfillFromLessons(lessonsDir string, pol EscalationPolicy) (*Ledger, []st
 			if !ok {
 				continue
 			}
-			_ = led.RecordClosure(pat, cyc, nil, nil, pol)
+			_ = led.RecordClosure(pat, cyc, nil, pol)
 			if e := led.Entries[pat]; e != nil && IsGeneric(pat, ls.FailureContext.ErrorCategory) {
 				e.Generic = true
 			}

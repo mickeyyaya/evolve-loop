@@ -1517,7 +1517,7 @@ The reasons that the comments of the orchestrator, phase advisor, phase binding,
 - **The all-families-quota-exhausted short-circuit runs before `recordFailedApproachState`.**
   - It leaves phase state, `FailedAt`, and P0 carryover untouched while matching `ErrAllFamiliesExhausted` with `errors.Is`; ship walls still feed `ShipFailReasons`.
   - Pinned by `TestRunCycle_AllFamiliesExhausted_*`, `TestRunCycle_NonQuotaDispatchFailure_StillDispatchesRetroOnce`, `TestRecordFailureLearning_*` and `TestDispatch_SingleFamily85WithSibling_FailureLearningUnchanged`.
-- **`recurrence.Ledger.RecordClosure` is wired at deterministic retro closeout** (boundary-only escalation with nil `Escalator`/`Autofiler`, pinned by `TestC662_RetroCloseoutRecordsClosureInLedger`).
+- **`recurrence.Ledger.RecordClosure` is wired at deterministic retro closeout** (boundary-only escalation with a nil `Autofiler`, pinned by `TestC662_RetroCloseoutRecordsClosureInLedger`).
 - **A remediated gate's re-run deliverable passes through review before `recordAndBranch`.** Pinned by `TestRemediation_GateReRunIsReviewed`.
 - **`composeRepairBrief` leads with `CycleState.AuditFailReasons` (`runnerDiagnosedAudit`), then verdict defects, then findings.**
   - Findings sort CRITICAL/HIGH then MEDIUM (`reportdoc.Findings`), flagging repeats from `audit-report.round<N-1>.md` (`reportdoc.FindingKey`).

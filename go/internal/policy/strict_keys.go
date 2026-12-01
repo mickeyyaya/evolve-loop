@@ -14,6 +14,8 @@ var ErrUnknownKey = errors.New("unknown policy key")
 
 var metadataKeys = []string{"$schema", "description", "version"}
 
+var retiredKeys = []string{"failure_disposition.step", "failure_disposition.cap"}
+
 var keyShapes = map[reflect.Type]reflect.Type{
 	reflect.TypeFor[HandoffPolicy]():      reflect.TypeFor[map[string]handoffPairJSON](),
 	reflect.TypeFor[QualityPanelPolicy](): reflect.TypeFor[qualityPanelJSON](),
@@ -62,6 +64,9 @@ func unknownKey(value any, t reflect.Type, path string) error {
 func unknownObjectKey(obj map[string]any, t reflect.Type, path string) error {
 	for _, key := range slices.Sorted(maps.Keys(obj)) {
 		child := strings.TrimPrefix(path+"."+key, ".")
+		if slices.Contains(retiredKeys, child) {
+			continue
+		}
 		fieldType, ok := keyType(t, key)
 		if !ok {
 			return fmt.Errorf("%w %q: remove it or check its spelling; docs/architecture/policy-config.md lists the keys", ErrUnknownKey, child)

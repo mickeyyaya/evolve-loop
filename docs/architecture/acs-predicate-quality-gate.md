@@ -309,6 +309,15 @@ Plan P5 of [inbox prioritization](../plans/inbox-prioritization-2026-10.md) remo
 | `TestC1062_007` | amended | It reads `res.Escalated` where it read `res.Bumped`, and its options hold no `Policy`. Its intent is unchanged. |
 | `TestC2478_001`, `TestC2478_002` | amended | The weight cases need a reason now. The helper passes one through `EditBecause` and a ledger that records nothing. Its intent (a byte-for-byte rewrite) is unchanged. |
 
+### Narrowed with the recurrence Escalator seam (2026-11-30)
+
+The inbox item `recurrence-escalator-seam-and-disposition-keys-removed` removed `recurrence.Escalator`, `EscalationPolicy.Step`, `Cap` and `Target`. The retention route A2 keeps each predicate in place when part of it still pins live behavior.
+
+| Predicates | Action | Now |
+|---|---|---|
+| `TestC1818_005_NegativeFailureDispositionOverridesResolveToTheEscalationDefaults` | narrowed | The step, cap and `Target` assertions are gone. The threshold half stays live. |
+| `TestC661_001_ThreeSamePatternRetrosCountThreeAndBumpOnce` | repointed | `TestLedger_ThreeSamePatternCountsThreeAndAutofilesOnce`. The weight bump no longer exists, so the test counts one autofile call. |
+
 ## Lifecycle
 
 ```

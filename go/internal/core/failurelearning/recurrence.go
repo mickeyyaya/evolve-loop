@@ -16,7 +16,7 @@ func (e *Engine) recurrenceClosure(f Failure, pattern string) {
 	led, err := recurrence.Load(path)
 	op := "load"
 	if err == nil {
-		op, err = "record", led.RecordClosure(pattern, f.Cycle, nil, nil, recurrence.DefaultEscalationPolicy())
+		op, err = "record", led.RecordClosure(pattern, f.Cycle, nil, recurrence.DefaultEscalationPolicy())
 	}
 	if err == nil {
 		op, err = "save", led.Save(path)

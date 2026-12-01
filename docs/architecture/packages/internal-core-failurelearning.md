@@ -33,8 +33,8 @@ The retro runner, the observer, the cycle-state writes, the ledger, the checkpoi
 - **Stable ids make a floor re-run idempotent.** `writeIfAbsent` keeps the first write.
 - **The queue is bounded and the bounds are recorded.** `remediationMaxItems` caps the count. `remediationTitleMaxRunes` caps the title. Defect lines are agent-authored and were unbounded. A queue that nobody can triage hides the real item. A defect that cannot be named gives no item.
 - **Remediation items carry non-empty provenance.** `inboxbatch.ConsoleRouted` treats an empty `injected_by` as operator-authored.
-- **The recurrence closure** writes the failing lesson pattern into the recurrence ledger, keyed by the failing cycle. `Count()` then reflects real history. Escalator and Autofiler are nil there. Escalation apply stays boundary-only. The live consult site reads the ledger and must not race `inboxmover.Claim` from the closeout in the middle of a cycle.
-- **A ledger failure gives one warning that names the failing call.** The call is `load`, `record` or `save`. The warning never hides the phase failure. `record` is dormant today. `RecordClosure` fails only through the nil-guarded escalator and autofiler.
+- **The recurrence closure** writes the failing lesson pattern into the recurrence ledger, keyed by the failing cycle. `Count()` then reflects real history. The Autofiler is nil there. Escalation apply stays boundary-only. The live consult site reads the ledger and must not race `inboxmover.Claim` from the closeout in the middle of a cycle.
+- **A ledger failure gives one warning that names the failing call.** The call is `load`, `record` or `save`. The warning never hides the phase failure. `record` is dormant today. `RecordClosure` fails only through the nil-guarded autofiler.
 
 ## Invariants
 

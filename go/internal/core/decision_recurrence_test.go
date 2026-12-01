@@ -12,10 +12,10 @@ func TestDecideAfterRetro_NthOccurrenceForcesAdapt(t *testing.T) {
 
 	led := recurrence.NewLedger()
 	pol := recurrence.DefaultEscalationPolicy()
-	if err := led.RecordClosure("loop-fatal", 1, nil, nil, pol); err != nil {
+	if err := led.RecordClosure("loop-fatal", 1, nil, pol); err != nil {
 		t.Fatal(err)
 	}
-	if err := led.RecordClosure("loop-fatal", 2, nil, nil, pol); err != nil {
+	if err := led.RecordClosure("loop-fatal", 2, nil, pol); err != nil {
 		t.Fatal(err)
 	}
 

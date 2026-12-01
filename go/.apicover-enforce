@@ -442,10 +442,9 @@
 ./acs/cycle659
 
 # recurrence ledger (cycle-661, new-package graduation): the deterministic leaf
-# that counts lesson `pattern:` recurrences and escalates the linked open inbox
-# item's weight (idempotent per cycle) or hands an orphan pattern to the autofile
-# seam exactly once. Entry/Ledger/InboxItem/Escalator/Autofiler/EscalationPolicy +
-# NewLedger/Load/Save/Count/Patterns/RecordClosure/Target are named+exercised by
+# that counts lesson `pattern:` recurrences and hands a pattern at the threshold
+# to the autofile seam exactly once (idempotent per cycle). Entry/Ledger/Autofiler/EscalationPolicy +
+# NewLedger/Load/Save/Count/Patterns/RecordClosure are named+exercised by
 # ledger_test.go + apicover_named_test.go. Imports only stdlib + atomicwrite + flock.
 # cycle-662 (chronicle-s1-recurrence-index) graduates BackfillFromLessons (historical
 # backfill over lessons/*.yaml), IsGeneric + Ledger.IsGenericPattern (classification

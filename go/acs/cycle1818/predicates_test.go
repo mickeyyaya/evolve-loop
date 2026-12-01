@@ -195,7 +195,7 @@ func TestC1818_004_NegativeChronicleOverridesResolveToTheDefaults(t *testing.T) 
 func TestC1818_005_NegativeFailureDispositionOverridesResolveToTheEscalationDefaults(t *testing.T) {
 	escalationDefaults := recurrence.DefaultEscalationPolicy()
 	defaults := policy.Policy{}.FailureDispositionConfig()
-	if defaults.Threshold != escalationDefaults.Threshold || defaults.Step != escalationDefaults.Step || defaults.Cap != escalationDefaults.Cap {
+	if defaults.Threshold != escalationDefaults.Threshold {
 		t.Fatalf("policy defaults %+v drifted from recurrence.DefaultEscalationPolicy %+v", defaults, escalationDefaults)
 	}
 
@@ -203,29 +203,19 @@ func TestC1818_005_NegativeFailureDispositionOverridesResolveToTheEscalationDefa
 		name string
 		body string
 	}{
-		{"every knob negative", `{"failure_disposition":{"stage":"shadow","threshold":-1,"step":-0.03,"cap":-0.5}}`},
-		{"large negatives", `{"failure_disposition":{"threshold":-100000,"step":-1,"cap":-99}}`},
+		{"every knob negative", `{"failure_disposition":{"stage":"shadow","threshold":-1}}`},
+		{"large negatives", `{"failure_disposition":{"threshold":-100000}}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := loadPolicyFromFile(t, tc.body).FailureDispositionConfig()
 			if got.Threshold != escalationDefaults.Threshold {
 				t.Errorf("RED: negative threshold resolved to %d, want the default %d", got.Threshold, escalationDefaults.Threshold)
 			}
-			if got.Step != escalationDefaults.Step {
-				t.Errorf("RED: negative step resolved to %v, want the default %v", got.Step, escalationDefaults.Step)
-			}
-			if got.Cap != escalationDefaults.Cap {
-				t.Errorf("RED: negative cap resolved to %v, want the default %v", got.Cap, escalationDefaults.Cap)
-			}
-			applied := recurrence.EscalationPolicy{Threshold: got.Threshold, Step: got.Step, Cap: got.Cap}
-			if w, want := applied.Target(0.5, 3), escalationDefaults.Target(0.5, 3); w != want {
-				t.Errorf("RED: the escalation boundary would weight a 3x recurrence at %v under the negative override, want %v", w, want)
-			}
 		})
 	}
 
-	positive := loadPolicyFromFile(t, `{"failure_disposition":{"threshold":4,"step":0.05,"cap":0.9}}`).FailureDispositionConfig()
-	if positive.Threshold != 4 || positive.Step != 0.05 || positive.Cap != 0.9 {
+	positive := loadPolicyFromFile(t, `{"failure_disposition":{"threshold":4}}`).FailureDispositionConfig()
+	if positive.Threshold != 4 {
 		t.Errorf("a positive failure_disposition override must still win: got %+v", positive)
 	}
 }

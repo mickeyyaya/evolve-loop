@@ -102,10 +102,10 @@ func TestAssembler_RecurrenceFromLedger(t *testing.T) {
 
 	led := recurrence.NewLedger()
 	pol := recurrence.DefaultEscalationPolicy()
-	if err := led.RecordClosure(base.Fingerprint, 1001, nil, nil, pol); err != nil {
+	if err := led.RecordClosure(base.Fingerprint, 1001, nil, pol); err != nil {
 		t.Fatalf("seed closure 1: %v", err)
 	}
-	if err := led.RecordClosure(base.Fingerprint, 1002, nil, nil, pol); err != nil {
+	if err := led.RecordClosure(base.Fingerprint, 1002, nil, pol); err != nil {
 		t.Fatalf("seed closure 2: %v", err)
 	}
 	if led.Count(base.Fingerprint) != 2 {
