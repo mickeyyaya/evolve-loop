@@ -138,7 +138,7 @@ func TestLaunch_ThreadsWorktreeArtifactContractCompletionAgentCycleEnv(t *testin
 				t.Errorf("%s: artifact=%q contract=%q completion=%q agent=%q", c.name, r.ArtifactPath, r.Contract, r.Completion, r.Agent)
 			}
 			if r.Cycle != 7 || r.Env == nil || r.Env["EVOLVE_CLI"] != "claude-tmux" || r.CLI != "claude-tmux" || r.Model != "opus" {
-				t.Errorf("%s: cycle=%d env=%v cli=%q model=%q", c.name, r.Cycle, r.Env, r.CLI, r.Model)
+				t.Errorf("%s: cycle=%d EVOLVE_CLI=%q cli=%q model=%q", c.name, r.Cycle, r.Env["EVOLVE_CLI"], r.CLI, r.Model)
 			}
 			if !strings.HasSuffix(r.Profile, "/.evolve/profiles/router.json") {
 				t.Errorf("%s: profile=%q, want .../.evolve/profiles/router.json", c.name, r.Profile)

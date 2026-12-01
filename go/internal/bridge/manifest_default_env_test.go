@@ -62,14 +62,14 @@ func TestRealize_DefaultEnvIsCopiedIntoTheRealization(t *testing.T) {
 	m := Manifest{CLI: "hypo", DefaultEnv: map[string]string{"B": "2", "A": "1"}}
 	got := Realize(m, LaunchIntent{})
 	if !maps.Equal(got.Env, m.DefaultEnv) {
-		t.Fatalf("Realization.Env = %v, want the manifest's %v", got.Env, m.DefaultEnv)
+		t.Fatalf("Realization.Env entries = %d, want the manifest's %d", len(got.Env), len(m.DefaultEnv))
 	}
 	m.DefaultEnv["A"] = "changed"
 	if got.Env["A"] != "1" {
 		t.Fatal("the realization must hold its own copy of the manifest's map")
 	}
 	if bare := Realize(Manifest{CLI: "bare"}, LaunchIntent{}); bare.Env != nil {
-		t.Fatalf("no default_env must leave Env nil; got %v", bare.Env)
+		t.Fatalf("no default_env must leave Env nil; got %d entries", len(bare.Env))
 	}
 }
 

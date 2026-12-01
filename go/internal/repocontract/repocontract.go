@@ -279,6 +279,7 @@ var treeReadingSelections = []TestSelection{
 		"TestEveryPhaseRequestWithAWorktreeTakesTheFenceFromTheOneProjection",
 		"TestEveryThirdPartyImportHasExactlyOneHome",
 		"TestNoPollTimerInTheEventChannelSources",
+		"TestNoTestPrintsAWholeProcessEnvironment",
 		"TestNoTestRunsARawBareClone",
 		"TestNoTrackedFileRegistersAnMCPServer",
 		"TestOnlyTheTrailAdapterRunsTheTrailBinary",

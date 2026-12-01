@@ -138,7 +138,7 @@ func TestKey_ChangesWhenAReadEnvVarChanges(t *testing.T) {
 		t.Fatal("an unset variable and an empty variable gave one key")
 	}
 	if len(before.Env) != 1 || before.Env[0] != (EnvValue{Name: "EVOLVE_MODE", Value: "fast", Set: true}) {
-		t.Fatalf("recorded env = %+v, want EVOLVE_MODE=fast", before.Env)
+		t.Fatalf("recorded %d env entries, want only EVOLVE_MODE=fast", len(before.Env))
 	}
 }
 

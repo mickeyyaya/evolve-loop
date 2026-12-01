@@ -19,7 +19,7 @@ func TestAgyManifests_EveryLaunchRealizesTheSelfUpdaterOff(t *testing.T) {
 			t.Errorf("%s auto_update_off_env = %q, want %q (agy's own updater reads it)", name, m.AutoUpdateOffEnv, agyAutoUpdateOffEnv)
 		}
 		if got := RealizeFor(name, LaunchIntent{}).Env[agyAutoUpdateOffEnv]; got == "" {
-			t.Errorf("a realized %s launch must carry %s, or agy updates itself mid-wave; env=%v", name, agyAutoUpdateOffEnv, RealizeFor(name, LaunchIntent{}).Env)
+			t.Errorf("a realized %s launch must carry %s, or agy updates itself mid-wave; env entries=%d", name, agyAutoUpdateOffEnv, len(RealizeFor(name, LaunchIntent{}).Env))
 		}
 	}
 }

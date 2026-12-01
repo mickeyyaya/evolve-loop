@@ -68,7 +68,7 @@ func TestFakeExec_RecordsCallsInOrderWithContext(t *testing.T) {
 		t.Fatalf("Calls[0].Dir = %q, want /wt", c0.Dir)
 	}
 	if len(c0.Env) != 1 || c0.Env[0] != "X=1" {
-		t.Fatalf("Calls[0].Env = %v, want [X=1]", c0.Env)
+		t.Fatalf("Calls[0].Env has %d entries, want [X=1]", len(c0.Env))
 	}
 	if c0.Stdin != "body" {
 		t.Fatalf("Calls[0].Stdin = %q, want body (stdin must be captured)", c0.Stdin)

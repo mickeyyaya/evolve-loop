@@ -58,7 +58,7 @@ func TestEnvelope_RoundTripRequest(t *testing.T) {
 		t.Errorf("round-trip mismatch:\n got=%+v\nwant=%+v", got, req)
 	}
 	if got.Context["k"] != "v" || got.Env["FOO"] != "bar" {
-		t.Errorf("map round-trip lost data: ctx=%v env=%v", got.Context, got.Env)
+		t.Errorf("map round-trip lost data: ctx=%v FOO=%q", got.Context, got.Env["FOO"])
 	}
 }
 

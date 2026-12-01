@@ -164,7 +164,7 @@ func TestMacosWeekly_OnlyTheReportJobCanWriteIssues(t *testing.T) {
 		t.Errorf("report must run only when the suite failed: %q", report.If)
 	}
 	if report.Env["ISSUE_LABEL"] != "ci-macos-weekly" || report.Env["ISSUE_TITLE"] == "" {
-		t.Errorf("report env = %v; want the ci-macos-weekly label and a title", report.Env)
+		t.Errorf("report ISSUE_LABEL = %q, ISSUE_TITLE = %q; want the ci-macos-weekly label and a title", report.Env["ISSUE_LABEL"], report.Env["ISSUE_TITLE"])
 	}
 	var run string
 	for _, s := range report.Steps {

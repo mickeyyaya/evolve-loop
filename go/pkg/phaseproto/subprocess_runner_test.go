@@ -412,7 +412,7 @@ func TestSubprocessRunner_CmdShape(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Errorf("env missing K=v: %v", cmd.Env)
+		t.Errorf("env missing K=v among %d entries", len(cmd.Env))
 	}
 	var _ *exec.Cmd = cmd
 }

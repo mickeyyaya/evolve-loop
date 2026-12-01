@@ -64,7 +64,7 @@ func TestWorktreeSkillsDrift_RunsTheWorktreeGeneratorCheck(t *testing.T) {
 		t.Errorf("Args = %q, want %q", call.Args, want)
 	}
 	if n := len(call.Env); n == 0 || call.Env[n-1] != "EVOLVE_WORKTREE_ROOT="+root {
-		t.Errorf("the check must read the worktree, Env = %q", call.Env)
+		t.Errorf("the check must read the worktree: the last of %d Env entries must be EVOLVE_WORKTREE_ROOT", n)
 	}
 }
 

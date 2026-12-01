@@ -136,6 +136,6 @@ func TestDefaultLoopDetachCommand_ReexecsSelfAsLoop(t *testing.T) {
 	}
 	self, _ := os.Executable()
 	if cmd.Path != self || !reflect.DeepEqual(cmd.Args[1:], []string{"loop", "--goal-text", "g"}) || cmd.Dir != "" || cmd.Env != nil {
-		t.Errorf("child must be `<self> loop <argv>` inheriting cwd and env: path=%q args=%q dir=%q env=%v", cmd.Path, cmd.Args, cmd.Dir, cmd.Env)
+		t.Errorf("child must be `<self> loop <argv>` inheriting cwd and env: path=%q args=%q dir=%q env entries=%d", cmd.Path, cmd.Args, cmd.Dir, len(cmd.Env))
 	}
 }

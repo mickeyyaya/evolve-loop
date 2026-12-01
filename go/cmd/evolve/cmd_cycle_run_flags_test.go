@@ -46,7 +46,7 @@ func TestCycleRunFlags_RequestCarriesTheGoalTheBypassAndTheMarkers(t *testing.T)
 		t.Errorf("request = %+v, want the absolutized root, the goal hash, the goal text in Context and the bypass", req)
 	}
 	if len(req.Env) != 1 || req.Env["EVOLVE_PROJECT_ROOT"] != "/abs/root" {
-		t.Errorf("request Env = %v, want only the pipeline marker: an unlisted EVOLVE_ name must not reach the cycle", req.Env)
+		t.Errorf("request has %d Env entries, want only the pipeline marker: an unlisted EVOLVE_ name must not reach the cycle", len(req.Env))
 	}
 }
 
