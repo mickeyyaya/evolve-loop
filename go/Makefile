@@ -48,7 +48,7 @@ export GORACE := $(strip $(GORACE) atexit_sleep_ms=0)
 .PHONY: build test test-component test-integration test-e2e test-acs-durable test-all \
         test-notmux test-latency test-budget cover apicover lint tidy clean help dist dist-clean \
         cover-strict cover-changed apicover-enforce apicover-check \
-        test-integration-darwin print-test-timeout-darwin cover-changed-darwin cover-strict-darwin darwin-set \
+        test-integration-darwin print-test-timeout-darwin print-test-step-limit-darwin cover-changed-darwin cover-strict-darwin darwin-set \
         dist-darwin-amd64 dist-darwin-arm64 dist-linux-amd64 dist-linux-arm64 \
         dist-darwin-universal dist-checksums
 
@@ -126,11 +126,15 @@ TEST_PARALLEL ?=
 INTEGRATION_SET ?=
 DARWIN_SET := .darwin-set
 DARWIN_TEST_TIMEOUT := 30m
+DARWIN_STEP_LIMIT := 45m
 DARWIN_PARALLELISM := 3
+TEST_SHARDS :=
 TEST_JSON ?=
 TEST_RUSAGE ?=
 RUSAGE_EXEC = $(if $(strip $(TEST_RUSAGE)),-exec $(abspath $(BIN_DIR))/testrusage,)
-PARALLEL_FLAG = $(if $(strip $(TEST_PARALLEL)),-p $(strip $(TEST_PARALLEL)),)
+SHARD_LANES = $(words $(sort $(shell [ -n '$(TEST_SHARDS)' ] && sed -n '/^[[:space:]]*\#/d; /^[[:space:]]*$$/d; s/[[:space:]].*//p' '$(TEST_SHARDS)' 2>/dev/null)))
+RUN_PARALLEL = $(shell n=$$(( $(strip $(TEST_PARALLEL)) - $(SHARD_LANES) )); [ "$$n" -ge 1 ] || n=1; echo $$n)
+PARALLEL_FLAG = $(if $(strip $(TEST_PARALLEL)),-p $(RUN_PARALLEL),)
 BUILD_RUSAGE = if [ -n "$(TEST_RUSAGE)" ]; then $(GO) build -o $(BIN_DIR)/testrusage ./cmd/testrusage || exit $$?; fi
 INTEGRATION_TEST = $(GO) test $(RUSAGE_EXEC) $(PARALLEL_FLAG) -race -count=1 -timeout $(TEST_TIMEOUT) -tags integration
 
@@ -148,25 +152,37 @@ test-integration: ## Full non-ACS runtime suite with integration, race, and cove
 	pkgs=$$($(GO) list -tags integration $$roots) || exit $$?; \
 	pkgs=$$(printf '%s\n' "$$pkgs" | grep -v '/acs/') || exit $$?; \
 	$(GO) build -o $(BIN_DIR)/coversplit ./cmd/coversplit || exit $$?; \
-	$(BIN_DIR)/coversplit $$pkgs > coverage.run.plan || { status=$$?; rm -f coverage.run.*; exit $$status; }; \
+	$(BIN_DIR)/coversplit $(if $(TEST_SHARDS),-shards $(TEST_SHARDS)) $$pkgs > coverage.run.plan || { status=$$?; rm -f coverage.run.*; exit $$status; }; \
 	if [ -n "$(TEST_JSON)" ]; then \
 		$(GO) build -o $(BIN_DIR)/testlatency ./cmd/testlatency || exit $$?; \
 		: > "$(TEST_JSON)"; \
 	fi; \
-	n=0; \
+	n=0; main=0; \
 	while IFS= read -r run; do \
 		n=$$((n+1)); \
-		if [ "$$n" -eq 1 ]; then pkgs=$$run; continue; fi; \
+		case "$$run" in shard=*) continue ;; esac; \
+		if [ "$$n" -eq 1 ]; then pkgs=$$run; main=1; continue; fi; \
 		{ $(INTEGRATION_TEST) -coverprofile=coverage.run.$$n.txt $(if $(TEST_JSON),-json) $$run > coverage.run.$$n.out 2> coverage.run.$$n.err; echo $$? > coverage.run.$$n.status; } & \
 	done < coverage.run.plan; \
-	if [ -n "$(TEST_JSON)" ]; then \
+	( \
+		i=0; \
+		while IFS= read -r run; do \
+			i=$$((i+1)); \
+			case "$$run" in shard=*) ;; *) continue ;; esac; \
+			name=$${run%% *}; name=$${name#shard=}; args=$${run#* }; \
+			$(if $(TEST_JSON),{ { $(INTEGRATION_TEST) -coverprofile=coverage.run.$$i.txt -json $$args 2> coverage.run.$$i.err; echo $$? > coverage.run.$$i.status; } | $(BIN_DIR)/testlatency -shard "$$name" > coverage.run.$$i.out; },{ $(INTEGRATION_TEST) -coverprofile=coverage.run.$$i.txt $$args > coverage.run.$$i.out 2> coverage.run.$$i.err; echo $$? > coverage.run.$$i.status; }); \
+		done < coverage.run.plan \
+	) & \
+	if [ "$$main" -eq 0 ]; then \
+		status=0; \
+	elif [ -n "$(TEST_JSON)" ]; then \
 		status=$$( { { $(INTEGRATION_TEST) -coverprofile=coverage.run.1.txt -json $$pkgs; echo $$? >&3; } | tee -a "$(TEST_JSON)" | $(BIN_DIR)/testlatency -render >&2; } 3>&1 ); \
 	else \
 		$(INTEGRATION_TEST) -coverprofile=coverage.run.1.txt $$pkgs; status=$$?; \
 	fi; \
 	status=$${status:-1}; \
 	wait; \
-	i=2; \
+	i=$$((main+1)); \
 	while [ "$$i" -le "$$n" ]; do \
 		if [ -n "$(TEST_JSON)" ]; then \
 			tee -a "$(TEST_JSON)" < coverage.run.$$i.out | $(BIN_DIR)/testlatency -render >&2; \
@@ -209,10 +225,14 @@ test-integration-darwin: ## test-integration over the packages of go/.darwin-set
 test-integration-darwin: INTEGRATION_SET = $(DARWIN_SET)
 test-integration-darwin: TEST_TIMEOUT = $(DARWIN_TEST_TIMEOUT)
 test-integration-darwin: TEST_PARALLEL = $(DARWIN_PARALLELISM)
+test-integration-darwin: TEST_SHARDS = .test-shards
 test-integration-darwin: test-integration
 
 print-test-timeout-darwin: ## Print the go test -timeout that test-integration-darwin applies (the macOS CI margin report reads it)
 	@echo $(DARWIN_TEST_TIMEOUT)
+
+print-test-step-limit-darwin: ## Print the timeout-minutes of the CI step that runs test-integration-darwin, a pinned copy of the value in .github/workflows/go.yml (the macOS CI ratchet reads it)
+	@echo $(DARWIN_STEP_LIMIT)
 
 darwin-set: ## Write go/.darwin-set: the packages whose code or tests differ on macOS (build constraints, runtime.GOOS checks, sandbox-exec callers)
 	@$(GO) run ./cmd/darwinset > $(DARWIN_SET).tmp && mv $(DARWIN_SET).tmp $(DARWIN_SET) || { rm -f $(DARWIN_SET).tmp; exit 1; }

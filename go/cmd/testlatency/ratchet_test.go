@@ -258,10 +258,10 @@ func TestSlowestOf_NamesTheThreeSlowestTestsOfThePackageSlowestFirst(t *testing.
 		{Pkg: "p", Test: "TestD", Elapsed: 5},
 	}}
 	want := "; slowest tests: TestA (9.00s), TestB (7.00s), TestC (6.00s)"
-	if got := slowestOf(rep, "p"); got != want {
+	if got := slowestOf(rep, "p", ""); got != want {
 		t.Errorf("slowestOf = %q, want %q", got, want)
 	}
-	if got := slowestOf(rep, "none"); got != "" {
+	if got := slowestOf(rep, "none", ""); got != "" {
 		t.Errorf("a package without tests names none: %q", got)
 	}
 }

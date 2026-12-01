@@ -3,22 +3,50 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"sort"
 	"strings"
+	"time"
 )
 
 type event struct {
-	Action  string  `json:"Action"`
-	Package string  `json:"Package"`
-	Test    string  `json:"Test"`
-	Elapsed float64 `json:"Elapsed"`
+	Time    time.Time `json:"Time"`
+	Action  string    `json:"Action"`
+	Package string    `json:"Package"`
+	Shard   string    `json:"Shard"`
+	Test    string    `json:"Test"`
+	Elapsed float64   `json:"Elapsed"`
+}
+
+type labelKey struct {
+	pkg, shard string
+}
+
+func (e event) label() labelKey { return labelKey{e.Package, e.Shard} }
+
+type duplicateLabelError struct {
+	label string
+}
+
+func (e duplicateLabelError) Error() string {
+	return fmt.Sprintf("the stream holds two package results for %s", e.label)
+}
+
+func parseFailureCode(err error) int {
+	var duplicate duplicateLabelError
+	if errors.As(err, &duplicate) {
+		return 2
+	}
+	return 1
 }
 
 type pkgStat struct {
 	Pkg             string
+	Shard           string
+	Start           time.Time
 	Wall            float64
 	AllTestsSum     float64
 	SerialOnlySum   float64
@@ -31,6 +59,13 @@ type pkgStat struct {
 
 func (p pkgStat) Floor() float64 { return p.SerialOnlySum + p.ParallelLongest }
 
+func (p pkgStat) name() string {
+	if p.Shard == "" {
+		return shortPkg(p.Pkg)
+	}
+	return shortPkg(p.Pkg) + " shard " + p.Shard
+}
+
 func (p pkgStat) Dominant() string {
 	if p.ParallelLongest > p.SerialOnlySum {
 		return "parallel"
@@ -40,6 +75,7 @@ func (p pkgStat) Dominant() string {
 
 type testStat struct {
 	Pkg     string
+	Shard   string
 	Test    string
 	Elapsed float64
 }
@@ -51,7 +87,7 @@ type Report struct {
 }
 
 func Parse(r io.Reader) (*Report, error) {
-	agg := &aggregator{pkgs: map[string]*pkgStat{}, paused: map[string]bool{}}
+	agg := &aggregator{pkgs: map[labelKey]*pkgStat{}, paused: map[string]bool{}}
 	sc := bufio.NewScanner(r)
 	sc.Buffer(nil, 16*1024*1024)
 	for sc.Scan() {
@@ -63,7 +99,9 @@ func Parse(r io.Reader) (*Report, error) {
 		if err := json.Unmarshal(line, &e); err != nil {
 			continue
 		}
-		agg.observe(e)
+		if err := agg.observe(e); err != nil {
+			return nil, err
+		}
 	}
 	if err := sc.Err(); err != nil {
 		return nil, fmt.Errorf("scan test2json stream: %w", err)
@@ -72,44 +110,55 @@ func Parse(r io.Reader) (*Report, error) {
 }
 
 type aggregator struct {
-	pkgs   map[string]*pkgStat
+	pkgs   map[labelKey]*pkgStat
 	tests  []testStat
 	paused map[string]bool
 }
 
-func (agg *aggregator) get(name string) *pkgStat {
-	p := agg.pkgs[name]
+func (agg *aggregator) get(key labelKey) *pkgStat {
+	p := agg.pkgs[key]
 	if p == nil {
-		p = &pkgStat{Pkg: name}
-		agg.pkgs[name] = p
+		p = &pkgStat{Pkg: key.pkg, Shard: key.shard}
+		agg.pkgs[key] = p
 	}
 	return p
 }
 
-func (agg *aggregator) observe(e event) {
+func (agg *aggregator) observe(e event) error {
+	err := agg.apply(e)
+	if p := agg.pkgs[e.label()]; p != nil && !e.Time.IsZero() && (p.Start.IsZero() || e.Time.Before(p.Start)) {
+		p.Start = e.Time
+	}
+	return err
+}
+
+func (agg *aggregator) apply(e event) error {
 	switch e.Action {
 	case "run", "start":
 		if e.Package != "" {
-			agg.get(e.Package)
+			agg.get(e.label())
 		}
 	case "pause":
 		if e.Test != "" && !strings.Contains(e.Test, "/") {
-			agg.paused[e.Package+"\x00"+e.Test] = true
+			agg.paused[e.Package+"\x00"+e.Shard+"\x00"+e.Test] = true
 		}
 	case "pass", "fail", "skip":
 		if e.Test == "" {
-			p := agg.get(e.Package)
+			p := agg.get(e.label())
+			if p.Status != "" {
+				return duplicateLabelError{label: p.name()}
+			}
 			p.Wall = e.Elapsed
 			p.Status = e.Action
-			return
+			return nil
 		}
 		if strings.Contains(e.Test, "/") {
-			return
+			return nil
 		}
-		p := agg.get(e.Package)
+		p := agg.get(e.label())
 		p.NumTests++
 		p.AllTestsSum += e.Elapsed
-		key := e.Package + "\x00" + e.Test
+		key := e.Package + "\x00" + e.Shard + "\x00" + e.Test
 		wasPaused := agg.paused[key]
 		delete(agg.paused, key)
 		if wasPaused {
@@ -121,8 +170,9 @@ func (agg *aggregator) observe(e event) {
 			p.SlowestSecs = e.Elapsed
 			p.SlowestTest = e.Test
 		}
-		agg.tests = append(agg.tests, testStat{Pkg: e.Package, Test: e.Test, Elapsed: e.Elapsed})
+		agg.tests = append(agg.tests, testStat{Pkg: e.Package, Shard: e.Shard, Test: e.Test, Elapsed: e.Elapsed})
 	}
+	return nil
 }
 
 func (agg *aggregator) report() *Report {
@@ -130,7 +180,7 @@ func (agg *aggregator) report() *Report {
 	for _, p := range agg.pkgs {
 		rep.Packages = append(rep.Packages, *p)
 		if p.Status == "" {
-			rep.Incomplete = append(rep.Incomplete, p.Pkg)
+			rep.Incomplete = append(rep.Incomplete, p.name())
 		}
 	}
 	sort.Strings(rep.Incomplete)
@@ -247,7 +297,7 @@ func (rep *Report) writeOverBudget(b *strings.Builder, o MarkdownOptions) {
 	}
 	b.WriteString("| Package | Wall (s) | Over by (s) | Status |\n|---|--:|--:|---|\n")
 	for _, p := range over {
-		fmt.Fprintf(b, "| %s | %.2f | %.2f | %s |\n", shortPkg(p.Pkg), p.Wall, p.Wall-o.Budget, p.Status)
+		fmt.Fprintf(b, "| %s | %.2f | %.2f | %s |\n", p.name(), p.Wall, p.Wall-o.Budget, p.Status)
 	}
 	b.WriteString("\n")
 }
@@ -263,7 +313,7 @@ func (rep *Report) writeSlowPackages(b *strings.Builder, o MarkdownOptions) {
 		}
 		flagged++
 		fmt.Fprintf(b, "| %s | %.2f | %d | %.2f | %.2f | %.2f | %.2f | %s | %s | %.2f |\n",
-			shortPkg(p.Pkg), p.Wall, p.NumTests, p.AllTestsSum, p.SerialOnlySum, p.ParallelLongest, p.Floor(), p.Dominant(), p.SlowestTest, p.SlowestSecs)
+			p.name(), p.Wall, p.NumTests, p.AllTestsSum, p.SerialOnlySum, p.ParallelLongest, p.Floor(), p.Dominant(), p.SlowestTest, p.SlowestSecs)
 	}
 	if flagged == 0 {
 		b.WriteString("| _(none)_ | | | | | | | | | |\n")
@@ -314,7 +364,7 @@ func (rep *Report) writeTimeoutMargin(b *strings.Builder, o MarkdownOptions) {
 			if margin*100 < o.TimeoutMargin*lowMarginPercent {
 				flag = "LOW"
 			}
-			fmt.Fprintf(b, "| %s | %.2f | %.2f | %.2f | %.1f | %s |\n", shortPkg(p.Pkg), p.Wall, o.TimeoutMargin, margin, margin/o.TimeoutMargin*100, flag)
+			fmt.Fprintf(b, "| %s | %.2f | %.2f | %.2f | %.1f | %s |\n", p.name(), p.Wall, o.TimeoutMargin, margin, margin/o.TimeoutMargin*100, flag)
 			rows++
 		}
 	}

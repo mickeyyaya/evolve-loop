@@ -13,6 +13,7 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	dir := flags.String("dir", ".", "the Go module directory that holds "+File)
 	merge := flags.String("merge", "", "write the merge of the named coverage profiles to this file, and plan no run")
+	shardsFile := flags.String("shards", "", "the file that declares the test shards of a package, and plan one run for each shard")
 	if err := flags.Parse(args); err != nil {
 		return 2
 	}
@@ -24,10 +25,25 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	for _, run := range Plan(flags.Args(), splits) {
-		fmt.Fprintln(stdout, strings.Join(run.Args(), " "))
+	var shards []Shard
+	if *shardsFile != "" {
+		if shards, err = LoadShards(*shardsFile); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+	}
+	for _, run := range PlanWithShards(flags.Args(), splits, shards) {
+		fmt.Fprintln(stdout, planLine(run))
 	}
 	return 0
+}
+
+func planLine(run Run) string {
+	line := strings.Join(run.Args(), " ")
+	if run.Shard == "" {
+		return line
+	}
+	return "shard=" + run.Shard + " " + line
 }
 
 func mergeFiles(out string, inputs []string, stderr io.Writer) int {

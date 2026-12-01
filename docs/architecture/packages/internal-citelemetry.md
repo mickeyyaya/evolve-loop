@@ -11,6 +11,9 @@
 - **Entry point.** `Run(jobsFile, bindings)` reads the jobs document. Each binding is `<job name>=<directory>`. The directory holds `test-integration.json`, and optionally `test-rusage.ndjson` and `runner-samples.ndjson`. A missing optional file is an empty list.
 - **Path.** L5 is the longest job, from start to completion. L4 is the longest step of that job.
 - **Path, packages.** L3 is the package with the longest wall time in the artifacts bound to that job. L2 is the larger part of the package floor: the serial sum or the longest parallel test. L1 is the slowest test of that part. The path stops at the level where the evidence stops.
+- **Shards.** An event can hold a `Shard` field (`testlatency -shard`). The package keys each run by package and shard, and prints the label `<package> shard <name>`.
+  - The rusage of a label is `unknown`, because a record names a package only. The path names the slowest label.
+  - `TestCollectPackages_KeepsEachShardOfAPackageApart` pins this rule. Spec: [throughput-t3d](../throughput-t3d.md), section 5.5.
 - **Parallel tests.** A `pause` event marks a test as parallel. Subtests are skipped, because the parent already counts them.
 - **Join.** A rusage record joins a package only on the exact path. The module prefix is the prefix that most records agree on. A package that ends the same way but has another parent does not join.
 - **Sampler window.** The sampler records of a package are those from its first event to its result event, inclusive.

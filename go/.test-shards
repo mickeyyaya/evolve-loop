@@ -1,0 +1,5 @@
+# testshards: the go test runs of one package, split by test name.
+# One `./<package> <shard> <regex>` per line, in order. Shard k runs the
+# tests that match its regex and no earlier regex of the package. The
+# implicit last shard `rest` runs every other test of the package.
+./cmd/evolve a-j ^(Test|Fuzz|Example)(A|B|C|D|E|F|G|H|I|J)

@@ -84,6 +84,23 @@ func TestMakeIntegrationDarwin_FixesParallelismWithoutChangingTheFullSuite(t *te
 	}
 }
 
+func TestMakePrintTestStepLimitDarwin_MatchesTheDarwinStep(t *testing.T) {
+	t.Parallel()
+	body, err := os.ReadFile(filepath.Join("..", "..", "..", ".github", "workflows", "go.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`name: test the darwin set[^\n]*\n\s*timeout-minutes: (\d+)`).FindSubmatch(body)
+	if m == nil {
+		t.Fatal("go.yml has no timeout-minutes on the darwin set step")
+	}
+	root := probeFixture(t, false)
+	out, err := runMakeFixture(t, root, "print-test-step-limit-darwin")
+	if got, want := strings.TrimSpace(out), string(m[1])+"m"; err != nil || got != want {
+		t.Fatalf("print-test-step-limit-darwin = %q, %v; want %q, the timeout-minutes of the darwin step of go.yml", got, err, want)
+	}
+}
+
 func TestDarwinCIStep_OutlastsTheTestTimeout(t *testing.T) {
 	t.Parallel()
 	body, err := os.ReadFile(filepath.Join("..", "..", "..", ".github", "workflows", "go.yml"))

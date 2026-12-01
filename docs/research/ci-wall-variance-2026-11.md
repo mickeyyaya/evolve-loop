@@ -322,6 +322,8 @@ The committed file has no `cpu` value yet, because the artifacts of the runs wer
 
 Cycle 2548 fixes `-p 3` for the darwin set so the 5-core host uses the 3-core package schedule. Two live CI runs are absent here, so no measured span exists yet for a 5-core host against a 3-core host. With `-p 3`, the span ratio cannot reach 1.0 and can exceed 1.3. Each binary still keeps `GOMAXPROCS` at the host CPU count, and the 5-core runner holds 14 GB of memory against 7 GB. Host CPU speed S also varies from 0.90 to 1.46 across runs (F4.4).
 
+Slice 1 of throughput T3d ([spec](../architecture/throughput-t3d.md), decision D10) changes this value. The chain of test shards of `cmd/evolve` takes one of the 3 lanes. Each `go test` run of the darwin recipe therefore gets `-p 2`, and the chain adds the third lane. The 3-core and 5-core hosts still get the same value. No measured span of a 5-core host against a 3-core host exists yet, so the limit of 1.3 stays unmeasured.
+
 ### 6.5 What cycle 2590 measured and changed
 
 A split run of `TestPRRefresh_TheRealGeneratorsOfACloneCommitOnlyTheStaleIndex` on macOS (48.18 s total) measured each step apart:

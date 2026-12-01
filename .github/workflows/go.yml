@@ -184,6 +184,7 @@ jobs:
           TESTRUSAGE_OUT: ${{ github.workspace }}/go/test-rusage.ndjson
           TESTHOST_REQUIRED_TOOLS: tmux,git
         run: |
+          date -u +%Y-%m-%dT%H:%M:%SZ > "$RUNNER_TEMP/darwin-test-step-start"
           make test-integration-darwin
           go tool cover -func=coverage.txt
       - name: changed functions of the darwin set at 100% (cover-changed; hard-fail)
@@ -209,7 +210,7 @@ jobs:
       - name: package wall ratchet (hard fail on speed-adjusted CPU and the go test timeout)
         run: |
           if [ -s test-integration.json ]; then
-            go run ./cmd/testlatency -ratchet .test-latency.json -rusage test-rusage.ndjson -test-timeout "$(make -s print-test-timeout-darwin)" -title "Package wall ratchet" < test-integration.json >> "$GITHUB_STEP_SUMMARY"
+            go run ./cmd/testlatency -ratchet .test-latency.json -rusage test-rusage.ndjson -test-timeout "$(make -s print-test-timeout-darwin)" -step-limit "$(make -s print-test-step-limit-darwin)" -step-start "$(cat "$RUNNER_TEMP/darwin-test-step-start")" -title "Package wall ratchet" < test-integration.json >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: e2e tier (no race; live sub-tier self-skips without live flag)
         env:
@@ -228,6 +229,8 @@ jobs:
             go/test-rusage.ndjson
             go/runner-samples.ndjson
             go/runner-sampler.log
+            go/coverage.run.plan
+            go/coverage.run.*.out
       - name: line-coverage strict of the darwin set (go/.cover-strict floors of go/.darwin-set packages; hard-fail)
         run: make cover-strict-darwin
 

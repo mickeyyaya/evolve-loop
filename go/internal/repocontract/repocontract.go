@@ -184,6 +184,7 @@ var treeReadingSelections = []TestSelection{
 	}},
 	{Package: "./internal/coversplit", Tests: []string{
 		"TestEverySplitTestPackageHasItsCoverEntry",
+		"TestTestShards_EveryDeclaredShardSelectsATestOfItsPackage",
 	}},
 	{Package: "./internal/core", Tests: []string{
 		"TestAgentSubprocessWriters_AllStampRunID",

@@ -357,6 +357,7 @@ func makeFixture(t *testing.T) string {
 	writeMakeFixture(t, root, "go.mod", "module gateprobe\n\ngo 1.23\n")
 	writeMakeFixture(t, root, ".cover-strict", "./internal/probe 100\n")
 	writeMakeFixture(t, root, ".apicover-enforce", "./internal/probe\n")
+	writeMakeFixture(t, root, ".test-shards", "")
 	fakeclitest.Install(t, filepath.Join(root, "probe-go"), "#!/bin/sh\n"+makeGoBuildRedirect(t)+makeGoRunRedirect(t)+"exec go \"$@\"\n")
 	return root
 }
@@ -391,13 +392,18 @@ func runMakeFixture(t *testing.T, root, target string, vars ...string) (string, 
 	return runMakeFixtureContext(t, ctx, root, target, vars...)
 }
 
-func runMakeFixtureContext(t *testing.T, ctx context.Context, root, target string, vars ...string) (string, error) {
+func makeFixtureCommand(t *testing.T, ctx context.Context, root, target string, vars ...string) *exec.Cmd {
 	t.Helper()
 	args := append([]string{"--no-print-directory", "-s", "-f", filepath.Join(workflowRepoRoot(t), "go/Makefile"), "GO=" + filepath.Join(root, "probe-go"), "BIN_DIR=" + filepath.Join(root, "bin")}, vars...)
 	cmd := exec.CommandContext(ctx, "make", append(args, target)...)
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=", "APICOVER_PKGS=", "MAKEFLAGS=", "TEST_RUSAGE=", "PATH="+root+string(os.PathListSeparator)+os.Getenv("PATH"))
-	out, err := cmd.CombinedOutput()
+	return cmd
+}
+
+func runMakeFixtureContext(t *testing.T, ctx context.Context, root, target string, vars ...string) (string, error) {
+	t.Helper()
+	out, err := makeFixtureCommand(t, ctx, root, target, vars...).CombinedOutput()
 	if ctx.Err() != nil {
 		t.Fatalf("fixture execution canceled: %v\n%s", ctx.Err(), out)
 	}

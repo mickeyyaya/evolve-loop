@@ -308,6 +308,8 @@ var dataFileReads = []DataFileRead{
 	}}},
 	{Path: ".github/workflows/go.yml", TestSelection: TestSelection{Package: "./internal/ciparity", Tests: []string{
 		"TestDarwinCIStep_OutlastsTheTestTimeout",
+		"TestDarwinRatchetStep_PassesTheStepLimitAndTheStepStart",
+		"TestDarwinUpload_KeepsTheShardStreamsOfAStoppedStep",
 		"TestEnvExclusive_TheCIJobsTheBridgeBackstopNamesRunTheTmuxTier",
 	}}},
 	{Path: ".github/workflows/macos-weekly.yml", TestSelection: TestSelection{Package: "./internal/ciparity", Tests: []string{
@@ -321,6 +323,10 @@ var dataFileReads = []DataFileRead{
 	}}},
 	{Path: "go/.apicover-enforce", TestSelection: TestSelection{Package: "./internal/ciparity", Tests: []string{
 		"TestGateSteps_ApicoverBoundHoldsTheEnforcedPackageList",
+	}}},
+	{Path: "go/.test-shards", TestSelection: TestSelection{Package: "./internal/coversplit", Tests: []string{
+		"TestPlanWithShards_TheSelectorsPartitionTheTestNames",
+		"TestTestShards_EveryDeclaredShardSelectsATestOfItsPackage",
 	}}},
 	{Path: "go/Makefile", TestSelection: TestSelection{Package: "./internal/ciparity", Tests: []string{
 		"TestEnvExclusive_TheNotmuxMakeTargetRunsTheBridgeTiersUnderTheFloorTags",
@@ -349,10 +355,21 @@ var dataFileReads = []DataFileRead{
 		"TestMakeIntegration_RoutesTestBinariesThroughTheRusageWrapperOnlyWhenAsked",
 		"TestMakeIntegration_SelectsEntireRuntime",
 		"TestMakeIntegration_TeesAJSONStreamWithoutLosingTheVerdict",
+		"TestMakePrintTestStepLimitDarwin_MatchesTheDarwinStep",
 		"TestMakeRaceRecipes_DropTheExitSleepAndKeepOtherOptions",
+		"TestMakeTestIntegration_ABadShardFileStopsTheRunBeforeAnyTest",
 		"TestMakeTestIntegration_ABadSplitListStopsTheRunBeforeAnyTest",
 		"TestMakeTestIntegration_AFailedSplitRunFailsTheRunAndLeavesNoProfile",
+		"TestMakeTestIntegration_ARedShardFailsTheRunAfterEveryShardRan",
+		"TestMakeTestIntegration_AShardFileThatDoesNotExistStopsTheRun",
+		"TestMakeTestIntegration_AShardedPackageRunsAsAChainAndKeepsItsCoverage",
 		"TestMakeTestIntegration_ASplitPackageCountsForThePackageItTests",
+		"TestMakeTestIntegration_AStoppedChainLeavesTheRunEventOfTheHungTest",
+		"TestMakeTestIntegration_NoShardFileRunsThePackageOnce",
+		"TestMakeTestIntegration_TheLaneCountMatchesThePackagesOfTheRealShardFile",
+		"TestMakeTestIntegration_OnlyTheShardedPackageSelectedRunsTheChainAlone",
+		"TestMakeTestIntegration_TheChainTakesOneLaneOfTestParallel",
+		"TestMakeTestIntegration_TheEnvironmentCannotSetTheShardFile",
 		"TestMakeTestRecipes_RunGitWithBackgroundMaintenanceOff",
 		"TestMakefile_DarwinTargetsReadTheOneDarwinSetFile",
 	}}},

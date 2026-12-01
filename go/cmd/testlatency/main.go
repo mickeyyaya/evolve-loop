@@ -36,6 +36,13 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		renderOutput(stdin, stdout, stderr)
 		return 0
 	}
+	if o.shard != "" {
+		return runShard(o.shard, stdin, stdout, stderr)
+	}
+	return runReport(o, stdin, stdout, stderr)
+}
+
+func runReport(o options, stdin io.Reader, stdout, stderr io.Writer) int {
 	limit, enforce, err := resolveBudget(addedtests.PackageWallBudget, o.pkgBudget, o.failOver, o.budget)
 	if err != nil {
 		fmt.Fprintf(stderr, "testlatency: %v\n", err)
@@ -45,14 +52,18 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if !ok {
 		return 2
 	}
-	gate, ok := loadGate(o.ratchetPath, o.testTimeout, o.rusagePath, stderr)
+	gate, ok := loadGate(o, stderr)
 	if !ok {
 		return 2
 	}
 	rep, err := Parse(stdin)
 	if err != nil {
 		fmt.Fprintf(stderr, "testlatency: %v\n", err)
-		return 1
+		return parseFailureCode(err)
+	}
+	if err := gate.requireChainInputs(rep); err != nil {
+		fmt.Fprintf(stderr, "testlatency: %v\n", err)
+		return 2
 	}
 	fmt.Fprint(stdout, rep.Markdown(MarkdownOptions{
 		Title:         o.title,
@@ -100,6 +111,9 @@ type options struct {
 	render        bool
 	timeoutMargin string
 	samplesPath   string
+	shard         string
+	stepLimit     string
+	stepStart     string
 }
 
 func parseOptions(args []string, stderr io.Writer) (options, bool) {
@@ -118,6 +132,9 @@ func parseOptions(args []string, stderr io.Writer) (options, bool) {
 	fs.BoolVar(&o.render, "render", false, "write the Output field of each event to stdout (the plain go test text) and exit 0")
 	fs.StringVar(&o.timeoutMargin, "timeout-margin", "", "add a section with the margin of the slowest package against this go test timeout (for example 30m); LOW under 20%")
 	fs.StringVar(&o.samplesPath, "samples", "", "runner-samples.ndjson to read the host class from")
+	fs.StringVar(&o.shard, "shard", "", "copy the test stream and add this shard name to each event")
+	fs.StringVar(&o.stepLimit, "step-limit", "", "the timeout-minutes of the CI step that runs the tests (for example 45m); the chain checks of a sharded stream read it")
+	fs.StringVar(&o.stepStart, "step-start", "", "the UTC start time of that CI step (RFC 3339); the chain checks of a sharded stream read it")
 	if err := fs.Parse(args); err != nil {
 		return options{}, false
 	}

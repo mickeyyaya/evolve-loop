@@ -42,6 +42,16 @@
   - A row is `LOW` when the margin is under 20% of the timeout.
   - The section never changes the exit code. A value that is not a positive duration gives exit 2.
   - The macOS job reads the duration from `make print-test-timeout-darwin`, the one home of the number.
+- **Shards.** `-shard <name>` copies the stream from stdin to stdout and adds `"Shard":"<name>"` to each JSON event. A line that is not a JSON object passes unchanged. A name that does not match `[a-z0-9-]+` gives exit 2. The Makefile pipes each shard run of `go test -json` through it.
+  - The tool keys each result by package and shard. `Report.Packages` has one row for each label. The start of a label is the `Time` of its first event.
+  - Two package results for one label give exit 2 and name the label. This also holds for `tighten`.
+  - With `-ratchet`, the margin and timeout checks apply to each label, not to each package. The p90 watch and `tighten` use the sum of the label walls of a package. The CPU judge keeps the sum of the rusage records under the package.
+  - With `-ratchet`, a label that has a `Shard` field and no top-level test result fails and is named. A package with no `Shard` field and no test event passes, as before.
+- **Chain checks.** `-step-limit <duration>` and `-step-start <RFC 3339 time>` describe the CI step that runs the tests. The macOS job passes the limit from `make print-test-step-limit-darwin` and the start from the file that the test step writes. Both are optional for a stream with no `Shard` field.
+  - A stream that holds a `Shard` field and gets no step limit or no step start gives exit 2. So does a label with no event `Time`.
+  - A sharded package fails when the step limit minus the sum of its label walls is under `min_timeout_margin`.
+  - A label fails when its start after the step start, plus `-test-timeout`, is not under the step limit. The timeout of a hung shard then comes before the step limit, and the output names the test.
+  - Spec: [throughput-t3d](../throughput-t3d.md), decisions D6 to D8, D12 and D15.
 - **Other sections.** The report also has the slowest tests (capped by `Top`). A count of tests over the per-test threshold is the regression watch. `shortPkg` trims the module prefix.
 
 ## Invariants

@@ -68,6 +68,7 @@ type event struct {
 	Time    time.Time `json:"Time"`
 	Action  string    `json:"Action"`
 	Package string    `json:"Package"`
+	Shard   string    `json:"Shard"`
 	Test    string    `json:"Test"`
 	Elapsed float64   `json:"Elapsed"`
 }
@@ -89,6 +90,7 @@ type testRun struct {
 
 type packageRun struct {
 	name   string
+	shard  string
 	start  time.Time
 	end    time.Time
 	result string
@@ -101,14 +103,26 @@ func isResult(action string) bool {
 	return action == actionPass || action == actionFail || action == actionSkip
 }
 
+func (p *packageRun) label() string {
+	if p.shard == "" {
+		return p.name
+	}
+	return p.name + " shard " + p.shard
+}
+
+type runKey struct {
+	name, shard string
+}
+
 func collectPackages(events []event) []*packageRun {
 	var order []*packageRun
-	byName := map[string]*packageRun{}
+	byLabel := map[runKey]*packageRun{}
 	for _, e := range events {
-		p, seen := byName[e.Package]
+		key := runKey{e.Package, e.Shard}
+		p, seen := byLabel[key]
 		if !seen {
-			p = &packageRun{name: e.Package, start: e.Time, paused: map[string]bool{}}
-			byName[e.Package] = p
+			p = &packageRun{name: e.Package, shard: e.Shard, start: e.Time, paused: map[string]bool{}}
+			byLabel[key] = p
 			order = append(order, p)
 		}
 		switch {
@@ -196,6 +210,13 @@ func joinRusage(records []rusageRecord, runs []*packageRun) map[string]*Rusage {
 	return joined
 }
 
+func usageOf(joined map[string]*Rusage, p *packageRun) *Rusage {
+	if p.shard != "" {
+		return nil
+	}
+	return joined[p.name]
+}
+
 func summarize(samples []sample, from, to time.Time) *Sampler {
 	var s *Sampler
 	for _, x := range samples {
@@ -266,14 +287,15 @@ func withPackages(rep Report, bound artifacts, jobName string) (Report, error) {
 	var finished []*packageRun
 	for _, p := range runs {
 		if p.result == "" {
-			rep.Incomplete = append(rep.Incomplete, p.name)
+			rep.Incomplete = append(rep.Incomplete, p.label())
 			continue
 		}
 		finished = append(finished, p)
 		sampler := summarize(samples, p.start, p.end)
+		used := usageOf(usage, p)
 		rep.Packages = append(rep.Packages, Package{
-			Package: p.name, Result: p.result, WallS: p.wall,
-			Limit: limitOf(usage[p.name], sampler, runnerCPUs(jobName), p.floor()), Rusage: usage[p.name], Sampler: sampler,
+			Package: p.label(), Result: p.result, WallS: p.wall,
+			Limit: limitOf(used, sampler, runnerCPUs(jobName), p.floor()), Rusage: used, Sampler: sampler,
 		})
 	}
 	slices.SortStableFunc(rep.Packages, func(a, b Package) int {
@@ -283,7 +305,7 @@ func withPackages(rep Report, bound artifacts, jobName string) (Report, error) {
 		return rep, nil
 	}
 	slowest := slices.MaxFunc(finished, func(a, b *packageRun) int { return cmp.Compare(a.wall, b.wall) })
-	rep.CriticalPath = append(rep.CriticalPath, PathStep{Level: levelPackage, Unit: slowest.name, Seconds: slowest.wall})
+	rep.CriticalPath = append(rep.CriticalPath, PathStep{Level: levelPackage, Unit: slowest.label(), Seconds: slowest.wall})
 	if len(slowest.tests) == 0 {
 		return rep, nil
 	}

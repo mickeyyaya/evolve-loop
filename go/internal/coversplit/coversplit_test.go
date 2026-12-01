@@ -75,6 +75,22 @@ func TestPlan_ASelectedTargetRunsItsSplitPackageApartWithItsCoverage(t *testing.
 	}
 }
 
+func TestPlan_WithoutShardsPrintsTheSamePlanAsBefore(t *testing.T) {
+	t.Parallel()
+	pkgs := []string{"example.com/m/a", "example.com/m/s", "example.com/m/s/st", "example.com/m/cmd/evolve"}
+	splits := []Split{{"./s/st", "./s"}}
+	if got, want := PlanWithShards(pkgs, splits, nil), Plan(pkgs, splits); !reflect.DeepEqual(got, want) {
+		t.Fatalf("PlanWithShards(no shards) = %+v, want %+v", got, want)
+	}
+	want := []Run{
+		{Packages: []string{"example.com/m/a", "example.com/m/s", "example.com/m/cmd/evolve"}},
+		{Packages: []string{"./s/st"}, CoverPkg: "./s,./s/st"},
+	}
+	if got := PlanWithShards(pkgs, splits, nil); !reflect.DeepEqual(got, want) {
+		t.Fatalf("plan of today = %+v, want %+v", got, want)
+	}
+}
+
 func TestRunArgs_PutTheCoverageFlagBeforeThePackages(t *testing.T) {
 	t.Parallel()
 	if got := (Run{Packages: []string{"./a"}}).Args(); !reflect.DeepEqual(got, []string{"./a"}) {

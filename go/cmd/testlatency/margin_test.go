@@ -46,6 +46,36 @@ func TestRun_NoTimeoutMarginLeavesTheReportWithoutTheSection(t *testing.T) {
 	}
 }
 
+const hungShardStream = `
+{"Action":"run","Package":"github.com/mickeyyaya/evolve-loop/go/cmd/evolve","Shard":"a-j","Test":"TestA"}
+{"Action":"pass","Package":"github.com/mickeyyaya/evolve-loop/go/cmd/evolve","Shard":"a-j","Elapsed":1500}
+{"Action":"run","Package":"github.com/mickeyyaya/evolve-loop/go/cmd/evolve","Shard":"rest","Test":"TestB"}
+`
+
+func TestParse_AHungShardIsNamedByItsLabelInIncomplete(t *testing.T) {
+	t.Parallel()
+	rep, err := Parse(strings.NewReader(hungShardStream))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if len(rep.Incomplete) != 1 || rep.Incomplete[0] != "cmd/evolve shard rest" {
+		t.Fatalf("Incomplete = %v, want [cmd/evolve shard rest]", rep.Incomplete)
+	}
+}
+
+func TestRun_TimeoutMarginNamesEachShardLabel(t *testing.T) {
+	t.Parallel()
+	code, out, _ := runLatency(t, hungShardStream, "-timeout-margin", "30m")
+	if code != 0 {
+		t.Fatalf("exit %d, want 0", code)
+	}
+	for _, want := range []string{"| cmd/evolve shard a-j | 1500.00 | 1800.00 | 300.00 | 16.7 | LOW |", "| cmd/evolve shard rest | | 1800.00 | | | no terminal summary |"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("report lacks %q:\n%s", want, out)
+		}
+	}
+}
+
 func TestRun_TimeoutMarginListsEveryCompletePackage(t *testing.T) {
 	stream := marginStream + `{"Action":"pass","Package":"x/fast","Elapsed":100}` + "\n"
 	_, out, _ := runLatency(t, stream, "-timeout-margin", "30m")

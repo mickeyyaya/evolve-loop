@@ -20,9 +20,11 @@ type Split struct {
 }
 
 type Run struct {
-	Packages []string
-	CoverPkg string
-	Tags     []string
+	Packages  []string
+	CoverPkg  string
+	Tags      []string
+	Shard     string
+	Selectors []string
 }
 
 func Parse(data []byte) ([]Split, error) {
@@ -108,10 +110,11 @@ func splitOf(pkg string, active []Split) bool {
 }
 
 func (r Run) Args() []string {
-	if r.CoverPkg == "" {
-		return r.Packages
+	args := append([]string{}, r.Selectors...)
+	if r.CoverPkg != "" {
+		args = append(args, "-coverpkg="+r.CoverPkg)
 	}
-	return append([]string{"-coverpkg=" + r.CoverPkg}, r.Packages...)
+	return append(args, r.Packages...)
 }
 
 func (r Run) TagsOr(fallback []string) []string {
