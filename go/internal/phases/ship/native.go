@@ -14,6 +14,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/ciwatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/config"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
+	"github.com/mickeyyaya/evolve-loop/go/internal/credsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/derived"
 	"github.com/mickeyyaya/evolve-loop/go/internal/dossier"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phaseio"
@@ -98,6 +99,8 @@ type Options struct {
 	Sleep func(time.Duration)
 
 	Runner CmdRunner
+
+	CredentialSource credsource.Source
 
 	internalAuditBoundTreeSHA string
 	internalAuditArtifactSHA  string

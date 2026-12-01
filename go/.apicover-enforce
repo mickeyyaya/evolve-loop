@@ -411,6 +411,9 @@
 # intra-repo imports, no flagregistry row (protocol, not operator dial).
 ./internal/ipcenv
 
+# AD1-7: the pipeline credential source (shadow stage).
+./internal/credsource
+
 # release-flow hardening (2026-06-24): releasetargets parses .goreleaser.yml (the
 # SSOT for the release matrix) for the release-verify-binaries gate.
 ./internal/releasetargets

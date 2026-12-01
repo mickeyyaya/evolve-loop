@@ -72,6 +72,9 @@ func (l *Landing) Push(ctx context.Context, req PushRequest) (PushResult, error)
 	if req.DryRun {
 		return out, nil
 	}
+	if l.probe != nil {
+		l.probe(ctx)
+	}
 	if attempt := l.send(ctx, req); attempt.failed() {
 		if rerr := l.answerRejection(ctx, req, attempt, &out); rerr != nil {
 			return out, rerr

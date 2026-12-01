@@ -221,7 +221,7 @@ Each code component needs 100% coverage on changed lines, no code comment and th
 | AD1-4 hermetic test helper | done | cycle 2543, [`200b2f5`](https://github.com/mickeyyaya/evolve-loop/commit/200b2f579ebae55c52a448488f31bf2b2ba8fb50); `go/internal/gittest` | none |
 | AD1-5 secret stage | not started: no `IsolationSecretStage` in the code | none | 2026-11-03T00-33-10Z-arch-decisions-ad1-5-a-separate-stage-for-the-secret |
 | AD1-6 wider secret list | not started: `.cargo/credentials.toml` is not in the Go code | none | 2026-11-03T00-33-10Z-arch-decisions-ad1-6-a-wider-secret-list-git-credentials |
-| AD1-7 `CredentialSource` | not started: no such type in the Go code | none | 2026-11-03T00-33-11Z-arch-decisions-ad1-7-the-credentialsource-interface-and |
+| AD1-7 `CredentialSource` | partial: `go/internal/credsource` and the landing probe hook are built. The ship phase wires the probe in shadow. The gh call and the policy stage key are open | this change | 2026-11-03T00-33-11Z-arch-decisions-ad1-7-the-credentialsource-interface-and |
 | AD1-8 sandbox layer per OS | not started | none | 2026-11-03T00-33-32Z-arch-decisions-ad1-8-sandbox-layer-per-os |
 | AD1-9 `llm-isolation.md` update | done (unverified: the commit is the consume only) | cycle 2410, [`6ab8319`](https://github.com/mickeyyaya/evolve-loop/commit/6ab831919ed81c1e40da9a0f2b1d816b9081f4e3) | none |
 | AD1-10 `$HOME` allowlist | not started (queued by the plan) | none | 2026-11-03T00-33-31Z-arch-decisions-ad1-10-queued-next-e-the-home-allowlist |

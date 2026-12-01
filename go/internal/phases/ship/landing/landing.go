@@ -52,6 +52,7 @@ type Landing struct {
 	runID   string
 	signals func() *signalcenter.Center
 	sleep   func(time.Duration)
+	probe   func(context.Context)
 }
 
 type Option func(*Landing)
@@ -66,6 +67,10 @@ func New(git Git, streams func() Streams, opts ...Option) *Landing {
 
 func WithSignals(c func() *signalcenter.Center) Option {
 	return func(l *Landing) { l.signals = c }
+}
+
+func WithCredentialProbe(probe func(context.Context)) Option {
+	return func(l *Landing) { l.probe = probe }
 }
 
 func WithSleep(sleep func(time.Duration)) Option {

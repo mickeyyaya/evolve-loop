@@ -27,6 +27,9 @@ func (o *Options) wiredLanding() *landing.Landing {
 	if o.Sleep != nil {
 		opts = append(opts, landing.WithSleep(o.Sleep))
 	}
+	if o.CredentialSource != nil {
+		opts = append(opts, landing.WithCredentialProbe(o.observeCredential))
+	}
 	return landing.New(
 		func(ctx context.Context, args []string, stdout, stderr io.Writer) (int, error) {
 			return o.run(ctx, "git", args, stdout, stderr)

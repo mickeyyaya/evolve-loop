@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phasecontract"
+	"github.com/mickeyyaya/evolve-loop/go/internal/phases/ship"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/retryladder"
 )
@@ -100,5 +102,27 @@ func TestWireOrchestratorDeps_RegistersTheAuditFixHandler(t *testing.T) {
 	}
 	if got := deps.Orchestrator.RegisteredRungs(); !slices.Equal(got, []retryladder.Rung{retryladder.RungAuditFix}) {
 		t.Fatalf("RegisteredRungs = %v, want the audit_fix handler of the cycle", got)
+	}
+}
+
+func TestWireOrchestratorDeps_TheShipPhaseCarriesTheHostCredentialSource(t *testing.T) {
+	if runtime.GOOS != "darwin" && runtime.GOOS != "linux" && runtime.GOOS != "windows" {
+		t.Skip("no credential source on this operating system")
+	}
+	root := t.TempDir()
+	evolveDir := filepath.Join(root, ".evolve")
+	if err := os.MkdirAll(evolveDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("EVOLVE_PROJECT_ROOT", root)
+	t.Setenv("HOME", root)
+	t.Setenv("USERPROFILE", root)
+	deps := wireOrchestratorDeps(root, evolveDir, io.Discard, routingRun{})
+	if deps.RoutingErr != nil {
+		t.Fatalf("wireOrchestratorDeps: %v", deps.RoutingErr)
+	}
+	phase, ok := deps.Runners[core.PhaseShip].(*ship.Phase)
+	if !ok || !phase.HasCredentialSource() {
+		t.Fatalf("ship runner = %T, want a ship phase with the host credential source", deps.Runners[core.PhaseShip])
 	}
 }

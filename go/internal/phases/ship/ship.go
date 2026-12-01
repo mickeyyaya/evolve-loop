@@ -13,6 +13,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/ciwatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/config"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
+	"github.com/mickeyyaya/evolve-loop/go/internal/credsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phases/registry"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
@@ -36,6 +37,7 @@ type Config struct {
 	HeldAuditPlan    HeldAuditPlanPort
 	StageEvidence    StageOpener
 	MainCI           ciwatch.Fetcher
+	CredentialSource credsource.Source
 }
 
 type RepoContractFunc func(ctx context.Context, gate, root, baseRef, workspace string, stderr io.Writer, cleared func([]string)) error
@@ -54,6 +56,7 @@ type Phase struct {
 	heldAuditPlan    HeldAuditPlanPort
 	stageEvidence    StageOpener
 	mainCI           ciwatch.Fetcher
+	credentialSource credsource.Source
 }
 
 func New(c Config) *Phase {
@@ -65,7 +68,7 @@ func New(c Config) *Phase {
 	if repoContract == nil {
 		repoContract = runRepoContractGateAt
 	}
-	return &Phase{runner: c.Runner, nowFn: nowFn, sleep: c.Sleep, phaseIO: c.PhaseIO, manifestGate: c.ManifestGate, repoContractGate: c.RepoContractGate, repoContract: repoContract, signals: c.Signals, integration: c.Integration, heldAudit: c.HeldAudit, heldAuditPlan: c.HeldAuditPlan, stageEvidence: c.StageEvidence, mainCI: c.MainCI}
+	return &Phase{runner: c.Runner, nowFn: nowFn, sleep: c.Sleep, phaseIO: c.PhaseIO, manifestGate: c.ManifestGate, repoContractGate: c.RepoContractGate, repoContract: repoContract, signals: c.Signals, integration: c.Integration, heldAudit: c.HeldAudit, heldAuditPlan: c.HeldAuditPlan, stageEvidence: c.StageEvidence, mainCI: c.MainCI, credentialSource: c.CredentialSource}
 }
 
 func (p *Phase) Name() string { return phaseName }
@@ -140,6 +143,7 @@ func (p *Phase) shipOptions(req core.PhaseRequest, msg string) Options {
 		HeldAuditPlan:                   p.heldAuditPlan,
 		StageEvidence:                   p.stageEvidence,
 		mainCI:                          p.mainCI,
+		CredentialSource:                p.credentialSource,
 	}
 }
 

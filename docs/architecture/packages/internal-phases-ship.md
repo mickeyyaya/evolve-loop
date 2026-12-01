@@ -8,6 +8,7 @@
 
 - The package is organized by concern. Each file holds one concern:
   - `ship.go`: `Phase` and `Config`.
+  - `credential_probe.go`: the shadow stage of [internal/credsource](internal-credsource.md). When `Config.CredentialSource` is set, `wiredLanding` gives the landing a probe. The probe writes one line to the ship stderr for each real push: `credsource shadow: <source>: ok`, or the error. `HostCredentialSource` builds the source of this system, and returns nil with a warning when it cannot. The line never holds the token.
   - `audit.go`: the audit-binding verification.
   - `commitgate.go`: the review attestation for `--class manual`.
   - `consume.go`: the inbox consumption in the commit.
