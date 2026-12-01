@@ -3,6 +3,8 @@ package ciparity
 import (
 	"reflect"
 	"testing"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/tierreuse"
 )
 
 func TestCIEnv_KeepsOnlyTheAllowlistInItsOrder(t *testing.T) {
@@ -19,7 +21,7 @@ func TestCIEnv_KeepsOnlyTheAllowlistInItsOrder(t *testing.T) {
 func TestCIEnv_PassesEveryAllowlistedKeyThrough(t *testing.T) {
 	t.Parallel()
 	var environ, want []string
-	for _, k := range CIEnvAllowlist {
+	for _, k := range tierreuse.CIEnvAllowlist {
 		environ = append(environ, k+"=v-"+k)
 		want = append(want, k+"=v-"+k)
 	}

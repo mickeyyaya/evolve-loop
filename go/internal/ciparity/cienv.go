@@ -1,11 +1,10 @@
 package ciparity
 
-import "strings"
+import (
+	"strings"
 
-var CIEnvAllowlist = []string{
-	"PATH", "HOME", "TMPDIR", "USER", "SHELL",
-	"GOROOT", "GOPATH", "GOCACHE", "GOMODCACHE", "GOFLAGS", "GOTOOLCHAIN", "CC",
-}
+	"github.com/mickeyyaya/evolve-loop/go/internal/tierreuse"
+)
 
 func CIEnv(environ []string) []string {
 	values := make(map[string]string, len(environ))
@@ -14,8 +13,8 @@ func CIEnv(environ []string) []string {
 			values[k] = v
 		}
 	}
-	env := make([]string, 0, len(CIEnvAllowlist))
-	for _, k := range CIEnvAllowlist {
+	env := make([]string, 0, len(tierreuse.CIEnvAllowlist))
+	for _, k := range tierreuse.CIEnvAllowlist {
 		if v, ok := values[k]; ok {
 			env = append(env, k+"="+v)
 		}

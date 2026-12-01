@@ -27,6 +27,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/shiperr"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/tierreuse"
 )
 
 var repoContractPackages = repocontract.Packages()
@@ -64,7 +65,7 @@ type packOutcome struct {
 	failures   []packFailure
 	failureLog string
 	err        error
-	pkgs       []pkgResult
+	pkgs       []tierreuse.Result
 
 	droppedLines int
 }
@@ -113,7 +114,7 @@ func (o packOutcome) merged(next packOutcome) packOutcome {
 		failures:   append(append([]packFailure{}, o.failures...), next.failures...),
 		failureLog: o.failureLog + next.failureLog,
 		err:        errors.Join(o.err, next.err),
-		pkgs:       append(append([]pkgResult{}, o.pkgs...), next.pkgs...),
+		pkgs:       append(append([]tierreuse.Result{}, o.pkgs...), next.pkgs...),
 
 		droppedLines: o.droppedLines + next.droppedLines,
 	}
@@ -260,15 +261,15 @@ func runGoTestJSONArgs(ctx context.Context, moduleDir string, log packLog, args 
 		return packOutcome{err: fmt.Errorf("go test start: %w", err)}
 	}
 	var events io.Reader = stdout
-	var tap *pkgResultTap
+	var tap *tierreuse.Tap
 	if scanShadowFrom(ctx) != nil {
-		tap = newPkgResultTap(args)
+		tap = tierreuse.NewTap(args)
 		events = io.TeeReader(stdout, tap)
 	}
 	failed, failureLog := classifyPackEvents(events, out)
 	outcome := packOutcome{failures: failed, failureLog: failureLog, err: cmd.Wait()}
 	if tap != nil {
-		outcome.pkgs, outcome.droppedLines = tap.results, tap.dropped
+		outcome.pkgs, outcome.droppedLines = tap.Results(), tap.Dropped()
 	}
 	return outcome
 }

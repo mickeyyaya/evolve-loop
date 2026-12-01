@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -15,7 +14,6 @@ import (
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
-	"github.com/mickeyyaya/evolve-loop/go/internal/testkey"
 )
 
 var errTreeTooLarge = errors.New("the lane tree is larger than the scan cache byte budget")
@@ -84,20 +82,4 @@ func fileID(ctx context.Context, path string, remaining int64) (id string, n int
 		return "", n, errTreeTooLarge
 	}
 	return fmt.Sprintf("%o:%x", info.Mode().Perm(), h.Sum(nil)), n, nil
-}
-
-func goEnv(ctx context.Context, run sysexec.RunFunc, moduleDir string) (version string, env map[string]string, err error) {
-	out, err := sysexec.Output(ctx, run, moduleDir, "go", "env", "-json")
-	if err != nil {
-		return "", nil, err
-	}
-	var listed map[string]string
-	if err := json.Unmarshal([]byte(out), &listed); err != nil {
-		return "", nil, fmt.Errorf("go env -json: %w", err)
-	}
-	env = map[string]string{}
-	for _, name := range testkey.BuildEnvNames() {
-		env[name] = listed[name]
-	}
-	return listed["GOVERSION"], env, nil
 }

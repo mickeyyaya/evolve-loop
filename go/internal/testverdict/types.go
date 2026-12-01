@@ -31,6 +31,10 @@ type Record struct {
 	Log      testkey.Log
 	Gate     string
 	StoredAt time.Time
+
+	Cycle     int    `json:",omitempty"`
+	TreeID    string `json:",omitempty"`
+	ElapsedMS int64  `json:",omitempty"`
 }
 
 type Stats struct {

@@ -13,6 +13,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/testverdict"
+	"github.com/mickeyyaya/evolve-loop/go/internal/tierreuse"
 )
 
 const (
@@ -60,7 +61,7 @@ func TestCacheable_RefusesPackagesThatReadTheEnvironmentOrGit(t *testing.T) {
 	center := signalcenter.New()
 	s := purityShadow(store, center)
 	s.begin(context.Background(), repo)
-	s.observe(packOutcome{pkgs: []pkgResult{green(puritySafe), green(purityEnv), green(purityGit), green(purityViaEnv)}})
+	s.observe(packOutcome{pkgs: []tierreuse.Result{green(puritySafe), green(purityEnv), green(purityGit), green(purityViaEnv)}})
 	s.finish()
 	sum := summaryFields(t, center)
 	if sum["packages"] != "4" || sum["uncacheable"] != "3" || sum["recorded"] != "1" {
@@ -82,7 +83,7 @@ func TestCacheable_DefaultDenyForUnlistedImpurePackage(t *testing.T) {
 		center := signalcenter.New()
 		s := purityShadow(store, center)
 		s.begin(context.Background(), repo)
-		s.observe(packOutcome{pkgs: []pkgResult{green(pkg)}})
+		s.observe(packOutcome{pkgs: []tierreuse.Result{green(pkg)}})
 		s.finish()
 		sum := summaryFields(t, center)
 		if sum["uncacheable"] != "1" || sum["recorded"] != "0" || sum["unkeyed"] != "0" {
@@ -110,7 +111,7 @@ func TestCacheable_AHandListedOverrideStillDeniesAPurePackage(t *testing.T) {
 	center := signalcenter.New()
 	s := purityShadow(filepath.Join(t.TempDir(), shadowStoreDir), center)
 	s.begin(context.Background(), repo)
-	s.observe(packOutcome{pkgs: []pkgResult{green(pkg)}})
+	s.observe(packOutcome{pkgs: []tierreuse.Result{green(pkg)}})
 	s.finish()
 	if sum := summaryFields(t, center); sum["uncacheable"] != "1" || sum["recorded"] != "0" {
 		t.Fatalf("an override on the hand list denies a package that purity proves; got %v", sum)

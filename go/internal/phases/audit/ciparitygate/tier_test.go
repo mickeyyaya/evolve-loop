@@ -13,6 +13,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/flock"
 	"github.com/mickeyyaya/evolve-loop/go/internal/ciparity"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gcpolicy"
+	"github.com/mickeyyaya/evolve-loop/go/internal/tierreuse"
 )
 
 func TestTierAttempts_ScrubbedEnvIsCapturedOnceAndIdenticalOnBothAttempts(t *testing.T) {
@@ -33,7 +34,7 @@ func TestTierAttempts_ScrubbedEnvIsCapturedOnceAndIdenticalOnBothAttempts(t *tes
 		t.Errorf("scrubbed env: %v", first)
 	}
 	rank := map[string]int{}
-	for i, k := range ciparity.CIEnvAllowlist {
+	for i, k := range tierreuse.CIEnvAllowlist {
 		rank[k] = i
 	}
 	last := -1

@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/flock"
-	"github.com/mickeyyaya/evolve-loop/go/internal/ciparity"
 	"github.com/mickeyyaya/evolve-loop/go/internal/cyclestate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/log"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
+	"github.com/mickeyyaya/evolve-loop/go/internal/tierreuse"
 )
 
 func TestCodes_TenRegisteredUnderModuleAuditWithDocs(t *testing.T) {
@@ -33,7 +33,7 @@ func TestCodes_TenRegisteredUnderModuleAuditWithDocs(t *testing.T) {
 	if DefaultTimeouts() != want {
 		t.Errorf("DefaultTimeouts() = %+v, want %+v", DefaultTimeouts(), want)
 	}
-	if got := strings.Join(ciparity.CIEnvAllowlist, " "); got != golden(t, "argv.golden.txt")["tier.env_allowlist"] {
+	if got := strings.Join(tierreuse.CIEnvAllowlist, " "); got != golden(t, "argv.golden.txt")["tier.env_allowlist"] {
 		t.Errorf("allowlist drifted: %q", got)
 	}
 }

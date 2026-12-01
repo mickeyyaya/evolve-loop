@@ -18,6 +18,8 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/testkey"
 	"github.com/mickeyyaya/evolve-loop/go/internal/testverdict"
+	"github.com/mickeyyaya/evolve-loop/go/internal/tierkey"
+	"github.com/mickeyyaya/evolve-loop/go/internal/tierreuse"
 )
 
 const (
@@ -130,7 +132,7 @@ func (s *scanShadow) begin(ctx context.Context, root string) {
 		return
 	}
 	s.treeID = id
-	if s.goVersion, s.buildEnv, err = goEnv(ctx, s.run, repocontract.ModuleDir(root)); err != nil {
+	if s.goVersion, s.buildEnv, err = tierkey.GoEnv(ctx, s.run, repocontract.ModuleDir(root)); err != nil {
 		s.degrade(err.Error())
 	}
 }
@@ -179,7 +181,7 @@ func (s *scanShadow) observe(o packOutcome) {
 	}
 }
 
-func (s *scanShadow) settle(r pkgResult) {
+func (s *scanShadow) settle(r tierreuse.Result) {
 	defer s.guard("settle")
 	s.packages++
 	if !s.cacheable(r) {
@@ -211,13 +213,13 @@ func (s *scanShadow) settle(r pkgResult) {
 	}
 }
 
-func (s *scanShadow) recordGreen(r pkgResult, key testkey.Key) {
+func (s *scanShadow) recordGreen(r tierreuse.Result, key testkey.Key) {
 	if r.Passed {
 		s.record(r, key)
 	}
 }
 
-func (s *scanShadow) cacheable(r pkgResult) bool {
+func (s *scanShadow) cacheable(r tierreuse.Result) bool {
 	if len(r.Tags) != 0 || isHandListed(r.Package) {
 		return false
 	}
@@ -267,7 +269,7 @@ func (s *scanShadow) preloadPure(pkgs []string) {
 	}
 }
 
-func (s *scanShadow) keyOf(r pkgResult) (testkey.Key, error) {
+func (s *scanShadow) keyOf(r tierreuse.Result) (testkey.Key, error) {
 	return testkey.Compute(testkey.Input{
 		Package:     r.Package,
 		Module:      overlap.Module{Packages: []overlap.Package{{ImportPath: r.Package}}},
@@ -279,7 +281,7 @@ func (s *scanShadow) keyOf(r pkgResult) (testkey.Key, error) {
 	})
 }
 
-func (s *scanShadow) record(r pkgResult, key testkey.Key) {
+func (s *scanShadow) record(r tierreuse.Result, key testkey.Key) {
 	rec := testverdict.Record{Package: r.Package, Outcome: testverdict.Pass, Key: key, Log: testkey.Log{Unknown: true}, Gate: s.gate}
 	if err := s.store.Put(rec); err != nil {
 		s.storeErrors++
@@ -291,7 +293,7 @@ func (s *scanShadow) record(r pkgResult, key testkey.Key) {
 	s.recorded++
 }
 
-func (s *scanShadow) escape(r pkgResult, key testkey.Key, gate string) {
+func (s *scanShadow) escape(r tierreuse.Result, key testkey.Key, gate string) {
 	s.records = append(s.records, stagescore.Record{Decision: stagescore.WouldSkip, Outcome: stagescore.Red})
 	s.signals.Emit(signalcenter.Event{
 		Cycle: s.cycle, Phase: phaseName,

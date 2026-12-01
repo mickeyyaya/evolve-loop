@@ -17,6 +17,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/testverdict"
+	"github.com/mickeyyaya/evolve-loop/go/internal/tierreuse"
 )
 
 const (
@@ -282,7 +283,7 @@ func TestScanShadow_APanicInBeginDegradesTheScanAndWarns(t *testing.T) {
 	s := newScanShadow(testverdict.NewStore(filepath.Join(t.TempDir(), shadowStoreDir), time.Now), panicking, center, shadowCycle, testLimits)
 	s.pureFn = alwaysPure
 	s.begin(context.Background(), t.TempDir())
-	s.observe(packOutcome{pkgs: []pkgResult{green("p/a")}})
+	s.observe(packOutcome{pkgs: []tierreuse.Result{green("p/a")}})
 	s.finish()
 	run := scanRun{events: center.Recent()}
 	sum := run.summary(t)
@@ -306,7 +307,7 @@ func TestScanShadow_RepeatedPanicsWarnOncePerScan(t *testing.T) {
 	s := newScanShadow(testverdict.NewStore(filepath.Join(t.TempDir(), shadowStoreDir), panickingClock), healthyTools().run, center, shadowCycle, testLimits)
 	s.pureFn = alwaysPure
 	s.begin(context.Background(), t.TempDir())
-	s.observe(packOutcome{pkgs: []pkgResult{green("p/a"), green("p/b"), green("p/c")}})
+	s.observe(packOutcome{pkgs: []tierreuse.Result{green("p/a"), green("p/b"), green("p/c")}})
 	s.finish()
 	warns := 0
 	for _, e := range center.Recent() {

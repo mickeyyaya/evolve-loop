@@ -14,6 +14,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/testverdict"
+	"github.com/mickeyyaya/evolve-loop/go/internal/tierreuse"
 )
 
 var enforceLimits = policy.ScanCacheConfig{Gate: "enforce", MaxBytes: 1 << 30, Budget: time.Minute}
@@ -167,12 +168,12 @@ func enforcingShadow(t *testing.T, store, root string, tools listingTools) *scan
 	return s
 }
 
-func seedGreen(t *testing.T, store, root string, tools listingTools, r pkgResult) {
+func seedGreen(t *testing.T, store, root string, tools listingTools, r tierreuse.Result) {
 	t.Helper()
 	rec := newFloorRecorder(testverdict.NewStore(store, time.Now), tools.run, testLimits)
 	rec.pureFn = alwaysPure
 	rec.begin(context.Background(), root)
-	rec.observe(packOutcome{pkgs: []pkgResult{r}})
+	rec.observe(packOutcome{pkgs: []tierreuse.Result{r}})
 	if rec.recorded != 1 {
 		t.Fatalf("seed: recorded=%d storeErrors=%d unkeyed=%d degraded=%q", rec.recorded, rec.storeErrors, rec.unkeyed, rec.degraded)
 	}
@@ -183,8 +184,8 @@ func TestScanShadowPrune_AChangedToolchainOrFlagRunsThePackage(t *testing.T) {
 	store, root := filepath.Join(t.TempDir(), shadowStoreDir), t.TempDir()
 	tools := listingTools{toolRun: healthyTools(), list: "p/a\np/b\n"}
 	args := repoContractTestArgs([]string{"./..."}, nil)
-	flags, _ := splitTestArgs(args)
-	seedGreen(t, store, root, tools, pkgResult{Package: "p/a", Passed: true, Flags: flags})
+	flags, _ := tierreuse.SplitTestArgs(args)
+	seedGreen(t, store, root, tools, tierreuse.Result{Package: "p/a", Passed: true, Flags: flags})
 
 	same := enforcingShadow(t, store, root, tools)
 	run, skipped := same.prune(context.Background(), root, args)
@@ -208,8 +209,8 @@ func TestScanShadowPrune_AllSkippedRunsNothing(t *testing.T) {
 	store, root := filepath.Join(t.TempDir(), shadowStoreDir), t.TempDir()
 	tools := listingTools{toolRun: healthyTools(), list: "p/a\n"}
 	args := repoContractTestArgs([]string{"./internal/a"}, nil)
-	flags, _ := splitTestArgs(args)
-	seedGreen(t, store, root, tools, pkgResult{Package: "p/a", Passed: true, Flags: flags})
+	flags, _ := tierreuse.SplitTestArgs(args)
+	seedGreen(t, store, root, tools, tierreuse.Result{Package: "p/a", Passed: true, Flags: flags})
 	s := enforcingShadow(t, store, root, tools)
 	var notes strings.Builder
 	o := runGoTestJSON(withScanShadow(context.Background(), s), root, packLog{notes: &notes, raw: io.Discard}, args)
@@ -269,7 +270,7 @@ func TestScanShadow_ATaggedTierOrATreeReadingPackageIsNeverCacheable(t *testing.
 	t.Parallel()
 	s, center, dir := shadowWith(t, healthyTools())
 	treeReader := "github.com/mickeyyaya/evolve-loop/go/cmd/evolve"
-	s.observe(packOutcome{pkgs: []pkgResult{
+	s.observe(packOutcome{pkgs: []tierreuse.Result{
 		{Package: "p/a", Passed: true, Tags: []string{"integration"}},
 		{Package: "p/b", Passed: true, Tags: []string{"acs"}},
 		{Package: treeReader, Passed: true},
@@ -321,7 +322,7 @@ func TestFloorRecorder_AStoreItCannotWriteIsLoud(t *testing.T) {
 	rec.pureFn = alwaysPure
 	var notes strings.Builder
 	_, _, err := runRecordedPack(context.Background(), rec, t.TempDir(), func(context.Context, string, packLog) packOutcome {
-		return packOutcome{pkgs: []pkgResult{green("p/a")}}
+		return packOutcome{pkgs: []tierreuse.Result{green("p/a")}}
 	}, &notes)
 	if err != nil || !strings.Contains(notes.String(), "1 store error(s)") {
 		t.Fatalf("a failed write never fails the floor, and the floor names it; err=%v notes=%q", err, notes.String())
@@ -334,7 +335,7 @@ func TestFloorRecorder_ADegradedKeyIsNamed(t *testing.T) {
 	rec.pureFn = alwaysPure
 	var notes strings.Builder
 	_, _, _ = runRecordedPack(context.Background(), rec, t.TempDir(), func(context.Context, string, packLog) packOutcome {
-		return packOutcome{pkgs: []pkgResult{green("p/a")}}
+		return packOutcome{pkgs: []tierreuse.Result{green("p/a")}}
 	}, &notes)
 	if !strings.Contains(notes.String(), "degraded") || !strings.Contains(notes.String(), "1 unkeyed") {
 		t.Fatalf("the floor names a degraded key; got %q", notes.String())
@@ -369,7 +370,7 @@ func TestSplitPackages_NeverWritesIntoTheArgsOfTheCaller(t *testing.T) {
 	t.Parallel()
 	args := []string{"test", "./a", "-json", "-run", "^(X)$", "./b", "-count=1"}
 	before := slices.Clone(args)
-	flagArgs, patterns := splitPackages(args)
+	flagArgs, patterns := tierreuse.SplitPackages(args)
 	if !slices.Equal(args, before) {
 		t.Fatalf("the args of the run must stay as they were: %q, want %q", args, before)
 	}
@@ -383,8 +384,8 @@ func TestScanShadow_AFailedSecondBeginForgetsTheOldTree(t *testing.T) {
 	store, root := filepath.Join(t.TempDir(), shadowStoreDir), t.TempDir()
 	tools := listingTools{toolRun: healthyTools(), list: "p/a\n"}
 	args := repoContractTestArgs([]string{"./..."}, nil)
-	flags, _ := splitTestArgs(args)
-	seedGreen(t, store, root, tools, pkgResult{Package: "p/a", Passed: true, Flags: flags})
+	flags, _ := tierreuse.SplitTestArgs(args)
+	seedGreen(t, store, root, tools, tierreuse.Result{Package: "p/a", Passed: true, Flags: flags})
 	s := enforcingShadow(t, store, root, tools)
 	s.run = listingTools{toolRun: toolRun{gitError: errors.New("git is gone")}, list: "p/a\n"}.run
 	s.begin(context.Background(), t.TempDir())
@@ -403,7 +404,7 @@ func TestScanShadow_TheFirstStoreErrorKeepsItsCause(t *testing.T) {
 	rec := newFloorRecorder(testverdict.NewStore(blocked, time.Now), healthyTools().run, testLimits)
 	rec.pureFn = alwaysPure
 	rec.begin(context.Background(), t.TempDir())
-	rec.observe(packOutcome{pkgs: []pkgResult{green("p/a"), green("p/b")}})
+	rec.observe(packOutcome{pkgs: []tierreuse.Result{green("p/a"), green("p/b")}})
 	if rec.storeErrors != 2 || strings.Count(rec.degraded, "store: ") != 1 {
 		t.Fatalf("two failed writes, one named cause; errors=%d degraded=%q", rec.storeErrors, rec.degraded)
 	}

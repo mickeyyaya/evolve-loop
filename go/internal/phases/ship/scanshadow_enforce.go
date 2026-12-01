@@ -8,26 +8,8 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/stagescore"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/tierreuse"
 )
-
-var packageListFlags = map[string]bool{"-timeout": true, "-run": true, "-tags": true, "-p": true, "-parallel": true}
-
-func splitPackages(args []string) (flagArgs, patterns []string) {
-	flagArgs = []string{args[0]}
-	for i := 1; i < len(args); i++ {
-		a := args[i]
-		switch {
-		case packageListFlags[a] && i+1 < len(args):
-			flagArgs = append(flagArgs, a, args[i+1])
-			i++
-		case strings.HasPrefix(a, "-"):
-			flagArgs = append(flagArgs, a)
-		default:
-			patterns = append(patterns, a)
-		}
-	}
-	return flagArgs, patterns
-}
 
 func (s *scanShadow) prune(ctx context.Context, moduleDir string, args []string) (run, skipped []string) {
 	run = args
@@ -35,8 +17,8 @@ func (s *scanShadow) prune(ctx context.Context, moduleDir string, args []string)
 		return run, nil
 	}
 	defer s.guard("prune")
-	flags, tags := splitTestArgs(args)
-	flagArgs, patterns := splitPackages(args)
+	flags, tags := tierreuse.SplitTestArgs(args)
+	flagArgs, patterns := tierreuse.SplitPackages(args)
 	if len(tags) > 0 || len(patterns) == 0 {
 		return run, nil
 	}
@@ -49,7 +31,7 @@ func (s *scanShadow) prune(ctx context.Context, moduleDir string, args []string)
 	s.preloadPure(pkgs)
 	var kept, hits, fulls []string
 	for _, pkg := range pkgs {
-		if full, ok := s.covered(pkgResult{Package: pkg, Passed: true, Flags: flags}); ok {
+		if full, ok := s.covered(tierreuse.Result{Package: pkg, Passed: true, Flags: flags}); ok {
 			hits, fulls = append(hits, pkg), append(fulls, full)
 			continue
 		}
@@ -65,7 +47,7 @@ func (s *scanShadow) prune(ctx context.Context, moduleDir string, args []string)
 	return append(flagArgs, kept...), hits
 }
 
-func (s *scanShadow) covered(r pkgResult) (string, bool) {
+func (s *scanShadow) covered(r tierreuse.Result) (string, bool) {
 	if !s.cacheable(r) {
 		return "", false
 	}

@@ -19,8 +19,8 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/stagescore"
-	"github.com/mickeyyaya/evolve-loop/go/internal/testkey"
 	"github.com/mickeyyaya/evolve-loop/go/internal/testverdict"
+	"github.com/mickeyyaya/evolve-loop/go/internal/tierreuse"
 )
 
 const arm64GoEnv = `{"GOVERSION":"go1.99","GOOS":"darwin","GOARCH":"arm64","GOFLAGS":"","GOEXPERIMENT":"","CGO_ENABLED":"1","CC":"cc","CXX":"c++","CGO_CFLAGS":"-g","CGO_CXXFLAGS":"-g","CGO_LDFLAGS":"-g","GOARM64":"v8.0","GOWASM":"","GO386":"","GOARM":""}`
@@ -67,15 +67,15 @@ func shadowWith(t *testing.T, tools toolRun) (*scanShadow, *signalcenter.Center,
 	return s, center, dir
 }
 
-func green(pkg string, flags ...string) pkgResult {
-	return pkgResult{Package: pkg, Passed: true, Flags: flags}
+func green(pkg string, flags ...string) tierreuse.Result {
+	return tierreuse.Result{Package: pkg, Passed: true, Flags: flags}
 }
 
 func TestScanShadow_ANilShadowIsInert(t *testing.T) {
 	t.Parallel()
 	var s *scanShadow
 	s.begin(context.Background(), t.TempDir())
-	s.observe(packOutcome{pkgs: []pkgResult{green("p")}})
+	s.observe(packOutcome{pkgs: []tierreuse.Result{green("p")}})
 	s.finish()
 	if got := scanShadowFrom(context.Background()); got != nil {
 		t.Fatalf("a context without a shadow yields none; got %v", got)
@@ -88,7 +88,7 @@ func TestScanShadow_ANilShadowIsInert(t *testing.T) {
 func TestScanShadow_ARepeatedKeyInOneScanIsSettledOnce(t *testing.T) {
 	t.Parallel()
 	s, center, _ := shadowWith(t, healthyTools())
-	s.observe(packOutcome{pkgs: []pkgResult{green("p/a"), green("p/a"), green("p/a", "-run", "^(X)$")}})
+	s.observe(packOutcome{pkgs: []tierreuse.Result{green("p/a"), green("p/a"), green("p/a", "-run", "^(X)$")}})
 	s.finish()
 	sum := summaryFields(t, center)
 	if sum["packages"] != "3" || sum["recorded"] != "2" || sum["hits"] != "0" {
@@ -99,7 +99,7 @@ func TestScanShadow_ARepeatedKeyInOneScanIsSettledOnce(t *testing.T) {
 func TestScanShadow_ARedWithNoStoredGreenIsNeitherHitNorEscape(t *testing.T) {
 	t.Parallel()
 	s, center, dir := shadowWith(t, healthyTools())
-	s.observe(packOutcome{pkgs: []pkgResult{{Package: "p/red"}}})
+	s.observe(packOutcome{pkgs: []tierreuse.Result{{Package: "p/red"}}})
 	s.finish()
 	sum := summaryFields(t, center)
 	if sum["recorded"] != "0" || sum["escapes"] != "0" || sum["hits"] != "0" || sum["packages"] != "1" {
@@ -118,7 +118,7 @@ func TestScanShadow_AStoreThatCannotWriteIsCountedAndNeverFailsTheScan(t *testin
 	s := newScanShadow(testverdict.NewStore(blocked, time.Now), healthyTools().run, center, shadowCycle, testLimits)
 	s.pureFn = alwaysPure
 	s.begin(context.Background(), t.TempDir())
-	s.observe(packOutcome{pkgs: []pkgResult{green("p/a")}})
+	s.observe(packOutcome{pkgs: []tierreuse.Result{green("p/a")}})
 	s.finish()
 	sum := summaryFields(t, center)
 	if sum["store_errors"] != "1" || sum["recorded"] != "0" {
@@ -137,7 +137,7 @@ func TestScanShadow_ADegradedToolchainKeysNothingAndSaysWhy(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			s, center, _ := shadowWith(t, tools)
-			s.observe(packOutcome{pkgs: []pkgResult{green("p/a")}})
+			s.observe(packOutcome{pkgs: []tierreuse.Result{green("p/a")}})
 			s.finish()
 			sum := summaryFields(t, center)
 			if sum["unkeyed"] != "1" || sum["recorded"] != "0" || sum["degraded"] == "" {
@@ -219,54 +219,6 @@ func TestFileID_AFileThatCannotBeReadIsAnError(t *testing.T) {
 	}
 }
 
-func TestGoEnv_FillsThePlatformVariablesTheToolchainOmits(t *testing.T) {
-	t.Parallel()
-	version, env, err := goEnv(context.Background(), healthyTools().run, t.TempDir())
-	if err != nil || version != "go1.99" {
-		t.Fatalf("version = %q err = %v", version, err)
-	}
-	for _, name := range testkey.BuildEnvNames() {
-		if _, ok := env[name]; !ok {
-			t.Errorf("%s must be present, the key refuses a build environment with a gap", name)
-		}
-	}
-	if env["GOARCH"] != "arm64" || env["GOAMD64"] != "" {
-		t.Fatalf("listed variables keep their value and absent ones are empty; got GOARCH=%q GOAMD64=%q", env["GOARCH"], env["GOAMD64"])
-	}
-}
-
-func TestPkgResultTap_ReadsOnlyThePackageLevelResults(t *testing.T) {
-	t.Parallel()
-	tap := newPkgResultTap([]string{"test", "-json", "-count=1", "-timeout", "5m", "-tags", "integration,acs", "./a", "./b"})
-	stream := `{"Action":"run","Package":"p/a","Test":"TestX"}
-{"Action":"pass","Package":"p/a","Test":"TestX"}
-{"Action":"skip","Package":"p/none"}
-not json at all
-{"Action":"output","Package":"p/a","Output":"ok\n"}
-{"Action":"pass","Package":"p/a"}
-{"Action":"fail","Package":"p/b","FailedBuild":"p/b"}
-{"Action":"pass"}
-`
-	for _, chunk := range []string{stream[:37], stream[37:120], stream[120:]} {
-		if n, err := io.WriteString(tap, chunk); n != len(chunk) || err != nil {
-			t.Fatalf("write = %d, %v", n, err)
-		}
-	}
-	want := []pkgResult{
-		{Package: "p/a", Passed: true, Tags: []string{"integration", "acs"}, Flags: []string{"-json", "-count=1", "-timeout", "5m"}},
-		{Package: "p/b", Tags: []string{"integration", "acs"}, Flags: []string{"-json", "-count=1", "-timeout", "5m"}},
-	}
-	if len(tap.results) != 2 || !pkgResultsEqual(tap.results, want) {
-		t.Fatalf("a result per package-level pass or fail, across split writes; got %+v", tap.results)
-	}
-}
-
-func pkgResultsEqual(a, b []pkgResult) bool {
-	return slices.EqualFunc(a, b, func(x, y pkgResult) bool {
-		return x.Package == y.Package && x.Passed == y.Passed && slices.Equal(x.Tags, y.Tags) && slices.Equal(x.Flags, y.Flags)
-	})
-}
-
 func TestSplitTestArgs_SeparatesFlagsTagsAndPackages(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -282,7 +234,7 @@ func TestSplitTestArgs_SeparatesFlagsTagsAndPackages(t *testing.T) {
 		{"dangling tags", []string{"test", "-tags"}, []string{"-tags"}, nil},
 	}
 	for _, c := range cases {
-		flags, tags := splitTestArgs(c.args)
+		flags, tags := tierreuse.SplitTestArgs(c.args)
 		if c.name == "by name" {
 			c.flags[5] = flags[5]
 			if !strings.HasPrefix(flags[5], "^(") {
@@ -297,8 +249,8 @@ func TestSplitTestArgs_SeparatesFlagsTagsAndPackages(t *testing.T) {
 
 func TestPackOutcomeMerged_KeepsTheResultsOfBothRuns(t *testing.T) {
 	t.Parallel()
-	a := packOutcome{pkgs: []pkgResult{green("p/a")}}
-	b := packOutcome{pkgs: []pkgResult{green("p/b")}}
+	a := packOutcome{pkgs: []tierreuse.Result{green("p/a")}}
+	b := packOutcome{pkgs: []tierreuse.Result{green("p/b")}}
 	if got := a.merged(b).pkgs; len(got) != 2 || got[0].Package != "p/a" || got[1].Package != "p/b" {
 		t.Fatalf("both runs' package results reach the shadow, in run order; got %+v", got)
 	}
@@ -448,7 +400,7 @@ func TestScanShadow_ATreeOverTheBudgetDegradesTheScanWithTheReason(t *testing.T)
 	s := newScanShadow(testverdict.NewStore(filepath.Join(t.TempDir(), shadowStoreDir), time.Now), tools.run, center, shadowCycle, limits)
 	s.pureFn = alwaysPure
 	s.begin(context.Background(), root)
-	s.observe(packOutcome{pkgs: []pkgResult{green("p/a")}})
+	s.observe(packOutcome{pkgs: []tierreuse.Result{green("p/a")}})
 	s.finish()
 	sum := summaryFields(t, center)
 	if sum["unkeyed"] != "1" || !strings.Contains(sum["degraded"], errTreeTooLarge.Error()) {
@@ -469,28 +421,6 @@ func TestScanShadow_AnExpiredBudgetStopsTheSnapshotInsteadOfStallingTheShip(t *t
 	s.finish()
 	if sum := summaryFields(t, center); !strings.Contains(sum["degraded"], "deadline exceeded") {
 		t.Fatalf("an expired deadline degrades with its reason; got %v", sum)
-	}
-}
-
-func TestPkgResultTap_ALineWithoutANewlinePastTheCapIsDroppedAndCounted(t *testing.T) {
-	t.Parallel()
-	tap := newPkgResultTap([]string{"test"})
-	huge := strings.Repeat("x", maxTapLine+1)
-	if _, err := io.WriteString(tap, huge); err != nil {
-		t.Fatal(err)
-	}
-	if tap.dropped != 1 || len(tap.partial) != 0 {
-		t.Fatalf("the buffer is dropped and counted; dropped=%d held=%d", tap.dropped, len(tap.partial))
-	}
-	if _, err := io.WriteString(tap, "tail of the dropped line\n{\"Action\":\"pass\",\"Package\":\"p/a\"}\n"); err != nil {
-		t.Fatal(err)
-	}
-	if len(tap.results) != 1 || tap.results[0].Package != "p/a" {
-		t.Fatalf("the stream recovers at the next line; got %+v", tap.results)
-	}
-	small := newPkgResultTap([]string{"test"})
-	if _, err := io.WriteString(small, strings.Repeat("x", 1000)); err != nil || small.dropped != 0 || len(small.partial) != 1000 {
-		t.Fatalf("a short partial line is kept; dropped=%d held=%d", small.dropped, len(small.partial))
 	}
 }
 
