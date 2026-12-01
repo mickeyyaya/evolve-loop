@@ -21,7 +21,7 @@ func TestCoverChangedFailures_ARedTheRetakeConfirmedIsNotCancelledByAGreenUnitRu
 	stubCoverChangedProfiler(t, coverChangedProfile, finalRedWith("/tmp/a"), coverStatusTestsFailed)
 	unitCalls := stubUnitRunner(t, false, true, true, true)
 
-	failures := coverChangedFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base), []string{"go/p/a.go"})
+	failures := coverFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base), []string{"go/p/a.go"})
 
 	if len(failures) != 1 || !strings.Contains(failures[0], "TestRedUnderTag") {
 		t.Fatalf("failures = %v after %d unit run(s), want the confirmed red to stand", failures, len(*unitCalls))

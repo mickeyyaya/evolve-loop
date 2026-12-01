@@ -27,6 +27,7 @@ type ReviewInput struct {
 	Signals        *signalcenter.Center
 	residuals      *floorResidualLog
 	added          floorAdded
+	cover          coverRun
 	baseRun        baseattr.Runner
 	MainRedStop    MainRedSink
 }

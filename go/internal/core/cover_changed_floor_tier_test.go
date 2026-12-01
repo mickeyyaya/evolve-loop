@@ -59,7 +59,7 @@ func bridgeFloor(t *testing.T, profile, stage string) (failures []string, in Rev
 	in = floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"`+stage+`"}}`), repo, base)
 	in.residuals = &floorResidualLog{}
 	in.Stderr = &buf
-	failures = coverChangedFailures(context.Background(), in, bridgePaths)
+	failures = coverFailures(context.Background(), in, bridgePaths)
 	return failures, in, buf.String(), calls
 }
 
@@ -148,7 +148,7 @@ func TestCoverChangedFailures_AnOldFunctionAtZeroOutsideTheTieredPackageIsStillR
 	stubCoverChangedProfiler(t, "mode: set\nexample.com/m/p/a.go:3.19,4.11 1 0\nexample.com/m/p/a.go:4.11,6.3 1 0\nexample.com/m/p/a.go:7.2,7.10 1 0\n", "", coverStatusOK)
 	in := floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base)
 
-	failures := coverChangedFailures(context.Background(), in, []string{"go/p/a.go"})
+	failures := coverFailures(context.Background(), in, []string{"go/p/a.go"})
 
 	if len(failures) != 1 || !strings.Contains(failures[0], "p.F 0.0% (0/3)") {
 		t.Errorf("failures = %v, want p.F refused at zero", failures)
@@ -164,7 +164,7 @@ func TestCoverChangedFailures_ThePlumbingFallbackNeverRunsTheBridgePackage(t *te
 	in := floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base)
 	in.Stderr = &buf
 
-	failures := coverChangedFailures(context.Background(), in, append([]string{"go/p/a.go"}, bridgePaths...))
+	failures := coverFailures(context.Background(), in, append([]string{"go/p/a.go"}, bridgePaths...))
 
 	if failures != nil || !slices.Equal(*ran, []string{"./p"}) {
 		t.Errorf("failures = %v, unit run = %v, want only ./p and no failure", failures, *ran)
@@ -327,7 +327,7 @@ func TestCoverChangedFailures_AFailingTieredRunNamesItsTagsInTheHeadlineAndTheRe
 		return f.runs.run(ctx, dir, r)
 	}
 
-	failures := coverChangedFailures(context.Background(), f.in, []string{"go/internal/bridge/a.go"})
+	failures := coverFailures(context.Background(), f.in, []string{"go/internal/bridge/a.go"})
 
 	if len(failures) != 1 || !strings.Contains(failures[0], "fail under -tags integration,notmux, so no changed function is proven") {
 		t.Errorf("failures = %v, want the headline to name -tags integration,notmux", failures)
@@ -354,7 +354,7 @@ func TestCoverChangedFailures_EachPackageIsJudgedUnderItsOwnTagSet(t *testing.T)
 	in := floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base)
 	in.Stderr = &bytes.Buffer{}
 
-	failures := coverChangedFailures(context.Background(), in, []string{"go/internal/x/serve_floor.go", "go/internal/x/serve_tmux.go"})
+	failures := coverFailures(context.Background(), in, []string{"go/internal/x/serve_floor.go", "go/internal/x/serve_tmux.go"})
 
 	joined := strings.Join(failures, "\n")
 	if len(failures) != 1 || !strings.Contains(joined, "serve_tmux.go:5 internal/x.Tmux 0.0% (0/1)") || strings.Contains(joined, "Floor") || strings.Contains(joined, "no profile") {
@@ -402,7 +402,7 @@ func TestCoverChangedFailures_AMixedChangeJudgesEachGroupOnlyOnItsOwnPackages(t 
 	in.residuals = &floorResidualLog{}
 	in.Stderr = &bytes.Buffer{}
 
-	failures := coverChangedFailures(context.Background(), in, append([]string{"go/internal/x/x.go"}, bridgePaths...))
+	failures := coverFailures(context.Background(), in, append([]string{"go/internal/x/x.go"}, bridgePaths...))
 
 	joined := strings.Join(failures, "\n")
 	if len(failures) != 1 || strings.Count(joined, "REFUSED") != 1 || !strings.Contains(joined, "REFUSED internal/bridge/a.go:10 internal/bridge.Part") || !strings.Contains(joined, "1 of 5 changed function(s)") {

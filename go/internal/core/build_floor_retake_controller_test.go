@@ -307,10 +307,10 @@ func TestFloorRetake_BudgetBindsTheCoverFloorRetake(t *testing.T) {
 		return "", coverStatusOK
 	}
 	t.Cleanup(func() { coverPass = prev })
-	plan := coverPlan{moduleDir: t.TempDir(), profile: filepath.Join(t.TempDir(), "cover.out"), label: "./p", pkgs: []string{"./p"}, runs: []coversplit.Run{{Packages: []string{"./p"}}}}
 	in := ReviewInput{ProjectRoot: root, Cycle: 9110, Signals: signals, Stderr: &strings.Builder{}}
+	plan := coverPlan{in: in, moduleDir: t.TempDir(), profile: filepath.Join(t.TempDir(), "cover.out"), label: "./p", pkgs: []string{"./p"}, runs: []coversplit.Run{{Packages: []string{"./p"}}}}
 
-	red, status := plan.retake(context.Background(), in, coverRed{out: retakeRedOutput})
+	red, status := plan.retake(context.Background(), coverRed{out: retakeRedOutput})
 
 	if passes != 0 || status != coverStatusTestsFailed || !strings.Contains(red.out, "--- FAIL: TestFlaky") {
 		t.Fatalf("passes = %d, status = %d, red = %q, want no retake pass and the first red kept", passes, status, red.out)

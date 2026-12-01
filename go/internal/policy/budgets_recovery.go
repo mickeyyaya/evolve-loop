@@ -233,13 +233,20 @@ func (p Policy) MergeGateConfig() MergeGateConfig {
 }
 
 type CoverChangedPolicy struct {
-	Stage string `json:"stage,omitempty"`
+	Stage     string                  `json:"stage,omitempty"`
+	SingleRun config.GateStageSetting `json:"single_run,omitempty"`
 }
 
 func (p Policy) CoverChangedConfig() CoverChangedPolicy {
-	c := CoverChangedPolicy{Stage: "enforce"}
-	if p.CoverChanged != nil && p.CoverChanged.Stage != "" {
+	c := CoverChangedPolicy{Stage: "enforce", SingleRun: "shadow"}
+	if p.CoverChanged == nil {
+		return c
+	}
+	if p.CoverChanged.Stage != "" {
 		c.Stage = p.CoverChanged.Stage
+	}
+	if p.CoverChanged.SingleRun != "" {
+		c.SingleRun = p.CoverChanged.SingleRun
 	}
 	return c
 }

@@ -316,7 +316,7 @@ func TestCoverChangedFailures_TheCoverChangedPathKeepsTheCorrectionOfALongRed(t 
 	}
 	stubCoverChangedProfiler(t, coverChangedProfile, out, coverStatusTestsFailed)
 
-	failures := coverChangedFailures(context.Background(), in, []string{"go/p/a.go"})
+	failures := coverFailures(context.Background(), in, []string{"go/p/a.go"})
 
 	keepsCorrection(t, "cover-changed", strings.Join(failures, "\n"))
 }

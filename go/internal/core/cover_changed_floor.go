@@ -66,44 +66,54 @@ func coverChangedTestsFailedHeadline(tags []string) string {
 
 var coverStrictRunner = changedStrictResults
 
-func coverChangedFailures(ctx context.Context, in ReviewInput, paths []string) []string {
+func coverChangedFailures(ctx context.Context, in ReviewInput, paths []string) ([]string, coverRun) {
 	stage := coverChangedStage(in.ProjectRoot, in.errOut())
 	if stage == config.StageOff || in.Worktree == "" {
-		return nil
+		return nil, coverRun{}
 	}
 	moduleDir := codequality.ModuleDir(in.Worktree)
 	pkgs := coverChangedPackages(moduleDir, paths)
 	if len(pkgs) == 0 {
-		return nil
+		return nil, coverRun{}
 	}
 	noteCoverEnvExclusive(pkgs, in.errOut())
 	profile, out, status, failedTags := coverChangedProfiler(ctx, in, moduleDir, pkgs, covchanged.DefaultTags)
-	if profile != "" {
-		defer func() { _ = os.RemoveAll(filepath.Dir(profile)) }()
-	}
+	run := coverRun{stage: singleRunStage(in.ProjectRoot, in.errOut()), profile: profile}
 	switch status {
 	case coverStatusTestsFailed:
+		run.release()
 		lines := in.coverRedLines(ctx, out, covchanged.TagFlags(failedTags))
-		return coverChangedReport(coverChangedResult(stage, coverChangedTestsFailedHeadline(failedTags), lines))
+		return coverChangedReport(coverChangedResult(stage, coverChangedTestsFailedHeadline(failedTags), lines)), coverRun{}
 	case coverStatusPlumbingError:
+		run.release()
 		fmt.Fprintf(os.Stderr, "[build-floor] WARN cover-changed could not make a coverage profile (%s); `make -C go cover-changed` and CI still judge coverage\n", out)
-		return coverChangedReport(coverChangedResult(stage, coverChangedTestsFailedHeadline(covchanged.DefaultTags), unitRunFailures(ctx, in, moduleDir, withoutEnvExclusive(pkgs, in.errOut()))))
+		details, plumbed := unitRunFailures(ctx, in, moduleDir, withoutEnvExclusive(pkgs, in.errOut()))
+		return coverChangedReport(coverChangedResult(stage, coverChangedTestsFailedHeadline(covchanged.DefaultTags), details)), coverRun{stage: run.stage, plumbed: plumbed}
+	}
+	if profile != "" {
+		run.covered = coveredPackages(moduleDir, pkgs)
 	}
 	failures := coverChangedFunctionFailures(ctx, in, coverMeasure{stage: stage, moduleDir: moduleDir, profile: profile, pkgs: pkgs})
 	floors := baseAndTreeList(ctx, in, moduleDir, ".cover-strict")
-	return append(failures, coverStrictFailures(stage, moduleDir, profile, pkgs, floors, newBlockNoter(in.Worktree, moduleDir, in.Protected))...)
+	return append(failures, coverStrictFailures(stage, moduleDir, profile, pkgs, floors, newBlockNoter(in.Worktree, moduleDir, in.Protected))...), run
 }
 
-func unitRunFailures(ctx context.Context, in ReviewInput, moduleDir string, pkgs []string) []string {
+func unitRunFailures(ctx context.Context, in ReviewInput, moduleDir string, pkgs []string) ([]string, plumbedPlain) {
 	visible := buildTagVisiblePackages(ctx, moduleDir, pkgs, in.errOut())
-	fails := in.retakeSelfCheckFailures(runBuildSelfCheck(ctx, moduleDir, visible, buildSelfCheckRunner), func(pkg string) (string, bool) {
-		return buildSelfCheckRunner(ctx, moduleDir, pkg)
-	})
+	fails := in.plainFailures(ctx, moduleDir, visible)
 	var details []string
-	for _, f := range in.laneFailures(ctx, fails) {
+	for _, f := range fails {
 		details = append(details, floorFailureDiagnostic(f.Output))
 	}
-	return details
+	return details, plumbedPlain{ran: packageSet(visible), fails: fails}
+}
+
+func packageSet(pkgs []string) map[string]bool {
+	set := make(map[string]bool, len(pkgs))
+	for _, p := range pkgs {
+		set[p] = true
+	}
+	return set
 }
 
 type coverMeasure struct {

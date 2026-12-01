@@ -144,7 +144,7 @@ func TestCoverChangedFailures_TheStrictFloorsOfTheBaseStillBindAfterTheBuildLowe
 	}
 	t.Cleanup(func() { coverStrictRunner = orig })
 
-	coverChangedFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base), []string{"go/p/a.go"})
+	coverFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base), []string{"go/p/a.go"})
 
 	if !strings.Contains(floors, "./p 100") {
 		t.Errorf("strict floors = %q, want the base floor ./p 100 that the build lowered to 10", floors)

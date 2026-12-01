@@ -31,6 +31,7 @@ const (
 	swapsCoverChangedProfiler       = "test swaps package variable coverChangedProfiler"
 	swapsCoverPass                  = "test swaps package variable coverPass"
 	swapsCoverLockWait              = "test swaps package variable coverLockWait"
+	swapsFloorRunSeams              = "test swaps package variables buildSelfCheckRunner and coverPass"
 	swapsCoverStrictRunner          = "test swaps package variable coverStrictRunner"
 	swapsCoveringTestsDeriver       = "test swaps package variable coveringTestsDeriver"
 	swapsFailureDecide              = "test swaps package variable failureDecide"
@@ -79,6 +80,38 @@ var serialRequiredTests = map[string]string{
 	"core.TestScopedCoverProfile_ARetakePlumbingErrorKeepsTheFirstRedTags":                                        swapsCoverPass,
 	"core.TestScopedCoverProfile_ARetakeRedOnAnotherRunNamesThatRunsTags":                                         swapsCoverPass,
 	"core.TestScopedCoverProfile_OnlyTheTieredPackageRunsUnderItsExclusionTag":                                    swapsCoverPass,
+	"core.TestScopedCoverFunc_AGreenRunWhoseProfileCannotBeReadIsAPlumbingFault":                                  swapsCoverPass,
+	"core.TestFloorPins_ARedCoverRunStillFailsAtItsStageAndItsPackagesKeepTheirPlainRuns":                         swapsFloorRunSeams,
+	"core.TestFloorPins_ARedPlainRunStillFailsTheFloorAfterItsRetake":                                             swapsFloorRunSeams,
+	"core.TestFloorPins_ARedNewTestStillFailsAfterAGreenRetake":                                                   swapsFloorRunSeams,
+	"core.TestFloorPins_ADataFilePackageRunsPlainAndMakesNoCoverRun":                                              swapsFloorRunSeams,
+	"core.TestFloorPins_AnEnvExclusivePackageRunsOnceUnderItsTagAndNeverPlain":                                    swapsFloorRunSeams,
+	"core.TestFloorPins_StageOffKeepsThePlainRunAndMakesNoCoverRun":                                               swapsFloorRunSeams,
+	"core.TestFloorPins_APlumbingFaultOfTheCoverRunStillJudgesThePlainTests":                                      swapsFloorRunSeams,
+	"core.TestFloorPass_EmitsOneTimedSignalForEachGoTestRun":                                                      swapsFloorRunSeams,
+	"core.TestFloorPass_TheNamingRunOfAnEnforcedPackageIsTimedWithNoTags":                                         swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_RunsEachChangedPackageOnceInAGreenPass":                                       swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtShadowEachChangedPackageStillRunsTwice":                                     swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_TakesOneLockTurnInAGreenPass":                                                 swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtShadowAGreenPassStillTakesTwoLockTurns":                                     swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_TheCoverProfileIsGoneOnceTheNamingCheckRead":                                  swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtShadowEachCoveredPackageRecordsItsTwoVerdicts":                              swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtShadowAnAgreeingPackageRecordsNoDisagreement":                               swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtOffTheShadowRecordIsNotWritten":                                             swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtEnforceTheShadowRecordIsNotWritten":                                         swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtEnforceAPackageOutsideTheCoverSetKeepsItsPlainRun":                          swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtEnforceAStageOffOfTheCoverRunKeepsThePlainRun":                              swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtEnforceANotIntegrationFileKeepsThePlainRun":                                 swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtEnforceAPlumbingFaultRunsThePlainLoopOnce":                                  swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtEnforceAPlumbingFaultStillFailsOnARedPlainRun":                              swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtEnforceARedCoverRunKeepsItsFailureItsRetakeAndItsPlainRuns":                 swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtEnforceAGreenRetakeOfARedCoverRunCutsThePlainRun":                           swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtEnforceARedNewTestOfTheCoverRunStillFails":                                  swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtEnforceARedPlainRunOfAPackageOutsideTheCoverSetStillFails":                  swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtShadowAPackageOutsideTheCoverSetWritesNoRecord":                             swapsFloorRunSeams,
+	"core.TestCoverChangedFailures_ReturnsTheCoveredSetOfAGreenRun":                                               swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtShadowARedNamingRunOfAnEnforcedPackageRecordsAPlainRed":                     swapsFloorRunSeams,
+	"core.TestSuiteBuildFloorChecks_AtShadowAPlumbingFaultReportsARedPlainRunOnce":                                swapsFloorRunSeams,
 	"core.TestCheckpointInterruptedPhase_AMainRedParkKeepsItsCheckpoint":                                          swapsResumeBoundaryCheckpointer,
 	"core.TestParkOnMainRed_AFailedCheckpointIsAnIncidentAndTheStopRowIsStillWritten":                             swapsMainRedCheckpointer,
 	"core.TestParkOnMainRed_OpensTheStopAndFilesTheFixItemBeforeItAddsTheParkedRow":                               swapsMainRedCheckpointer,

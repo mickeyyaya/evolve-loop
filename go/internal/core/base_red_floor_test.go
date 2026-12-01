@@ -106,7 +106,7 @@ func TestUnitAndCoverFloors_SubtractOnlyKeysRedOnTheBase(t *testing.T) {
 	writeFile(t, filepath.Join(f.in.Worktree, ".evolve", "policy.json"), `{"cover_changed":{"stage":"enforce"}}`)
 
 	unit := changedPackageFloorChecks(context.Background(), f.in, paths)
-	cover := coverChangedFailures(context.Background(), f.in, paths)
+	cover := coverFailures(context.Background(), f.in, paths)
 	if want := "-tags " + strings.Join(covchanged.DefaultTags, ","); strings.Join(flags, " ") != want {
 		t.Errorf("the cover floor reran the base with the flags %v, want %s", flags, want)
 	}

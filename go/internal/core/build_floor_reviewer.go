@@ -49,7 +49,9 @@ func StaticBuildFloorChecks(ctx context.Context, in ReviewInput) []string {
 func SuiteBuildFloorChecks(ctx context.Context, in ReviewInput) []string {
 	in = in.withFloorAdded()
 	paths := changedFloorPaths(ctx, in)
-	out := coverChangedFailures(ctx, in, paths)
+	out, run := coverChangedFailures(ctx, in, paths)
+	defer run.release()
+	in.cover = run
 	return append(out, changedPackageFloorChecks(ctx, in, paths)...)
 }
 
@@ -145,10 +147,8 @@ func changedPackageFloorChecks(ctx context.Context, in ReviewInput, paths []stri
 			plain = append(plain, p)
 		}
 	}
-	fails := in.retakeSelfCheckFailures(runBuildSelfCheck(ctx, moduleDir, plain, buildSelfCheckRunner), func(pkg string) (string, bool) {
-		return buildSelfCheckRunner(ctx, moduleDir, pkg)
-	})
-	fails = in.laneFailures(ctx, fails)
+	fails := in.plainFailures(ctx, moduleDir, plain)
+	in.recordSingleRun(plain, redIn(fails))
 	namingFails := apicoverNamingFailures(ctx, in, moduleDir, enforced, paths)
 	removeBuildSelfCheckArtifact(in.Worktree)
 	if len(fails) > 0 {
@@ -178,7 +178,10 @@ func addedTaggedTestFailures(ctx context.Context, in ReviewInput, moduleDir stri
 			continue
 		}
 		for _, pkg := range withoutEnvExclusive(g.Packages, in.errOut()) {
-			run := func() (string, bool) { return buildSelfCheckTaggedRunner(ctx, moduleDir, pkg, g.Tags) }
+			run := func() (out string, ok bool) {
+				in.timeStep(floorStep{name: "tagged", pkgs: []string{pkg}, tags: g.Tags}, func() { out, ok = buildSelfCheckTaggedRunner(ctx, moduleDir, pkg, g.Tags) })
+				return out, ok
+			}
 			label := pkg + " (-tags " + strings.Join(g.Tags, ",") + ")"
 			if out, ok := run(); !ok {
 				if out, ok = in.retakeFloorRun(label, out, []string{pkg}, run); !ok {
@@ -249,18 +252,33 @@ func buildTagVisiblePackages(ctx context.Context, moduleDir string, pkgs []strin
 }
 
 func apicoverNamingFailures(ctx context.Context, in ReviewInput, moduleDir string, enforced []string, changedPaths []string) []string {
+	cut, own := in.cover.splitCut(enforced)
+	scope := namingInput{moduleDir: moduleDir, changed: changedPaths}
+	return append(in.namingFromProfile(ctx, scope, cut), in.namingFromOwnRun(ctx, scope, own)...)
+}
+
+func (in ReviewInput) namingFromProfile(ctx context.Context, scope namingInput, cut []string) []string {
+	if len(cut) == 0 {
+		return nil
+	}
+	coverFunc, err := coverFuncReport(ctx, scope.moduleDir, in.cover.profile)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "[build-floor] WARN: the cover profile gave no function report (%v) — apicover naming check skipped this handoff; audit/CI gates stay armed\n", err)
+		return nil
+	}
+	scope.coverFunc = coverFunc
+	return apicoverReport(ctx, scope, cut)
+}
+
+func (in ReviewInput) namingFromOwnRun(ctx context.Context, scope namingInput, enforced []string) []string {
 	if len(enforced) == 0 {
 		return nil
 	}
-	dirs := make([]string, 0, len(enforced))
-	for _, p := range enforced {
-		dirs = append(dirs, filepath.Join(moduleDir, strings.TrimPrefix(p, "./")))
-	}
-	changedByDir := changedFileBasenamesByDir(moduleDir, dirs, changedPaths)
-	coverFunc, testOut, status := scopedCoverFunc(ctx, in, moduleDir, enforced)
+	coverFunc, testOut, status := scopedCoverFunc(ctx, in, scope.moduleDir, enforced)
 	if coverFunc != "" {
 		defer func() { _ = os.RemoveAll(filepath.Dir(coverFunc)) }()
 	}
+	in.recordSingleRun(enforced, func(string) bool { return status == coverStatusTestsFailed })
 	switch status {
 	case coverStatusTestsFailed:
 		return []string{fmt.Sprintf("enforced package tests FAIL (coverage run doubles as their selfcheck):\n%s", capKeepingCorrection(testOut, 600))}
@@ -268,8 +286,24 @@ func apicoverNamingFailures(ctx context.Context, in ReviewInput, moduleDir strin
 		fmt.Fprintf(os.Stderr, "[build-floor] WARN: scoped coverage generation failed (%s) — apicover naming check skipped this handoff; audit/CI gates stay armed\n", testOut)
 		return nil
 	}
+	scope.coverFunc = coverFunc
+	return apicoverReport(ctx, scope, enforced)
+}
+
+type namingInput struct {
+	moduleDir string
+	coverFunc string
+	changed   []string
+}
+
+func apicoverReport(ctx context.Context, input namingInput, enforced []string) []string {
+	dirs := make([]string, 0, len(enforced))
+	for _, p := range enforced {
+		dirs = append(dirs, filepath.Join(input.moduleDir, strings.TrimPrefix(p, "./")))
+	}
+	changedByDir := changedFileBasenamesByDir(input.moduleDir, dirs, input.changed)
 	var buf strings.Builder
-	code, rerr := apicover.Run(ctx, apicover.Config{Enforce: true, Dirs: dirs, CoverPath: coverFunc, ChangedFilesByDir: changedByDir}, &buf)
+	code, rerr := apicover.Run(ctx, apicover.Config{Enforce: true, Dirs: dirs, CoverPath: input.coverFunc, ChangedFilesByDir: changedByDir}, &buf)
 	if rerr != nil {
 		fmt.Fprintf(os.Stderr, "[build-floor] WARN: apicover measurement failed (%v) — naming check skipped this handoff\n", rerr)
 		return nil
@@ -303,17 +337,9 @@ func scopedCoverFunc(ctx context.Context, in ReviewInput, moduleDir string, pkgs
 	if status != coverStatusOK {
 		return strings.TrimSuffix(profile, "cover.out"), out, status
 	}
-	tmpDir := filepath.Dir(profile)
-	funcOut := filepath.Join(tmpDir, "cover.func.txt")
-	cmd2 := sysexec.Command(ctx, "go", "tool", "cover", "-func="+profile)
-	cmd2.Dir = moduleDir
-	cmd2.Env = ipcenv.Scrub(os.Environ())
-	fo, err := cmd2.Output()
+	funcOut, err := coverFuncReport(ctx, moduleDir, profile)
 	if err != nil {
-		return tmpDir + "/", "go tool cover: " + err.Error(), coverStatusPlumbingError
-	}
-	if err := os.WriteFile(funcOut, fo, 0o644); err != nil {
-		return tmpDir + "/", err.Error(), coverStatusPlumbingError
+		return filepath.Dir(profile) + "/", err.Error(), coverStatusPlumbingError
 	}
 	return funcOut, "", coverStatusOK
 }
@@ -321,12 +347,13 @@ func scopedCoverFunc(ctx context.Context, in ReviewInput, moduleDir string, pkgs
 func scopedCoverProfile(ctx context.Context, in ReviewInput, moduleDir string, pkgs, tags []string) (profile, output string, status int, failedTags []string) {
 	plan, red, status := firstCoverPass(ctx, in, coverPlan{moduleDir: moduleDir, label: strings.Join(pkgs, ","), pkgs: pkgs, tags: tags, share: lanebudget.Current()})
 	if status == coverStatusTestsFailed {
-		red, status = plan.retake(ctx, in, red)
+		red, status = plan.retake(ctx, red)
 	}
 	return plan.profile, red.out, status, red.tags
 }
 
 func firstCoverPass(ctx context.Context, in ReviewInput, plan coverPlan) (coverPlan, coverRed, int) {
+	plan.in = in
 	root := filepath.Dir(plan.moduleDir)
 	share := plan.share
 	observer := verifylock.Observer{Signals: in.Signals, Cycle: in.Cycle, RunID: in.RunID, Source: "build-floor"}
@@ -350,6 +377,7 @@ func firstCoverPass(ctx context.Context, in ReviewInput, plan coverPlan) (coverP
 }
 
 type coverPlan struct {
+	in                        ReviewInput
 	moduleDir, profile, label string
 	runs                      []coversplit.Run
 	pkgs, tags                []string
@@ -361,22 +389,28 @@ func (p coverPlan) withShare(share int) coverPlan {
 	return p
 }
 
+func (p coverPlan) pass(ctx context.Context, profile string, run coversplit.Run) (out string, status int, tags []string) {
+	tags = run.TagsOr(p.tags)
+	step := floorStep{name: coverStepName(tags), pkgs: run.Args(), tags: tags}
+	p.in.timeStep(step, func() { out, status = coverPass(ctx, p.share, p.moduleDir, profile, run.Args(), tags) })
+	return out, status, tags
+}
+
 func (p coverPlan) run(ctx context.Context) (coverRed, int) {
 	if len(p.runs) == 1 {
-		tags := p.runs[0].TagsOr(p.tags)
-		out, status := coverPass(ctx, p.share, p.moduleDir, p.profile, p.runs[0].Args(), tags)
+		out, status, tags := p.pass(ctx, p.profile, p.runs[0])
 		if status != coverStatusTestsFailed {
 			tags = nil
 		}
 		return coverRed{out: out, tags: tags}, status
 	}
-	return runSplitCoverPasses(ctx, p.share, p.moduleDir, p.profile, p.runs, p.tags)
+	return p.runSplit(ctx)
 }
 
-func (p coverPlan) retake(ctx context.Context, in ReviewInput, first coverRed) (coverRed, int) {
+func (p coverPlan) retake(ctx context.Context, first coverRed) (coverRed, int) {
 	var retake coverRed
 	status := coverStatusTestsFailed
-	out, outcome := in.retakeFloorOutcome(p.label, first.out, p.pkgs, func() (string, floorRetakeOutcome) {
+	out, outcome := p.in.retakeFloorOutcome(p.label, first.out, p.pkgs, func() (string, floorRetakeOutcome) {
 		retake, status = p.run(ctx)
 		return retake.out, coverRetakeOutcome(status)
 	})
@@ -408,12 +442,12 @@ func runCoverPass(ctx context.Context, share int, moduleDir, profile string, arg
 	return "", coverStatusOK
 }
 
-func runSplitCoverPasses(ctx context.Context, share int, moduleDir, profile string, runs []coversplit.Run, tags []string) (coverRed, int) {
+func (p coverPlan) runSplit(ctx context.Context) (coverRed, int) {
+	profile := p.profile
 	var parts [][]byte
-	for i, run := range runs {
+	for i, run := range p.runs {
 		part := fmt.Sprintf("%s.%d", profile, i)
-		runTags := run.TagsOr(tags)
-		if out, status := coverPass(ctx, share, moduleDir, part, run.Args(), runTags); status != coverStatusOK {
+		if out, status, runTags := p.pass(ctx, part, run); status != coverStatusOK {
 			return coverRed{out: out, tags: runTags}, status
 		}
 		data, err := os.ReadFile(part)

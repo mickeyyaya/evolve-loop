@@ -65,7 +65,9 @@ func CoverChangedFloorJudge(ctx context.Context, in ReviewInput) ([]string, erro
 	if err != nil {
 		return nil, err
 	}
-	return coverChangedFailures(ctx, in.withFloorAdded(), paths), nil
+	failures, run := coverChangedFailures(ctx, in.withFloorAdded(), paths)
+	run.release()
+	return failures, nil
 }
 
 func (in ReviewInput) attributor() baseattr.Attributor {

@@ -43,6 +43,7 @@ var effectiveStageDefaults = map[string]string{
 	"comment_floor.history_stage":                "shadow",
 	"held_proposals.stage":                       "shadow",
 	"cover_changed.stage":                        "enforce",
+	"cover_changed.single_run":                   "shadow",
 	"retrospectives.stage":                       "shadow",
 	"integrity.stage":                            "shadow",
 	"fleet.budget.stage":                         "off",
@@ -156,8 +157,11 @@ func TestStageKeys_ListEachSchemaKeyTheGateAndTheHandoffPairsOnce(t *testing.T) 
 	if !seen["gates.scan_cache_gate"] {
 		t.Error("gates.scan_cache_gate is not in StageKeys")
 	}
-	if want := len(policy.StageFields()) + 1 + len(handoffPairNames); len(keys) != want {
-		t.Errorf("StageKeys has %d keys, want %d: the schema walk, one gate and %d pairs", len(keys), want, len(handoffPairNames))
+	if !seen["cover_changed.single_run"] {
+		t.Error("cover_changed.single_run is not in StageKeys")
+	}
+	if want := len(policy.StageFields()) + 2 + len(handoffPairNames); len(keys) != want {
+		t.Errorf("StageKeys has %d keys, want %d: the schema walk, two gates and %d pairs", len(keys), want, len(handoffPairNames))
 	}
 }
 

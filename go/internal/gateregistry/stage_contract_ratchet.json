@@ -523,6 +523,40 @@
       }
     },
     {
+      "key": "cover_changed.single_run",
+      "rules": [
+        "no-registry-entry",
+        "string-typed-stage",
+        "no-signal",
+        "signal-unregistered",
+        "no-emit-site",
+        "no-would-fields",
+        "would-field-missing"
+      ],
+      "signal": "BUILD_COVER_SINGLE_RUN_SHADOW",
+      "fields": [
+        "package",
+        "cover",
+        "plain",
+        "disagree",
+        "would_skip_plain"
+      ],
+      "emit_sites": [
+        {
+          "path": "internal/core/cover_single_run.go",
+          "func": "emitSingleRunShadow",
+          "ref": "CodeCoverSingleRunShadow"
+        }
+      ],
+      "promotion": {
+        "max_escapes": 0,
+        "max_false_stops": 0,
+        "min_decisions": 0,
+        "window_cycles": 0,
+        "max_false_stop_pct": 0
+      }
+    },
+    {
       "key": "retrospectives.stage",
       "rules": [
         "no-registry-entry"

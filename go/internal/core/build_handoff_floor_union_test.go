@@ -34,7 +34,7 @@ func unionFloorWorktree(t *testing.T) (*gittest.Repo, string) {
 
 func docsAndCoverFloor(ctx context.Context, in ReviewInput) []string {
 	paths := changedFloorPaths(ctx, in)
-	return append(docsFloorChecks(ctx, in, paths), coverChangedFailures(ctx, in, paths)...)
+	return append(docsFloorChecks(ctx, in, paths), coverFailures(ctx, in, paths)...)
 }
 
 func TestExplanationGap_OneRejectionAlsoListsTheSteAndCoverageGaps(t *testing.T) {

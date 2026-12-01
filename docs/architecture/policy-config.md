@@ -377,6 +377,9 @@ The block sets the stage of the changed-function coverage check of the build han
 | Key | Meaning | Default |
 |---|---|---|
 | `stage` | `off` skips the check. `shadow` prints the `[build-floor] WARN cover-changed (shadow)` line. `enforce` rejects the handoff. | `enforce` |
+| `single_run` | `off` and `shadow` keep both test runs of a changed package. `enforce` skips the plain run of a package that the cover run held. A word that is not `off`, `shadow` or `enforce` fails the load. | `shadow` |
+
+The key `single_run` is a stage key under [ADR-0167](adr/0167-shadow-stages-prove-themselves-on-chained-evidence.md). It is a saving and not a safety floor. A refused policy file therefore leaves it at `shadow`. At `shadow`, the floor emits `BUILD_COVER_SINGLE_RUN_SHADOW` with the two verdicts of each covered package. The operator moves the key to `enforce` after a record with no disagreement. The design is section 10 of the [plan](../plans/cover-changed-gate-2026-10.md).
 
 ## Recovery retrospectives (`retrospectives`)
 

@@ -51,7 +51,7 @@ func TestCoverChangedFailures_StrictRunner(t *testing.T) {
 			in := floorInput(t, floorRoot(t, tc.policy), repo, base)
 
 			var failures []string
-			stderr := captureStderr(t, func() { failures = coverChangedFailures(context.Background(), in, []string{"go/p/a.go"}) })
+			stderr := captureStderr(t, func() { failures = coverFailures(context.Background(), in, []string{"go/p/a.go"}) })
 
 			want := []strictRunnerCall{{filepath.Join(repo.Dir, "go"), []string{"./p"}, true}}
 			if !reflect.DeepEqual(*calls, want) {
@@ -97,11 +97,11 @@ func TestCoverChangedFailures_StrictRunnerDefaultMeasuresOnlyTheChangedStrictPac
 
 	var enforce []string
 	enforceErr := captureStderr(t, func() {
-		enforce = coverChangedFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base), []string{"go/p/a.go"})
+		enforce = coverFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base), []string{"go/p/a.go"})
 	})
 	var shadow []string
 	shadowErr := captureStderr(t, func() {
-		shadow = coverChangedFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"shadow"}}`), repo, base), []string{"go/p/a.go"})
+		shadow = coverFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"shadow"}}`), repo, base), []string{"go/p/a.go"})
 	})
 
 	named := "cover strict: p: 75.0% < 100.0% FAIL"

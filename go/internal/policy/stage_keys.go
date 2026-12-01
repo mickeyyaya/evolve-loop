@@ -14,7 +14,7 @@ const (
 	stageWordShadow = "shadow"
 )
 
-var gateStageKeys = []string{"gates.scan_cache_gate"}
+var gateStageKeys = []string{"gates.scan_cache_gate", "cover_changed.single_run"}
 
 type StageField struct {
 	Path     string
@@ -187,6 +187,7 @@ var stageReaders = map[string]stageReader{
 	"comment_floor.history_stage":                plainStage(func(p Policy) string { return string(p.CommentFloorConfig().HistoryStage) }),
 	"held_proposals.stage":                       plainStage(func(p Policy) string { return p.HeldProposalsStage().String() }),
 	"cover_changed.stage":                        plainStage(func(p Policy) string { return p.CoverChangedConfig().Stage }),
+	"cover_changed.single_run":                   plainStage(func(p Policy) string { return string(p.CoverChangedConfig().SingleRun) }),
 	"retrospectives.stage":                       plainStage(func(p Policy) string { return p.RetrospectivesConfig().Stage }),
 	"integrity.stage":                            plainStage(integrityStage),
 	"fleet.budget.stage":                         plainStage(fleetBudgetStage),

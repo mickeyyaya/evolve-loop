@@ -126,7 +126,7 @@ func TestCoverChangedFailures_EnforceRefusesTheChangedFunctionOfTheBuild(t *test
 	calls := stubCoverChangedProfiler(t, coverChangedProfile, "", coverStatusOK)
 	in := floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base)
 
-	failures := coverChangedFailures(context.Background(), in, []string{"go/p/a.go"})
+	failures := coverFailures(context.Background(), in, []string{"go/p/a.go"})
 
 	if len(failures) != 1 || !strings.Contains(failures[0], "p/a.go:3 p.F 66.7% (2/3)") || !strings.Contains(failures[0], "1 of 1") {
 		t.Fatalf("failures = %v, want p.F refused at 2/3", failures)
@@ -142,8 +142,8 @@ func TestCoverChangedFailures_AFailingTestRefusesAtEnforceAndOnlyWarnsAtShadow(t
 	stubCoverChangedProfiler(t, coverChangedProfile, "--- FAIL: TestF\nFAIL\tp", coverStatusTestsFailed)
 	stubSelfCheckRunner(t, "ok\tp", true)
 
-	enforce := coverChangedFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base), []string{"go/p/a.go"})
-	shadow := coverChangedFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"shadow"}}`), repo, base), []string{"go/p/a.go"})
+	enforce := coverFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base), []string{"go/p/a.go"})
+	shadow := coverFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"shadow"}}`), repo, base), []string{"go/p/a.go"})
 
 	if len(enforce) != 1 || !strings.Contains(enforce[0], "--- FAIL: TestF") || !strings.Contains(enforce[0], "-tags integration") {
 		t.Errorf("enforce = %v, want one refusal carrying the test failure", enforce)
@@ -171,13 +171,13 @@ func TestCoverChangedFailures_ShadowOffAndEveryPlumbingFaultLeaveTheHandoffAlone
 		t.Run(name, func(t *testing.T) {
 			calls := stubCoverChangedProfiler(t, tc.profile, "tool broke", tc.status)
 			in := floorInput(t, floorRoot(t, tc.policy), repo, base)
-			if failures := coverChangedFailures(context.Background(), in, tc.paths); failures != nil || len(*calls) != tc.calls {
+			if failures := coverFailures(context.Background(), in, tc.paths); failures != nil || len(*calls) != tc.calls {
 				t.Errorf("failures=%v calls=%d, want none and %d calls", failures, len(*calls), tc.calls)
 			}
 		})
 	}
 	calls := stubCoverChangedProfiler(t, coverChangedProfile, "", coverStatusOK)
-	if failures := coverChangedFailures(context.Background(), ReviewInput{ProjectRoot: floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`)}, []string{"go/p/a.go"}); failures != nil || len(*calls) != 0 {
+	if failures := coverFailures(context.Background(), ReviewInput{ProjectRoot: floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`)}, []string{"go/p/a.go"}); failures != nil || len(*calls) != 0 {
 		t.Errorf("no worktree: failures=%v calls=%d, want nothing", failures, len(*calls))
 	}
 }
@@ -210,7 +210,7 @@ func TestCoverChangedFailures_AConfirmedRedIsAFindingAndNoLaterRunIsAsked(t *tes
 	stubCoverChangedProfiler(t, coverChangedProfile, "--- FAIL: TestF\nFAIL\tp", coverStatusTestsFailed)
 	ran := stubSelfCheckRunner(t, "--- FAIL: TestF\nFAIL\tp", false)
 
-	failures := coverChangedFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base), []string{"go/p/f.go"})
+	failures := coverFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base), []string{"go/p/f.go"})
 
 	if len(failures) != 1 || !strings.Contains(failures[0], "TestF") {
 		t.Errorf("failures = %v, want the confirmed red as a finding", failures)
@@ -225,7 +225,7 @@ func TestCoverChangedFailures_WhenCoverageCannotStartTheUnitRunStillJudgesThePac
 	stubCoverChangedProfiler(t, "", "bad .cover-split", coverStatusPlumbingError)
 	ran := stubSelfCheckRunner(t, "--- FAIL: TestF\nFAIL\tp", false)
 
-	failures := coverChangedFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base), []string{"go/p/f.go"})
+	failures := coverFailures(context.Background(), floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base), []string{"go/p/f.go"})
 
 	if len(failures) != 1 || !strings.Contains(failures[0], "TestF") {
 		t.Errorf("failures = %v, want the red that the unit run found", failures)

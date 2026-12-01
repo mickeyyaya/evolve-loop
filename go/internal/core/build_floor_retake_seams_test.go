@@ -99,7 +99,9 @@ func TestCoverPlanRetake_APlumbingErrorOnTheRetakeKeepsTheFirstRedAndIsNotRED(t 
 	var stderr strings.Builder
 	in := ReviewInput{ProjectRoot: t.TempDir(), Signals: signals, Stderr: &stderr}
 
-	red, status := plan.retake(context.Background(), in, coverRed{out: retakeRedOutput, tags: []string{"integration", "notmux"}})
+	plan.in = in
+
+	red, status := plan.retake(context.Background(), coverRed{out: retakeRedOutput, tags: []string{"integration", "notmux"}})
 
 	if status != coverStatusTestsFailed || !strings.Contains(red.out, "--- FAIL: TestFlaky") || !slices.Equal(red.tags, []string{"integration", "notmux"}) {
 		t.Fatalf("(%+v, %d), want the first red and its tags kept", red, status)

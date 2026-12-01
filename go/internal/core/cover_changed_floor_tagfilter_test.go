@@ -64,7 +64,7 @@ func TestCoverChangedFailures_ExcludesACSTagOnlyPackageFromProfiler(t *testing.T
 			in := floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base)
 
 			var failures []string
-			stderr := captureStderr(t, func() { failures = coverChangedFailures(context.Background(), in, tc.paths) })
+			stderr := captureStderr(t, func() { failures = coverFailures(context.Background(), in, tc.paths) })
 
 			if !reflect.DeepEqual(*calls, tc.wantCalls) {
 				t.Errorf("profiler calls = %+v, want %+v", *calls, tc.wantCalls)
@@ -102,13 +102,13 @@ func TestCoverChangedFailures_UncoveredFunction(t *testing.T) {
 	enforceIn := floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"enforce"}}`), repo, base)
 	enforceIn.residuals = &floorResidualLog{}
 	enforceErr := captureStderr(t, func() {
-		enforce = coverChangedFailures(context.Background(), enforceIn, paths)
+		enforce = coverFailures(context.Background(), enforceIn, paths)
 	})
 	var shadow []string
 	shadowIn := floorInput(t, floorRoot(t, `{"cover_changed":{"stage":"shadow"}}`), repo, base)
 	shadowIn.residuals = &floorResidualLog{}
 	shadowErr := captureStderr(t, func() {
-		shadow = coverChangedFailures(context.Background(), shadowIn, paths)
+		shadow = coverFailures(context.Background(), shadowIn, paths)
 	})
 
 	joined := strings.Join(enforce, "\n")
