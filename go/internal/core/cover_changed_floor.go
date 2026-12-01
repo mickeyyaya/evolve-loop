@@ -122,21 +122,13 @@ type coverMeasure struct {
 	pkgs               []string
 }
 
-func coverPackageSet(pkgs []string) covchanged.PackageSet {
-	set := covchanged.PackageSet{}
-	for _, p := range pkgs {
-		set[strings.TrimPrefix(p, "./")] = true
-	}
-	return set
-}
-
 func coverChangedFunctionFailures(ctx context.Context, in ReviewInput, m coverMeasure) []string {
 	stage, moduleDir := m.stage, m.moduleDir
 	ws := covchanged.Workspace{ModuleDir: moduleDir, Run: gitRunner}
 	groups := coverTagGroups(m.pkgs)
 	v := covchanged.Verdict{Refused: []covchanged.Func{}}
 	for _, g := range groups {
-		gv, err := ws.Check(ctx, covchanged.Options{Base: floorBase(in), Profile: m.profile, Tags: g.tags, Packages: coverPackageSet(g.pkgs)})
+		gv, err := ws.Check(ctx, covchanged.Options{Base: floorBase(in), Profile: m.profile, Tags: g.tags, Packages: covchanged.PackageSetOf(g.pkgs)})
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "[build-floor] WARN cover-changed could not measure the change (%v); `make -C go cover-changed` and CI still judge coverage\n", err)
 			return nil

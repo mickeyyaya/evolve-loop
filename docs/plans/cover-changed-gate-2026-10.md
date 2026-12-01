@@ -1,6 +1,6 @@
 # Plan: `evolve cover changed`, a gate that refuses a changed function below 100%
 
-- **Status:** built, 2026-10-18 (the verb on main 2026-10-12; the loop floor enforces since 2026-10-18; the commit-gate lane of D2 is not built).
+- **Status:** built, 2026-10-18 (the verb on main 2026-10-12; the loop floor enforces since 2026-10-18; the commit-gate lane of D2 is built, see the status table).
   - Earlier status: built, 2026-10-11, in lane `cl-cover-changed` (branch `fix/cover-changed-gate`). Fix round 1 (2026-10-12) applied the review decisions. CI enforces the gate. The loop build floor runs it at stage `shadow`.
 - **Package notes:** [internal-covchanged.md](../architecture/packages/internal-covchanged.md).
 - **Operator text:** [runtime-reference.md](../operations/runtime-reference.md) and [go/docs/testing.md](../../go/docs/testing.md).
@@ -135,7 +135,7 @@ Move `cover_changed.stage` to `enforce` only when all of these are true:
 | `make cover-changed` | done | [`300c7cf`](https://github.com/mickeyyaya/evolve-loop/commit/300c7cfeb) | none |
 | CI step in `go.yml` | done | [`300c7cf`](https://github.com/mickeyyaya/evolve-loop/commit/300c7cfeb) | none |
 | Loop build floor and `cover_changed` policy key | done; stage default is `enforce` (`go/internal/policy/budgets_recovery.go:233`) | [`f66e987`](https://github.com/mickeyyaya/evolve-loop/commit/f66e987a6), item `cycle-ship-enforces-cover-changed` | none (item consumed) |
-| Commit-gate Go lane (D2, Q1) | not started; no `covchanged` use in `go/internal/commitgate` | none | none |
+| Commit-gate Go lane (D2, Q1) | built in this change: `Options.CoverChanged` seam, `go:cover-changed` check, `guardcmd.coverChangedStep`; item `commit-gate-go-lane-runs-cover-changed` | pending the commit | none |
 | Section 8 condition M4: one test run feeds floor checks | dropped (operator, 2026-11-22) | none | none: no evidence of the condition and no failure cited. Old status: unverified; no evidence found |
 
-The verb, the make target, the CI step and the loop floor are on main. The floor stage is now `enforce`, as the operator decided on 2026-10-27. The commit-gate lane (D2, Q1) is not built and has no open inbox item. A follow-up draft exists: `commit-gate-go-lane-runs-cover-changed`. The operator dropped the M4 condition of section 8 on 2026-11-22.
+The verb, the make target, the CI step and the loop floor are on main. The floor stage is now `enforce`, as the operator decided on 2026-10-27. The commit-gate lane (D2, Q1) is built by the item `commit-gate-go-lane-runs-cover-changed`. The operator dropped the M4 condition of section 8 on 2026-11-22.

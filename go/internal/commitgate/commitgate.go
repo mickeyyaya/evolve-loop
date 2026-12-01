@@ -33,6 +33,16 @@ type Runner = sysexec.RunFunc
 
 type RepoContractStep func(ctx context.Context, root string) (refusals []string, err error)
 
+type CoverScope struct {
+	ModuleDir string
+	Base      string
+	Profile   string
+	Packages  []string
+	Tags      []string
+}
+
+type CoverChangedStep func(ctx context.Context, scope CoverScope) (problems []string, err error)
+
 type Options struct {
 	RepoRoot  string
 	Reviewers string
@@ -45,6 +55,7 @@ type Options struct {
 	Now       func() time.Time
 
 	RepoContract RepoContractStep
+	CoverChanged CoverChangedStep
 
 	LintBudget time.Duration
 

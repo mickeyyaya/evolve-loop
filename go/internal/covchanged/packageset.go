@@ -28,6 +28,14 @@ func ParsePackageSet(data []byte) (PackageSet, error) {
 	return set, nil
 }
 
+func PackageSetOf(pkgs []string) PackageSet {
+	set := PackageSet{}
+	for _, p := range pkgs {
+		set[strings.TrimPrefix(p, "./")] = true
+	}
+	return set
+}
+
 func (s PackageSet) Holds(rel string) bool { return s.HasDir(path.Dir(rel)) }
 
 func (s PackageSet) HasDir(dir string) bool { return s == nil || s[dir] }

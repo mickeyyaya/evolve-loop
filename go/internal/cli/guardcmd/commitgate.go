@@ -10,6 +10,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/commitgate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
+	"github.com/mickeyyaya/evolve-loop/go/internal/covchanged"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phases/ship"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
@@ -19,6 +20,14 @@ var repoContractPack core.RepoContractPackFn = ship.RunRepoContractPack
 func repoContractStep(stderr io.Writer) commitgate.RepoContractStep {
 	return func(ctx context.Context, root string) ([]string, error) {
 		return core.RepoContractJudge(core.CommitGateStage(), repoContractPack)(ctx, core.ReviewInput{ProjectRoot: root, Worktree: root, Stderr: stderr})
+	}
+}
+
+func coverChangedStep(run commitgate.Runner) commitgate.CoverChangedStep {
+	return func(ctx context.Context, scope commitgate.CoverScope) ([]string, error) {
+		ws := covchanged.Workspace{ModuleDir: scope.ModuleDir, Run: run}
+		verdict, err := ws.Check(ctx, covchanged.Options{Base: scope.Base, Profile: scope.Profile, Tags: scope.Tags, Packages: covchanged.PackageSetOf(scope.Packages)})
+		return verdict.Problems(), err
 	}
 }
 
@@ -56,6 +65,7 @@ func RunCommitGate(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 		Now:       time.Now,
 
 		RepoContract: repoContractStep(stderr),
+		CoverChanged: coverChangedStep(sysexec.DefaultRunner),
 	}, stderr)
 	if !ok {
 		return commitgate.ExitGitFatal

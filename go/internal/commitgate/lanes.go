@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
+	"github.com/mickeyyaya/evolve-loop/go/internal/covchanged"
 	"github.com/mickeyyaya/evolve-loop/go/internal/lanebudget"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
@@ -127,7 +128,7 @@ func (o Options) laneGo(ctx context.Context, files []string, res *Result) int {
 	}
 	sort.Strings(mods)
 
-	glc := false
+	glc, covered := false, len(mods) > 0
 	for _, mod := range mods {
 		pkgs := byMod[mod]
 		sort.Strings(pkgs)
@@ -141,17 +142,48 @@ func (o Options) laneGo(ctx context.Context, files []string, res *Result) int {
 			}
 			glc = true
 		}
-		if out, ok := o.budgeted().runCmd(ctx, mod, "go", append([]string{"test"}, pkgs...)...); !ok {
-			res.log("go test failed in %s\n%s", mod, out)
-			return ExitFail
+		measured, code := o.testModule(ctx, mod, pkgs, res)
+		if code != ExitPass {
+			return code
 		}
+		covered = covered && measured
 	}
+	recordGoChecks(res, glc, covered)
+	return o.runRepoContract(ctx, res)
+}
+
+func coverTestArgs(profile string, pkgs []string) []string {
+	args := []string{"test"}
+	if profile != "" {
+		args = append(args, "-coverprofile="+profile)
+		args = append(args, covchanged.TagFlags(covchanged.DefaultTags)...)
+	}
+	return append(args, pkgs...)
+}
+
+func (o Options) testModule(ctx context.Context, mod string, pkgs []string, res *Result) (bool, int) {
+	profile, cleanup := o.coverProfile(res)
+	defer cleanup()
+	if out, ok := o.budgeted().runCmd(ctx, mod, "go", coverTestArgs(profile, pkgs)...); !ok {
+		res.log("go test failed in %s\n%s", mod, out)
+		return false, ExitFail
+	}
+	if profile == "" {
+		return false, ExitPass
+	}
+	scope := CoverScope{ModuleDir: mod, Base: "HEAD", Profile: profile, Packages: pkgs, Tags: covchanged.DefaultTags}
+	return o.checkCoverChanged(ctx, scope, res)
+}
+
+func recordGoChecks(res *Result, glc, covered bool) {
 	res.pass("go:vet")
 	if glc {
 		res.pass("go:golangci-lint")
 	}
 	res.pass("go:test")
-	return o.runRepoContract(ctx, res)
+	if covered {
+		res.pass("go:cover-changed")
+	}
 }
 
 func (o Options) runRepoContract(ctx context.Context, res *Result) int {

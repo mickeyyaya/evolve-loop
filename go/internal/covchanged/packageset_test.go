@@ -36,6 +36,17 @@ func TestParsePackageSet_RefusesALineThatNamesNoSinglePackageAndAnEmptySet(t *te
 	}
 }
 
+func TestPackageSetOf_NamesEachPackageDirectoryWithoutTheDotSlashPrefix(t *testing.T) {
+	got := PackageSetOf([]string{"./internal/a", "cmd/b", "./."})
+
+	if want := (PackageSet{"internal/a": true, "cmd/b": true, ".": true}); !reflect.DeepEqual(got, want) {
+		t.Errorf("PackageSetOf = %v, want %v", got, want)
+	}
+	if set := PackageSetOf(nil); set == nil || set.HasDir("any") {
+		t.Errorf("PackageSetOf(nil) = %v, want an empty set that holds nothing", set)
+	}
+}
+
 func TestPackageSetHolds_ANilSetHoldsEveryFile(t *testing.T) {
 	set := PackageSet{"internal/a": true}
 	if !set.Holds("internal/a/x.go") || set.Holds("internal/a/b/x.go") || set.Holds("internal/b/x.go") {
