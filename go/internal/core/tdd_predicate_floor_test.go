@@ -22,7 +22,7 @@ const tddFloorOtherHelper = "package %s\n\nimport \"os\"\n\nfunc %s(p string) []
 func tddFloorWorktree(t *testing.T, predicateHelper string) string {
 	t.Helper()
 	wt := t.TempDir()
-	writeFileAt(t, filepath.Join(wt, "go", ".test-dup-baseline"), "count=0\ndate=2026-11-09\n")
+	writeFileAt(t, filepath.Join(wt, "go", ".test-dup-baseline"), "date=2026-11-09\n")
 	writeFileAt(t, filepath.Join(wt, "go", "internal", "a", "a_test.go"), fmt.Sprintf(tddFloorExistsHelper, "a", "exists"))
 	writeFileAt(t, filepath.Join(wt, "go", "acs", "cycle9", "predicates_test.go"), fmt.Sprintf(predicateHelper, "cycle9", "onDisk"))
 	return wt
@@ -181,7 +181,7 @@ const (
 func tddFloorKitWorktree(t *testing.T, files map[string]string) string {
 	t.Helper()
 	wt := t.TempDir()
-	writeFileAt(t, filepath.Join(wt, "go", ".test-dup-baseline"), "count=0\ndate=2026-11-09\n")
+	writeFileAt(t, filepath.Join(wt, "go", ".test-dup-baseline"), "date=2026-11-09\n")
 	writeFileAt(t, filepath.Join(wt, "go", "pkg", "acsassert", "predicate_kit.go"), tddFloorKitSource)
 	for rel, content := range files {
 		writeFileAt(t, filepath.Join(wt, "go", filepath.FromSlash(rel)), content)

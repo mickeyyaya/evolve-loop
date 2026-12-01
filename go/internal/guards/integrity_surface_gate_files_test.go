@@ -174,6 +174,7 @@ var protectedGateFiles = []struct {
 	{"go/internal/gatecontract/", GateGuarantee},
 	{"go/internal/gateregistry/", GateGuarantee},
 	{"go/internal/testdup/", GateGuarantee},
+	{"go/.test-dup-baseline", GateGuarantee},
 	{"go/internal/sizeratchet/", GateGuarantee},
 	{"go/internal/rawgitratchet/", GateGuarantee},
 	{"go/internal/testrefs/testrefs.go", GateGuarantee},

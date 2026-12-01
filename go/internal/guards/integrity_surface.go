@@ -282,6 +282,7 @@ var ProtectedSurfaceManifest = []ProtectedSurfaceEntry{
 	{Fragment: "/go/internal/looppreflight/stage_contract", Class: GateGuarantee, Rationale: "the preflight check of the flip records: the check refuses the loop when genesis_required is true and the genesis record is gone (shadow-stage-contract C2)"},
 	{Fragment: "/go/internal/sizeratchet/", Class: GateGuarantee, Rationale: "the function-size ratchet and its offender list: a lane that could edit them could add its own allowance (ADR-0165)"},
 	{Fragment: "/go/internal/rawgitratchet/", Class: GateGuarantee, Rationale: "the raw git fixture ratchet and its baseline: a lane that could edit them could add its own allowance (ADR-0165)"},
+	{Fragment: "/go/.test-dup-baseline", Class: GateGuarantee, Rationale: "the key baseline of the test-duplicate ratchet: a lane that could edit it could add the key of its own new copy; only the boundary prune writes it (ADR-0165 G6)"},
 	{Fragment: "/go/internal/testrefs/testrefs.go", Class: GateGuarantee, Rationale: "the named-test guard: a lane that could edit it could make a doc cite a test that no Go file declares"},
 	{Fragment: "/go/internal/testrefs/testrefs_test.go", Class: GateGuarantee, Rationale: "the tests of the named-test guard: a lane that could edit them could weaken the guard without a red"},
 	{Fragment: "/go/internal/emptytests/", Class: GateGuarantee, Rationale: "the empty test body guard: a lane that could edit it could add a vacuous Go test that passes (ADR-0158 decision 19)"},

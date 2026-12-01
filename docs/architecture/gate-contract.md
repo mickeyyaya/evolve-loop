@@ -26,7 +26,7 @@ The registry is one Go table on the protected surface. A `_test.go` file that ju
 | `name` | one stable name | `testdup-ratchet` |
 | `kind` | `scanner`, `phase-floor` or `ship-check` | `scanner` |
 | `owners` | an owner phase for each artifact pattern | `go/acs/cycle*/` → `tdd`; each other file → `build` |
-| `inputs` | each input with its trust class | tree (`subject`), `go/.test-dup-baseline` (`open-seam` until G6, then `authority`) |
+| `inputs` | each input with its trust class | tree (`subject`), `go/.test-dup-baseline` (`authority` since G6) |
 | `stage` | `shadow` or `enforce`; only a held proposal or the operator moves it | `enforce` |
 | `run` | `func(ctx, Input, Ports) (Verdict, error)`, as 6.3 gives | `testdup` scan plus check |
 
@@ -156,14 +156,14 @@ No seed run function calls a `Scan` that returns one error for both steps. The n
 
 | Name | Owners | Inputs (class) |
 |---|---|---|
-| `testdup-ratchet` | `go/acs/cycle*/` → `tdd`; each other file → `build` | `go/` (`subject`), `go/.test-dup-baseline` (`open-seam`) |
+| `testdup-ratchet` | `go/acs/cycle*/` → `tdd`; each other file → `build` | `go/` (`subject`), `go/.test-dup-baseline` (`authority`) |
 | `size-ratchet` | each file → `build` | `go/` (`subject`), `go/internal/sizeratchet/offenders.json` (`authority`) |
 | `raw-git-ratchet` | each file → `build` | `go/` (`subject`), `go/internal/rawgitratchet/baseline.json` (`authority`) |
 
 - A `Declared.Path` is relative to the repository root. Its row in [gate-input-inventory.md](gate-input-inventory.md) is `{worktree_path}/` and then that path, because a lane writes the three inputs in its worktree.
 - G1 adds four rows to the inventory. One row is `{worktree_path}/go` with the class `subject`, for the tree that the three gates judge. The other three rows are the baselines.
 - `offenders.json` and `baseline.json` are in directories that section 6.7 puts on the protected surface. A lane cannot write them after G1, so their class is `authority`.
-- `go/.test-dup-baseline` is outside the `testdup` directory. A lane can write it, and its gate reads it as fact, so its class is `open-seam`. G1 adds it to the pinned list of open seams, and G6 is its follow-up.
+- `go/.test-dup-baseline` is outside the `testdup` directory. In G1 a lane can write it, and its gate reads it as fact, so its class is `open-seam`. G6 moved it to `authority` and added a row for it to the protected surface.
 - The inventory test ignores the deny list for a worktree path today, so it calls each such path agent-writable. G1 changes that rule: a `{worktree_path}/` path that `guards.IsProtectedSurface` protects is not agent-writable. The two `authority` baselines pass with that rule, and G6 uses the same rule for the third.
 - Each seed entry has an empty `Covers` in G1. `./internal/sizeratchet/...` holds a second tree judge, `TestEncode_ReproducesTheCheckedInListByteForByte`, and the `testdup` judge is one test of `./internal/repocontract/...`.
 
@@ -221,7 +221,7 @@ This work is plan component G7, so G1 builds G7 and the G7 item retires.
 - G1 does not make a gate hermetic. `testdup-ratchet` keeps its git reads until G2.
 - G1 passes `Base` and no seed gate reads it. G2 gives it the first reader.
 - No pipeline package reads the registry in G1. The ship gate still runs the pack, so `Stage` selects nothing until G3.
-- `go/.test-dup-baseline` stays lane-writable in G1. A lane can still change it, and review is the only check until G6.
+- `go/.test-dup-baseline` stayed lane-writable in G1. G6 closed that seam: the file holds one key for each baseline site and sits on the protected surface.
 - A lane cannot add an allowance to `offenders.json` or `baseline.json` after G1. A lane that needs one sends a held proposal, and the console lands it.
 - After G1, the gate packages are protected. G2, G3 and G6 change them, so the console builds those parts or a held proposal carries them.
 

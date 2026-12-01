@@ -21,7 +21,7 @@ func testdupEntry() gatecontract.Entry {
 		},
 		Inputs: []gatecontract.Declared{
 			{Path: "go/", Class: gatecontract.ClassSubject},
-			{Path: "go/" + testdup.BaselineRelPath, Class: gatecontract.ClassOpenSeam},
+			{Path: "go/" + testdup.BaselineRelPath, Class: gatecontract.ClassAuthority},
 		},
 		Stage: gatecontract.StageEnforce,
 		Run:   runTestdup,

@@ -81,8 +81,8 @@ func TestC2231_003_TheCountWentDownByTheReplacedCopiesAndTheBaselineWentDownWith
 	if err != nil {
 		t.Fatal(err)
 	}
-	if baseline.Count != current.Copies {
-		t.Errorf("baseline holds %d but the tree has %d copies: the baseline must equal the count in the same commit", baseline.Count, current.Copies)
+	if err := testdup.Check(current, baseline); err != nil {
+		t.Errorf("the tree holds a site that the baseline lacks: %v", err)
 	}
 
 	baseDir := t.TempDir()
@@ -108,12 +108,12 @@ func TestC2231_003_TheCountWentDownByTheReplacedCopiesAndTheBaselineWentDownWith
 	acsassert.GoTests(t, acsassert.GoTestSpec{
 		Dir:     filepath.Join(root, "go"),
 		Package: "./internal/testdup",
-		Pattern: "^(TestRatchet_PassesAgainAfterTheNewCopyIsRemoved|TestCheck_FailsWhenTheBaselineIsAboveTheCountSoALoweredCountLowersIt|TestCheck_PassesAtTheBaseline|TestParseBaseline_ReadsTheCountAndTheDate|TestParseBaseline_RejectsMalformedInput|TestFormatBaseline_RoundTripsThroughParseBaseline)$",
+		Pattern: "^(TestRatchet_PassesAgainAfterTheNewCopyIsRemoved|TestCheck_AKeyThatLeftTheTreeIsSlackForTheBoundaryPruneAndPasses|TestCheck_PassesAtTheBaseline|TestParseBaseline_ReadsTheKeysAndTheDate|TestParseBaseline_RejectsMalformedInput|TestFormatBaseline_RoundTripsThroughParseBaseline)$",
 		Names: []string{
 			"TestRatchet_PassesAgainAfterTheNewCopyIsRemoved",
-			"TestCheck_FailsWhenTheBaselineIsAboveTheCountSoALoweredCountLowersIt",
+			"TestCheck_AKeyThatLeftTheTreeIsSlackForTheBoundaryPruneAndPasses",
 			"TestCheck_PassesAtTheBaseline",
-			"TestParseBaseline_ReadsTheCountAndTheDate",
+			"TestParseBaseline_ReadsTheKeysAndTheDate",
 			"TestParseBaseline_RejectsMalformedInput",
 			"TestFormatBaseline_RoundTripsThroughParseBaseline",
 		},

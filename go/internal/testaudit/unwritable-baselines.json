@@ -2207,16 +2207,6 @@
     },
     {
       "package": "internal/testdup",
-      "test": "TestAPICover_NamesEveryExportedSymbol",
-      "rule": "error-text-match"
-    },
-    {
-      "package": "internal/testdup",
-      "test": "TestCheck_FailsWhenTheBaselineIsAboveTheCountSoALoweredCountLowersIt",
-      "rule": "error-text-match"
-    },
-    {
-      "package": "internal/testdup",
       "test": "TestCheck_FailsWhenTheCopiesAreAboveTheBaseline",
       "rule": "error-text-match"
     },

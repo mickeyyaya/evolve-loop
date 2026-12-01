@@ -75,14 +75,14 @@ func seedFixtures() []seedFixture {
 }
 
 var baselineFiles = map[string]map[string]string{
-	"testdup-ratchet": {"go/.test-dup-baseline": "count=0\ndate=2026-11-09\n"},
+	"testdup-ratchet": {"go/.test-dup-baseline": "date=2026-11-09\n"},
 	"size-ratchet":    {"go/internal/sizeratchet/offenders.json": "{}"},
 	"raw-git-ratchet": {"go/internal/rawgitratchet/baseline.json": "{}"},
 	"named-tests":     {"go/internal/testrefs/baseline.json": "{}"},
 }
 
 var greenFiles = map[string]map[string]string{
-	"testdup-ratchet": {"go/.test-dup-baseline": "count=1\ndate=2026-11-09\n"},
+	"testdup-ratchet": {"go/.test-dup-baseline": "date=2026-11-09\nkey=c0c0534737ee0d8a a/a_test.go:helper\nkey=c0c0534737ee0d8a b/b_test.go:helper\n"},
 	"size-ratchet":    {"go/internal/sizeratchet/offenders.json": `{"p.F": 100}`},
 	"raw-git-ratchet": {"go/internal/rawgitratchet/baseline.json": `{"p/raw_test.go": 1}`},
 	"named-tests":     {"go/internal/testrefs/baseline.json": `{"docs/architecture/a.md":["TestGhost"]}`},

@@ -45,8 +45,8 @@ Related documents: the spec [test-system.md §6.4](../architecture/test-system.m
 **F1.4** After the landing, no later cycle can remove the copy from its side in `acs/`. The frozen check refuses each change to another cycle's predicate directory. A lane can remove only the other site of the pair, as cycle 2241 did by luck at 09:24.
 *Implication:* each escape turns main red until a lane changes the right file. Every ship fails until then.
 
-**F1.5** The frozen predicates of cycle 2231 run in the durable ACS suite of CI (`go/acs/cycle2231/predicates_test.go`). They pin the API `Scan(root, since)`, the date rule for `acs/` (`TestC2231_004`), and the rule "the count equals the baseline" (`TestC2231_003`, `TestCheck_FailsWhenTheBaselineIsAboveTheCountSoALoweredCountLowersIt`).
-*Implication:* a fix must keep the API, the date rule and the equal-count rule.
+**F1.5** The frozen predicates of cycle 2231 run in the durable ACS suite of CI (`go/acs/cycle2231/predicates_test.go`). They pin the API `Scan(root, since)`, the date rule for `acs/` (`TestC2231_004`), and the rule "the baseline holds each site of the tree" (`TestC2231_003`, `TestCheck_AKeyThatLeftTheTreeIsSlackForTheBoundaryPruneAndPasses`). G6 replaced the count rule with this key rule.
+*Implication:* a fix must keep the API, the date rule and the key rule.
 
 **F1.6** At ship, the cycle cannot change its own predicate directory either. The build floor skips it, and the persona of the TDD engineer says "you are the only gate on them" (`agents/evolve-tdd-engineer.md:100`).
 *Implication:* a ratchet that catches the copy only at ship spends the whole cycle. The copy must be caught at the TDD self-check, where TDD can still change the file.

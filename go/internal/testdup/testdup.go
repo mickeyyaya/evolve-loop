@@ -3,6 +3,9 @@ package testdup
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -43,8 +46,26 @@ type Report struct {
 }
 
 type Baseline struct {
-	Count int
-	Date  time.Time
+	Keys []string
+	Date time.Time
+}
+
+var (
+	ErrNewDuplicate   = errors.New("testdup: new site of an equal helper body")
+	ErrBaselineFormat = errors.New("testdup: malformed baseline")
+)
+
+func (r Report) Keys() []string {
+	var keys []string
+	for _, g := range r.Groups {
+		sum := sha256.Sum256([]byte(g.Body))
+		hash := hex.EncodeToString(sum[:8])
+		for _, site := range g.Sites {
+			keys = append(keys, hash+" "+site)
+		}
+	}
+	slices.Sort(keys)
+	return slices.Compact(keys)
 }
 
 func Scan(root string, since time.Time) (Report, error) {
@@ -168,9 +189,32 @@ func collect(fsys fs.FS, rel string, bodies map[string]*bodyEntry) error {
 			entry = &bodyEntry{wraps: kitCalls(fn.Body)}
 			bodies[key] = entry
 		}
-		entry.sites = append(entry.sites, rel+":"+fn.Name.Name)
+		entry.sites = append(entry.sites, rel+":"+funcIdentity(fn))
 	}
 	return nil
+}
+
+func funcIdentity(fn *ast.FuncDecl) string {
+	if fn.Recv == nil || len(fn.Recv.List) == 0 {
+		return fn.Name.Name
+	}
+	expr := fn.Recv.List[0].Type
+	for {
+		switch typed := expr.(type) {
+		case *ast.StarExpr:
+			expr = typed.X
+		case *ast.IndexExpr:
+			expr = typed.X
+		case *ast.IndexListExpr:
+			expr = typed.X
+		case *ast.ParenExpr:
+			expr = typed.X
+		case *ast.Ident:
+			return typed.Name + "." + fn.Name.Name
+		default:
+			return fn.Name.Name
+		}
+	}
 }
 
 func kitCalls(body *ast.BlockStmt) []string {
@@ -255,48 +299,62 @@ func GroupsUnder(report Report, dir string) []Group {
 }
 
 func Check(report Report, baseline Baseline) error {
-	switch {
-	case report.Copies > baseline.Count:
-		var sites []string
-		for _, g := range report.Groups {
-			sites = append(sites, strings.Join(g.Sites, " = "))
-		}
-		return fmt.Errorf("testdup: %d copies of equal helper bodies, above the baseline %d; use the standard library or one shared helper instead of a new copy:\n%s", report.Copies, baseline.Count, strings.Join(sites, "\n"))
-	case report.Copies < baseline.Count:
-		return fmt.Errorf("testdup: %d copies, below the baseline %d; lower go/%s to %d in the same commit", report.Copies, baseline.Count, BaselineRelPath, report.Copies)
+	known := make(map[string]bool, len(baseline.Keys))
+	for _, key := range baseline.Keys {
+		known[key] = true
 	}
-	return nil
+	var lines []string
+	for _, g := range report.Groups {
+		for _, key := range (Report{Groups: []Group{g}}).Keys() {
+			if !known[key] {
+				_, site, _ := strings.Cut(key, " ")
+				lines = append(lines, "new site "+site+" of the equal bodies "+strings.Join(g.Sites, " = "))
+			}
+		}
+	}
+	if len(lines) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%w: use the standard library or one shared helper instead of a new copy; a lane never edits go/%s:\n%s", ErrNewDuplicate, BaselineRelPath, strings.Join(lines, "\n"))
 }
 
 func ParseBaseline(raw []byte) (Baseline, error) {
 	var baseline Baseline
-	var haveCount, haveDate bool
+	var haveDate bool
 	for _, line := range strings.Split(string(raw), "\n") {
-		key, value, ok := strings.Cut(strings.TrimSpace(line), "=")
-		if !ok {
+		line = strings.TrimSpace(line)
+		if line == "" {
 			continue
 		}
-		switch key {
-		case "count":
-			n, err := strconv.Atoi(value)
-			if err != nil || n < 0 {
-				return Baseline{}, fmt.Errorf("testdup: baseline count %q is not a non-negative number", value)
-			}
-			baseline.Count, haveCount = n, true
-		case "date":
+		name, value, ok := strings.Cut(line, "=")
+		switch {
+		case ok && name == "date":
 			d, err := time.Parse("2006-01-02", value)
 			if err != nil {
-				return Baseline{}, fmt.Errorf("testdup: baseline date %q is not YYYY-MM-DD", value)
+				return Baseline{}, fmt.Errorf("%w: date %q is not YYYY-MM-DD", ErrBaselineFormat, value)
 			}
 			baseline.Date, haveDate = d, true
+		case ok && name == "key" && len(strings.Fields(value)) == 2:
+			baseline.Keys = append(baseline.Keys, strings.Join(strings.Fields(value), " "))
+		default:
+			return Baseline{}, fmt.Errorf("%w: line %q is neither a date line nor a key line of a hash and a site", ErrBaselineFormat, line)
 		}
 	}
-	if !haveCount || !haveDate {
-		return Baseline{}, fmt.Errorf("testdup: baseline needs a count line and a date line")
+	if !haveDate {
+		return Baseline{}, fmt.Errorf("%w: a date line is required", ErrBaselineFormat)
 	}
+	slices.Sort(baseline.Keys)
+	baseline.Keys = slices.Compact(baseline.Keys)
 	return baseline, nil
 }
 
 func FormatBaseline(baseline Baseline) []byte {
-	return []byte(fmt.Sprintf("count=%d\ndate=%s\n", baseline.Count, baseline.Date.Format("2006-01-02")))
+	var b strings.Builder
+	b.WriteString("date=" + baseline.Date.Format("2006-01-02") + "\n")
+	keys := slices.Clone(baseline.Keys)
+	slices.Sort(keys)
+	for _, key := range slices.Compact(keys) {
+		b.WriteString("key=" + key + "\n")
+	}
+	return []byte(b.String())
 }

@@ -29,6 +29,7 @@ var pinnedAuthority = []string{
 	".evolve/profiles",
 	".evolve/policy.json",
 	".evolve/failure-digests",
+	"{worktree_path}/go/.test-dup-baseline",
 	"{worktree_path}/go/internal/sizeratchet/offenders.json",
 	"{worktree_path}/go/internal/rawgitratchet/baseline.json",
 	".evolve/main-red-stop.json",
@@ -36,7 +37,6 @@ var pinnedAuthority = []string{
 
 var pinnedOpenSeams = []string{
 	"{worktree_path}/go/acs/",
-	"{worktree_path}/go/.test-dup-baseline",
 }
 
 type gateInput struct {

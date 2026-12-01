@@ -1,6 +1,7 @@
 package testdup
 
 import (
+	"errors"
 	"go/parser"
 	"go/token"
 	"os"
@@ -307,37 +308,63 @@ func TestScan_FailsOnATestFileThatDoesNotParse(t *testing.T) {
 }
 
 func TestCheck_FailsWhenTheCopiesAreAboveTheBaseline(t *testing.T) {
-	report := Report{Copies: 3, Groups: []Group{{Body: "body", Sites: []string{"internal/a/a_test.go:makeFile", "internal/b/b_test.go:newPath", "internal/z/z_test.go:freshCopy"}}}}
+	report := threeSiteReport()
+	baseline := Baseline{Keys: twoSiteReport().Keys(), Date: baselineDay}
 
-	err := Check(report, Baseline{Count: 2, Date: baselineDay})
+	err := Check(report, baseline)
 
-	if err == nil {
-		t.Fatal("Check passed with 3 copies against a baseline of 2")
+	if !errors.Is(err, ErrNewDuplicate) {
+		t.Fatalf("Check = %v, want ErrNewDuplicate for a third site of a body with two baseline sites", err)
 	}
-	if !strings.Contains(err.Error(), "internal/z/z_test.go") {
-		t.Errorf("error = %q, want it to name the sites of the duplicated body", err)
+	if !strings.Contains(err.Error(), "internal/z/z_test.go:freshCopy") {
+		t.Errorf("error = %q, want it to name the new site", err)
+	}
+	if strings.Contains(err.Error(), "new site internal/a/a_test.go") {
+		t.Errorf("error = %q, want it to name only the new site as new", err)
+	}
+}
+
+func TestCheck_NamesEveryNewSiteOfOneGroup(t *testing.T) {
+	report := Report{Groups: []Group{{Body: "body", Sites: []string{"internal/a/a_test.go:makeFile", "internal/y/y_test.go:firstCopy", "internal/z/z_test.go:secondCopy"}}}}
+	baseline := Baseline{Keys: Report{Groups: []Group{{Body: "body", Sites: []string{"internal/a/a_test.go:makeFile"}}}}.Keys(), Date: baselineDay}
+
+	err := Check(report, baseline)
+
+	if !errors.Is(err, ErrNewDuplicate) {
+		t.Fatalf("Check = %v, want ErrNewDuplicate", err)
+	}
+	text := err.Error()
+	for _, site := range []string{"new site internal/y/y_test.go:firstCopy", "new site internal/z/z_test.go:secondCopy"} {
+		if !strings.Contains(text, site) {
+			t.Errorf("error = %q, want it to contain %q", text, site)
+		}
 	}
 }
 
 func TestCheck_PassesAtTheBaseline(t *testing.T) {
-	report := Report{Copies: 2}
+	report := threeSiteReport()
 
-	if err := Check(report, Baseline{Count: 2, Date: baselineDay}); err != nil {
+	if err := Check(report, Baseline{Keys: report.Keys(), Date: baselineDay}); err != nil {
 		t.Fatalf("Check failed at the baseline: %v", err)
 	}
 }
 
-func TestCheck_FailsWhenTheBaselineIsAboveTheCountSoALoweredCountLowersIt(t *testing.T) {
-	report := Report{Copies: 1}
+func TestCheck_AKeyThatLeftTheTreeIsSlackForTheBoundaryPruneAndPasses(t *testing.T) {
+	report := twoSiteReport()
 
-	err := Check(report, Baseline{Count: 4, Date: baselineDay})
+	err := Check(report, Baseline{Keys: threeSiteReport().Keys(), Date: baselineDay})
 
-	if err == nil {
-		t.Fatal("Check passed with 1 copy against a baseline of 4; the baseline must go down in the same commit")
+	if err != nil {
+		t.Fatalf("Check = %v: a lane that removes a copy cannot write the authority baseline, so a stale key must not fail it", err)
 	}
-	if !strings.Contains(err.Error(), "1") || !strings.Contains(err.Error(), "4") {
-		t.Errorf("error = %q, want it to name the count 1 and the baseline 4", err)
-	}
+}
+
+func twoSiteReport() Report {
+	return Report{Copies: 1, Groups: []Group{{Body: "body", Sites: []string{"internal/a/a_test.go:makeFile", "internal/b/b_test.go:newPath"}}}}
+}
+
+func threeSiteReport() Report {
+	return Report{Copies: 2, Groups: []Group{{Body: "body", Sites: []string{"internal/a/a_test.go:makeFile", "internal/b/b_test.go:newPath", "internal/z/z_test.go:freshCopy"}}}}
 }
 
 func TestRatchet_FailsOnAFixtureTreeWithANewCopyOfAHelperBody(t *testing.T) {
@@ -350,7 +377,7 @@ func TestRatchet_FailsOnAFixtureTreeWithANewCopyOfAHelperBody(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	baseline := Baseline{Count: atBaseline.Copies, Date: baselineDay}
+	baseline := Baseline{Keys: atBaseline.Keys(), Date: baselineDay}
 	if err := Check(atBaseline, baseline); err != nil {
 		t.Fatalf("the fixture tree must pass at its own baseline: %v", err)
 	}
@@ -362,7 +389,7 @@ func TestRatchet_FailsOnAFixtureTreeWithANewCopyOfAHelperBody(t *testing.T) {
 	}
 
 	if err := Check(withNewCopy, baseline); err == nil {
-		t.Fatalf("the ratchet passed after a new copy of a helper body: copies %d, baseline %d", withNewCopy.Copies, baseline.Count)
+		t.Fatalf("the ratchet passed after a new copy of a helper body: copies %d, baseline keys %d", withNewCopy.Copies, len(baseline.Keys))
 	}
 }
 
@@ -388,53 +415,77 @@ func TestRatchet_PassesAgainAfterTheNewCopyIsRemoved(t *testing.T) {
 	if afterRemoval.Copies != withCopy.Copies-1 {
 		t.Errorf("copies went %d -> %d, want exactly one fewer after one replaced copy", withCopy.Copies, afterRemoval.Copies)
 	}
-	if err := Check(afterRemoval, Baseline{Count: withCopy.Copies, Date: baselineDay}); err == nil {
-		t.Error("Check passed with a count below the old baseline: replacing a copy must lower the baseline too")
+	if err := Check(afterRemoval, Baseline{Keys: withCopy.Keys(), Date: baselineDay}); err != nil {
+		t.Errorf("Check = %v, want a pass: removing a copy leaves its key as slack for the boundary prune", err)
 	}
 }
 
-func TestParseBaseline_ReadsTheCountAndTheDate(t *testing.T) {
-	baseline, err := ParseBaseline([]byte("count=12\ndate=2026-11-09\n"))
+func TestParseBaseline_ReadsTheKeysAndTheDate(t *testing.T) {
+	baseline, err := ParseBaseline([]byte("date=2026-11-09\nkey=bbbb p/b_test.go:two\nkey=aaaa p/a_test.go:one\nkey=aaaa p/a_test.go:one\n"))
 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if baseline.Count != 12 {
-		t.Errorf("Count = %d, want 12", baseline.Count)
+	if want := []string{"aaaa p/a_test.go:one", "bbbb p/b_test.go:two"}; !slices.Equal(baseline.Keys, want) {
+		t.Errorf("Keys = %q, want %q: sorted, one entry for each key line", baseline.Keys, want)
 	}
 	if !baseline.Date.Equal(baselineDay) {
 		t.Errorf("Date = %v, want %v", baseline.Date, baselineDay)
 	}
 }
 
+func TestParseBaseline_NormalizesTheSeparatorOfAKeyLine(t *testing.T) {
+	baseline, err := ParseBaseline([]byte("date=2026-11-09\nkey=aaaa\tp/a_test.go:one\nkey=bbbb   p/b_test.go:two\n"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"aaaa p/a_test.go:one", "bbbb p/b_test.go:two"}; !slices.Equal(baseline.Keys, want) {
+		t.Errorf("Keys = %q, want %q: one space between the hash and the site", baseline.Keys, want)
+	}
+}
+
 func TestParseBaseline_RejectsMalformedInput(t *testing.T) {
 	cases := map[string]string{
-		"empty":            "",
-		"missing date":     "count=3\n",
-		"missing count":    "date=2026-11-09\n",
-		"negative count":   "count=-1\ndate=2026-11-09\n",
-		"count not number": "count=many\ndate=2026-11-09\n",
-		"date not a date":  "count=3\ndate=yesterday\n",
+		"empty":                "",
+		"missing date":         "key=aaaa p/a_test.go:one\n",
+		"date not a date":      "date=yesterday\n",
+		"old count line":       "count=3\ndate=2026-11-09\n",
+		"key without a site":   "date=2026-11-09\nkey=aaaa\n",
+		"key with three words": "date=2026-11-09\nkey=aaaa p/a_test.go:one extra\n",
+		"line without equals":  "date=2026-11-09\nstray\n",
 	}
 	for name, input := range cases {
 		t.Run(name, func(t *testing.T) {
-			if _, err := ParseBaseline([]byte(input)); err == nil {
-				t.Errorf("ParseBaseline(%q) returned no error", input)
+			if _, err := ParseBaseline([]byte(input)); !errors.Is(err, ErrBaselineFormat) {
+				t.Errorf("ParseBaseline(%q) = %v, want ErrBaselineFormat", input, err)
 			}
 		})
 	}
 }
 
-func TestFormatBaseline_RoundTripsThroughParseBaseline(t *testing.T) {
-	want := Baseline{Count: 7, Date: baselineDay}
+func TestParseBaseline_ABaselineWithADateAndNoKeysIsValid(t *testing.T) {
+	baseline, err := ParseBaseline([]byte("date=2026-11-09\n\n"))
 
-	got, err := ParseBaseline(FormatBaseline(want))
+	if err != nil || len(baseline.Keys) != 0 {
+		t.Fatalf("ParseBaseline = %+v, %v, want an empty key set and no error", baseline, err)
+	}
+}
+
+func TestFormatBaseline_RoundTripsThroughParseBaseline(t *testing.T) {
+	want := Baseline{Keys: []string{"bbbb p/b_test.go:two", "aaaa p/a_test.go:one", "bbbb p/b_test.go:two"}, Date: baselineDay}
+
+	text := FormatBaseline(want)
+	got, err := ParseBaseline(text)
 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Count != want.Count || !got.Date.Equal(want.Date) {
-		t.Errorf("round trip = %+v, want %+v", got, want)
+	if !slices.Equal(got.Keys, []string{"aaaa p/a_test.go:one", "bbbb p/b_test.go:two"}) || !got.Date.Equal(want.Date) {
+		t.Errorf("round trip = %+v, want the sorted keys and the date of %+v", got, want)
+	}
+	if string(text) != "date=2026-11-09\nkey=aaaa p/a_test.go:one\nkey=bbbb p/b_test.go:two\n" {
+		t.Errorf("text = %q, want the date line and then one sorted line for each key", text)
 	}
 }
 

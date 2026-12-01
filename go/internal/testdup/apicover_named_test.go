@@ -1,24 +1,22 @@
 package testdup
 
 import (
-	"strings"
+	"errors"
 	"testing"
 	"time"
 )
 
 func TestAPICover_NamesEveryExportedSymbol(t *testing.T) {
 	day := time.Date(2026, time.November, 9, 0, 0, 0, 0, time.UTC)
-	baseline, err := ParseBaseline(FormatBaseline(Baseline{Count: 1, Date: day}))
+	baseline, err := ParseBaseline(FormatBaseline(Baseline{Date: day}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	report, err := Scan(t.TempDir(), day)
-	if err != nil {
-		t.Fatal(err)
+	report := Report{Groups: []Group{{Body: "b", Sites: []string{"p/a_test.go:a", "p/b_test.go:b"}}}}
+	if err := Check(report, baseline); !errors.Is(err, ErrNewDuplicate) {
+		t.Errorf("Check of two sites against an empty baseline = %v, want ErrNewDuplicate; baseline file is go/%s", err, BaselineRelPath)
 	}
-	var group Group
-	report = Report{Copies: report.Copies, Groups: append(report.Groups, group)}
-	if err := Check(report, baseline); err == nil || !strings.Contains(err.Error(), "lower go/"+BaselineRelPath+" to 0") {
-		t.Errorf("Check at 0 copies against a baseline of 1 = %v, want an error that names go/%s", err, BaselineRelPath)
+	if _, err := ParseBaseline(nil); !errors.Is(err, ErrBaselineFormat) {
+		t.Errorf("ParseBaseline(nil) = %v, want ErrBaselineFormat", err)
 	}
 }

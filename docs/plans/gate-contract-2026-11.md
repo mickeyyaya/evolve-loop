@@ -35,7 +35,7 @@ C wins because it is the only approach that tests the next gate as well as the k
 2. G4, because it saves the most cycle time. The incident lost 513 LLM minutes, and 333 of them were at a build floor.
 3. G2, then G3, planned together, because the harness needs the hermetic runner to name the inputs.
 4. G5.
-5. G6. G1 gives the baseline an `open-seam` row, and G6 moves it to `authority` with its manifest row.
+5. G6. G1 gave the baseline an `open-seam` row, and G6 moved it to `authority` with its manifest row.
 
 ## Proof of the whole plan
 
@@ -61,7 +61,7 @@ C wins because it is the only approach that tests the next gate as well as the k
 | G3: parity harness | not started (unverified: the item was consumed in [`6551b70`](https://github.com/mickeyyaya/evolve-loop/commit/6551b70a3), [#1423](https://github.com/mickeyyaya/evolve-loop/pull/1423), but no harness code is on main) | none | none (draft `gate-contract-g3-three-state-parity`) |
 | G4: base-red attribution and main-red stop | done | [#1425](https://github.com/mickeyyaya/evolve-loop/pull/1425); `go/internal/baseattr`, `go/internal/mainstop`, `go/cmd/evolve/cmd_cycle_main_red_park.go` | none |
 | G5: one TDD floor | partial | helper-copy check in `go/internal/core/tdd_predicate_floor.go` ([#1425](https://github.com/mickeyyaya/evolve-loop/pull/1425), [#1467](https://github.com/mickeyyaya/evolve-loop/pull/1467), [#1601](https://github.com/mickeyyaya/evolve-loop/pull/1601)); the shared list with `phase verify tdd` is unverified | none (draft `gate-contract-g5-one-tdd-floor-rest`) |
-| G6: key baseline | not started | `go/.test-dup-baseline` still holds `count=330` and a date, not keys | none (draft `gate-contract-g6-key-baseline`) |
+| G6: key baseline | built, console build `gate-contract-g6-key-baseline` (change list pending) | `go/.test-dup-baseline` holds a date and 505 keys; `testdup.Check` is a set difference; the baseline is an `authority` input with a protected-surface row | the boundary prune verb that removes stale keys (not built) |
 | G7: manifest rows | superseded by G1 (the plan retires G7 into G1) | [#1425](https://github.com/mickeyyaya/evolve-loop/pull/1425) | none |
 
 G2 waits for the merge of its branch. G3 and G6 have no open inbox item, and the G5 remainder has none. Three follow-up drafts are ready for the console. The `gate-contract-g1-registry` and `g4` items were consumed in [#1580](https://github.com/mickeyyaya/evolve-loop/pull/1580) as bookkeeping. The code landed earlier, in #1425.

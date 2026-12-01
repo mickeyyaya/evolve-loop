@@ -101,7 +101,7 @@ func TestTestdupRatchet_AnAcsDirectoryCommittedBeforeTheBaselineDateIsNotCounted
 	})
 	repo.Git("add", "-A")
 	repo.Git("commit", "-m", "old acs")
-	lay(t, repo.Dir, map[string]string{"go/" + testdup.BaselineRelPath: "count=0\ndate=2999-01-01\n"})
+	lay(t, repo.Dir, map[string]string{"go/" + testdup.BaselineRelPath: "date=2999-01-01\n"})
 	verdict, err := entryNamed(t, "testdup-ratchet").Run(context.Background(), gatecontract.Input{Root: repo.Dir})
 	if err != nil || len(verdict.Reds) != 0 {
 		t.Errorf("Run = %+v, %v, want no red: the copies are in an acs directory older than the baseline date", verdict, err)
