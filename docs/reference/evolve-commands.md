@@ -477,6 +477,7 @@ evolve integration record-pr --pr N (--reviewed | --class NAME)
 evolve integration record --branch B (--reviewed | --class NAME)
 evolve integration batch [--dry-run] [--main-red-fix] [--project-root P] [PR...]
 evolve integration rerun [--tip SHA] [--project-root P]
+evolve integration main-source set <github|local> [--project-root P]
 ```
 
 - **What it does:** Lands reviewed console PRs as one batch behind one CI run. Reports the integration state of a wave. At `integration.main_source: local`, it lands the records on the local main with no GitHub call.
@@ -494,6 +495,16 @@ evolve integration rerun [--tip SHA] [--project-root P]
 - **Effect and safety:** `watch` and `status` are READ-ONLY. `record-pr` and `record` WRITE-LOCAL. `batch` WRITES-GIT and WRITES-REMOTE (push, PR create and merge, inbox move). `batch --dry-run` previews. It refuses (exit 1) when main CI is not green or a main-red stop holds. `--main-red-fix` lands exactly one PR.
 - **Effect at `local`:** `batch` WRITES-GIT only. It moves the local main and writes records. "Main CI" is the verdict record of the head of main. A head with no record is `pending` in a dry run. `record` refuses to run at `github`, and it refuses a merge commit.
 - **Effect of `rerun`:** WRITES-LOCAL. It writes the verdict record. At `github` it refuses and makes no call.
+- **`main-source set`:** [ADR-0177](../architecture/adr/0177-the-pipeline-lands-and-verifies-locally-and-github-receives-only-official-releases.md), slice S3a. It writes the hub declaration of the main source, the key `evolve.mainSource` in the config file of the git common dir, with `git config --local --replace-all`.
+  - It reads the value back, and then prints the result of the resolver.
+  - It refuses each value but `github` and `local`, and it writes nothing then.
+  - A prune, a removal or a re-add of the worktree that holds `main` does not change the declaration.
+  - Effect: WRITES-LOCAL. Exit codes: 0 written and read back. 2 the declarations disagree or do not read, git failed, or the root is absent. 10 usage.
+- **Where the main source is `local`:** the resolver reads three declarations in the order hub, committed policy of `main`, policy of the plane. Each declaration that does not read, and each pair that disagrees, is an error. A plane that is gone or prunable is an error. No case reads as `github`. A plane policy `local` with no durable declaration is also an error, and the message names this verb.
+  - `evolve ship --push-only` refuses for each class, before any git command, with the message "no push target". Only `evolve ship --class release` pushes.
+  - `evolve ship` refuses when the source that the caller read differs from the resolved source.
+  - `evolve cycle run` and `evolve loop` refuse a run, before any phase, with exit code 3 and the message of `ErrLanesNeedSliceS3`. Slice S3f lifts this refusal.
+  - A policy of the plane that does not load now stops `evolve cycle run` and `evolve loop` at `github` too, where they logged a WARN before.
 - **Caution:** At `github`, `integration batch` pushes to `origin/main`. The name "batch" does not show it. The agent class of `record` is denied, because the allowlist of the contract does not name it.
 - **Output:** `--json` on `status` only.
 - **Exit codes:** `watch`: 0 green, 1 red, 2 no run or `gh` failed, 10. `status`: 0 clean, 1 not clean, 2 root or store absent, 10. `record-pr`, `record` and `batch`: 0, 1 refused or not green, 2 git or `gh` failure, 10. A policy file that does not parse, or a `main_source` word that is not `github` or `local`, exits `2` at `batch`, `record-pr` and `record`. The key never falls back to `github`.

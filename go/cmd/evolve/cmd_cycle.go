@@ -37,6 +37,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxmover"
 	"github.com/mickeyyaya/evolve-loop/go/internal/kbgraph"
 	"github.com/mickeyyaya/evolve-loop/go/internal/landedclaim"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/mintregistry"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phaseconfig"
@@ -256,9 +257,8 @@ func runCycleRun(args []string, stdout, stderr io.Writer) int {
 
 	d := wireCycleRun(f, projectRoot, evolveDir, stderr)
 	defer d.closeSignals()
-	if d.RoutingErr != nil {
-		fmt.Fprintf(stderr, "evolve cycle run: %v\n", d.RoutingErr)
-		return exitRoutingRefused
+	if rc, refused := refuseDeps(d, "evolve cycle run", stderr); refused {
+		return rc
 	}
 	var lifecycleLedger inboxmover.LedgerAppender = d.Ledger
 	orch, signals := d.Orchestrator, d.Signals
@@ -435,6 +435,26 @@ type orchDeps struct {
 	Router           *cliroute.Router
 	RoutingErr       error
 	CatalogRefresher func(context.Context) error
+	Main             mainsource.Main
+}
+
+func refuseDeps(d orchDeps, verb string, stderr io.Writer) (int, bool) {
+	err := d.refusal()
+	if err == nil {
+		return 0, false
+	}
+	fmt.Fprintf(stderr, "%s: %v\n", verb, err)
+	return exitRoutingRefused, true
+}
+
+func (d orchDeps) refusal() error {
+	if d.RoutingErr != nil {
+		return d.RoutingErr
+	}
+	if d.Main.Source == policy.MainSourceLocal {
+		return ship.ErrLanesNeedSliceS3
+	}
+	return nil
 }
 
 func (d orchDeps) closeSignals() {
@@ -534,6 +554,10 @@ func wireOrchestratorDeps(projectRoot, evolveDir string, console io.Writer, run 
 		bridge.SetModelCatalogDirFn(func() string { return d })
 	}
 	signals, closeSignals := newRoleSignalCenter(run.centerRole(), projectRoot, evolveDir, console)
+	main, mainErr := mainsource.Resolve(context.Background(), projectRoot)
+	if mainErr != nil {
+		return orchDeps{Signals: signals, CloseSignals: closeSignals, RoutingErr: fmt.Errorf("resolve integration.main_source: %w", mainErr)}
+	}
 	watchOptimisticAdmission(signals, os.Getenv)
 	warnRetiredControls(console, os.Environ())
 	st := storage.New(evolveDir)
@@ -600,7 +624,7 @@ func wireOrchestratorDeps(projectRoot, evolveDir string, console io.Writer, run 
 		core.PhaseBuildPlanner: buildplanner.New(buildplanner.Config{Bridge: walked, Prompts: prm, ContractVerifier: verifierOf, HostEffects: hostEffectsOf}).BaseRunner(),
 		core.PhaseBuild:        swarmrunner.New(build.New(build.Config{Bridge: walked, Prompts: prm, ContractVerifier: verifierOf, HostEffects: hostEffectsOf, PhaseIO: cfg.PhaseIO, CompactPrompts: cfg.CompactPrompts}), walked, swarm.ModeWriter, swCfg),
 		core.PhaseAudit:        audit.NewDefaultWithStageCompactSpec(walked, prm, cfg.PhaseIO, cfg.CompactPrompts, documentSpecPtr(cfg), audit.WithContractVerifier(verifierOf), audit.WithHostEffects(hostEffectsOf), audit.WithSignals(func() *signalcenter.Center { return signals })),
-		core.PhaseShip:         ship.New(ship.Config{Runner: sysexec.DefaultRunner, PhaseIO: cfg.PhaseIO, ManifestGate: gatesCfg.ManifestGate, RepoContractGate: gatesCfg.RepoContractGate, Signals: signals, Integration: shipIntegration, HeldAudit: heldAuditPort(projectRoot, console), HeldAuditPlan: heldAuditPlanPort(projectRoot, console), StageEvidence: stageSite.shipOpener(), MainCI: landcmd.MainCIFetcher(projectRoot, console), CredentialSource: ship.HostCredentialSource(os.Stderr)}),
+		core.PhaseShip:         ship.New(ship.Config{Runner: sysexec.DefaultRunner, PhaseIO: cfg.PhaseIO, ManifestGate: gatesCfg.ManifestGate, RepoContractGate: gatesCfg.RepoContractGate, Signals: signals, Integration: shipIntegration, HeldAudit: heldAuditPort(projectRoot, console), HeldAuditPlan: heldAuditPlanPort(projectRoot, console), StageEvidence: stageSite.shipOpener(), MainCI: landcmd.MainCIFetcher(projectRoot, console), CredentialSource: ship.HostCredentialSource(os.Stderr), MainSource: main.Source}),
 		core.PhaseRetro:        retro.New(retro.Config{Bridge: walked, Prompts: prm, Model: "auto", CompactPrompts: cfg.CompactPrompts, Router: cliRouter, ContractVerifier: verifierOf}),
 		core.PhaseDebugger:     debugger.New(debugger.Config{Bridge: walked, Prompts: prm, ContractVerifier: verifierOf, HostEffects: hostEffectsOf, CompactPrompts: cfg.CompactPrompts}),
 	}
@@ -673,12 +697,7 @@ func wireOrchestratorDeps(projectRoot, evolveDir string, console io.Writer, run 
 
 	opts = append(opts, core.WithKB(cycleKB(projectRoot, os.Stderr)))
 
-	opts = append(opts, core.WithShipFloor(policyShipFloor))
-	opts = append(opts, core.WithRetryConfig(pol.RetryConfig()), core.WithStageEvidence(stageSite.coreEvidence()))
-	opts = append(opts, core.WithFailureCountReader(failureCountReader(projectRoot)))
-	opts = append(opts, core.WithFailureClassReader(failureClassReader(projectRoot)))
-	opts = append(opts, core.WithScopePathResolver(scopePathResolver))
-	opts = append(opts, core.WithContinuationResolver(continuationForScope))
+	opts = append(opts, core.WithShipFloor(policyShipFloor), core.WithRetryConfig(pol.RetryConfig()), core.WithStageEvidence(stageSite.coreEvidence()), core.WithFailureCountReader(failureCountReader(projectRoot)), core.WithFailureClassReader(failureClassReader(projectRoot)), core.WithScopePathResolver(scopePathResolver), core.WithContinuationResolver(continuationForScope))
 	opts = append(opts, core.WithContinuationShedder(hostContinuationShedder(signals)), core.WithBindingSettler(freshBindingSettler(projectRoot, evolveDir, console, signals)))
 	opts = append(opts, core.WithWorkflowConfig(wfCfg), core.WithResumeIdentity(resumeIdentityConfig(pol)))
 	opts = append(opts, core.WithChronicleConfig(pol.ChronicleConfig()))
@@ -687,7 +706,7 @@ func wireOrchestratorDeps(projectRoot, evolveDir string, console io.Writer, run 
 	} else {
 		fmt.Fprintf(os.Stderr, "[cycle] WARN: malformed failure_policy in policy.json (%v) — using compiled defaults (floor preserved)\n", err)
 	}
-	opts = append(opts, core.WithWorktreeBase(pol.WorktreeBase()))
+	opts = append(opts, core.WithWorktreeBase(pol.WorktreeBase()), core.WithMainSource(main))
 
 	opts = append(opts, compositionOptions()...)
 	hostEffects = newHostEffects(catalog, ld, signals, forbidden)
@@ -707,6 +726,7 @@ func wireOrchestratorDeps(projectRoot, evolveDir string, console io.Writer, run 
 		Runners:          runners,
 		Router:           cliRouter,
 		CatalogRefresher: catalogRefresher,
+		Main:             main,
 	}
 }
 

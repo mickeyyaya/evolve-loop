@@ -115,6 +115,7 @@ func TestRunShipCmd_AnUnresolvableRootWarnsAndKeepsThePath(t *testing.T) {
 	}
 	calls := stubShipRun(t, ship.RunResult{}, nil)
 	var stderr bytes.Buffer
+	chdirForTest(t, t.TempDir())
 
 	rc := runShipCmd([]string{"--project-root", "rel/root", "msg"}, nil, io.Discard, &stderr)
 

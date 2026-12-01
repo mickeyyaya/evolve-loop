@@ -25,7 +25,21 @@ func repoRootForMemoRunnerTest(t *testing.T) string {
 	if _, err := os.Stat(registry); err != nil {
 		t.Skipf("built-in phase registry not found at %s: %v", registry, err)
 	}
-	return root
+	isolated := t.TempDir()
+	for _, rel := range []string{filepath.Join(".evolve", "phases", "memo", "phase.json"), filepath.Join("docs", "architecture", "phase-registry.json")} {
+		body, err := os.ReadFile(filepath.Join(root, rel))
+		if err != nil {
+			t.Fatal(err)
+		}
+		dst := filepath.Join(isolated, rel)
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(dst, body, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return isolated
 }
 
 func TestWireOrchestrator_MemoRunnerRegistered(t *testing.T) {

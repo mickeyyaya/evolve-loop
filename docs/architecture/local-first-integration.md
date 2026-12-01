@@ -2,7 +2,9 @@
 
 > [ADR-0177](adr/0177-the-pipeline-lands-and-verifies-locally-and-github-receives-only-official-releases.md) · plan: [local-first-integration-2026-12](../plans/local-first-integration-2026-12.md) · research: the facts of plan section 2 (F2.1 to F2.17).
 > This file is the spec of record for the integration main, the local landing, the local floor, the release push and the open PRs. The plan holds the options, the decisions (D1 to D26), the slices and the tests. The engine of the train is in [integration-driver](integration-driver.md) and [ADR-0147](adr/0147-the-wave-orchestrator-owns-integration-and-decides-when-the-wave-reaches-main.md).
-> **Status:** proposed, 2026-12-01. Slice S1 of the plan is built; the other slices are not.
+>
+> **Status:** proposed, 2026-12-01. Slices S1, S1b and S3a ([local-first-s3](local-first-s3.md)) are built. The other slices are not.
+>
 >
 > **Terms used throughout:**
 > - **Integration main:** the ref that holds the landed and verified state. At `local`, it is `refs/heads/main` of the hub store `.repo.git`.

@@ -38,6 +38,8 @@ type Config struct {
 	StageEvidence    StageOpener
 	MainCI           ciwatch.Fetcher
 	CredentialSource credsource.Source
+	MainSource       string
+	ResolveMain      MainResolver
 }
 
 type RepoContractFunc func(ctx context.Context, gate, root, baseRef, workspace string, stderr io.Writer, cleared func([]string)) error
@@ -57,6 +59,8 @@ type Phase struct {
 	stageEvidence    StageOpener
 	mainCI           ciwatch.Fetcher
 	credentialSource credsource.Source
+	mainSource       string
+	resolveMain      MainResolver
 }
 
 func New(c Config) *Phase {
@@ -68,7 +72,7 @@ func New(c Config) *Phase {
 	if repoContract == nil {
 		repoContract = runRepoContractGateAt
 	}
-	return &Phase{runner: c.Runner, nowFn: nowFn, sleep: c.Sleep, phaseIO: c.PhaseIO, manifestGate: c.ManifestGate, repoContractGate: c.RepoContractGate, repoContract: repoContract, signals: c.Signals, integration: c.Integration, heldAudit: c.HeldAudit, heldAuditPlan: c.HeldAuditPlan, stageEvidence: c.StageEvidence, mainCI: c.MainCI, credentialSource: c.CredentialSource}
+	return &Phase{runner: c.Runner, nowFn: nowFn, sleep: c.Sleep, phaseIO: c.PhaseIO, manifestGate: c.ManifestGate, repoContractGate: c.RepoContractGate, repoContract: repoContract, signals: c.Signals, integration: c.Integration, heldAudit: c.HeldAudit, heldAuditPlan: c.HeldAuditPlan, stageEvidence: c.StageEvidence, mainCI: c.MainCI, credentialSource: c.CredentialSource, mainSource: c.MainSource, resolveMain: c.ResolveMain}
 }
 
 func (p *Phase) Name() string { return phaseName }
@@ -122,6 +126,8 @@ func (p *Phase) shipOptions(req core.PhaseRequest, msg string) Options {
 		Class:                           ClassCycle,
 		CommitMessage:                   msg,
 		ProjectRoot:                     req.ProjectRoot,
+		MainSource:                      p.mainSource,
+		ResolveMain:                     p.resolveMain,
 		WorkspacePath:                   req.Workspace,
 		RunID:                           req.RunID,
 		CycleID:                         req.Cycle,

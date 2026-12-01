@@ -5,12 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/cmd/evolve/cmdutil"
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
@@ -22,33 +22,11 @@ const (
 )
 
 func mainSourceOf(projectRoot string) (string, error) {
-	hub, err := hubRootOf(context.Background(), projectRoot)
+	main, err := mainsource.Resolve(context.Background(), projectRoot)
 	if err != nil {
 		return "", err
 	}
-	return policyMainSource(hub)
-}
-
-func hubRootOf(ctx context.Context, projectRoot string) (string, error) {
-	if _, err := os.Stat(filepath.Join(projectRoot, ".git")); err != nil {
-		return projectRoot, nil
-	}
-	plane, err := integration.MainPlane(ctx, integration.Repo{Dir: projectRoot, Git: integration.SysGit()})
-	switch {
-	case err == nil:
-		return plane, nil
-	case errors.Is(err, integration.ErrNoPlane):
-		return projectRoot, nil
-	}
-	return "", err
-}
-
-func policyMainSource(projectRoot string) (string, error) {
-	p, err := policy.Load(filepath.Join(paths.EvolveDirOf(projectRoot), "policy.json"))
-	if err != nil {
-		return "", err
-	}
-	return p.IntegrationMainSource()
+	return main.Source, nil
 }
 
 func (e integrationEnv) trainFor(projectRoot string, warn io.Writer) (t integration.Train, err error) {

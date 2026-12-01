@@ -11,9 +11,12 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phasecontract"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runscope"
 	"github.com/mickeyyaya/evolve-loop/go/internal/selfsha"
+	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
 
 type WorktreeProvisioner interface {
@@ -23,6 +26,19 @@ type WorktreeProvisioner interface {
 
 type gitWorktree struct {
 	baseOverride string
+	main         *mainsource.Main
+	exec         sysexec.RunFunc
+}
+
+func (g gitWorktree) startRef(ctx context.Context, projectRoot string) (string, error) {
+	if g.main == nil {
+		return laneStartRef(ctx, projectRoot)
+	}
+	exec := gitRunner
+	if g.exec != nil {
+		exec = g.exec
+	}
+	return laneStartRefOf(ctx, gitexec.Git{Dir: projectRoot, Exec: exec}, *g.main)
 }
 
 func (g gitWorktree) base(projectRoot string) string {
@@ -55,7 +71,7 @@ func (g gitWorktree) Create(projectRoot string, cycle int) (string, error) {
 		_ = os.RemoveAll(wt)
 	}
 	branch := rs.CycleBranch()
-	startRef, err := laneStartRef(context.Background(), projectRoot)
+	startRef, err := g.startRef(context.Background(), projectRoot)
 	if err != nil {
 		return "", fmt.Errorf("worktree base ref (cycle %d): %w", cycle, err)
 	}
@@ -86,7 +102,29 @@ func worktreeAddRetryTo(branch string, warn io.Writer) gitexec.WorktreeAddRetry 
 }
 
 func laneStartRef(ctx context.Context, projectRoot string) (string, error) {
-	git := gitexec.Git{Dir: projectRoot, Exec: gitRunner}
+	main, err := mainsource.Resolve(ctx, projectRoot)
+	if err != nil {
+		return "", fmt.Errorf("lane base: %w", err)
+	}
+	return laneStartRefOf(ctx, gitexec.Git{Dir: projectRoot, Exec: gitRunner}, main)
+}
+
+func laneStartRefOf(ctx context.Context, git gitexec.Git, main mainsource.Main) (string, error) {
+	if main.Source == policy.MainSourceLocal {
+		return localMainSHA(ctx, git, main)
+	}
+	return githubLaneStartRef(ctx, git)
+}
+
+func localMainSHA(ctx context.Context, git gitexec.Git, main mainsource.Main) (string, error) {
+	sha, err := git.Output(ctx, "rev-parse", "--verify", main.Ref+"^{commit}")
+	if err != nil {
+		return "", fmt.Errorf("lane base: read %s: %w", main.Ref, err)
+	}
+	return sha, nil
+}
+
+func githubLaneStartRef(ctx context.Context, git gitexec.Git) (string, error) {
 	url, _, code, err := git.Capture(ctx, "config", "--get", "remote.origin.url")
 	if err != nil || code != 0 || strings.TrimSpace(url) == "" {
 		return "HEAD", nil

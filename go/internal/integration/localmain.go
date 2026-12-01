@@ -2,14 +2,11 @@ package integration
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 )
-
-const worktreeKey = "worktree "
-
-var ErrNoPlane = errors.New("integration: no worktree holds main, so local main cannot move")
 
 type LocalMain struct {
 	Repo Repo
@@ -28,7 +25,7 @@ func (m LocalMain) FastForward(ctx context.Context, tip string) error {
 	if err := fullObjectID(tip); err != nil {
 		return err
 	}
-	plane, err := MainPlane(ctx, m.Repo)
+	plane, err := mainsource.Plane(ctx, planeGit(m.Repo.Git), m.Repo.Dir)
 	if err != nil {
 		return err
 	}
@@ -38,19 +35,9 @@ func (m LocalMain) FastForward(ctx context.Context, tip string) error {
 	return nil
 }
 
-func MainPlane(ctx context.Context, repo Repo) (string, error) {
-	out, err := repo.Git(ctx, repo.Dir, "", "worktree", "list", "--porcelain")
-	if err != nil {
-		return "", fmt.Errorf("integration: list the worktrees: %w", err)
+func planeGit(git GitFunc) mainsource.Git {
+	return func(ctx context.Context, dir string, args ...string) (string, int, error) {
+		out, err := git(ctx, dir, "", args...)
+		return out, 0, err
 	}
-	dir := ""
-	for _, line := range strings.Split(out, "\n") {
-		if path, ok := strings.CutPrefix(line, worktreeKey); ok {
-			dir = path
-		}
-		if strings.TrimSpace(line) == "branch "+branchRef(mainBranch) {
-			return dir, nil
-		}
-	}
-	return "", fmt.Errorf("%w: %s", ErrNoPlane, branchRef(mainBranch))
 }

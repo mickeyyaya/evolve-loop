@@ -37,6 +37,7 @@ func newLocalJourney(t *testing.T, policyBody string) *localJourney {
 		if err := os.WriteFile(path, []byte(policyBody), 0o644); err != nil {
 			t.Fatal(err)
 		}
+		declareHubLocalWhenPolicyIs(t, work.Dir, policyBody)
 	}
 	j := &localJourney{trainJourney: &trainJourney{work: work}}
 	j.env = integrationEnv{

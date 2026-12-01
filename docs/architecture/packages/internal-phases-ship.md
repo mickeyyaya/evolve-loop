@@ -532,9 +532,22 @@ The file is `main_red_stop.go`. The design is in [gate-contract-g4-base-red-attr
 - Ship has no hop counter. Core stops the chain at three hops, and a fourth moved main reaches ship with a new audit.
 - Pinned by `TestVerifyAuditBinding_ASecondMovedMainShipsOnTheLatestCarryOfTheSameAudit` and `TestVerifyAuditBinding_ASecondMovedMainRefusesTheEarlierCarryThatNamesTheFirstMain`.
 
+## The ship resolves the main source itself (ADR-0177, slice S3a)
+
+- `resumeFirst` resolves the source in one named step, `resolveMainSource`, for each run, whatever door built the phase. Both entries, `Run` and `(*Phase).Run`, reach it before any git command of the ship. `validate` checks the arguments only. It runs no process and writes no field.
+  - The resolver is a port: `Options.ResolveMain` and `Config.ResolveMain` have the type `MainResolver`. An empty port defaults to `mainsource.Resolve` in `applyDefaults`. `shipOptions` copies the port from the phase.
+  - A resolve error refuses the ship. An empty word never reads as `github`.
+  - `Options.MainSource` and `Config.MainSource` hold the word that the caller read at its start. When the word is not empty and differs from the resolved word, the ship refuses with `ErrMainSourceChanged`.
+  - The resolved word lives in an unexported field. `keepsBranchLocal` and `refusesLaneAtLocalSource` read that field.
+  - At `local`, each push-only run refuses with `ErrPushOnlyAtLocalSource`, for each class and for a class that is not valid. The check runs before `refusesLaneAtLocalSource`, so the run makes no git command of the ship. No slice lifts it, and the release does not use push-only.
+- The resolver runs only the read-only commands `git worktree list --porcelain`, `git config --local --get-all`, `git rev-parse --verify --quiet` and `git cat-file blob`.
+- The entry table `entry_census_test.go` lists each exported function of this package. `Run` and `(*Phase).Run` have the disposition `entry`. A new exported function fails the test until it has a row.
+- Pinned by `TestEveryShipDoorAtLocalRefusesBeforeAnyGitCallOfTheShip`, `TestShipRefusesWhenTheMainSourceChangedSinceTheCycleStart`, `TestShipRefusesWhenTheMainSourceDoesNotResolve` and `TestEveryExportedShipFunctionHasAnEntryDisposition`.
+- Pinned at the port by `TestValidateRunsNoGitAndResolvesNothing`, `TestRunResolvesTheMainSourceOnceThroughTheInjectedPort` and `TestRunStopsOnAFailingMainResolverAndNamesIt`. Pinned at the wiring of invariant I8 by `TestPhaseCarriesTheMainResolverAndTheCycleSourceIntoTheShipOptions` and `TestPhaseRunRefusesWhenTheCycleSourceDiffersFromTheHubSource`. Removing `MainSource: p.mainSource` from `shipOptions` fails both.
+
 ## The manual ship at the local main source (ADR-0177, slice S1)
 
-- `Options.MainSource` holds the word of `integration.main_source`. `cmd/evolve` sets it from the policy of the worktree that holds `main` in the hub. An empty word means `github`.
+- `Options.MainSource` holds the word that the caller read from `integration.main_source`. `cmd/evolve` sets it from the hub through `mainsource.Resolve`. An empty word means that the caller read nothing, and the ship then uses the resolved word.
 - `Options.keepsBranchLocal` is true for the class `manual` at the word `local`. `shipDirect` then commits on the current branch, skips `pushWithRepair`, and logs that the branch stays in the hub store. It still runs the staging guards, the commit gate, the prefix gate, the tree-binding check after the commit and `releaseLandedBindings`. The commit message, the trailers and the attestation are the same as at `github`. A `release` class ship at `local` still pushes. Pinned by `TestKeepsBranchLocalOnlyForAManualShipAtTheLocalSource` and `TestShipReleaseAtLocalSourceStillPushesTheBranch`.
 - At the word `local`, the classes `cycle` and `trivial` are refused with `ErrLanesNeedSliceS3`, before any commit or push. `Run` checks this right after the argument check. `shipDirect` checks it again, because it is the seam that pushes. A lane that starts through `evolve loop` or `evolve boundary run` cannot move GitHub main while the main of the hub is local. `evolve wave next` keeps its own early refusal, which the operator sees first.
 - The class `release` pushes as before, because a release is the one official push. Slice S5 changes the release.

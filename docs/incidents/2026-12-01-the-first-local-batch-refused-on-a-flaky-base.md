@@ -86,7 +86,7 @@ _No actions._
 - The sub-verb `evolve integration rerun [--tip SHA] [--project-root P]`. Its tests are `TestIntegrationRerunOfARedMainAtLocalRunsTheRedTierAgainAndGoesGreen`, `TestIntegrationRerunThatStaysRedExitsOneAndNamesTheTier`, `TestIntegrationRerunOfAGreenRecordPrintsGreenAndRunsNothing`, `TestIntegrationRerunWithNoRecordExitsTwoAndNamesTheBatchVerb` and `TestIntegrationRerunAtGitHubRefusesAndNamesGhRunRerun`.
 - The advice line at `local` names `evolve integration rerun`. At `github` it keeps its text. Its tests are `TestMainRefusalAdviceNamesRerunAtLocalAndKeepsTheGitHubText` and `TestIntegrationBatchAtLocalOnARedMainAdvisesTheRerunVerb`.
 - `keepOutput` in `go/internal/integration/tieroutput.go` keeps each line that holds `--- FAIL`, `panic:`, `make: ***` or `timed out`, and each line that starts with `FAIL`. It keeps them with the tail, inside the limit of 4096 bytes. Its tests are in `localci_output_test.go`. `TestLocalCIRunKeepsTheFailureLineThatFallsOutsideTheTail` was red before the change.
-- Two pin tests from the architecture review of slice S1: `TestShipReleaseAtLocalSourceStillPushesTheBranch` with `TestKeepsBranchLocalOnlyForAManualShipAtTheLocalSource`, and `TestMainPlaneOnABareHubFindsTheLinkedWorktreeThatHoldsMain`.
+- Two pin tests from the architecture review of slice S1: `TestShipReleaseAtLocalSourceStillPushesTheBranch` with `TestKeepsBranchLocalOnlyForAManualShipAtTheLocalSource`, and `TestPlaneOnABareHubFindsTheLinkedWorktreeThatHoldsMain`.
 
 ## Effectiveness
 

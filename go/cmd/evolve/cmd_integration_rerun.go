@@ -7,6 +7,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/cmd/evolve/cmdutil"
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
 
@@ -36,19 +37,15 @@ func rerunVerb(env integrationEnv, args []string, stdout, stderr io.Writer) int 
 	}
 	c := cliIO{stdout: stdout, stderr: stderr}
 	ctx := context.Background()
-	hub, err := hubRootOf(ctx, root)
+	main, err := mainsource.Resolve(ctx, root)
 	if err != nil {
 		return c.fail(err)
 	}
-	source, err := policyMainSource(hub)
-	if err != nil {
-		return c.fail(err)
-	}
-	if source != policy.MainSourceLocal {
+	if main.Source != policy.MainSourceLocal {
 		fmt.Fprintf(stderr, "%s%s\n", integrationPrefix, githubRerunAdvice)
 		return exitRefused
 	}
-	return rerunLocalFloor(env, rerunTarget{root: root, hub: hub, tip: tip}, c)
+	return rerunLocalFloor(env, rerunTarget{root: root, hub: main.Plane, tip: tip}, c)
 }
 
 type rerunTarget struct {

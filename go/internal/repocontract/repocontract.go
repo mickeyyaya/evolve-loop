@@ -229,6 +229,10 @@ var treeReadingSelections = []TestSelection{
 	{Package: "./internal/isolation", Tests: []string{
 		"TestRows_EachOwnerTestJudgesItsRowSoNoRowIsSilentlyDropped",
 	}},
+	{Package: "./internal/mainsource", Tests: []string{
+		"TestEveryOriginReaderHasADisposition",
+		"TestEveryWriterAndDoorHasADisposition",
+	}},
 	{Package: "./internal/phaseobserver", Tests: []string{
 		"TestObserverEngine_OneConstructionSite",
 	}},

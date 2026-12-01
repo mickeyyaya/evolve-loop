@@ -3,23 +3,37 @@ package ship
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
 
 func shipDirectAt(t *testing.T, class Class, source string) (*argvRecorder, *RunResult, error) {
 	t.Helper()
 	opts, _, _ := pinOptions(t, class)
-	opts.MainSource = source
+	opts.source = source
 	r := newArgvRecorder(opts)
 	scriptGreenPost(r)
 	r.on("diff --cached --quiet", scriptedCall{exit: 1})
 	res := &RunResult{}
 	err := shipDirect(context.Background(), opts, res, "cl/unit")
 	return r, res, err
+}
+
+func writeLocalPolicy(t *testing.T, root string) {
+	t.Helper()
+	path := filepath.Join(root, ".evolve", "policy.json")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(`{"integration":{"main_source":"local"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func pushCalls(r *argvRecorder) []string {
@@ -75,12 +89,11 @@ func TestKeepsBranchLocalOnlyForAManualShipAtTheLocalSource(t *testing.T) {
 	}{
 		{ClassManual, policy.MainSourceLocal, true},
 		{ClassManual, policy.MainSourceGitHub, false},
-		{ClassManual, "", false},
 		{ClassRelease, policy.MainSourceLocal, false},
 		{ClassCycle, policy.MainSourceLocal, false},
 		{ClassTrivial, policy.MainSourceLocal, false},
 	} {
-		if got := (&Options{Class: c.class, MainSource: c.source}).keepsBranchLocal(); got != c.want {
+		if got := (&Options{Class: c.class, source: c.source}).keepsBranchLocal(); got != c.want {
 			t.Errorf("class %q at source %q: keepsBranchLocal = %v, want %v", c.class, c.source, got, c.want)
 		}
 	}
@@ -88,7 +101,7 @@ func TestKeepsBranchLocalOnlyForAManualShipAtTheLocalSource(t *testing.T) {
 
 func TestShipManualAtGitHubSourceStillPushesTheBranch(t *testing.T) {
 	t.Parallel()
-	for _, source := range []string{"", policy.MainSourceGitHub} {
+	for _, source := range []string{policy.MainSourceGitHub} {
 		r, res, err := shipDirectAt(t, ClassManual, source)
 
 		if err != nil {
@@ -107,7 +120,7 @@ func TestShipNonManualClassAtLocalSourceRefusesBeforeCommitAndPush(t *testing.T)
 	t.Parallel()
 	for _, class := range []Class{ClassCycle, ClassTrivial} {
 		opts, _, _ := pinOptions(t, class)
-		opts.MainSource = policy.MainSourceLocal
+		opts.source = policy.MainSourceLocal
 		r := newArgvRecorder(opts)
 
 		err := atomicShip(context.Background(), opts, &RunResult{})
@@ -151,15 +164,96 @@ func TestValidateRefusesAnIncompleteRequest(t *testing.T) {
 			t.Errorf("%s: validate accepted the request", name)
 		}
 	}
-	ok := Options{Class: ClassManual, CommitMessage: "m", ProjectRoot: "/x", MainSource: policy.MainSourceLocal}
+	ok := Options{Class: ClassManual, CommitMessage: "m", ProjectRoot: "/x"}
 	if err := ok.validate(); err != nil {
-		t.Errorf("a manual ship at local must pass validate: %v", err)
+		t.Errorf("a complete request must pass validate: %v", err)
+	}
+}
+
+func TestValidateRunsNoGitAndResolvesNothing(t *testing.T) {
+	t.Parallel()
+	resolved := 0
+	opts := Options{Class: ClassCycle, CommitMessage: "m", ProjectRoot: "/x", ResolveMain: func(context.Context, string) (mainsource.Main, error) {
+		resolved++
+		return mainsource.Main{Source: policy.MainSourceLocal}, nil
+	}}
+
+	if err := opts.validate(); err != nil || resolved != 0 || opts.source != "" {
+		t.Fatalf("validate = %v, resolves = %d, source = %q; want a pure check", err, resolved, opts.source)
+	}
+}
+
+func TestRunResolvesTheMainSourceOnceThroughTheInjectedPort(t *testing.T) {
+	t.Parallel()
+	var roots []string
+	opts, _, _ := pinOptions(t, ClassCycle)
+	opts.ResolveMain = MainResolver(func(_ context.Context, root string) (mainsource.Main, error) {
+		roots = append(roots, root)
+		return mainsource.Main{Source: policy.MainSourceLocal}, nil
+	})
+	r := newArgvRecorder(opts)
+
+	_, err := Run(context.Background(), *opts)
+
+	if !errors.Is(err, ErrLanesNeedSliceS3) || len(roots) != 1 || roots[0] != opts.ProjectRoot {
+		t.Fatalf("err = %v, resolves = %v; want ErrLanesNeedSliceS3 from one resolve of %s", err, roots, opts.ProjectRoot)
+	}
+	if len(r.argvs()) != 0 {
+		t.Errorf("git calls before the refusal: %v", r.argvs())
+	}
+}
+
+func TestRunStopsOnAFailingMainResolverAndNamesIt(t *testing.T) {
+	t.Parallel()
+	boom := errors.New("resolver down")
+	opts, _, _ := pinOptions(t, ClassManual)
+	opts.ResolveMain = func(context.Context, string) (mainsource.Main, error) { return mainsource.Main{}, boom }
+
+	_, err := Run(context.Background(), *opts)
+
+	if !errors.Is(err, boom) {
+		t.Fatalf("err = %v; want the resolver error wrapped", err)
+	}
+}
+
+func TestPhaseCarriesTheMainResolverAndTheCycleSourceIntoTheShipOptions(t *testing.T) {
+	t.Parallel()
+	called := false
+	resolve := func(context.Context, string) (mainsource.Main, error) {
+		called = true
+		return mainsource.Main{Source: policy.MainSourceGitHub}, nil
+	}
+
+	opts := New(Config{MainSource: policy.MainSourceLocal, ResolveMain: resolve}).shipOptions(core.PhaseRequest{ProjectRoot: "/x"}, "m")
+
+	if opts.MainSource != policy.MainSourceLocal {
+		t.Errorf("shipOptions.MainSource = %q; want the source the cycle read (invariant I8)", opts.MainSource)
+	}
+	if opts.ResolveMain == nil {
+		t.Fatal("shipOptions dropped the resolver port")
+	}
+	_, _ = opts.ResolveMain(context.Background(), "/x")
+	if !called {
+		t.Error("shipOptions.ResolveMain is not the injected port")
+	}
+}
+
+func TestPhaseRunRefusesWhenTheCycleSourceDiffersFromTheHubSource(t *testing.T) {
+	t.Parallel()
+	h := newLocalDoorHub(t, "local")
+	rec := &doorRunner{}
+
+	_, err := New(Config{Runner: rec.run, MainSource: policy.MainSourceGitHub}).Run(context.Background(), core.PhaseRequest{ProjectRoot: h.unit, Cycle: 1})
+
+	if !errors.Is(err, ErrMainSourceChanged) || len(rec.calls) != 0 {
+		t.Fatalf("err = %v, git calls = %v; want ErrMainSourceChanged and no call", err, rec.calls)
 	}
 }
 
 func TestRunRefusesALaneClassAtLocalSourceBeforeAnyGitCall(t *testing.T) {
 	t.Parallel()
 	opts, _, _ := pinOptions(t, ClassCycle)
+	writeLocalPolicy(t, opts.ProjectRoot)
 	opts.MainSource = policy.MainSourceLocal
 	r := newArgvRecorder(opts)
 
@@ -176,7 +270,7 @@ func TestRunRefusesALaneClassAtLocalSourceBeforeAnyGitCall(t *testing.T) {
 func TestShipReleaseClassAtLocalSourceIsNotRefused(t *testing.T) {
 	t.Parallel()
 	opts, _, _ := pinOptions(t, ClassRelease)
-	opts.MainSource = policy.MainSourceLocal
+	opts.source = policy.MainSourceLocal
 
 	if err := opts.refusesLaneAtLocalSource(); err != nil {
 		t.Fatalf("release refused: %v", err)
@@ -185,9 +279,9 @@ func TestShipReleaseClassAtLocalSourceIsNotRefused(t *testing.T) {
 
 func TestShipNonManualClassAtGitHubSourceIsNotRefused(t *testing.T) {
 	t.Parallel()
-	for _, source := range []string{"", policy.MainSourceGitHub} {
+	for _, source := range []string{policy.MainSourceGitHub} {
 		opts, _, _ := pinOptions(t, ClassCycle)
-		opts.MainSource = source
+		opts.source = source
 
 		if err := opts.refusesLaneAtLocalSource(); err != nil {
 			t.Fatalf("source %q must not refuse the cycle class: %v", source, err)

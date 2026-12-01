@@ -1707,6 +1707,11 @@ The reasons that the comments of the orchestrator, phase advisor, phase binding,
   - The check trusts a merge by its parents and does not read the merge's own conflict resolution. The first two prefixes come from a survey of 200 closeout and stamp commits on origin/main (2026-10-21). The third is `recoveryretro.DocsHome`, which the boundary step publishes since 2026-11-10.
   - `rebaseCycleBranchOntoMain` runs the same check before the fleet rebase. An unproven commit refuses the rebase, so the identity carry and ship never treat it as a landed peer (cycle 1830). A fault while reading the range is a refusal too.
   - Pinned by `TestLaneStartRef_IntegrationHeadAuthority`, `TestRebaseCycleBranchOntoMain_AnUnpushedCodeCommitOnLocalMainIsNotALandedPeer`, `TestRebaseCycleBranchOntoMain_BoundaryCommitsAndASyncMergeStillCarry` and `TestUnprovenAhead_AFaultIsNotAProof`.
+- **`laneStartRef` asks the resolver first (ADR-0177, slice S3a).** `mainsource.Resolve` gives the source.
+  - At `local`, the lane bases on the SHA of `refs/heads/main`. Nothing is fetched. A resolve error is a refusal, and the base never falls back to `HEAD` or to an old ref. Pinned by `TestLaneStartRefIsIntegrationMainAtLocal` and `TestLaneStartRefAtLocalRefusesAnUnreadableMainAndNeverFallsBackToHEAD`.
+  - At `github`, the code below is unchanged.
+  - The option `WithMainSource` gives the `Main` that the cycle wiring resolved to the worktree provisioner, so one cycle never sees two sources. `WithWorktreeBase` keeps it, in either order. Pinned by `TestGitWorktreeStartsTheLaneOnTheMainThatTheCycleResolved` and `TestWithMainSourceSurvivesWithWorktreeBaseInEitherOrder`.
+  - `(*Orchestrator).MainSourceProbe` returns the `Main` that the provisioner holds, and false when none is wired. The wiring test of `cmd/evolve` reads it. Pinned by `TestMainSourceProbeReportsTheMainThatTheCycleResolvedAndNothingElse`.
 - **`laneStartRef` fetches only the base branch, and retries ref-lock contention.**
   - It resolves the default branch first (`originDefaultBranch`) and fetches it alone. It uses `gitexec.FetchOriginBranch` with the explicit refspec `+refs/heads/<branch>:refs/remotes/origin/<branch>`.
   - One bare store backs the runtime plane, every fleet lane and every console dev worktree. Any of them can fetch at the same moment.

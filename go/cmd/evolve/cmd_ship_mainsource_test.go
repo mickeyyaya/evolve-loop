@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"os"
@@ -10,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phases/ship"
 )
 
@@ -28,6 +30,16 @@ func writeShipPolicy(t *testing.T, root, body string) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func declareHubLocalWhenPolicyIs(t *testing.T, dir, body string) {
+	t.Helper()
+	if body != shipLocal {
+		return
+	}
+	if err := mainsource.SetHubDeclaration(context.Background(), mainsource.SysGit(), dir, "local"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -51,6 +63,7 @@ func newShipHub(t *testing.T, hubPolicy, unitPolicy string) shipHub {
 	hub.Git("add", ".")
 	hub.Git("commit", "-q", "-m", "base")
 	writeShipPolicy(t, hub.Dir, hubPolicy)
+	declareHubLocalWhenPolicyIs(t, hub.Dir, hubPolicy)
 	unit := filepath.Join(t.TempDir(), "unit")
 	hub.Git("worktree", "add", "-q", "-b", "cl/unit", unit)
 	writeShipPolicy(t, unit, unitPolicy)
@@ -192,15 +205,15 @@ func TestHubMainSource_RefusesWhenTheHubPolicyIsBadEvenIfTheUnitPolicyIsGood(t *
 	}
 }
 
-func TestHubMainSource_UsesTheOwnPolicyWhenNoWorktreeHoldsMain(t *testing.T) {
+func TestHubMainSource_ADetachedHubThatDeclaresLocalRefusesInsteadOfReadingGitHub(t *testing.T) {
 	t.Parallel()
 	h := newShipHub(t, shipLocal, githubPolicy)
 	h.hub.Git("checkout", "-q", "--detach")
 
 	source, err := mainSourceOf(h.unit)
 
-	if err != nil || source != "github" {
-		t.Fatalf("hubMainSource = %q, %v; want the policy of the only checkout", source, err)
+	if !errors.Is(err, mainsource.ErrNoPlane) || source != "" {
+		t.Fatalf("mainSourceOf = %q, %v; want ErrNoPlane by rule R4, never github", source, err)
 	}
 }
 

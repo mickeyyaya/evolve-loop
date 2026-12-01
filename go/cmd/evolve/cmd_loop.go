@@ -161,9 +161,8 @@ func runLoopBatch(cfg loopConfig, _ io.Reader, stdout, stderr io.Writer) (exit i
 
 	deps := wireOrchestratorDepsFn(cfg.ProjectRoot, cfg.EvolveDir, stderr, resumeRoutingRun(cfg, preloadResumePoint(ctx, &cfg, stderr)))
 	defer deps.closeSignals()
-	if deps.RoutingErr != nil {
-		fmt.Fprintf(stderr, "evolve loop: %v\n", deps.RoutingErr)
-		return exitRoutingRefused
+	if rc, refused := refuseDeps(deps, "evolve loop", stderr); refused {
+		return rc
 	}
 	cfg = cfg.retiring(deps.closeSignals)
 	finish := cfg.announcer()(deps.Signals, stderr)

@@ -24,6 +24,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/explanationdocs"
 	"github.com/mickeyyaya/evolve-loop/go/internal/interaction"
 	"github.com/mickeyyaya/evolve-loop/go/internal/ipcenv"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phaseconfig"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phasecontract"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phasespec"
@@ -434,9 +435,30 @@ func WithWorktreeProvisioner(p WorktreeProvisioner) Option {
 func WithWorktreeBase(base string) Option {
 	return func(o *Orchestrator) {
 		if base != "" {
-			o.worktree = gitWorktree{baseOverride: base}
+			provisioner, _ := o.worktree.(gitWorktree)
+			provisioner.baseOverride = base
+			o.worktree = provisioner
 		}
 	}
+}
+
+func WithMainSource(main mainsource.Main) Option {
+	return func(o *Orchestrator) {
+		provisioner, ok := o.worktree.(gitWorktree)
+		if !ok {
+			return
+		}
+		provisioner.main = &main
+		o.worktree = provisioner
+	}
+}
+
+func (o *Orchestrator) MainSourceProbe() (mainsource.Main, bool) {
+	provisioner, ok := o.worktree.(gitWorktree)
+	if !ok || provisioner.main == nil {
+		return mainsource.Main{}, false
+	}
+	return *provisioner.main, true
 }
 
 func WithObserver(o Observer) Option {

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 )
 
 type localHub struct {
@@ -46,73 +47,37 @@ func (h localHub) commitOn(t *testing.T, branch, name, body string) string {
 	return run("rev-parse", "HEAD")
 }
 
-func TestMainPlaneFindsTheWorktreeThatHoldsMainFromAnotherWorktree(t *testing.T) {
+func TestLocalMainFastForwardFromAnotherWorktreeMovesThePlaneThatHoldsMain(t *testing.T) {
 	t.Parallel()
 	h := newLocalHub(t)
+	tip := h.commitOn(t, "unit", "unit.txt", "unit\n")
 
-	plane, err := MainPlane(context.Background(), h.console)
+	err := LocalMain{Repo: h.console}.FastForward(context.Background(), tip)
 
-	want, _ := filepath.EvalSymlinks(h.g.Dir)
-	got, _ := filepath.EvalSymlinks(plane)
-	if err != nil || got != want {
-		t.Fatalf("MainPlane = %q, %v; want the worktree %q that holds main", plane, err, want)
+	if got := strings.TrimSpace(h.g.Git("rev-parse", "refs/heads/main")); err != nil || got != tip {
+		t.Fatalf("FastForward = %v, main = %s; want main moved to %s in the plane that holds it", err, got, tip)
 	}
 }
 
-type bareHub struct {
-	hub     Repo
-	mainDir string
-	console Repo
-}
-
-func newBareHub(t *testing.T) bareHub {
-	t.Helper()
-	g := gittest.Fixture(t)
-	g.Write("base.txt", "base\n")
-	g.Git("add", ".")
-	g.Git("commit", "-q", "-m", "base")
+func TestLocalMainFastForwardRefusesAPlaneWhoseDirectoryIsGone(t *testing.T) {
+	t.Parallel()
+	seed := gittest.Fixture(t)
+	seed.Write("base.txt", "base\n")
+	seed.Git("add", ".")
+	seed.Git("commit", "-q", "-m", "base")
 	root := t.TempDir()
-	hubDir := filepath.Join(root, ".repo.git")
-	run := func(dir string, args ...string) {
-		t.Helper()
-		if _, err := SysGit()(context.Background(), dir, "", args...); err != nil {
-			t.Fatalf("git %v: %v", args, err)
-		}
-	}
-	g.CloneBare(g.Dir, hubDir)
-	mainDir := filepath.Join(root, "runtime")
-	consoleDir := filepath.Join(root, "console")
-	run(hubDir, "worktree", "add", "-q", mainDir, "main")
-	run(hubDir, "worktree", "add", "-q", "-b", "console", consoleDir, "main")
-	return bareHub{hub: Repo{Dir: hubDir, Git: SysGit()}, mainDir: mainDir, console: Repo{Dir: consoleDir, Git: SysGit()}}
-}
-
-func TestMainPlaneOnABareHubFindsTheLinkedWorktreeThatHoldsMain(t *testing.T) {
-	t.Parallel()
-	h := newBareHub(t)
-	want, _ := filepath.EvalSymlinks(h.mainDir)
-
-	for name, repo := range map[string]Repo{"from the bare hub": h.hub, "from a linked worktree": h.console} {
-		plane, err := MainPlane(context.Background(), repo)
-
-		got, _ := filepath.EvalSymlinks(plane)
-		if err != nil || got != want {
-			t.Errorf("%s: MainPlane = %q, %v; want the linked worktree %q and never the bare repository", name, plane, err, want)
-		}
-	}
-}
-
-func TestMainPlaneOnABareHubWithNoWorktreeOnMainHasNoPlane(t *testing.T) {
-	t.Parallel()
-	h := newBareHub(t)
-	if _, err := SysGit()(context.Background(), h.hub.Dir, "", "worktree", "remove", "--force", h.mainDir); err != nil {
+	bare := seed.CloneBare(seed.Dir, filepath.Join(root, ".repo.git"))
+	plane, unit := filepath.Join(root, "runtime"), filepath.Join(root, "console")
+	bare.Git("worktree", "add", "-q", plane, "main")
+	bare.Git("worktree", "add", "-q", "-b", "console", unit, "main")
+	if err := os.RemoveAll(plane); err != nil {
 		t.Fatal(err)
 	}
 
-	plane, err := MainPlane(context.Background(), h.hub)
+	err := LocalMain{Repo: Repo{Dir: unit, Git: SysGit()}}.FastForward(context.Background(), sha('a'))
 
-	if !errors.Is(err, ErrNoPlane) || plane != "" {
-		t.Errorf("MainPlane = %q, %v; want ErrNoPlane, because the bare repository holds no checkout of main", plane, err)
+	if !errors.Is(err, mainsource.ErrPlaneMissing) {
+		t.Fatalf("FastForward = %v; want mainsource.ErrPlaneMissing and no merge", err)
 	}
 }
 
@@ -186,7 +151,7 @@ func TestLocalMainFastForwardNeedsAWorktreeThatHoldsMain(t *testing.T) {
 
 	err := LocalMain{Repo: h.console}.FastForward(context.Background(), tip)
 
-	if !errors.Is(err, ErrNoPlane) {
+	if !errors.Is(err, mainsource.ErrNoPlane) {
 		t.Fatalf("FastForward = %v, want the refusal that no worktree holds main", err)
 	}
 }

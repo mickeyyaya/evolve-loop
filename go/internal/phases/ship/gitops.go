@@ -30,13 +30,18 @@ func (o *Options) acquireShipLock() (release func(), err error) {
 }
 
 func (o *Options) keepsBranchLocal() bool {
-	return o.Class == ClassManual && o.MainSource == policy.MainSourceLocal
+	return o.Class == ClassManual && o.source == policy.MainSourceLocal
 }
 
 var ErrLanesNeedSliceS3 = errors.New("ship: lanes need slice S3 of ADR-0177; integration.main_source is local and only a manual ship or a release may run")
 
+var (
+	ErrPushOnlyAtLocalSource = errors.New("ship: no push target; integration.main_source is local, so --push-only refuses for each class and only the release pushes")
+	ErrMainSourceChanged     = errors.New("ship: integration.main_source changed since the caller read it")
+)
+
 func (o *Options) refusesLaneAtLocalSource() error {
-	if o.MainSource != policy.MainSourceLocal || o.Class == ClassManual || o.Class == ClassRelease {
+	if o.source != policy.MainSourceLocal || o.Class == ClassManual || o.Class == ClassRelease {
 		return nil
 	}
 	return fmt.Errorf("%w (class %s)", ErrLanesNeedSliceS3, o.Class)

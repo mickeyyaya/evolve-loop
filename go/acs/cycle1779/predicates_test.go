@@ -44,7 +44,7 @@ func TestC1779_002_CycleRunRootPausesOnQuotaAndStillWalksOtherFailures(t *testin
 }
 
 func TestC1779_003_CmdEvolveReportsPolicyErrorsAbsolutizesRootAndCountsCalls(t *testing.T) {
-	out, err := goTest(t, "./cmd/evolve", `^(TestConsensusDispatch_|TestCycleHealth_RelativeProjectRootIsAbsolutized|TestWireOrchestratorDeps_MalformedPolicyWarnsOnTheGivenConsole|TestCountCallExprs_|TestNilSignalCenterRootsPin_UsesTheASTCount)`)
+	out, err := goTest(t, "./cmd/evolve", `^(TestConsensusDispatch_|TestCycleHealth_RelativeProjectRootIsAbsolutized|TestCycleWiringStopsOnAMainSourceResolveError|TestCountCallExprs_|TestNilSignalCenterRootsPin_UsesTheASTCount)`)
 	if err != nil {
 		t.Errorf("RED: cmd/evolve silent-policy and count-pin tests failed: %v\n%s", err, out)
 	}

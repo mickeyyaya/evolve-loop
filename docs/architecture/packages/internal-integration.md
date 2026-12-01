@@ -290,15 +290,17 @@ Spec: [local-first-integration](../local-first-integration.md). Plan: [local-fir
 - **`LocalMain`.** `Head` reads `refs/heads/main`. `FastForward` moves the branch with `git merge --ff-only`.
   - It finds the worktree that holds the branch in `git worktree list --porcelain`, and it runs the merge there. So the ref and the files of the plane move together.
   - A tip that is not a fast-forward of the head fails, and nothing moves.
-  - A hub with no worktree that holds main fails with `ErrNoPlane`. `MainPlane` gives that worktree to any caller, and `evolve ship` uses it to find the policy of the hub. Pinned by `TestMainPlaneFindsTheWorktreeThatHoldsMainFromAnotherWorktree`.
+  - `FastForward` asks `mainsource.Plane` for that worktree, with its own `Repo.Git`. The lookup moved to [internal-mainsource](internal-mainsource.md) in slice S3a, because `integration` reads main and the resolver must not import it.
+  - A hub with no worktree that holds main fails with `mainsource.ErrNoPlane`. A plane that is `prunable` or whose directory is gone fails with `mainsource.ErrPlaneMissing`, and no merge runs. Pinned by `TestLocalMainFastForwardFromAnotherWorktreeMovesThePlaneThatHoldsMain` and `TestLocalMainFastForwardRefusesAPlaneWhoseDirectoryIsGone`.
   - Pinned by `TestLocalMainFastForwardMovesCheckedOutWorktree`, `TestLocalMainFastForwardRefusesMovedBase` and `TestLocalMainFastForwardNeedsAWorktreeThatHoldsMain`.
+  - `integration` stays out of the import graph of `mainsource`. Pinned by `TestMainsourceImportsNoReaderOfMain`.
 - **`LocalCI`.** It is the `CI` and the `MainCI` of the local train. `Open` writes the tip to `refs/evolve/batch/<branch>` and pushes nothing.
   - `Watch` answers from the verdict record `<dir>/<sha>.json`.
   - With no record, `Watch` runs each `PackStep` of `Pack` in order and stops at the first red tier. It writes the record with the schema `LocalCISchema` and the profile `batch`. Each tier has its seconds and its output. `keepOutput` (`tieroutput.go`) limits the output to 4096 bytes. It keeps each line that holds `--- FAIL`, `panic:`, `make: ***` or `timed out`, and each line that starts with `FAIL`. The tail of the output fills the rest of the limit.
   - Each tier also has `tokens`, the k of its run, read from the context with `ProcsOf`. A record from before the cap has no `tokens`, and a reader takes that as "no cap". A rerun keeps the `tokens` of each kept tier and stamps the new tiers.
   - Pinned by `TestLocalCIWatchKeepsTheTokensOfEachTierBesideItsSeconds`, `TestLocalCIRerunKeepsTheTokensOfEachKeptTierAndStampsTheNewTier` and `TestL2Pack_EachStepRecordsTheKOfItsContext`.
   - Pinned by `TestLocalCIRunKeepsTheFailureLineThatFallsOutsideTheTail`, `TestLocalCIRunKeepsEachKindOfFailureMarker` and `TestLocalCIRunKeepsTheFailureLinesFirstWhenTheyFillTheLimit`.
-  - `MainPlane` reads `git worktree list --porcelain` and returns the path of the worktree that holds main. On a bare hub, the first entry is the bare repository, and `MainPlane` never returns it. Pinned by `TestMainPlaneOnABareHubFindsTheLinkedWorktreeThatHoldsMain`.
+  - `mainsource.Plane` reads `git worktree list --porcelain` and returns the path of the worktree that holds main. On a bare hub, the first entry is the bare repository, and it never returns it. Pinned by `TestPlaneOnABareHubFindsTheLinkedWorktreeThatHoldsMain` in `internal/mainsource`.
   - `Rerun` drops the red tier from the record. It then runs that tier and the tiers behind it again.
   - A host failure of a tier writes no record.
   - `Watch` and `Rerun` return `ErrNoPack` when `Pack` has no step. A floor with no step runs no tier, and it passes each batch. The check runs before `Read`, so a record that exists does not hide a floor that is wired wrong. Pinned by `TestLocalCIWithNoPackRefusesWatchAndRerunEvenWhenARecordExists`.

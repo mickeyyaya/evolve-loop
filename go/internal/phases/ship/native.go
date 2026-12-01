@@ -17,8 +17,10 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/credsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/derived"
 	"github.com/mickeyyaya/evolve-loop/go/internal/dossier"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phaseio"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phases/ship/landing"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/shipjournal"
 	"github.com/mickeyyaya/evolve-loop/go/internal/shipwindow"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
@@ -63,6 +65,9 @@ type Options struct {
 	PushOnly         bool
 	AutoConfirm      string
 	MainSource       string
+	ResolveMain      MainResolver
+
+	source string
 
 	ProjectRoot string
 
@@ -151,6 +156,8 @@ type RunResult struct {
 	RepairOutcome   string
 }
 
+type MainResolver func(ctx context.Context, projectRoot string) (mainsource.Main, error)
+
 func Run(ctx context.Context, opts Options) (RunResult, error) {
 	res, resumed, err := resumeFirst(ctx, &opts)
 	if resumed || err != nil {
@@ -165,6 +172,12 @@ func resumeFirst(ctx context.Context, opts *Options) (RunResult, bool, error) {
 		return res, false, err
 	}
 	opts.applyDefaults()
+	if err := opts.resolveMainSource(ctx); err != nil {
+		return res, false, err
+	}
+	if err := opts.refuseAtResolvedSource(); err != nil {
+		return res, false, err
+	}
 	resumed, err := resumeLanding(ctx, opts, &res)
 	if err != nil {
 		out, ferr := finalize(ctx, opts, &res, err, "landing-resume")
@@ -194,7 +207,26 @@ func (o *Options) validate() error {
 		return shipErr(core.CodeArgs, core.ShipClassConfig, core.StageArgs,
 			"ship: ProjectRoot required")
 	}
+	return nil
+}
+
+func (o *Options) refuseAtResolvedSource() error {
+	if o.PushOnly && o.source == policy.MainSourceLocal {
+		return ErrPushOnlyAtLocalSource
+	}
 	return o.refusesLaneAtLocalSource()
+}
+
+func (o *Options) resolveMainSource(ctx context.Context) error {
+	main, err := o.ResolveMain(ctx, o.ProjectRoot)
+	if err != nil {
+		return fmt.Errorf("ship: resolve integration.main_source: %w", err)
+	}
+	if o.MainSource != "" && o.MainSource != main.Source {
+		return fmt.Errorf("%w: the caller read %q and the hub says %q", ErrMainSourceChanged, o.MainSource, main.Source)
+	}
+	o.source = main.Source
+	return nil
 }
 
 func (o *Options) applyDefaults() {
@@ -218,6 +250,9 @@ func (o *Options) applyDefaults() {
 	}
 	if o.landWindow == nil {
 		o.landWindow = verifyAndLandInShipWindow
+	}
+	if o.ResolveMain == nil {
+		o.ResolveMain = mainsource.Resolve
 	}
 }
 
