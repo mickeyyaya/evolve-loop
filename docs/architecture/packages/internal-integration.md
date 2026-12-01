@@ -280,3 +280,51 @@ The files are `consolepr.go`, `train.go` and `deliverable.go`.
   - `Driver.Clean` returns `Readiness`, and `Driver` caches it once per instance. At stage `enforce`, `Check` and each step return `*RolloutError` while clean pools are below `RolloutNeed`. `RolloutError` carries the fault and exclusion reasons and formats its header through `ReadyLine`. A driver with no `Clean` port also refuses.
   - `WaveRecord.Stage` holds the stage of the last write. `HeldBy` reads `firstEnforcePool` to check if a lower enforce pool has no `Ended`. At `enforce`, a later pool waits behind that pool with `*PoolHeldError`.
   - The adapter of `ChainPort` is `ledgerChain` in `cmd/evolve`. It records the digest under `integration.wave_record` (`wave-record/1`) in the pool scope, seals it with `SealStageEvidence` and keeps the highest sequence per pool in `SealedAll`.
+
+## The local landing (ADR-0177, slice S1)
+
+Spec: [local-first-integration](../local-first-integration.md). Plan: [local-first-integration-2026-12](../../plans/local-first-integration-2026-12.md). At `integration.main_source: local`, the train lands on `refs/heads/main` of the hub store. It calls no GitHub command.
+
+`Train` holds no mode word. The composition root gives it the ports of the source: `Main`, `CI`, `Host`, `Sync` and `L2`. The order, the ejection, the split, the flake rerun and `MaxMoves` stay as they are.
+
+- **`LocalMain`.** `Head` reads `refs/heads/main`. `FastForward` moves the branch with `git merge --ff-only`.
+  - It finds the worktree that holds the branch in `git worktree list --porcelain`, and it runs the merge there. So the ref and the files of the plane move together.
+  - A tip that is not a fast-forward of the head fails, and nothing moves.
+  - A hub with no worktree that holds main fails with `ErrNoPlane`. `MainPlane` gives that worktree to any caller, and `evolve ship` uses it to find the policy of the hub. Pinned by `TestMainPlaneFindsTheWorktreeThatHoldsMainFromAnotherWorktree`.
+  - Pinned by `TestLocalMainFastForwardMovesCheckedOutWorktree`, `TestLocalMainFastForwardRefusesMovedBase` and `TestLocalMainFastForwardNeedsAWorktreeThatHoldsMain`.
+- **`LocalCI`.** It is the `CI` and the `MainCI` of the local train. `Open` writes the tip to `refs/evolve/batch/<branch>` and pushes nothing.
+  - `Watch` answers from the verdict record `<dir>/<sha>.json`.
+  - With no record, `Watch` runs each `PackStep` of `Pack` in order and stops at the first red tier. It writes the record with the schema `LocalCISchema` and the profile `batch`. Each tier has its seconds and the tail of its output.
+  - `Rerun` drops the red tier from the record. It then runs that tier and the tiers behind it again.
+  - A host failure of a tier writes no record.
+  - `Watch` and `Rerun` return `ErrNoPack` when `Pack` has no step. A floor with no step runs no tier, and it passes each batch. The check runs before `Read`, so a record that exists does not hide a floor that is wired wrong. Pinned by `TestLocalCIWithNoPackRefusesWatchAndRerunEvenWhenARecordExists`.
+  - `Read` refuses a record that is not sound. A wrong schema, a wrong commit, an unknown verdict and a record with no tier, red or green, are not sound. Pinned by `TestLocalCIReadRefusesAGreenRecordWithNoTier`. A tip that is not a full object id never names a path.
+  - Pinned by `TestLocalCIWatchRunsEachTierAndWritesTheVerdictRecordOfTheTip`, `TestLocalCIRerunRunsTheRedTierAgainAndTheTiersBehindIt` and `TestLocalCIReadRefusesAnUnsoundRecordAndATipThatIsNotAnObjectID`.
+- **`LocalPeek`.** It reads a record and never runs a tier. A tip with no record gives `ErrRunPending`. So a dry run prints `CI pending` for a base that was not verified.
+- **The pack once for each batch.** The composition root builds `Train.L2` with no `Pack` and with the stage `enforce` at `local`. The prefix layer then tests only the affected packages of each record.
+  - `LocalCI.Pack` runs the pack once on the batch tip.
+  - The production wiring gives it the same `L2Pack` list.
+  - Pinned by `TestLocalLandingRunsPackOncePerBatch`.
+- **The `MainSync` port.** `Train.Sync` has three methods: `Sync`, `Unheld` and `Base`. `FetchSync` is the adapter at `github`. `LocalSync` is the adapter at `local`.
+  - `LocalSync.Sync` copies `refs/heads/main` to `refs/evolve/main` with `update-ref`. It fetches no pull head.
+  - `FetchSync.Sync` fetches `origin/main` and the head of each PR. It skips a reference that is not a PR number.
+  - `Unheld` answers for a head that the hub store does not hold. `recHead` calls it. `LocalSync` gives a `Refusal` of that record, so a missing commit refuses one record and not the whole plan. `FetchSync` gives the error unchanged.
+  - `Base` names the main that the advice of a refusal points to: `origin/main` for `FetchSync`, and `main` for `LocalSync`. So a PR-keyed record at `local` gets the advice to start from `main`.
+  - Pinned by `TestTrainAtLocalSourceFetchesNothingFromOrigin`, `TestTrainAtLocalSourceRefusesARecordWhoseHeadTheHubDoesNotHold`, `TestTrainAsksThePortForTheMissingHeadAndTheBase` and `TestTrainRecordAtLocalSourceAdvisesLocalMainForAPRKeyedRecord`.
+- **`PRHost.Spend`.** The host decides what happens to a record that has landed. `GhHost.Spend` removes the record file. `RecordHost.Spend` keeps it, so the release can read the `landed_local` mark. Pinned by `TestHostSpendRemovesTheRecordAtGitHubAndKeepsItAtLocal`.
+- **`RecordHost`.** It is the `PRHost` of the local train. `Ready` lists the console records that have no `landed_local` mark.
+  - `Close` writes the mark and the head of main into the record (`DeliverableRecord.Landed`). It ignores the body.
+  - `Comment` writes the brief to `deliverable-<ref>.brief.txt` beside the record.
+  - `State` gives `OPEN` or `LANDED_LOCAL`. `OpenBatches` and `HeadOID` give nothing.
+  - At `local`, `Train.spend` removes no record, and `consoleRecords` skips a landed record. So the release can read the mark.
+  - Pinned by `TestRecordHostCloseMarksLandedLocal`.
+- **The record by branch.** `SourceConsoleBranch` is a console record with `Branch` and no `PR`. `BranchRef` gives it a stable negative reference. So each map and list of the engine that a number keys takes it beside the PR numbers.
+  - `BranchRecordPath` gives the file `deliverable-branch-<slug>-<digest>.json`.
+  - The composed commit has the subject `evolve-branch <branch>: integrate` and the line `Source-Branch: <branch>`. `OwnsMessage` reads that line for the landed check.
+  - `Train.RecordBranch` reads the commits from `refs/evolve/main` to the branch. It refuses a merge commit, a commit that changes nothing and a change with no net diff. It writes the record through the same `Binder` as `Train.Record`.
+  - `FindConsoleRecord` finds a record by either kind of reference. `Refusal` and `Ejection` carry the `Branch`, so their text names it.
+  - Pinned by `TestBranchRecordValidatesTheKeyOfABranchUnit`, `TestTrainRecordBranchWritesTheBranchKeyedRecord` and `TestTrainRecordBranchRefusesAMergeCommit`.
+- **Limits.** The verdict record of a red base stays until an operator deletes it or lands a fix with `--main-red-fix`.
+  - `evolve integration verify` (slice S4) is the verb that runs it again.
+  - The step lines still say "batch PR #N", and N is the batch index.
+  - A reference that is a branch shows as a negative number in `landed:` and in a step line.

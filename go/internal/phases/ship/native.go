@@ -61,6 +61,7 @@ type Options struct {
 	BypassPrefixGate bool
 	PushOnly         bool
 	AutoConfirm      string
+	MainSource       string
 
 	ProjectRoot string
 
@@ -190,7 +191,7 @@ func (o *Options) validate() error {
 		return shipErr(core.CodeArgs, core.ShipClassConfig, core.StageArgs,
 			"ship: ProjectRoot required")
 	}
-	return nil
+	return o.refusesLaneAtLocalSource()
 }
 
 func (o *Options) applyDefaults() {

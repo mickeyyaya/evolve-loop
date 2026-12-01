@@ -115,6 +115,9 @@ func (c Composer) message(ctx context.Context, rec DeliverableRecord) (string, e
 		return "", err
 	}
 	lines := []string{"evolve-pr " + strconv.Itoa(rec.PR) + ": integrate", "", sourcePRLine(rec.PR)}
+	if rec.Source == SourceConsoleBranch {
+		lines = []string{"evolve-branch " + rec.Branch + ": integrate", "", sourceBranchLine(rec.Branch)}
+	}
 	for _, id := range ids {
 		lines = append(lines, closesInboxKey+id)
 	}

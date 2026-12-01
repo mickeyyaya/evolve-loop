@@ -14,7 +14,7 @@ const ratchetJourneyList = ratchetListPath
 
 func (j *trainJourney) recordRatchetPR(t *testing.T, n int) {
 	t.Helper()
-	train, _ := j.env.train(j.work.Dir, io.Discard)
+	train, _ := j.env.train(j.work.Dir, "github", io.Discard)
 	if _, err := train.Record(context.Background(), n, ratchetListsBinder); err != nil {
 		t.Fatalf("record the ratchet PR #%d: %v", n, err)
 	}
@@ -71,7 +71,7 @@ func TestJourneyRatchetListsPRConflictEjectsTheRatchetPRAndKeepsTheLanePR(t *tes
 	j.pr(t, 1, ratchetTightenMessage, ratchetJourneyList, "{\n  \"internal/fixture.Big\": 64\n}\n")
 	j.pr(t, 2, "docs: edits the same list line", ratchetJourneyList, "{\n  \"internal/fixture.Big\": 80\n}\n")
 	j.recordRatchetPR(t, 1)
-	train, _ := j.env.train(j.work.Dir, io.Discard)
+	train, _ := j.env.train(j.work.Dir, "github", io.Discard)
 	anyPaths := func(ev integration.Evidence) (integration.AuditBinding, error) {
 		return integration.ClassBinding(ev, "docs-review", func([]string) bool { return true })
 	}

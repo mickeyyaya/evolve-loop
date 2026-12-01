@@ -41,6 +41,8 @@ func (h *fakeHost) State(_ context.Context, pr int) (PRState, error) {
 	return stateOpen, nil
 }
 
+func (h *fakeHost) Spend(root string, rec DeliverableRecord) error { return removeRecord(root, rec) }
+
 func (h *fakeHost) OpenBatches(context.Context) ([]int, error) { return h.batches, h.batchesErr }
 
 func (h *fakeHost) HeadOID(_ context.Context, pr int) (string, error) {
@@ -96,6 +98,7 @@ func newTrainRig(t *testing.T) *trainRig {
 		CI:       r.ci,
 		Main:     GitMain{Repo: f.repo},
 		Host:     r.host,
+		Sync:     FetchSync{Repo: f.repo},
 		Inbox:    inbox,
 		Root:     r.root,
 		Wave:     "t1",

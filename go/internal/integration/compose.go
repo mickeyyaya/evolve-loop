@@ -61,12 +61,13 @@ type Composed struct {
 }
 
 type Ejection struct {
-	Cycle int
-	PR    int
-	Cause string
-	Paths []string
-	Diff  string
-	Err   error
+	Cycle  int
+	PR     int
+	Branch string
+	Cause  string
+	Paths  []string
+	Diff   string
+	Err    error
 }
 
 func (e *Ejection) Error() string {
@@ -79,21 +80,28 @@ var (
 )
 
 func (e *Ejection) Ref() int {
-	if e.PR > 0 {
+	if e.PR != 0 {
 		return e.PR
 	}
 	return e.Cycle
 }
 
 func (e *Ejection) Label() string {
-	if e.PR > 0 {
+	switch {
+	case e.Branch != "":
+		return "branch " + e.Branch
+	case e.PR > 0:
 		return "PR #" + strconv.Itoa(e.PR)
 	}
 	return "cycle " + strconv.Itoa(e.Cycle)
 }
 
 func ejectionOf(rec DeliverableRecord, cause string) *Ejection {
-	return &Ejection{Cycle: rec.Cycle, PR: rec.PR, Cause: cause}
+	ej := &Ejection{Cycle: rec.Cycle, PR: rec.PR, Branch: rec.Branch, Cause: cause}
+	if rec.Source == SourceConsoleBranch {
+		ej.PR = rec.Ref()
+	}
+	return ej
 }
 
 func batchBranch(wave string, index int) string {

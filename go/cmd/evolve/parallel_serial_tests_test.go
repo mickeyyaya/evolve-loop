@@ -759,6 +759,8 @@ var serialTests = map[string]string{
 	"main.TestRunSetupJSON_AMarshalFailureExitsOne":                                                                        "swaps seam setupJSONIndent",
 	"main.TestRunSetupRecommend_ADeclaredProjectOffersNoPresets":                                                           "sets env through a helper",
 	"main.TestRunShipCmd_AnUnresolvableRootWarnsAndKeepsThePath":                                                           "swaps seam shipAbsoluteRoot",
+	"main.TestRunShipCmd_AUnitWorktreeOfAGithubPolicyTakesTheLocalSourceOfTheHub":                                          "swaps seam shipRunFn",
+	"main.TestRunShipCmd_RefusesBeforeShipWhenTheHubPolicyIsBad":                                                           "swaps seam shipRunFn",
 	"main.TestRunShipCmd_ClosesItsCenterBeforeItReturns":                                                                   "swaps seam shipRunFn",
 	"main.TestRunShipCmd_MapsTheShipResultToTheExitCode":                                                                   "swaps seam shipRunFn",
 	"main.TestRunShipCmd_PassesTheFlagsAndTheStreamsToShip":                                                                "swaps seam shipRunFn",

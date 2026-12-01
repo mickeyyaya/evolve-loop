@@ -26,7 +26,9 @@ const (
 	waveRefusedLive    = "loop_live"
 	waveRefusedNumber  = "number_taken"
 	waveRefusedDiskLow = "host_disk_low"
-	waveRecordAttempts = 2
+
+	waveRefusedLocalSource = "main_source_local"
+	waveRecordAttempts     = 2
 )
 
 type waveNextArgs struct {
@@ -197,6 +199,9 @@ func prepareWave(env waveEnv, a waveNextArgs, stderr io.Writer) (wavePlan, error
 	cfg, standing, err := loadWaveInputs(plane, a.raw)
 	var records []wave.Record
 	if err == nil {
+		err = checkWaveMainSource(plane)
+	}
+	if err == nil {
 		records, err = plane.store.Records()
 	}
 	if err == nil {
@@ -217,6 +222,17 @@ func prepareWave(env waveEnv, a waveNextArgs, stderr io.Writer) (wavePlan, error
 	plan.args.boundary = waveBoundaryArgs(env, plan, cfg)
 	plan.steps = waveSteps(plan.args.boundary, plane.root, cfg.HealthDrivers)
 	return plan, nil
+}
+
+func checkWaveMainSource(plane wavePlaneDirs) error {
+	source, err := mainSourceOf(plane.root)
+	if err != nil {
+		return err
+	}
+	if source == policy.MainSourceLocal {
+		return &waveRefusal{code: waveRefusedLocalSource, err: errors.New("integration.main_source is local, and lanes push GitHub main, so a lane beside a local main would diverge the two mains; the loop waits for slice S3 of docs/plans/local-first-integration-2026-12.md")}
+	}
+	return nil
 }
 
 func checkWaveIdle(env waveEnv, plan *wavePlan) error {

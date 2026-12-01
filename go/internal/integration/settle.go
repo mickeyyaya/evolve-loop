@@ -56,38 +56,38 @@ func (t Train) Settle(ctx context.Context) ([]Settlement, error) {
 func (t Train) consoleRecords() []DeliverableRecord {
 	var recs []DeliverableRecord
 	for _, l := range ListRecords(t.Root).Listed {
-		if l.Record.Console() {
+		if l.Record.Console() && !l.Record.LandedLocal() {
 			recs = append(recs, l.Record)
 		}
 	}
-	slices.SortFunc(recs, func(a, b DeliverableRecord) int { return cmp.Compare(a.PR, b.PR) })
+	slices.SortFunc(recs, func(a, b DeliverableRecord) int { return cmp.Compare(a.Ref(), b.Ref()) })
 	return recs
 }
 
 func (t Train) settleRecord(ctx context.Context, rec DeliverableRecord) (*Settlement, error) {
-	state, err := t.Host.State(ctx, rec.PR)
+	state, err := t.Host.State(ctx, rec.Ref())
 	if err != nil {
 		return nil, err
 	}
 	if state != stateOpen {
-		if err := t.spend(rec); err != nil {
+		if err := t.Host.Spend(t.Root, rec); err != nil {
 			return nil, err
 		}
-		return &Settlement{PR: rec.PR, kind: settleClosed}, nil
+		return &Settlement{PR: rec.Ref(), kind: settleClosed}, nil
 	}
 	landed, err := t.landedOnMain(ctx, rec)
 	if err != nil || !landed {
 		return nil, err
 	}
-	moved, err := t.complete(ctx, rec, func() error { return t.Host.Close(ctx, rec.PR, alreadyLanded) })
+	moved, err := t.complete(ctx, rec, func() error { return t.Host.Close(ctx, rec.Ref(), alreadyLanded) })
 	if err != nil {
 		return nil, err
 	}
-	return &Settlement{PR: rec.PR, Moved: moved, kind: settleLanded}, nil
+	return &Settlement{PR: rec.Ref(), Moved: moved, kind: settleLanded}, nil
 }
 
 func (t Train) landedOnMain(ctx context.Context, rec DeliverableRecord) (bool, error) {
-	if err := t.sync(ctx, []int{rec.PR}); err != nil {
+	if err := t.Sync.Sync(ctx, []int{rec.Ref()}); err != nil {
 		return false, err
 	}
 	moved, err := t.headEjection(ctx, rec, false)
@@ -97,9 +97,9 @@ func (t Train) landedOnMain(ctx context.Context, rec DeliverableRecord) (bool, e
 	return t.Composer.Repo.CheckLanded(ctx, rec, refMain)
 }
 
-func (t Train) spend(rec DeliverableRecord) error {
-	if err := os.Remove(PRRecordPath(WaveDir(t.Root, ConsoleWave), rec.PR)); err != nil {
-		return fmt.Errorf("integration: spend the record of PR #%d: %w", rec.PR, err)
+func removeRecord(root string, rec DeliverableRecord) error {
+	if err := os.Remove(rec.path(WaveDir(root, ConsoleWave))); err != nil {
+		return fmt.Errorf("integration: spend the record of %s: %w", rec.Label(), err)
 	}
 	return nil
 }
@@ -142,7 +142,7 @@ func (t Train) settleBatch(ctx context.Context, batch int, gone map[int]bool) (b
 }
 
 func (t Train) batchMembers(ctx context.Context, batch int) ([]int, error) {
-	if err := t.sync(ctx, []int{batch}); err != nil {
+	if err := t.Sync.Sync(ctx, []int{batch}); err != nil {
 		return nil, err
 	}
 	git := t.Composer.Repo

@@ -396,6 +396,16 @@ The block sets how long a continuation binding lives (2026-10-27). `evolve gc` r
 
 Why: on 2026-10-27 the registry held 101 bindings, and 89 of them came from cycles before 1900 (the oldest from cycle 1127). Each kept its worktree out of `evolve worktree cleanup --stale`.
 
+## Main source (`integration.main_source`)
+
+The block selects the ref that the pipeline reads as "main", and the place where a landing ends ([ADR-0177](adr/0177-the-pipeline-lands-and-verifies-locally-and-github-receives-only-official-releases.md), [local-first-integration](local-first-integration.md)). The loader decodes the block strictly. An unknown key, or a word that is not `github` or `local`, fails the read of the key, and the reader refuses to run.
+
+| Key | Meaning | Default |
+|---|---|---|
+| `main_source` | `github` keeps the landing path of today: the train fetches `origin`, tests the batch on GitHub CI and pushes GitHub main. `local` lands on `refs/heads/main` of the hub store. The train fetches nothing, tests the batch on the local floor, and moves main with `merge --ff-only` in the worktree that holds it. At `local`, `evolve ship --class manual` commits and pushes nothing. Also at `local`, `evolve wave next` refuses to start until lanes support `local` (slice S3 of [the plan](../plans/local-first-integration-2026-12.md)). | `github` |
+
+The operator sets `local` at a boundary, with no loop live. A reader asks the one key, so the key has no flag for each verb.
+
 ## Event channels (`events`)
 
 The block sets the event channels ([event-channels.md](event-channels.md) section 2). The file lays its keys over `EventsDefaults()`, by channel name. A new name adds a channel. An unknown key, or a value out of range, fails the load of the whole file. A refused route does not. `evolve events channels` and `evolve gc` print one line for it.

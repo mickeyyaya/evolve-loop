@@ -25,7 +25,7 @@ func TestIntegrationProductionEnvSetsEveryPort(t *testing.T) {
 	if env.Emit == nil || env.KeyRun == nil || !env.Now.Equal(time.Date(2026, 11, 4, 5, 41, 12, 0, time.UTC)) {
 		t.Errorf("env = %+v, want the signal emitter, the key run and the clock of the main-red stop", env)
 	}
-	train, _ := env.train("/repo", io.Discard)
+	train, _ := env.train("/repo", "github", io.Discard)
 	if train.CI == nil || train.Main == nil || train.Host == nil || train.Inbox == nil || train.Root != "/repo" || train.Wave != env.Wave || train.Composer.Stage != policy.FleetIntegrationShadow || train.PullRefWait != policy.DefaultPullRefWaitS*time.Second {
 		t.Errorf("train = %+v, want every port set from the env", train)
 	}
@@ -128,7 +128,7 @@ func TestIntegrationTrainPullRefWaitReadsPolicyAndFallsBackOnInvalid(t *testing.
 		t.Fatal(err)
 	}
 	var warn bytes.Buffer
-	train, _ := (integrationEnv{Root: root}).train(root, &warn)
+	train, _ := (integrationEnv{Root: root}).train(root, "github", &warn)
 	if train.PullRefWait != 9*time.Second || warn.Len() != 0 {
 		t.Fatalf("train.PullRefWait = %v, warn=%q, want 9s and no warning", train.PullRefWait, warn.String())
 	}
@@ -137,7 +137,7 @@ func TestIntegrationTrainPullRefWaitReadsPolicyAndFallsBackOnInvalid(t *testing.
 		t.Fatal(err)
 	}
 	warn.Reset()
-	train, _ = (integrationEnv{Root: root}).train(root, &warn)
+	train, _ = (integrationEnv{Root: root}).train(root, "github", &warn)
 	if train.PullRefWait != policy.DefaultPullRefWaitS*time.Second || !strings.Contains(warn.String(), "pull_ref_wait_s") {
 		t.Fatalf("invalid policy: PullRefWait=%v warn=%q, want default and warning", train.PullRefWait, warn.String())
 	}

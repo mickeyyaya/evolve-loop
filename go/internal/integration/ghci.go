@@ -338,6 +338,8 @@ func (h GhHost) State(ctx context.Context, pr int) (PRState, error) {
 	return view.State, nil
 }
 
+func (GhHost) Spend(root string, rec DeliverableRecord) error { return removeRecord(root, rec) }
+
 func (h GhHost) OpenBatches(ctx context.Context) ([]int, error) {
 	var open []struct {
 		Number      int    `json:"number"`

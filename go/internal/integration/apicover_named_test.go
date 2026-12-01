@@ -96,9 +96,10 @@ func TestConsoleTrainExportsAreNamedByAnExecutedAssertion(t *testing.T) {
 		t.Errorf("PRHost.HeadOID = %q, %v", oid, err)
 	}
 	gitBoom := errors.New("git down")
-	tr := Train{PullRefWait: 5 * time.Millisecond, Composer: Composer{Repo: Repo{Git: func(context.Context, string, string, ...string) (string, error) {
+	boomRepo := Repo{Git: func(context.Context, string, string, ...string) (string, error) {
 		return "", gitBoom
-	}}}}
+	}}
+	tr := Train{PullRefWait: 5 * time.Millisecond, Composer: Composer{Repo: boomRepo}, Sync: FetchSync{Repo: boomRepo}}
 	if _, err := tr.Record(context.Background(), 9, nil); !errors.Is(err, gitBoom) {
 		t.Errorf("Train.Record = %v, want %v", err, gitBoom)
 	}

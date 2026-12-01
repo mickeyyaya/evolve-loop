@@ -130,6 +130,31 @@ func TestSettleSpendsTheRecordOfAClosedPRKeepsAnOpenOneAndSkipsLaneRecords(t *te
 	}
 }
 
+func TestSettleOrdersBranchRecordsByTheirRefBesideAPRRecord(t *testing.T) {
+	t.Parallel()
+	r := newTrainRig(t)
+	r.pr(t, 5, "feat: pr", map[string]string{"p.txt": "p\n"})
+	r.host.states = map[int]PRState{5: "CLOSED"}
+	var want []int
+	for i, name := range []string{"unit-a", "unit-b", "unit-c", "unit-d", "unit-e"} {
+		rec := r.f.console(t, 10+i, "feat: "+name, map[string]string{name + ".txt": name + "\n"})
+		rec.Source, rec.PR, rec.Branch = SourceConsoleBranch, 0, name
+		if _, err := WriteRecord(WaveDir(r.root, ConsoleWave), rec); err != nil {
+			t.Fatal(err)
+		}
+		r.host.states[rec.Ref()] = "CLOSED"
+		want = append(want, rec.Ref())
+	}
+	slices.Sort(want)
+	want = append(want, 5)
+
+	settled, err := r.train.Settle(context.Background())
+
+	if got := settledPRs(settled); err != nil || !slices.Equal(got, want) {
+		t.Fatalf("Settle order = %v, %v; want ascending by Ref %v", got, err, want)
+	}
+}
+
 func TestSettleClosesALandedPRMovesItsInboxAndSpendsItsRecord(t *testing.T) {
 	t.Parallel()
 	r := newTrainRig(t)

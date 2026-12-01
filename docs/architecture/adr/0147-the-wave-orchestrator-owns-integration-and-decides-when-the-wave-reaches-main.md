@@ -5,6 +5,7 @@
 - **Status:** Proposed (2026-10-20).
 - **Plan:** [wave-integration-2026-10](../../plans/wave-integration-2026-10.md). **Research:** [wave-integration-2026-10](../../research/wave-integration-2026-10.md). **Design:** [wave-orchestrator §15](../wave-orchestrator.md#15-integration). **Driver spec:** [integration-driver](../integration-driver.md).
 - **Amended by (proposed):** [ADR-0159](0159-the-loop-keeps-its-integration-train-and-takes-six-practices-from-the-2026-harness-projects.md) (2026-11-04). Decision 3: the landed identity is the cycle trailer plus a patch-id with one line of context.
+- **Amended by (proposed):** [ADR-0177](0177-the-pipeline-lands-and-verifies-locally-and-github-receives-only-official-releases.md) (2026-12-01, proposed). At `integration.main_source: local`, decisions 6 and 7 use a local landing and the local floor, not a batch PR and its GitHub CI. The order, the ejection, the split and the move limit of the train stay. Slice S1 of the plan builds the local adapters.
 - **Amends:**
   - [ADR-0139](0139-a-wave-orchestrator-supplies-admits-and-backfills-every-lane.md): the orchestrator now owns landing.
   - [ADR-0128](0128-landing-queue-tiered-reverification.md) and [ADR-0134](0134-fleet-landings-scale-through-content-keyed-verification-and-group-commit.md): their composition, overlap proof, tiers and conflict-graph order become parts of the integration engine. A lane no longer lands its own candidate.

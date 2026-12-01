@@ -58,20 +58,21 @@ func (e integrationEnv) enforceMerger(projectRoot string, warn io.Writer) integr
 	return integration.Merger{CI: gate.CI(p.CI), Main: gate.Main(p.Main)}
 }
 
-func (e integrationEnv) train(projectRoot string, warn io.Writer) (integration.Train, *integration.RunLog) {
-	p := e.ports()
+func (e integrationEnv) train(projectRoot, source string, warn io.Writer) (integration.Train, *integration.RunLog) {
+	p := e.trainPorts(projectRoot, source, warn)
 	gate := e.stopGate(projectRoot, warn)
 	return integration.Train{
 		Composer:    integration.Composer{Repo: p.Repo, Stage: policy.FleetIntegrationShadow, Regen: e.regenPort(p.Repo, projectRoot, warn)},
-		L2:          e.batchTest(p.Repo, projectRoot, warn),
+		L2:          p.L2,
+		Sync:        p.Sync,
 		CI:          gate.CI(p.CI),
 		Main:        gate.Main(p.Main),
-		Host:        integration.GhHost{CI: p.CI},
+		Host:        p.Host,
 		Inbox:       inboxCloser(e.Root),
 		Root:        e.Root,
 		Wave:        e.Wave,
-		HeadCI:      integration.PeekCI{CI: p.CI},
-		MainCI:      p.CI,
+		HeadCI:      p.HeadCI,
+		MainCI:      p.MainCI,
 		PullRefWait: pullRefWait(projectRoot, warn),
 	}, p.Runs
 }
@@ -150,10 +151,14 @@ func batchVerb(env integrationEnv, args []string, stdout, stderr io.Writer) int 
 	if rc != 0 {
 		return rc
 	}
-	t, runs := env.train(root, stderr)
+	source, err := mainSourceOf(root)
+	if err != nil {
+		return cliIO{stdout, stderr}.fail(err)
+	}
+	t, runs := env.train(root, source, stderr)
 	t.MainRedFix, t.Progress = redFix, batchProgress(stdout, runs, stopWiring{env: env, projectRoot: root, warn: stderr})
 	if dry {
-		t.MainCI = integration.PeekCI{CI: env.ports().CI}
+		t.MainCI = env.peekMainCI(root, source)
 	}
 	return runBatch(t, batchRequest{prs: prs, dry: dry}, cliIO{stdout, stderr})
 }
@@ -354,16 +359,26 @@ func recordPRVerb(env integrationEnv, args []string, stdout, stderr io.Writer) i
 		return usageFail(stderr, err, integrationRecordUsage)
 	}
 	c := cliIO{stdout, stderr}
-	bind := classBinder(class)
-	if reviewed {
-		store, err := commitgate.ReviewStoreDir(context.Background(), sysexec.DefaultRunner, env.Root)
-		if err != nil {
-			return c.fail(err)
-		}
-		bind = reviewedBinder(store)
+	bind, err := recordBinder(env, reviewed, class)
+	if err != nil {
+		return c.fail(err)
 	}
-	t, _ := env.train(env.Root, stderr)
+	t, err := env.trainFor(env.Root, stderr)
+	if err != nil {
+		return c.fail(err)
+	}
 	return recordPR(t, recordRequest{pr: n, bind: bind}, c)
+}
+
+func recordBinder(env integrationEnv, reviewed bool, class string) (integration.Binder, error) {
+	if !reviewed {
+		return classBinder(class), nil
+	}
+	store, err := commitgate.ReviewStoreDir(context.Background(), sysexec.DefaultRunner, env.Root)
+	if err != nil {
+		return nil, err
+	}
+	return reviewedBinder(store), nil
 }
 
 type missingRecordError struct{ path string }

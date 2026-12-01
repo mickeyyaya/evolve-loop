@@ -247,7 +247,7 @@ func TestTrainHeadChecksFailLoudly(t *testing.T) {
 		t.Error("headEjection ignored a PR with no fetched head")
 	}
 	r.advance(1, "late.txt", "late\n")
-	r.train.sync(ctx, []int{1})
+	r.train.Sync.Sync(ctx, []int{1})
 	broken := rec
 	broken.Commits = slices.Clone(rec.Commits)
 	broken.Commits[0].BaseSHA = treeSHA40

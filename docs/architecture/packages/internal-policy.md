@@ -197,3 +197,15 @@
 - **The key.** `resume.identity.stage` has the type `ResumeIdentityStage`. The words are `off`, `shadow` and `enforce`. The default is `shadow`. Another word is refused when the policy loads.
 - **The home.** The key is the `identity` block of `ResumeConfig`, next to `max_checkpoint_age_h`. `Policy.ResumeIdentityStage` reads it.
 - **The seed.** `internal/gateregistry` seeds the key with the signal `CYCLE_RESUME_IDENTITY_SHADOW`. `internal/core` emits the signal.
+
+## integration.main_source (ADR-0177, slice S1)
+
+- **The key.** `integration.main_source` is the `main_source` field of `IntegrationPolicy`. The words are `github` and `local` (`MainSourceGitHub`, `MainSourceLocal`). `Policy.IntegrationMainSource` reads it.
+  - An absent block or an empty word gives `github`.
+  - Another word gives an error that wraps `errInvalidMainSource`, and the reader refuses to run.
+  - The key is not a stage key, because it has no `shadow` or `enforce` word.
+- **The readers.** `cmd/evolve` asks one function, `mainSourceOf`. It loads `policy.json` with `policy.Load` and returns the error of a file that does not parse.
+  - The readers are the train (`evolve integration batch`, the two record verbs and the ratchet record), `evolve wave next` and `evolve ship`. Each reader refuses on an error. None of them falls back to `github`.
+  - `evolve ship` reads the key from the policy of the worktree that holds `main` in the hub, and not from the worktree where it runs.
+  - `LoadOrDefaults` is not used for the key. Its fail-closed default turns a corrupt file into `github`, and then a push can follow.
+- **Pinned by** `TestIntegrationMainSource_DefaultsToGitHubAndRejectsUnknownWords` and `TestIntegrationPolicy_RefusesAnUnknownKeyOfTheBlock`. The documentation of the key is in [policy-config](../policy-config.md).

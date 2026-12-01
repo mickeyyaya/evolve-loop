@@ -1,0 +1,161 @@
+package ship
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/core"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
+)
+
+func shipDirectAt(t *testing.T, class Class, source string) (*argvRecorder, *RunResult, error) {
+	t.Helper()
+	opts, _, _ := pinOptions(t, class)
+	opts.MainSource = source
+	r := newArgvRecorder(opts)
+	scriptGreenPost(r)
+	r.on("diff --cached --quiet", scriptedCall{exit: 1})
+	res := &RunResult{}
+	err := shipDirect(context.Background(), opts, res, "cl/unit")
+	return r, res, err
+}
+
+func pushCalls(r *argvRecorder) []string {
+	var pushes []string
+	for _, argv := range r.argvs() {
+		if strings.HasPrefix(argv, "push ") {
+			pushes = append(pushes, argv)
+		}
+	}
+	return pushes
+}
+
+func TestShipManualAtLocalSourceCommitsWithoutPush(t *testing.T) {
+	t.Parallel()
+	r, res, err := shipDirectAt(t, ClassManual, policy.MainSourceLocal)
+
+	if err != nil {
+		t.Fatalf("shipDirect: %v\n%s", err, strings.Join(res.Logs, "\n"))
+	}
+	if n := gitCalls(r, "commit "); n != 1 {
+		t.Errorf("the ship made %d commits, want 1: %v", n, r.argvs())
+	}
+	if pushes := pushCalls(r); len(pushes) != 0 {
+		t.Errorf("the ship pushed at the local source: %v", pushes)
+	}
+	logs := strings.Join(res.Logs, "\n")
+	if !strings.Contains(logs, "committed to cl/unit") || !strings.Contains(logs, "pushes nothing") || strings.Contains(logs, "pushed to origin") {
+		t.Errorf("logs = %q, want the commit and the statement that nothing was pushed", logs)
+	}
+}
+
+func TestShipManualAtGitHubSourceStillPushesTheBranch(t *testing.T) {
+	t.Parallel()
+	for _, source := range []string{"", policy.MainSourceGitHub} {
+		r, res, err := shipDirectAt(t, ClassManual, source)
+
+		if err != nil {
+			t.Fatalf("source %q: shipDirect: %v", source, err)
+		}
+		if pushes := pushCalls(r); len(pushes) != 1 || !strings.Contains(pushes[0], "push origin cl/unit") {
+			t.Errorf("source %q: pushes = %v, want one push of the branch", source, pushes)
+		}
+		if !strings.Contains(strings.Join(res.Logs, "\n"), "pushed to origin/cl/unit") {
+			t.Errorf("source %q: logs lack the push", source)
+		}
+	}
+}
+
+func TestShipNonManualClassAtLocalSourceRefusesBeforeCommitAndPush(t *testing.T) {
+	t.Parallel()
+	for _, class := range []Class{ClassCycle, ClassTrivial} {
+		opts, _, _ := pinOptions(t, class)
+		opts.MainSource = policy.MainSourceLocal
+		r := newArgvRecorder(opts)
+
+		err := atomicShip(context.Background(), opts, &RunResult{})
+
+		if !errors.Is(err, ErrLanesNeedSliceS3) {
+			t.Errorf("class %s: err = %v, want ErrLanesNeedSliceS3", class, err)
+		}
+		if got := r.argvs(); len(got) != 0 {
+			t.Errorf("class %s: git calls before the refusal: %v", class, got)
+		}
+	}
+}
+
+func TestAtomicShipRefusesADetachedHeadAndAFailedBranchRead(t *testing.T) {
+	t.Parallel()
+	opts, _, _ := pinOptions(t, ClassManual)
+	r := newArgvRecorder(opts)
+	errBoom := errors.New("boom")
+	r.on("symbolic-ref --short HEAD", scriptedCall{exit: 1}, scriptedCall{err: errBoom})
+
+	detached := atomicShip(context.Background(), opts, &RunResult{})
+	failed := atomicShip(context.Background(), opts, &RunResult{})
+
+	if se, ok := core.AsShipError(detached); !ok || se.Code != core.CodeGitDetachedHead {
+		t.Errorf("detached = %v, want the detached HEAD refusal", detached)
+	}
+	if !errors.Is(failed, errBoom) {
+		t.Errorf("failed = %v, want the symbolic-ref failure", failed)
+	}
+}
+
+func TestValidateRefusesAnIncompleteRequest(t *testing.T) {
+	t.Parallel()
+	cases := map[string]Options{
+		"no message": {Class: ClassManual, ProjectRoot: "/x"},
+		"bad class":  {Class: Class("nope"), CommitMessage: "m", ProjectRoot: "/x"},
+		"no root":    {Class: ClassManual, CommitMessage: "m"},
+	}
+	for name, opts := range cases {
+		if err := opts.validate(); err == nil {
+			t.Errorf("%s: validate accepted the request", name)
+		}
+	}
+	ok := Options{Class: ClassManual, CommitMessage: "m", ProjectRoot: "/x", MainSource: policy.MainSourceLocal}
+	if err := ok.validate(); err != nil {
+		t.Errorf("a manual ship at local must pass validate: %v", err)
+	}
+}
+
+func TestRunRefusesALaneClassAtLocalSourceBeforeAnyGitCall(t *testing.T) {
+	t.Parallel()
+	opts, _, _ := pinOptions(t, ClassCycle)
+	opts.MainSource = policy.MainSourceLocal
+	r := newArgvRecorder(opts)
+
+	_, err := Run(context.Background(), *opts)
+
+	if !errors.Is(err, ErrLanesNeedSliceS3) {
+		t.Fatalf("Run err = %v, want ErrLanesNeedSliceS3", err)
+	}
+	if len(r.argvs()) != 0 {
+		t.Errorf("git calls before the refusal: %v", r.argvs())
+	}
+}
+
+func TestShipReleaseClassAtLocalSourceIsNotRefused(t *testing.T) {
+	t.Parallel()
+	opts, _, _ := pinOptions(t, ClassRelease)
+	opts.MainSource = policy.MainSourceLocal
+
+	if err := opts.refusesLaneAtLocalSource(); err != nil {
+		t.Fatalf("release refused: %v", err)
+	}
+}
+
+func TestShipNonManualClassAtGitHubSourceIsNotRefused(t *testing.T) {
+	t.Parallel()
+	for _, source := range []string{"", policy.MainSourceGitHub} {
+		opts, _, _ := pinOptions(t, ClassCycle)
+		opts.MainSource = source
+
+		if err := opts.refusesLaneAtLocalSource(); err != nil {
+			t.Fatalf("source %q must not refuse the cycle class: %v", source, err)
+		}
+	}
+}

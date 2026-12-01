@@ -113,7 +113,7 @@ func TestStepLine_NamesNoneForATipWithNoLoggedRun(t *testing.T) {
 
 func TestIntegrationTrain_SharesOneRunLogBetweenItsCIPorts(t *testing.T) {
 	t.Parallel()
-	train, runs := (integrationEnv{Root: "/repo"}).train("/repo", io.Discard)
+	train, runs := (integrationEnv{Root: "/repo"}).train("/repo", "github", io.Discard)
 	ci, ok := train.MainCI.(integration.GhCI)
 	if runs == nil || !ok || ci.Runs != runs {
 		t.Errorf("runs = %v, main CI = %T %+v, want one log shared with the CI port", runs, train.MainCI, ci)
@@ -168,6 +168,6 @@ func TestCliIOFail_APendingMainHintsToWaitAndARedMainKeepsTheFixHint(t *testing.
 }
 
 func trainOf(env integrationEnv, root string) integration.Train {
-	t, _ := env.train(root, io.Discard)
+	t, _ := env.train(root, "github", io.Discard)
 	return t
 }

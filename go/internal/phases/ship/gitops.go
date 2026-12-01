@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/commitprefixgate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phases/ship/landing"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/shipmanifest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/versionbump"
 )
@@ -27,7 +29,35 @@ func (o *Options) acquireShipLock() (release func(), err error) {
 	return flock.Lock(p)
 }
 
+func (o *Options) keepsBranchLocal() bool {
+	return o.Class == ClassManual && o.MainSource == policy.MainSourceLocal
+}
+
+var ErrLanesNeedSliceS3 = errors.New("ship: lanes need slice S3 of ADR-0177; integration.main_source is local and only a manual ship or a release may run")
+
+func (o *Options) refusesLaneAtLocalSource() error {
+	if o.MainSource != policy.MainSourceLocal || o.Class == ClassManual || o.Class == ClassRelease {
+		return nil
+	}
+	return fmt.Errorf("%w (class %s)", ErrLanesNeedSliceS3, o.Class)
+}
+
+func pushDirectBranch(ctx context.Context, opts *Options, res *RunResult, branch string) error {
+	if opts.keepsBranchLocal() {
+		res.Logs = append(res.Logs, fmt.Sprintf("[ship] OK: %s stays in the hub store; integration.main_source is local and the ship pushes nothing", branch))
+		return nil
+	}
+	if err := pushWithRepair(ctx, opts, res, landing.PushRequest{Branch: branch, Site: landing.SiteDirect}); err != nil {
+		return err
+	}
+	res.Logs = append(res.Logs, fmt.Sprintf("[ship] OK: pushed to origin/%s", branch))
+	return nil
+}
+
 func atomicShip(ctx context.Context, opts *Options, res *RunResult) error {
+	if err := opts.refusesLaneAtLocalSource(); err != nil {
+		return err
+	}
 	tree, fromWorktree, err := landingTree(opts)
 	if err != nil {
 		return err
@@ -279,10 +309,9 @@ func shipDirect(ctx context.Context, opts *Options, res *RunResult, branch strin
 	}
 	res.Logs = append(res.Logs, fmt.Sprintf("[ship] OK: committed to %s", branch))
 
-	if err := pushWithRepair(ctx, opts, res, landing.PushRequest{Branch: branch, Site: landing.SiteDirect}); err != nil {
+	if err := pushDirectBranch(ctx, opts, res, branch); err != nil {
 		return err
 	}
-	res.Logs = append(res.Logs, fmt.Sprintf("[ship] OK: pushed to origin/%s", branch))
 	releaseLandedBindings(ctx, opts, res, "HEAD")
 
 	if opts.internalAuditBoundTreeSHA != "" {

@@ -332,6 +332,7 @@ evolve wave checkin [--json] [--project-root P]
 - **How it works:** `next` builds a goal from facts (merged PRs, the supply census) and makes the wave record. It then launches the loop through the plane binary and `boundary run`. `status`, `supply`, `watch`, `latency` and `checkin` read `.evolve` state, events and `gh pr list`. `stop` turns on the loop-stop brake file and can wait for idle. `note` edits queued context in the wave store.
 - **Effect:** `next` LAUNCHES-LLM and STARTS-PROCESSES (it starts the loop, and writes git indirectly). `stop`, `note add` and `note clear` WRITES-LOCAL. The other sub-verbs are READ-ONLY.
 - **Safety:** `next --dry-run` plans without a launch. `next` refuses (exit 3) on a live loop and other guards. `stop` is a brake, not a kill. Agent class: `status`, `supply` and `watch` allowed. `note`, `stop` and `next` denied.
+- **At `local`:** `next` refuses (exit 3, code `main_source_local`) while `integration.main_source` is `local`. A lane pushes GitHub main, so a lane beside the local main diverges the two mains. Slice S3 of the local-first plan ends the refusal.
 - **Caution:** `wave next` starts the boundary chain: it can merge PRs, rebuild the binary and relaunch the loop. The name "next" does not show this.
 - **Output:** `--json` prints an envelope on every exit.
 - **Exit codes:** 0, 2 I/O, 3 refused (`next`) or BRAKE (`checkin`), 4 FIX-LOCAL (`checkin`), 10 usage.
@@ -473,15 +474,24 @@ evolve pr refresh [--project-root P]
 evolve integration watch --tip SHA
 evolve integration status [--pool N] [--wave N] [--project-root P] [--json]
 evolve integration record-pr --pr N (--reviewed | --class NAME)
+evolve integration record --branch B (--reviewed | --class NAME)
 evolve integration batch [--dry-run] [--main-red-fix] [--project-root P] [PR...]
 ```
 
-- **What it does:** Lands reviewed console PRs as one batch behind one CI run. Reports the integration state of a wave.
+- **What it does:** Lands reviewed console PRs as one batch behind one CI run. Reports the integration state of a wave. At `integration.main_source: local`, it lands the records on the local main with no GitHub call.
 - **How it works:** `batch` builds a batch branch, pushes it with force-with-lease, runs `gh pr create` and `gh run watch`, then moves `origin/main` forward (`git push origin tip:main`). `record-pr` writes the review record of a PR. `watch` polls `gh run` for a 40-hex tip. `status` reads the wave store.
-- **Effect and safety:** `watch` and `status` are READ-ONLY. `record-pr` WRITES-LOCAL. `batch` WRITES-GIT and WRITES-REMOTE (push, PR create and merge, inbox move). `batch --dry-run` previews. It refuses (exit 1) when main CI is not green or a main-red stop holds. `--main-red-fix` lands exactly one PR.
-- **Caution:** `integration batch` pushes to `origin/main`. The name "batch" does not show it.
+- **At `local`:** [ADR-0177](../architecture/adr/0177-the-pipeline-lands-and-verifies-locally-and-github-receives-only-official-releases.md), slice S1.
+  - `batch` fetches nothing and pushes nothing. It composes the records on `refs/heads/main`.
+  - It runs the pack of the local floor one time on the batch tip. It writes the verdict record `.evolve/local-ci/<sha>.json`.
+  - It moves main with `merge --ff-only` in the worktree that holds main.
+  - Each landed record gets `landed_local` and the main SHA. Its PR stays open.
+  - A conflict or a red batch ejects a record. The brief goes into `deliverable-<ref>.brief.txt` beside the record.
+  - `record --branch` writes the record of a branch that has no PR number.
+- **Effect and safety:** `watch` and `status` are READ-ONLY. `record-pr` and `record` WRITE-LOCAL. `batch` WRITES-GIT and WRITES-REMOTE (push, PR create and merge, inbox move). `batch --dry-run` previews. It refuses (exit 1) when main CI is not green or a main-red stop holds. `--main-red-fix` lands exactly one PR.
+- **Effect at `local`:** `batch` WRITES-GIT only. It moves the local main and writes records. "Main CI" is the verdict record of the head of main. A head with no record is `pending` in a dry run. `record` refuses to run at `github`, and it refuses a merge commit.
+- **Caution:** At `github`, `integration batch` pushes to `origin/main`. The name "batch" does not show it. The agent class of `record` is denied, because the allowlist of the contract does not name it.
 - **Output:** `--json` on `status` only.
-- **Exit codes:** `watch`: 0 green, 1 red, 2 no run or `gh` failed, 10. `status`: 0 clean, 1 not clean, 2 root or store absent, 10. `record-pr` and `batch`: 0, 1 refused or not green, 2 git or `gh` failure, 10.
+- **Exit codes:** `watch`: 0 green, 1 red, 2 no run or `gh` failed, 10. `status`: 0 clean, 1 not clean, 2 root or store absent, 10. `record-pr`, `record` and `batch`: 0, 1 refused or not green, 2 git or `gh` failure, 10. A policy file that does not parse, or a `main_source` word that is not `github` or `local`, exits `2` at `batch`, `record-pr` and `record`. The key never falls back to `github`.
 - **Called by:** the operator and console at the wave boundary. `status` is a core verb that is always available.
 - **Policy conformance:** CD-30: not in `--help`. CD-12: `batch` and `record-pr` are not standard verbs. Help text differs: the registry summary omits `status` and `--main-red-fix`.
 
@@ -495,6 +505,9 @@ evolve ship --push-only
 - **What it does:** The one sanctioned way to commit and push work. It enforces the gates and writes the ledger.
 - **How it works:** `internal/phases/ship` stages the files, checks the attestations (the commit gate for the manual class), commits and pushes. For the release class it also tags. `--pr` then opens the pull request through `gh`. Logs go to stderr.
 - **Effect and safety:** WRITES-GIT and WRITES-REMOTE (push, and a PR with `--pr`). `--dry-run` runs the checks only. The manual class asks for a confirmation unless `--auto-confirm` is set (refused inside an LLM cell). The emergency bypass flags are recorded. `--push-only` checks provenance.
+- **At `local`:** With `integration.main_source: local`, the manual class commits on its branch and pushes nothing. It logs that the branch stays in the hub store. The ship reads the key from the policy of the worktree that holds `main` in the hub. It does not read the policy of the worktree where it runs. So a unit worktree on an older main cannot push.
+  - With no worktree on `main`, the ship reads its own policy.
+  - A policy file that does not parse, or a `main_source` word that is not `github` or `local`, refuses the ship (exit 1).
 - **Output:** No `--json`. Logs on stderr.
 - **Exit codes:** 0 OK, 1 failure (also a flag parse error), 2 integrity, 127 missing binary.
 - **Called by:** the loop (ship phase), the operator (`--class manual`) and the `evo:commit` skill.

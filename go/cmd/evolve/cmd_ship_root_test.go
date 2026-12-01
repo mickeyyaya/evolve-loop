@@ -131,15 +131,21 @@ func TestRunShipCmd_PassesTheFlagsAndTheStreamsToShip(t *testing.T) {
 	root := t.TempDir()
 	stdin, stdout, stderr := strings.NewReader("in"), &bytes.Buffer{}, &bytes.Buffer{}
 
+	localRoot := shipRootWithPolicy(t, `{"integration":{"main_source":"local"}}`)
+
 	runShipCmd([]string{"--class", "manual", "--dry-run", "--bypass-commit-gate", "--bypass-prefix-gate", "--project-root", root, "feat: x"}, stdin, stdout, stderr)
 	runShipCmd([]string{"--push-only", "--project-root", root}, nil, io.Discard, io.Discard)
+	runShipCmd([]string{"--class", "manual", "--project-root", localRoot, "feat: y"}, nil, io.Discard, io.Discard)
 
-	if len(*calls) != 2 {
-		t.Fatalf("ship calls = %d, want 2", len(*calls))
+	if len(*calls) != 3 {
+		t.Fatalf("ship calls = %d, want 3", len(*calls))
 	}
-	manual, pushOnly := (*calls)[0], (*calls)[1]
+	manual, pushOnly, local := (*calls)[0], (*calls)[1], (*calls)[2]
 	if manual.Class != ship.ClassManual || manual.CommitMessage != "feat: x" || !manual.DryRun || !manual.BypassCommitGate || !manual.BypassPrefixGate || manual.PushOnly {
 		t.Errorf("manual options = %+v", manual)
+	}
+	if manual.MainSource != "github" || local.MainSource != "local" {
+		t.Errorf("MainSource = %q and %q, want github by default and local from the policy", manual.MainSource, local.MainSource)
 	}
 	if manual.Stdin != stdin || manual.Stdout != stdout || manual.Stderr != stderr || manual.Signals == nil {
 		t.Errorf("the streams and the Center must reach ship: %+v", manual)

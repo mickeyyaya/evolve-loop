@@ -1034,6 +1034,33 @@ This section holds the durable reasons that the strip removed from the group 4 f
 
 The measurements and the reasons are in the package note. The new package is not in `go/.darwin-set`. `TestCmdEvolveTests_StartNoNestedGoTestOfThePackage` fails when a test of this package runs an overlay build of it again. The test `TestCLIContract_AlwaysVerbsWriteNothing` and the other contract tests stay here.
 
+## The local landing wiring (`cmd_integration_local.go`, ADR-0177 slice S1)
+
+- **The resolver.** `mainSourceOf(projectRoot)` is the one reader of `integration.main_source`. It reads the key from the hub, and not from the root that it receives. `hubRootOf` asks `integration.MainPlane` for the worktree that holds `main`, and `policyMainSource` loads the policy of that worktree. `evolve integration batch`, the two record verbs, the ratchet record, `evolve wave next` and `evolve ship` call it. So each reader takes the source of the hub, also when it runs in a unit worktree whose policy says `github` or says nothing.
+  - The reason: a unit worktree that is based on an older main has a policy that says `github` or says nothing. A reader that used its own root can then push GitHub main when the hub says `local`.
+  - When no worktree holds `main`, or the root has no `.git`, the reader uses the policy of its own root. When git cannot list the worktrees, the reader refuses.
+  - It returns the error of a policy file that does not parse and the error of an unknown word. The key has one failure policy: it refuses and never falls back to `github`.
+  - Pinned by `TestEveryMainSourceReaderRunFromAUnitWorktreeTakesTheLocalSourceOfTheHub`. It runs the six readers from a unit worktree while the hub says `local`. The policy of the unit says `github`, lacks the key, or is absent.
+  - `batchVerb` and `recordBranchVerb` call it first.
+  - `recordPRVerb` and the ratchet record call `integrationEnv.trainFor`, which calls it and returns its error.
+  - So a policy that is bad exits `2` in each verb, and a record by branch at `github` exits `1`.
+  - `integrationEnv.train` takes the source as a parameter and reads no policy for it.
+  - Pinned by `TestEveryMainSourceReaderRefusesACorruptPolicyAndAnUnknownWord`.
+- **The train.** `integrationEnv.train` stays the one place that builds `integration.Train`. It asks `trainPorts` for the ports of the source, and `TestIntegrationTrainIsBuiltOnlyBehindTheStopGate` keeps that rule. The composition root is the one place that chooses between the sources. `Train` holds no mode word.
+  - At `local`, `localPorts` gives `LocalCI` as the `CI` and the `MainCI`. It gives `LocalMain` as the `Main`, `RecordHost` as the `Host` and `LocalSync` as the `Sync`. It gives no head CI. It also builds the `L2` layer with no `Pack` and with the stage `enforce`. `LocalCI` runs the pack once for each batch.
+  - At `github`, `FetchSync` is the `Sync`, and `L2` keeps its pack.
+  - Pinned by `TestTrainForChoosesThePortsOfTheMainSource`.
+  - The stop gate still wraps the `CI` and the `Main`. So a main-red stop holds a local landing as it holds a GitHub landing.
+  - `localCI` reads the pack from `integration.L2Pack` over `l2Checkout`. So the floor of a landing and the pack of the prefix layer have one list.
+  - A dry run swaps the `MainCI` for `LocalPeek` (`peekMainCI`).
+- **`evolve integration record --branch B (--reviewed | --class NAME)`.** `recordBranchVerb` writes the record of a branch with `Train.RecordBranch`. It shares `recordBinder` with `record-pr`. Pinned by `TestRecordBranchWritesBranchKeyedRecord`, `TestRecordBranchRefusesAMergeCommit` and `TestRecordBranchRefusesTheGitHubSourceAndBadArguments`.
+- **`evolve wave next`.** `checkWaveMainSource` runs after the policy parse of `loadWaveInputs`, so the rebuild remedy for an unknown policy key still comes first. At `local` it refuses with the code `main_source_local` (exit 3) in a real run and in a dry run. Pinned by `TestWaveNextRefusesLocalSourceBeforeLaneSupport`.
+- **`evolve ship`.** `runShipCmd` sets `ship.Options.MainSource` through `resolveShipMainSource`. An unreadable policy or an unknown word refuses the ship with exit 1.
+  - `resolveShipMainSource` calls `mainSourceOf`, so the ship reads the key from the hub like each other reader.
+  - `resolveShipPlan` refuses `--pr` with exit 10 and `errShipPrAtLocalSource` when the hub main source is `local`. `openShipPr` runs `gh pr create`, and GitHub receives only official releases (ADR-0177). The refusal runs before the branch is read. Pinned by `TestResolveShipPlan_RefusesThePullRequestWhereTheHubMainSourceIsLocal` and `TestRefuseShipPrAtLocalSource_RefusesOnlyAPullRequestAtTheLocalSource`.
+  - Pinned by `TestHubMainSource_ReadsThePolicyOfTheHubAndNotOfTheUnitWorktree`, `TestHubMainSource_RefusesWhenTheHubPolicyIsBadEvenIfTheUnitPolicyIsGood`, `TestRunShipCmd_AUnitWorktreeOfAGithubPolicyTakesTheLocalSourceOfTheHub` and `TestShipManualAtLocalSourceCommitsWithoutPush`.
+- **The journey.** `TestIntegrationBatchLocalJourney` lands a PR-keyed record and a branch-keyed record in a temp hub with policy `local`. The `gh` fake gets no call. The main ref moves by one fast-forward of two composed commits. Each record gets `landed_local`, and the new head gets a green verdict record.
+
 ## The resume identity parameter (W2.2)
 
 `evolve cycle resume` and `evolve loop --resume` take `--accept-identity-change`. The parameter lets a resume go on when the phase graph, the phase contracts or the policy changed since the cycle started. The ledger records the override. `resumeIdentityConfig` reads `resume.identity.stage` from the policy and wires the identity computer into the orchestrator ([internal-core](internal-core.md#resume-identity-w22)).

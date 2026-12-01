@@ -27,6 +27,7 @@ type PRHost interface {
 	State(ctx context.Context, pr int) (PRState, error)
 	OpenBatches(ctx context.Context) ([]int, error)
 	HeadOID(ctx context.Context, pr int) (string, error)
+	Spend(root string, rec DeliverableRecord) error
 }
 
 type InboxFunc func(ctx context.Context, ids []string) ([]string, error)
@@ -46,6 +47,7 @@ type Train struct {
 	MainRedFix  bool
 	Progress    func(Step)
 	PullRefWait time.Duration
+	Sync        MainSync
 }
 
 type headWatcher interface {
@@ -68,11 +70,12 @@ const (
 
 type Refusal struct {
 	PR     int
+	Branch string
 	Reason string
 }
 
 func (r *Refusal) Error() string {
-	return fmt.Sprintf("integration: PR #%d %s", r.PR, r.Reason)
+	return fmt.Sprintf("integration: %s %s", r.label(), r.Reason)
 }
 
 func (t Train) ReadyPRs(ctx context.Context) ([]int, error) { return t.Host.Ready(ctx) }
@@ -84,7 +87,7 @@ func (t Train) Plan(ctx context.Context, prs []int) (Plan, error) {
 	}
 	recs = orderRecords(recs)
 	plan := Plan{Order: refsOf(recs)}
-	if err := t.sync(ctx, plan.Order); err != nil {
+	if err := t.Sync.Sync(ctx, plan.Order); err != nil {
 		return Plan{}, err
 	}
 	if err := t.verifyHeads(ctx, recs); err != nil {
@@ -144,11 +147,25 @@ func refsOf(recs []DeliverableRecord) []int {
 	return refs
 }
 
+func prHeadRef(pr int) string { return "refs/evolve/pr/" + strconv.Itoa(pr) }
+
 func (t Train) prHead(ctx context.Context, pr int) (string, error) {
-	git := t.Composer.Repo
-	out, err := git.Git(ctx, git.Dir, "", "rev-parse", "--verify", "refs/evolve/pr/"+strconv.Itoa(pr)+"^{commit}")
+	return t.headOf(ctx, prHeadRef(pr), fmt.Sprintf("PR #%d", pr))
+}
+
+func (t Train) recHead(ctx context.Context, rec DeliverableRecord) (string, error) {
+	head, err := t.headOf(ctx, rec.HeadRef(), rec.Label())
 	if err != nil {
-		return "", fmt.Errorf("integration: read the head of PR #%d: %w", pr, err)
+		return "", t.Sync.Unheld(rec, err)
+	}
+	return head, nil
+}
+
+func (t Train) headOf(ctx context.Context, ref, label string) (string, error) {
+	git := t.Composer.Repo
+	out, err := git.Git(ctx, git.Dir, "", "rev-parse", "--verify", ref+"^{commit}")
+	if err != nil {
+		return "", fmt.Errorf("integration: read the head of %s: %w", label, err)
 	}
 	return strings.TrimSpace(out), nil
 }
@@ -156,19 +173,24 @@ func (t Train) prHead(ctx context.Context, pr int) (string, error) {
 func (t Train) verifyHeads(ctx context.Context, recs []DeliverableRecord) error {
 	var refusals []error
 	for _, rec := range recs {
-		head, err := t.prHead(ctx, rec.PR)
+		head, err := t.recHead(ctx, rec)
+		var refusal *Refusal
+		if errors.As(err, &refusal) {
+			refusals = append(refusals, err)
+			continue
+		}
 		if err != nil {
 			return err
 		}
 		if head != rec.Commits[len(rec.Commits)-1].SHA {
-			refusals = append(refusals, &Refusal{PR: rec.PR, Reason: "head moved since its review was recorded: record the review again"})
+			refusals = append(refusals, &Refusal{PR: rec.Ref(), Branch: rec.Branch, Reason: "head moved since its review was recorded: record the review again"})
 		}
 	}
 	return errors.Join(refusals...)
 }
 
 func (t Train) movedHeads(ctx context.Context, recs []DeliverableRecord) ([]*Ejection, error) {
-	if err := t.sync(ctx, refsOf(recs)); err != nil {
+	if err := t.Sync.Sync(ctx, refsOf(recs)); err != nil {
 		return nil, err
 	}
 	var moved []*Ejection
@@ -185,7 +207,7 @@ func (t Train) movedHeads(ctx context.Context, recs []DeliverableRecord) ([]*Eje
 }
 
 func (t Train) headEjection(ctx context.Context, rec DeliverableRecord, landed bool) (*Ejection, error) {
-	head, err := t.prHead(ctx, rec.PR)
+	head, err := t.recHead(ctx, rec)
 	if err != nil {
 		return nil, err
 	}
@@ -200,7 +222,7 @@ func (t Train) headEjection(ctx context.Context, rec DeliverableRecord, landed b
 	git := t.Composer.Repo
 	out, err := git.Git(ctx, git.Dir, "", "rev-list", "--reverse", "--end-of-options", head, "^"+from)
 	if err != nil {
-		return nil, fmt.Errorf("integration: list the commits of PR #%d that did not land: %w", rec.PR, err)
+		return nil, fmt.Errorf("integration: list the commits of %s that did not land: %w", rec.Label(), err)
 	}
 	reason := fmt.Errorf("the head moved from %s to %s while the batch ran; the commits that did not land: %s", last, head, strings.Join(strings.Fields(out), " "))
 	return withErr(ejectionOf(rec, CauseHead), reason), nil
@@ -210,13 +232,13 @@ func (t Train) records(prs []int) ([]DeliverableRecord, error) {
 	var recs []DeliverableRecord
 	var refusals []error
 	for _, n := range prs {
-		rec, ok := FindPRRecord(t.Root, n)
+		rec, ok := FindConsoleRecord(t.Root, n)
 		if !ok {
 			refusals = append(refusals, &Refusal{PR: n, Reason: "has no recorded review binding"})
 			continue
 		}
 		if err := checkComposable(rec); err != nil {
-			refusals = append(refusals, &Refusal{PR: n, Reason: "has an unsound review binding: " + err.Error()})
+			refusals = append(refusals, &Refusal{PR: n, Branch: rec.Branch, Reason: "has an unsound review binding: " + err.Error()})
 			continue
 		}
 		recs = append(recs, rec)
@@ -236,28 +258,6 @@ func orderRecords(recs []DeliverableRecord) []DeliverableRecord {
 		ordered = append(ordered, byID[d.ID])
 	}
 	return ordered
-}
-
-func (t Train) sync(ctx context.Context, prs []int) error {
-	git := t.Composer.Repo
-	if _, err := git.Git(ctx, git.Dir, "", "fetch", "-q", "origin", "+"+branchRef(mainBranch)+":"+refMain); err != nil {
-		return fmt.Errorf("integration: fetch origin main: %w", err)
-	}
-	for _, n := range prs {
-		if err := t.fetchPRHead(ctx, n); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (t Train) fetchPRHead(ctx context.Context, pr int) error {
-	git := t.Composer.Repo
-	num := strconv.Itoa(pr)
-	if _, err := git.Git(ctx, git.Dir, "", "fetch", "-q", "origin", "+refs/pull/"+num+"/head:refs/evolve/pr/"+num); err != nil {
-		return fmt.Errorf("integration: fetch the head of PR #%d: %w", pr, err)
-	}
-	return nil
 }
 
 func (t Train) dryCompose(ctx context.Context, recs []DeliverableRecord, base string) ([]DeliverableRecord, []*Ejection, error) {
@@ -297,7 +297,7 @@ func (t Train) Land(ctx context.Context, p Plan) (Outcome, error) {
 	var errs []error
 	var out Outcome
 	for _, e := range p.Ejected {
-		errs = append(errs, t.Host.Comment(ctx, e.PR, Brief(e)))
+		errs = append(errs, t.Host.Comment(ctx, e.Ref(), Brief(e)))
 		out.Ejected = append(out.Ejected, e.Ref())
 	}
 	if len(p.Kept) > 0 {
@@ -325,10 +325,10 @@ func (t Train) settle(ctx context.Context, p Plan, out Outcome) ([]string, error
 	var errs []error
 	var inbox []string
 	for _, rec := range p.Kept {
-		if via, ok := out.Via[rec.PR]; ok {
+		if via, ok := out.Via[rec.Ref()]; ok {
 			moved, err := t.finish(ctx, rec, via)
 			inbox, errs = append(inbox, moved...), append(errs, err)
-		} else if slices.Contains(out.OnMain, rec.PR) {
+		} else if slices.Contains(out.OnMain, rec.Ref()) {
 			moved, err := t.closeLanded(ctx, rec)
 			inbox, errs = append(inbox, moved...), append(errs, err)
 		}
@@ -341,11 +341,11 @@ func (t Train) settle(ctx context.Context, p Plan, out Outcome) ([]string, error
 }
 
 func (t Train) closeLanded(ctx context.Context, rec DeliverableRecord) ([]string, error) {
-	return t.complete(ctx, rec, func() error { return t.Host.Close(ctx, rec.PR, alreadyLanded) })
+	return t.complete(ctx, rec, func() error { return t.Host.Close(ctx, rec.Ref(), alreadyLanded) })
 }
 
 func (t Train) finish(ctx context.Context, rec DeliverableRecord, via int) ([]string, error) {
-	if err := t.sync(ctx, []int{rec.PR}); err != nil {
+	if err := t.Sync.Sync(ctx, []int{rec.Ref()}); err != nil {
 		return nil, err
 	}
 	ej, err := t.headEjection(ctx, rec, true)
@@ -353,10 +353,10 @@ func (t Train) finish(ctx context.Context, rec DeliverableRecord, via int) ([]st
 		return nil, err
 	}
 	if ej == nil {
-		return t.complete(ctx, rec, func() error { return t.Host.Close(ctx, rec.PR, landedNote(via)) })
+		return t.complete(ctx, rec, func() error { return t.Host.Close(ctx, rec.Ref(), landedNote(via)) })
 	}
-	moved, err := t.complete(ctx, rec, func() error { return t.Host.Comment(ctx, rec.PR, Brief(ej)) })
-	return moved, errors.Join(err, &Refusal{PR: rec.PR, Reason: "head moved after the landing: its new commits did not land, and the PR stays open"})
+	moved, err := t.complete(ctx, rec, func() error { return t.Host.Comment(ctx, rec.Ref(), Brief(ej)) })
+	return moved, errors.Join(err, &Refusal{PR: rec.Ref(), Branch: rec.Branch, Reason: "head moved after the landing: its new commits did not land, and the PR stays open"})
 }
 
 func (t Train) complete(ctx context.Context, rec DeliverableRecord, act func() error) ([]string, error) {
@@ -367,7 +367,7 @@ func (t Train) complete(ctx context.Context, rec DeliverableRecord, act func() e
 	if err := act(); err != nil {
 		return moved, err
 	}
-	return moved, t.spend(rec)
+	return moved, t.Host.Spend(t.Root, rec)
 }
 
 func (t Train) closeInbox(ctx context.Context, rec DeliverableRecord) ([]string, error) {
@@ -384,9 +384,9 @@ func (t Train) closeInbox(ctx context.Context, rec DeliverableRecord) ([]string,
 func (t Train) eject(ctx context.Context, rec DeliverableRecord, cause error) error {
 	var ej *Ejection
 	if !errors.As(cause, &ej) {
-		ej = &Ejection{PR: rec.PR, Cause: CauseCI, Err: cause}
+		ej = withErr(ejectionOf(rec, CauseCI), cause)
 	}
-	return t.Host.Comment(ctx, rec.PR, Brief(ej))
+	return t.Host.Comment(ctx, rec.Ref(), Brief(ej))
 }
 
 type batcher struct {
@@ -500,7 +500,7 @@ func Brief(e *Ejection) string {
 const pullRefPollInterval = 200 * time.Millisecond
 
 func (t Train) Record(ctx context.Context, pr int, bind Binder) (string, error) {
-	if err := t.sync(ctx, []int{pr}); err != nil {
+	if err := t.Sync.Sync(ctx, []int{pr}); err != nil {
 		return "", err
 	}
 	if t.Host != nil {
@@ -550,7 +550,7 @@ func (t Train) waitPullRef(ctx context.Context, pr int, headOID string) error {
 		if err := sleepContext(ctx, min(remaining, pullRefPollInterval)); err != nil {
 			return err
 		}
-		if err := t.fetchPRHead(ctx, pr); err != nil {
+		if err := fetchPRHead(ctx, t.Composer.Repo, pr); err != nil {
 			return err
 		}
 	}
@@ -620,10 +620,14 @@ func (r Repo) runner() sysexec.RunFunc {
 }
 
 func (t Train) prCommits(ctx context.Context, pr int) ([]CommitIdentity, error) {
+	return t.commitsOf(ctx, prHeadRef(pr), &Refusal{PR: pr})
+}
+
+func (t Train) commitsOf(ctx context.Context, headRef string, who *Refusal) ([]CommitIdentity, error) {
 	repo := t.Composer.Repo
-	out, err := repo.Git(ctx, repo.Dir, "", "rev-list", "--reverse", "--parents", "refs/evolve/main..refs/evolve/pr/"+strconv.Itoa(pr))
+	out, err := repo.Git(ctx, repo.Dir, "", "rev-list", "--reverse", "--parents", refMain+".."+headRef)
 	if err != nil {
-		return nil, fmt.Errorf("integration: list the commits of PR #%d: %w", pr, err)
+		return nil, fmt.Errorf("integration: list the commits of %s: %w", who.label(), err)
 	}
 	var commits []CommitIdentity
 	for _, line := range strings.Split(out, "\n") {
@@ -633,14 +637,14 @@ func (t Train) prCommits(ctx context.Context, pr int) ([]CommitIdentity, error) 
 		}
 		sha := fields[0]
 		if len(fields) > 2 {
-			return nil, &Refusal{PR: pr, Reason: noBindingPrefix + mergeReason(sha, fields[1:])}
+			return nil, who.with(noBindingPrefix + who.mergeReason(sha, fields[1:]))
 		}
 		names, err := repo.Git(ctx, repo.Dir, "", "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", "--end-of-options", sha)
 		if err != nil {
 			return nil, fmt.Errorf("integration: read the files of %s: %w", sha, err)
 		}
 		if strings.TrimSpace(names) == "" {
-			return nil, &Refusal{PR: pr, Reason: noBindingPrefix + "commit " + ShortSHA(sha) + " changes nothing. Next: put the other commits on a new branch from origin/main without it."}
+			return nil, who.with(noBindingPrefix + "commit " + ShortSHA(sha) + " changes nothing. Next: put the other commits on a new branch from " + t.Sync.Base() + " without it.")
 		}
 		parent, err := repo.Git(ctx, repo.Dir, "", "rev-parse", sha+"^")
 		if err != nil {
@@ -653,7 +657,7 @@ func (t Train) prCommits(ctx context.Context, pr int) ([]CommitIdentity, error) 
 		commits = append(commits, CommitIdentity{SHA: sha, BaseSHA: strings.TrimSpace(parent), PatchID: patch})
 	}
 	if len(commits) == 0 {
-		return nil, fmt.Errorf("integration: PR #%d has no commits on main", pr)
+		return nil, fmt.Errorf("integration: %s has no commits on main", who.label())
 	}
 	return commits, nil
 }

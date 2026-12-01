@@ -39,7 +39,10 @@ type ratchetRecordRequest struct {
 var ratchetRecord = recordRatchetPR
 
 func recordRatchetPR(req ratchetRecordRequest) (string, error) {
-	train, _ := req.env.train(req.root, req.warn)
+	train, err := req.env.trainFor(req.root, req.warn)
+	if err != nil {
+		return "", err
+	}
 	return train.Record(context.Background(), req.pr, req.bind)
 }
 

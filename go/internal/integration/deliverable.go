@@ -34,6 +34,8 @@ type DeliverableRecord struct {
 	Schema      string           `json:"schema"`
 	Source      string           `json:"source,omitempty"`
 	PR          int              `json:"pr,omitempty"`
+	Branch      string           `json:"branch,omitempty"`
+	Landed      *LocalLanding    `json:"landed_local,omitempty"`
 	Wave        string           `json:"wave"`
 	Cycle       int              `json:"cycle"`
 	Trailer     string           `json:"trailer"`
@@ -87,6 +89,8 @@ func (r DeliverableRecord) identityMissing() []string {
 		return r.laneMissing()
 	case SourceConsolePR:
 		return r.consoleMissing()
+	case SourceConsoleBranch:
+		return r.branchMissing()
 	}
 	return []string{"a known source (got " + strconv.Quote(r.Source) + ")"}
 }
@@ -129,18 +133,26 @@ func (r DeliverableRecord) bindingErr() error {
 	return nil
 }
 
-func (r DeliverableRecord) Console() bool { return r.Source == SourceConsolePR }
+func (r DeliverableRecord) Console() bool {
+	return r.Source == SourceConsolePR || r.Source == SourceConsoleBranch
+}
 
 func (r DeliverableRecord) Ref() int {
-	if r.Console() {
+	switch r.Source {
+	case SourceConsolePR:
 		return r.PR
+	case SourceConsoleBranch:
+		return BranchRef(r.Branch)
 	}
 	return r.Cycle
 }
 
 func (r DeliverableRecord) Label() string {
-	if r.Console() {
+	switch r.Source {
+	case SourceConsolePR:
 		return "PR #" + strconv.Itoa(r.PR)
+	case SourceConsoleBranch:
+		return "branch " + r.Branch
 	}
 	return "cycle " + strconv.Itoa(r.Cycle)
 }
@@ -175,8 +187,11 @@ func (r DeliverableRecord) Deliverable() Deliverable {
 }
 
 func (r DeliverableRecord) id() string {
-	if r.Console() {
+	switch r.Source {
+	case SourceConsolePR:
 		return "pr-" + strconv.Itoa(r.PR)
+	case SourceConsoleBranch:
+		return "branch-" + r.Branch
 	}
 	return "cycle-" + strconv.Itoa(r.Cycle)
 }
@@ -194,8 +209,11 @@ func PRRecordPath(dir string, pr int) string {
 }
 
 func (r DeliverableRecord) path(dir string) string {
-	if r.Console() {
+	switch r.Source {
+	case SourceConsolePR:
 		return PRRecordPath(dir, r.PR)
+	case SourceConsoleBranch:
+		return BranchRecordPath(dir, r.Branch)
 	}
 	return RecordPath(dir, r.Cycle)
 }
@@ -366,8 +384,11 @@ func HasSourcePR(message string, pr int) bool {
 }
 
 func (r DeliverableRecord) OwnsMessage(message string) bool {
-	if r.Console() {
+	switch r.Source {
+	case SourceConsolePR:
 		return HasSourcePR(message, r.PR)
+	case SourceConsoleBranch:
+		return HasSourceBranch(message, r.Branch)
 	}
 	return HasCycleTrailer(message, r.Cycle)
 }

@@ -2,6 +2,7 @@
 
 - **Status:** Accepted (2026-10-20). The operator chose "windows + on-demand". The window stays off until `fleet.integration.stage` is `enforce` (ADR-0147).
 - **Plan:** [pr-merge-latency-2026-10](../../plans/pr-merge-latency-2026-10.md). **Research:** [wave-latency-2026-10](../../research/wave-latency-2026-10.md) §6, [latency-gates-2026-10](../../research/latency-gates-2026-10.md). **Design:** [internal-mergewindow.md](../packages/internal-mergewindow.md).
+- **Amended by (proposed):** [ADR-0177](0177-the-pipeline-lands-and-verifies-locally-and-github-receives-only-official-releases.md) (2026-12-01, proposed). At `integration.main_source: local`, a unit has no PR. The window rule and the boundary rule apply to the local landing, and a unit that the console records by its branch lands through it. Slice S1 of the plan builds the record by branch.
 - **Relates to:** [ADR-0144](0144-latency-is-gated-by-invariants-at-merge-and-by-trends-on-main.md), which gates latency fixes at merge. ADR-0147 (`docs/architecture/adr/0147-the-wave-orchestrator-owns-integration-and-decides-when-the-wave-reaches-main.md`, from the branch `docs/wave-integration`) is the prerequisite: at `fleet.integration.stage: enforce` the wave orchestrator owns integration and no lane writes `main`. ADR-0147 is Proposed until its PR merges.
 - **Evidence:**
   - Green PRs waited 61 PR-hours for a boundary over #979 to #1005. The median wait was 1.2 h, and the maximum was 9.6 h (plan F2).

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -11,6 +12,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/ledger"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phases/ship"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
@@ -60,16 +62,15 @@ func runShipCmd(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if pluginRoot == "" {
 		pluginRoot = os.Getenv("EVOLVE_PLUGIN_ROOT")
 	}
-	prBranch, prRc := resolveShipPrBranch(pr, class, pushOnly, projectRoot, stderr)
-	if prRc != 0 {
-		return prRc
+	plan, planRc := resolveShipPlan(shipPlanRequest{pr: pr, class: class, pushOnly: pushOnly, root: projectRoot}, stderr)
+	if planRc != 0 {
+		return planRc
 	}
 	signals, closeSignals := shipRootSignals(projectRoot, stderr)
 	defer closeSignals()
 	if autoConfirm != "" && !dryRun {
-		if err := newBypassAuditor(paths.EvolveDirOf(projectRoot), signals, stderr).record(bypassAutoConfirm, autoConfirm, "runShipCmd"); err != nil {
-			fmt.Fprintf(stderr, "evolve ship: %v\n", err)
-			return 1
+		if auditRc := (shipAudit{root: projectRoot, signals: signals, stderr: stderr}).autoConfirm(autoConfirm); auditRc != 0 {
+			return auditRc
 		}
 	}
 
@@ -81,6 +82,7 @@ func runShipCmd(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		BypassPrefixGate: bypassPrefixGate,
 		PushOnly:         pushOnly,
 		AutoConfirm:      autoConfirm,
+		MainSource:       plan.mainSource,
 		ProjectRoot:      projectRoot,
 		PluginRoot:       pluginRoot,
 		Stdin:            stdin,
@@ -102,9 +104,69 @@ func runShipCmd(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return int(ship.ExitFailure)
 	}
 	if pr.enabled && !dryRun && res.ExitCode == ship.ExitOK {
-		return openShipPr(pr, projectRoot, prBranch, fs.Arg(0), stdout, stderr)
+		return openShipPr(pr, projectRoot, plan.prBranch, fs.Arg(0), stdout, stderr)
 	}
 	return int(res.ExitCode)
+}
+
+type shipPlanRequest struct {
+	pr       shipPrRequest
+	class    string
+	pushOnly bool
+	root     string
+}
+
+type shipPlan struct {
+	prBranch   string
+	mainSource string
+}
+
+var errShipPrAtLocalSource = errors.New("--pr is refused while integration.main_source is local: GitHub receives only official releases (ADR-0177)")
+
+func refuseShipPrAtLocalSource(pr shipPrRequest, mainSource string) error {
+	if pr.enabled && mainSource == policy.MainSourceLocal {
+		return errShipPrAtLocalSource
+	}
+	return nil
+}
+
+func resolveShipPlan(req shipPlanRequest, stderr io.Writer) (shipPlan, int) {
+	mainSource, rc := resolveShipMainSource(req.root, stderr)
+	if rc != 0 {
+		return shipPlan{}, rc
+	}
+	if err := refuseShipPrAtLocalSource(req.pr, mainSource); err != nil {
+		fmt.Fprintf(stderr, "evolve ship: %v\n", err)
+		return shipPlan{}, shipPrRefusedExit
+	}
+	prBranch, rc := resolveShipPrBranch(req.pr, req.class, req.pushOnly, req.root, stderr)
+	if rc != 0 {
+		return shipPlan{}, rc
+	}
+	return shipPlan{prBranch: prBranch, mainSource: mainSource}, 0
+}
+
+type shipAudit struct {
+	root    string
+	signals *signalcenter.Center
+	stderr  io.Writer
+}
+
+func (a shipAudit) autoConfirm(reason string) int {
+	if err := newBypassAuditor(paths.EvolveDirOf(a.root), a.signals, a.stderr).record(bypassAutoConfirm, reason, "runShipCmd"); err != nil {
+		fmt.Fprintf(a.stderr, "evolve ship: %v\n", err)
+		return 1
+	}
+	return 0
+}
+
+func resolveShipMainSource(projectRoot string, stderr io.Writer) (string, int) {
+	source, err := mainSourceOf(projectRoot)
+	if err != nil {
+		fmt.Fprintf(stderr, "evolve ship: %v\n", err)
+		return "", 1
+	}
+	return source, 0
 }
 
 func validShipArgs(fs *flag.FlagSet, pushOnly bool, stderr io.Writer) bool {
