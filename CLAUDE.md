@@ -47,6 +47,7 @@ This digest has the facts that each agent must have when it starts. The full rul
 - Never duplicate logic, settings or prose. Keep each in one home, and generate each copy from it.
 - Record each issue, alert or mistake through issue-record. Capture its evidence by code before the fix, and cite that evidence for each fact.
 - Each skill of this project runs unchanged on every LLM CLI, takes its scope as parameters, and carries its eval set and its verification section.
+- MUST: measure latency per layer, from each LLM call and API to each CUJ, with static tests and critical paths; measure changes in real waves.
 
 The full rule set is in [guidance/index.md](guidance/index.md). Run `evolve guidance index --audience <you>` to list the rules of your case.
 <!-- GENERATED:guidance-l0 END -->

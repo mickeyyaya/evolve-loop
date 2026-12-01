@@ -502,6 +502,26 @@
         "failures": []
       },
       "enforced_by": []
+    },
+    {
+      "id": "latency-measured-layer-by-layer",
+      "layer": "L0",
+      "kind": "rule",
+      "summary": "MUST: measure latency per layer, from each LLM call and API to each CUJ, with static tests and critical paths; measure changes in real waves.",
+      "bytes": 974,
+      "path": "guidance/rules/latency-measured-layer-by-layer.md",
+      "audience": [
+        "all"
+      ],
+      "families": [],
+      "phases": [],
+      "triggers": {
+        "paths": [],
+        "actions": [],
+        "tasks": [],
+        "failures": []
+      },
+      "enforced_by": []
     }
   ]
 }

@@ -61,6 +61,60 @@ its own task for an hour because it did not understand a process. None of these 
 defect in the change. Design and components:
 [ADR-0106](../architecture/adr/0106-logic-first-delivery.md).*
 
+## 0.1 Latency measurement: a MUST policy for each LLM and each change
+
+Each LLM agent on each CLI (the console, each phase agent, each reviewer and each builder) MUST obey this policy. It has no exception. The operator set it on 2026-12-02, in these words:
+
+> "You must create the hard rule that lock the latency from the smallest module by calculating the time for the api to generate the result. Then measuring the time takes across multiple modules and then the full functions from the system level. It must measure layer by layer to identify the critical path latency, you must strictly obey this rule and research to perfect this policy, this is the mandatory requirement, how we measure the time must be strictly static tests to cover the critical user journey from the high level view."
+>
+> "It's not just LLM api call, all the module / class api must have the static latency measurement as part of testing flow and including in the test coverage."
+>
+> "You must know how much time reduced with real data generated from the loop for each of your changes."
+>
+> "You must measure the loop time after the major changes by actually running the loop."
+
+**The rules.**
+
+- **M1. Measure each layer.**
+  - L0 is one LLM API call. It is the time from the dispatch to the first output and to the last output, with the tokens in and out. L0 is also each smallest timed unit: one gate step, one test or tool run, and one lock wait.
+  - L1 is each exported API of each module and each class.
+  - L2 is a phase (scout, triage, tdd, build, audit or ship) with its gates.
+  - L3 is a cycle, which is one lane.
+  - L4 is the system, seen from the high level: each critical user journey (CUJ), for example "an inbox item is filed, and it lands on the local main", and a wave.
+- **M2. Measure only with code.** Each number comes from code: a signal, a record, a verb or a test. An estimate of an LLM is not a measurement.
+- **M3. Give each API a latency test.**
+  - Each exported API has a static latency test in the normal test flow, with a budget.
+  - Latency coverage is a coverage metric. An exported API with no latency test is uncovered, as `apicover` counts an API with no test.
+  - New code has 100% latency coverage. The coverage of the existing tree has a ratchet that only goes up.
+- **M4. Find the critical path at each layer.**
+  - Code calculates the critical path of each layer from its measured segments. The critical path of a layer comes from the critical paths of the layer below it.
+  - Each segment shows its wall time and its self time, and its work and its wait (queue and lock). It also shows if it runs in series or in parallel.
+- **M5. Lock the latency.** Each layer has a budget and a ratchet that lets the latency go only down. A regression is a red gate that gives its reason.
+- **M6. Test from the CUJ down, with static tests.**
+  - Static tests are deterministic: they use fake clocks or recorded spans. They start at the CUJ and go down, layer by layer.
+  - They prove four things: each layer writes its timing, the segments nest, the calculation of the critical path is correct, and the budget check fires.
+  - Keep these deterministic tests apart from the statistical measurement of live waves.
+- **M7. Measure each change with real loop data.**
+  - Each change that touches a timed path gets a measured time before and after it. The data comes from real waves of the loop, not from a model and not from one batch.
+  - The record of a change gives the layer and the segment of the critical path that it moved. It also gives the delta with its sample count and its percentiles, and the baseline.
+  - Measure one change at a time: one enforce flip or one landing for each measured wave. Or run an A/B test on the same items, with the change on and off through configuration data.
+  - Write each result to the ledger of changes. Report a change with no measurement as "not measured". Never report it as a gain.
+- **M8. Measure before more feature work.**
+  - After a major change, run the loop. A small wave is enough. Each measured wave reports the time of each layer and the critical path against the baseline.
+  - Do not continue feature work without a measured wave.
+
+**The baseline.** `evolve wave latency --wave 194` gives 34 cycles and 107.8 h of lane time:
+
+| Phase | Share of lane time | Gates | Gate median |
+|---|---|---|---|
+| build | 49.2% | 77 | 18m48s |
+| ship | 27.0% | 0 | none |
+| audit | 18.7% | 60 | 16m15s |
+
+The lane time to a PASS was about 5 h. Wave 195 gave a ship share of 39.1%.
+
+**The status.** The ADR, the spec, the research dossier and the build slices of this policy are in progress on the branch `cl/latency-policy`. Until each gate exists, the console applies these rules by hand and reports each one.
+
 ## 1. Pipeline-integrity policy (highest severity)
 
 A **pipeline-integrity defect** is any defect that causes false cycle verdicts,
