@@ -18,6 +18,7 @@ type Observer struct {
 	Cycle         int
 	RunID         string
 	Source        string
+	Tokens        int
 	LongWaitAfter time.Duration
 }
 
@@ -81,6 +82,13 @@ func (o Observer) waitEvent(waited time.Duration, entry Standing, err error) sig
 func (o Observer) event(code signalcenter.Code, severity signalcenter.Severity, reason string, fields map[string]string) signalcenter.Event {
 	return signalcenter.Event{
 		Cycle: o.Cycle, RunID: o.RunID, Module: signalcenter.ModuleHost, Origin: "verifylock.Observer",
-		Kind: signalcenter.KindLoopWarning, Code: code, Severity: severity, Reason: reason, Fields: fields,
+		Kind: signalcenter.KindLoopWarning, Code: code, Severity: severity, Reason: reason, Fields: o.withTokens(fields),
 	}
+}
+
+func (o Observer) withTokens(fields map[string]string) map[string]string {
+	if o.Tokens > 0 {
+		fields["tokens"] = strconv.Itoa(o.Tokens)
+	}
+	return fields
 }

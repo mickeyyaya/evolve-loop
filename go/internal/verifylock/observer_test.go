@@ -150,6 +150,52 @@ func TestObserverAcquire_AWaiterPastTheLongWaitMarkEmitsOneLongWaitWarnWithTheHo
 	}
 }
 
+func TestObserverAcquire_TokensRideTheWaitAndHeldSignalsOnlyWhenAboveZero(t *testing.T) {
+	steppingClock(t, 100*time.Millisecond)
+	for _, tc := range []struct {
+		name   string
+		tokens int
+		want   string
+	}{{"a console k of 6", 6, "6"}, {"no tokens", 0, ""}} {
+		t.Run(tc.name, func(t *testing.T) {
+			center := signalcenter.New()
+			release, err := Observer{Signals: center, Source: "wave-suite", Tokens: tc.tokens}.Acquire(context.Background(), t.TempDir(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			release()
+			for _, e := range append(lockWaitEvents(center), eventsOf(center, signalcenter.CodeHostVerifyLockHeld)...) {
+				got, has := e.Fields["tokens"]
+				if got != tc.want || has != (tc.want != "") {
+					t.Errorf("%s fields = %v, want tokens %q present=%v", e.Code, e.Fields, tc.want, tc.want != "")
+				}
+			}
+		})
+	}
+}
+
+func TestObserverAcquire_TokensRideTheLongWaitSignal(t *testing.T) {
+	fastPolls(t, 20*time.Millisecond)
+	root := t.TempDir()
+	hold, err := Observer{Source: "acs-suite"}.Acquire(context.Background(), root, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	center := signalcenter.New()
+	done := make(chan func(), 1)
+	go func() {
+		release, _ := Observer{Signals: center, Source: "wave-suite", Tokens: 6, LongWaitAfter: 50 * time.Millisecond}.Acquire(context.Background(), root, nil)
+		done <- release
+	}()
+	waitFor(t, "the long-wait signal", func() bool { return len(eventsOf(center, signalcenter.CodeHostVerifyLockLongWait)) == 1 })
+	hold()
+	(<-done)()
+
+	if got := eventsOf(center, signalcenter.CodeHostVerifyLockLongWait)[0].Fields["tokens"]; got != "6" {
+		t.Errorf("long-wait tokens = %q, want 6", got)
+	}
+}
+
 func TestObserverAcquire_ANilCenterStillTakesTheLock(t *testing.T) {
 	release, err := Observer{Source: "acs-suite"}.Acquire(context.Background(), t.TempDir(), nil)
 	if err != nil {

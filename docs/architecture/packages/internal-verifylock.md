@@ -66,6 +66,7 @@ One `flock`, resident in the hub, is shared by every lane of a repository. LLM p
 - **No ticket is left behind.** Pinned by `TestAcquireAt_TheGrantRemovesTheWaitersOwnTicket` and `TestAcquireAt_ACancelledWaiterRemovesItsTicketAndReturnsTheContextError`.
 - **An unusable queue folder keeps the lock serialized.** Pinned by `TestAcquireAt_AnUnwritableQueueFolderFallsBackToTheUnorderedSerializedPollWithOneWarn` and `TestAcquireAt_AWaiterWhoseTicketVanishesFallsBackAndStillGetsTheLock`.
 - **The note names the position and the holder.** Pinned by `TestAcquireAt_TheNoteGivesTheWaitTheQueuePositionAndTheHolderPid`. The holder record is pinned by `TestAcquireAt_TheHolderRecordNamesThePidAndIsClearedAtRelease`.
+- **`Observer.Tokens` adds `tokens` to the lock events.** The wait, long-wait and held events carry the field `tokens` when `Tokens` is above 0. They do not carry it at 0, so a lane Observer keeps the fields that it had. Pinned by `TestObserverAcquire_TokensRideTheWaitAndHeldSignalsOnlyWhenAboveZero` and `TestObserverAcquire_TokensRideTheLongWaitSignal`.
 
 ## Findings
 

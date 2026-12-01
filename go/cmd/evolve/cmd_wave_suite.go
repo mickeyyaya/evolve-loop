@@ -28,6 +28,13 @@ func runWaveSuite(env waveEnv, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "%s%v\n", wavePrefix, err)
 		return cliExitIO
 	}
+	tokens := env.tokens
+	if tokens == nil {
+		tokens = &consoleTokens{}
+	}
+	k := tokens.procs(plane.root, stderr)
+	signals, closeSignals := newRoleSignalCenter("wave", plane.root, plane.evolveDir, stderr)
+	defer closeSignals()
 	live := waveLiveRuns(plane.evolveDir, env.now())
 	if len(live) > 0 {
 		holder, release, err := lanebudget.ClaimSuiteSlot(lanebudget.SuiteSlotPath(plane.evolveDir), os.Getpid())
@@ -41,14 +48,14 @@ func runWaveSuite(env waveEnv, args []string, stdout, stderr io.Writer) int {
 			return cliExitRefused
 		}
 		defer release()
-		unlock, lockErr := verifylock.Observer{Source: "wave-suite"}.Acquire(context.Background(), plane.root, stderr)
+		unlock, lockErr := verifylock.Observer{Source: "wave-suite", Tokens: k, Signals: signals}.Acquire(context.Background(), plane.root, stderr)
 		if lockErr != nil {
 			fmt.Fprintf(stderr, "%sthe host verification lock is unusable (%v); the suite runs without its place in the queue\n", wavePrefix, lockErr)
 		} else {
 			defer unlock()
 		}
 	}
-	code, err := env.suiteRun(context.Background(), "go", filepath.Join(plane.root, "go"), lanebudget.Args([]string{"test", "-count=1", "./..."}), ipcenv.GoTestEnv(), nil, stdout, stderr)
+	code, err := env.suiteRun(context.Background(), "go", filepath.Join(plane.root, "go"), lanebudget.ArgsFor(k, []string{"test", "-count=1", "./..."}), lanebudget.EnvFor(k, ipcenv.GoTestEnv()), nil, stdout, stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "%sthe full suite did not start: %v\n", wavePrefix, err)
 		return cliExitIO

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -43,20 +44,62 @@ func liveWaveRoot(t *testing.T) string {
 	return root
 }
 
-func TestWaveSuite_NoLiveWaveRunsTheSuiteThroughTheLaneBudget(t *testing.T) {
+func TestWaveSuite_NoLiveWaveRunsTheSuiteAtTheConsoleK(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	var calls []suiteCall
 	var stdout, stderr bytes.Buffer
+	env := suiteEnv(3, nil, &calls)
+	env.tokens = &consoleTokens{cpus: func() int { return 14 }}
 
-	rc := runWaveWith(suiteEnv(3, nil, &calls), []string{"suite", "--project-root", root}, &stdout, &stderr)
+	rc := runWaveWith(env, []string{"suite", "--project-root", root}, &stdout, &stderr)
 
 	if rc != 3 || len(calls) != 1 || calls[0].dir != filepath.Join(root, "go") {
 		t.Fatalf("rc = %d, calls = %v; want 3 and one run in %s/go", rc, calls, root)
 	}
-	want := lanebudget.Args([]string{"test", "-count=1", "./..."})
-	if len(calls[0].args) != len(want) {
+	want := lanebudget.ArgsFor(6, []string{"test", "-count=1", "./..."})
+	if strings.Join(calls[0].args, " ") != strings.Join(want, " ") {
 		t.Errorf("argv = %v, want %v", calls[0].args, want)
+	}
+}
+
+func TestWaveSuite_RunsAtTheConsoleKAndTheHeldEventReachesTheWaveCenterWithTokens(t *testing.T) {
+	t.Parallel()
+	root := liveWaveRoot(t)
+	if err := os.WriteFile(filepath.Join(root, ".evolve", "policy.json"), []byte(`{"gates":{"cpu_token_pool":8}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var gotArgs, gotEnv []string
+	env := defaultWaveEnv()
+	env.tokens = &consoleTokens{cpus: func() int { return 14 }}
+	env.suiteRun = func(_ context.Context, _, _ string, args, runEnv []string, _ io.Reader, _, _ io.Writer) (int, error) {
+		gotArgs, gotEnv = args, runEnv
+		return 0, nil
+	}
+	var stdout, stderr bytes.Buffer
+
+	rc := runWaveWith(env, []string{"suite", "--project-root", root}, &stdout, &stderr)
+
+	if want := lanebudget.ArgsFor(4, []string{"test", "-count=1", "./..."}); rc != 0 || strings.Join(gotArgs, " ") != strings.Join(want, " ") || !strings.Contains(strings.Join(gotArgs, " "), "-p 4 -parallel 4") {
+		t.Errorf("rc = %d, argv = %v, want %v", rc, gotArgs, want)
+	}
+	if !slices.Contains(gotEnv, "GOMAXPROCS=4") {
+		t.Errorf("the suite env has no GOMAXPROCS=4 (variable names checked only)")
+	}
+	data, err := os.ReadFile(filepath.Join(root, ".evolve", "signals.ndjson"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	held := ""
+	for _, line := range strings.Split(string(data), "\n") {
+		if strings.Contains(line, `"code":"HOST_VERIFY_LOCK_HELD"`) {
+			held = line
+		}
+	}
+	for _, want := range []string{`"source":"wave-suite"`, `"tokens":"4"`, `"held_ms"`} {
+		if !strings.Contains(held, want) {
+			t.Errorf("held event %q lacks %s", held, want)
+		}
 	}
 }
 

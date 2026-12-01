@@ -66,6 +66,7 @@ type waveEnv struct {
 	mainCI        func(root string) wavehealth.CIState
 	seatDeps      *bridgeSessionsDeps
 	suiteRun      sysexec.RunFunc
+	tokens        *consoleTokens
 }
 
 type wavePlaneDirs struct {

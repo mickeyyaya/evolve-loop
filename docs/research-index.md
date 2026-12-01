@@ -1085,6 +1085,12 @@ approaches / decision / results / retro) — lives at
 |---|---|
 | [architecture/throughput-t4d.md](architecture/throughput-t4d.md) | The spec of record for component T4d of the 10x throughput plan. It holds 13 findings from the run directories, the wave logs, the stage chain and the code. The spend shadow marks the over, not the stop point: 87 overs and 26 stop points, 12 of which shipped. Five designs are scored. The design gives 21 decisions, the bar of two full waves with 0 false stops, 17 acceptance tests and six build slices. The decider sits in `internal/cyclespend`, the closure of its registry row, and each slice lands as a console unit after local-first S1. |
 
+## 2026-12-01 — Throughput T1: a FIFO pool of CPU tokens bounds each host test run
+
+| Document | What it records |
+|---|---|
+| [architecture/throughput-t1.md](architecture/throughput-t1.md) | The spec of record for the second half of component T1 of the 10x throughput plan, on top of the verify-lock FIFO slice. Revision 2 answers review round 1. It holds 21 findings from the code, the host and the local verdict record of 2026-12-01, and five designs, scored. A pool of 12 `flock` slot files grants k tokens in FIFO order, and each floor run uses `GOMAXPROCS=k`. It gives 28 decisions, the shadow and enforce bar, the rollback, 30 red-first tests and four build slices. Slice 1 is a cap only: the local floor and the console suite run at 6 tokens, with no ask and no wait. |
+
 ## 2026-12-01 — Throughput T5b: Linux runners for the portable packages
 
 | Document | What it records |
