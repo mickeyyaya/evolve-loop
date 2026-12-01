@@ -1,0 +1,19 @@
+{
+  "acceptance": [
+    "The test passes 200 times in a row with go test -count=200 -run TestTrainRecordPropagatesHeadOIDErrorsAndWaitInterrupts under a CPU load generator, and fails on a mutant that drops the cancel propagation.",
+    "No time.Sleep and no real-time wait shorter than the go test timeout remains in the test."
+  ],
+  "created_at": "2026-12-01T10:15:00Z",
+  "files": [
+    "go/internal/integration/consolepr_record_test.go",
+    "go/internal/integration/train.go"
+  ],
+  "fix": "Make the test deterministic: drive the wait through an injected clock or a channel that the test controls, so the cancel always happens before the wait can expire, and assert the order without wall-clock time.",
+  "id": "flaky-test-train-record-wait-interrupt-under-load",
+  "kind": "bug",
+  "origin": "console",
+  "priority_class": "stability",
+  "summary": "Local batch 4 (S1c-1, 2026-12-01 at 10:05Z, load average 80 to 89) went red on tier cover-changed with one failure: `--- FAIL: TestTrainRecordPropagatesHeadOIDErrorsAndWaitInterrupts (7.63s)` in internal/integration. The test sets r.train.PullRefWait = time.Second and calls cancel() inside the injected Repo.Git stub when the train runs rev-parse of refs/evolve/pr/6 (go/internal/integration/consolepr_record_test.go:238-244); it has no goroutine of its own. It then expects context.Canceled. S1c-1 does not change the file. Not verified: why the result differed under load; one candidate is that the 1-second pull-ref wait ends before the train reads the canceled context. The kept failure lines of S1b named the test in the verdict record.",
+  "title": "TestTrainRecordPropagatesHeadOIDErrorsAndWaitInterrupts races a 1-second wait against a cancel and fails under load",
+  "weight": 0.7
+}

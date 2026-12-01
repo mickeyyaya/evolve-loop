@@ -1,0 +1,21 @@
+{
+  "acceptance": [
+    "A test with N affected packages proves the step starts one go test command (or at most ceil(N/k) commands) and not N commands.",
+    "A test proves a red package in the joint run ejects only the records that touch it, as the per-package run does today.",
+    "The batch run log records the affected-package step time and the package count, and the next local batch of comparable size finishes that step in less than half of the 2026-12-01 time."
+  ],
+  "created_at": "2026-12-01T04:52:00Z",
+  "files": [
+    "go/internal/integration/batchtest.go",
+    "go/cmd/evolve/cmd_integration_l2.go",
+    "go/internal/baseattr/parse.go"
+  ],
+  "fix": "Run the affected packages of one composed tip as one `go test` invocation (or a bounded set of invocations) with -p k from the T1 cap, and attribute a red to its package from the -json stream (baseattr.ParseGoTest already keys by package). Keep the per-package refusal and eject semantics. Record the step time and the package count in the batch run log.",
+  "id": "local-batch-runs-affected-package-tests-serially",
+  "kind": "fix",
+  "origin": "console",
+  "priority_class": "performance",
+  "summary": "Local batch 2 (2026-12-01, S1+S1b plus 66 recorded PRs, started 03:20:37Z) was still in its affected-package step after 90 minutes on the 14-core host. The process tree showed one `go test -count=1 ./internal/<pkg>/...` at a time (for example internal/phases/triage, internal/phasespec, internal/explanationdocs, cmd/evolve, internal/handoff/exit), and the 1-, 5- and 15-minute load averages were 3.93, 8.36 and 10.41. The T1 design critic traced the call path: on 7bee2c019d, layer in go/internal/integration/batchtest.go:182-183 calls testPackage once for each affected package, and testPackage calls t.Test once (:234) and again on a red (:241); the item first cited :181-182, :233 and :240. The base check, by contrast, ran the whole pack (repo-contract 19 s, cover-changed 1048 s, cover-strict 914 s) in one floor. T1a (198cdf1545) caps each go test of the batch at the console k; the step still runs one go test for each package. The item first named the dep throughput-t1-cpu-token-semaphore for the -p k cap; that cap is the T1a part of T1 and is on main, and the dep item is not in this inbox. Record: docs/incidents/2026-12-01-the-local-batch-tested-each-record-as-a-layer.md.",
+  "title": "Local batch: the affected-package tests run one go test per package, one after another, so a 67-record batch takes over 90 minutes at load 4",
+  "weight": 0.9
+}

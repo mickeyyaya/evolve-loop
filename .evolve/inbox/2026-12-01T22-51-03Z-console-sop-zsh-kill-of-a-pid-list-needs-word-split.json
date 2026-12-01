@@ -1,0 +1,19 @@
+{
+  "acceptance": [
+    "docs/operations/console-checkin-sop.md holds the zsh word-split rule for a kill by a variable, with the ${=VAR} form, beside rule R3, and links the incident record of batches 4 and 5.",
+    "The rule tells the console to confirm that no process of the killed tree remains.",
+    "evolve docs ste-lint --strict reports 0 findings for the changed lines."
+  ],
+  "created_at": "2026-12-01T22:51:03Z",
+  "files": [
+    "docs/operations/console-checkin-sop.md"
+  ],
+  "fix": "Add a rule beside R3 in docs/operations/console-checkin-sop.md: in zsh, split a variable that holds a list of process ids with ${=VAR}, or keep the ids in an array. After a kill of a process tree, list the processes of the tree that remain, and confirm that none is left. Kill only the process ids that you started.",
+  "id": "console-sop-zsh-kill-of-a-pid-list-needs-word-split",
+  "kind": "docs",
+  "origin": "console",
+  "priority_class": "stability",
+  "summary": "On 2026-12-01 at 10:56Z the console stopped local batch 5. The first kill used an unquoted zsh variable that held the process ids of the batch tree. zsh does not split an unquoted parameter into words, so the kill missed the orphan make tree. A rerun with ${=T} stopped 19 processes. Evidence: scratchpad/console-queue/decisions.tsv, row of 10:56:25Z; docs/incidents/2026-12-01-local-batches-4-and-5-failed-to-land-s1c-1-on-a-loaded-host.md. The bash rules of the repository target bash 3.2, but the console shell is zsh. Rule R3 of docs/operations/console-checkin-sop.md holds one zsh rule (never name a variable path), and no document holds the word-split rule.",
+  "title": "Console SOP: a zsh kill of an unquoted variable that holds many process ids misses the tree, and the orphan make tree keeps the host load high",
+  "weight": 0.5
+}

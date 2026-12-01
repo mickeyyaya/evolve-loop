@@ -1,0 +1,21 @@
+{
+  "acceptance": [
+    "A guard test fails when a registered code declares more fields than MaxFields, and names the code.",
+    "A test proves that emitting an event with more than MaxFields fields also emits one drift WARN naming the dropped keys.",
+    "No registered code of today exceeds the limit, or each one that does is fixed in the same unit."
+  ],
+  "created_at": "2026-12-01T04:40:00Z",
+  "files": [
+    "go/internal/signalcenter/normalize.go",
+    "go/internal/signalcenter/registry.go",
+    "go/internal/signalcenter/event.go"
+  ],
+  "fix": "Make an over-limit event fail loudly at the emitter: a guard test over every registered signal code compares its declared field list (the registry) with MaxFields and fails above it; at run time, a truncated event also emits one WARN drift event that names the code and the dropped keys.",
+  "id": "signalcenter-silent-field-truncation",
+  "kind": "bug",
+  "origin": "console",
+  "priority_class": "debuggability",
+  "summary": "The T5c design critic (round 3, 2026-12-01) found that Center.Emit runs Normalize on each event (go/internal/signalcenter/center.go:111), and Normalize calls boundFields (normalize.go:82-117), which sorts the keys, keeps the first 12 (event.go:12 MaxFields) and then drops one more key to add `truncated`. A designed record of 18 fields kept 11 and lost rule, ships, waves, width, widths, would_close and would_open. No drift code is raised and no guard test checks an emitter for `truncated`.",
+  "title": "signalcenter drops the fields of an event beyond MaxFields (12) with no warning, so an emitter can lose its key fields silently",
+  "weight": 0.7
+}

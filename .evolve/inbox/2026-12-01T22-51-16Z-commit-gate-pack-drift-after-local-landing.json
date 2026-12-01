@@ -1,0 +1,20 @@
+{
+  "acceptance": [
+    "A unit whose base lacks a package that the current main has gets a refusal that names base drift and the rebuild command, before the seats run (a red-first test with a t.TempDir hub).",
+    "A unit on the current main is not affected.",
+    "No gate is weakened: the composed tip is still verified by the local batch."
+  ],
+  "created_at": "2026-12-01T21:16:51Z",
+  "files": [
+    "go/internal/core/repo_contract_floor.go",
+    "go/internal/repocontract/repocontract.go"
+  ],
+  "fix": "Make the gate pack a function of the tree under test: the commit gate builds or reads the repo-contract pack from the unit tree (or intersects the pack with the packages present in the tree and reports the rest as base drift with the command to rebuild), so a stale base gives one clear 'rebuild on main' refusal before any seat runs, not a red scanner pack after the seats. Alternatively the queue rebuilds each in-flight unit on each landing. Score both in the fix design.",
+  "id": "commit-gate-pack-drift-after-local-landing",
+  "kind": "bug",
+  "origin": "console",
+  "priority_class": "stability",
+  "summary": "Two units failed the commit gate with one fingerprint on 2026-12-01/02: S3a (base 378204b3ec) red on ./internal/poolrotation and ./internal/treeidentity [setup failed], and T1b (base 198cdf1545) red on ./internal/mainsource [setup failed]. In each case the runtime binary had been rebuilt from a newer local main, its repo-contract scanner pack lists the packages of that main, and the unit tree does not have them. Each landing of a local batch therefore makes every in-flight unit fail its gate until the console rebuilds it on the new main (apply --3way + seats again). Evidence: dev/cl-local-first-s3a/.evolve/evidence/gate2.txt lines 2 to 8 (the item first named gate1.txt, which is not kept), dev/cl-10x-t1b-wave-suite-cap/.evolve/evidence/gate.txt lines 2 to 6; docs/incidents/2026-12-01-the-commit-gate-refused-units-whose-base-lacked-a-newer-package.md. The list is the Go variable treeReadingSelections (go/internal/repocontract/repocontract.go:55), and repocontract.PackRuns takes in.Worktree (go/internal/core/repo_contract_floor.go:62).",
+  "title": "The commit gate refuses a unit whose base lacks a newer package: the repo-contract pack comes from the runtime binary, not from the unit tree",
+  "weight": 0.8
+}

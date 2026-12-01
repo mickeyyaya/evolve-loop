@@ -1,0 +1,22 @@
+{
+  "acceptance": [
+    "A go test -race -tags integration -json run of the four tests on this host, at a recorded load of 30 or less, takes less than half of their 2026-12-01 sum (330 + 324 + 283 + 170 = 1107 s at load 28).",
+    "Each changed test still fails on one mutant of the behavior that it proves, and the build report names each mutant.",
+    "No timeout, margin or ratchet value changes."
+  ],
+  "created_at": "2026-12-01T22:51:05Z",
+  "files": [
+    "go/cmd/evolve/cmd_ratchet_test.go",
+    "go/cmd/evolve/cycle_kb_graph_test.go",
+    "go/cmd/evolve/cmd_router_dispatch_golden_test.go",
+    "go/cmd/evolve/cmd_integration_settle_test.go"
+  ],
+  "fix": "Make each of the four tests do less work and keep its proof: share one knowledge-graph build between the TestKBRecallFlip tests, and run the ratchet test and the golden replay on a smaller fixture or one shared scan where the proof allows it. Find the TestJourneySettle test of 170 s from a -json run before you change it. Review the intent of each test before you change it. Change no timeout, margin or ratchet value.",
+  "id": "cmd-evolve-four-long-tests-use-most-of-the-package-limit",
+  "kind": "test",
+  "origin": "console",
+  "priority_class": "performance",
+  "summary": "Local batches 4 and 5 (2026-12-01) were red because cmd/evolve failed at 1204.837 s and 1202.809 s against TEST_TIMEOUT ?= 20m (go/Makefile:124), at load 50 to 90. A repro at df3a043752 (-race -timeout 20m -tags integration) passed in 826 s at load 28 and named four long tests: TestRatchet_CheckPassesOnTheRealModuleAndRejectsOtherVerbs, 330 s (go/cmd/evolve/cmd_ratchet_test.go:33; the row shortens the name); TestKBRecallFlip_TextOutputNamesTheDecision, 324 s (go/cmd/evolve/cycle_kb_graph_test.go:168); TestLegacyAdvisorDispatch_MatchesTheGolden, 283 s (go/cmd/evolve/cmd_router_dispatch_golden_test.go:34); and one TestJourneySettle test, 170 s (the row cuts the name; go/cmd/evolve/cmd_integration_settle_test.go holds three). The decision row calls them an item candidate for T3d. Evidence: scratchpad/console-queue/decisions.tsv, row of 11:10:46Z; docs/incidents/2026-12-01-local-batches-4-and-5-failed-to-land-s1c-1-on-a-loaded-host.md. docs/architecture/throughput-t3d.md section 2 lists the same tests among the slowest of the darwin run, and its open question Q3 asks for one inbox item and one review of test intent for each candidate (for example one knowledge-graph build for both TestKBRecallFlip tests). T1a (198cdf1545) caps the CPU of the floor; it does not shorten the tests.",
+  "title": "Four cmd/evolve tests take 170 s to 330 s each under -race and use most of the 1200 s package limit, so a loaded host pushes cmd/evolve past it",
+  "weight": 0.6
+}

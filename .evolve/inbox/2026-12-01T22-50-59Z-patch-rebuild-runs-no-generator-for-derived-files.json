@@ -1,0 +1,20 @@
+{
+  "acceptance": [
+    "A red-first test with a t.TempDir repository: a patch that adds a research-index entry and conflicts in docs/research-index.md is rebuilt with the index in generator order, and evolve docs index check exits 0 on the result.",
+    "A rebuild that leaves a derived file stale exits non-zero, and its message names the stale file and its generate command.",
+    "A rebuild of a patch that touches no derived input runs no generator."
+  ],
+  "created_at": "2026-12-01T22:50:59Z",
+  "files": [
+    "go/cmd/evolve/cmd_land.go",
+    "go/internal/derived/derived.go"
+  ],
+  "fix": "In the patch rebuild (evolve land --patch, applyLandPatch in go/cmd/evolve/cmd_land.go, or the verb that replaces the bare git apply --3way of the console), resolve a conflict in a derived output with its generator from the derived catalog (go/internal/derived/derived.go), as the train does. Before the rebuild reports success, run the check verb of each derived entry whose inputs the patch touches.",
+  "id": "patch-rebuild-runs-no-generator-for-derived-files",
+  "kind": "hardening",
+  "origin": "console",
+  "priority_class": "stability",
+  "summary": "On 2026-12-01 the console built the 10x unit T1b on 198cdf1545 and resolved an append conflict in the generated docs/research-index.md by hand (keep-both). The generator sorts the entry file names (slices.Sort at go/internal/researchindex/researchindex.go:90), so the T1 section had to come before the T5b section, and the index was stale. The build verifier ran ste-lint only. A numstat compare passed, because a section in the wrong place has the same counts. The commit gate caught the error only after the seats, through the precondition of TestPRRefresh_TheRealGeneratorsOfACloneCommitOnlyTheStaleIndex (go/cmd/evolve/cmd_pr_refresh_integration_test.go:95). The integration train regenerates a derived file when only derived files conflict (regenerate in go/internal/integration/compose.go). The console rebuild path has no such step, and no rebuild step runs evolve docs index check. Evidence: docs/incidents/2026-12-01-a-hand-merge-left-the-research-index-stale-and-the-t1b-gate-failed.md; scratchpad/console-queue/fix.launched, rows of 15:32:35Z and 21:03:22Z. Related: lane-ship-checks-lint-and-derived-files covers the lane build floor, not the console rebuild.",
+  "title": "A unit rebuild by patch runs no generator, so a derived file that the console merges by hand goes stale and fails the commit gate after the seats",
+  "weight": 0.7
+}

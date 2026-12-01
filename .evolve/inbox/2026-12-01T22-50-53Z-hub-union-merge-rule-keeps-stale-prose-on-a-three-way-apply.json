@@ -1,0 +1,20 @@
+{
+  "acceptance": [
+    "A red-first test with a t.TempDir repository: a patch whose 3-way apply under merge=union keeps a line that the patch removes (the S3a shape) is refused by the rebuild step, and the refusal names the file.",
+    "A rebuild whose per-file numstat and hunk bodies equal the patch passes with no refusal.",
+    "Each merge=union rule that the hub file .repo.git/info/attributes keeps (CHANGELOG.md and go/.apicover-enforce on 2026-12-02) is named with its reason in the tracked .gitattributes or in a repository document."
+  ],
+  "created_at": "2026-12-01T22:50:53Z",
+  "files": [
+    "go/cmd/evolve/cmd_land.go",
+    ".gitattributes"
+  ],
+  "fix": "Build option B in code: the patch rebuild (evolve land --patch runs git apply --3way in applyLandPatch, go/cmd/evolve/cmd_land.go; or the verb that replaces the bare git apply --3way of the console) compares the per-file numstat and the hunk bodies of the rebuilt diff with the original patch, and refuses with the file names when a file keeps a line that the patch removes or holds an added line twice. Name each merge rule that the hub file keeps, with its reason, in the tracked .gitattributes or in a repository document, so that a reviewer can see it.",
+  "id": "hub-union-merge-rule-keeps-stale-prose-on-a-three-way-apply",
+  "kind": "hardening",
+  "origin": "console",
+  "priority_class": "correctness",
+  "summary": "On 2026-12-01 the console rebuilt the unit S3a on local main 198cdf1545 with git apply --3way. Git reported docs/architecture/packages/cmd-evolve.md as applied cleanly, but the result kept the hubRootOf bullet that S3a removes and a stale copy of a rerun bullet (numstat 12/3 became 13/2). Cause: the untracked hub file .repo.git/info/attributes set merge=union for docs/architecture/packages/*.md, CHANGELOG.md and docs/architecture/logic-first-delivery-design.md, so a true conflict became a silent keep-both. git merge-file of the three versions exits 1 with a conflict; git merge-file --union exits 0. Only the independent verifier of workflow wf_0241b6af-3a9 found the error, with a per-file numstat and hunk compare. Evidence: docs/incidents/2026-12-01-a-three-way-apply-merged-a-package-spec-wrong-with-no-conflict-marker.md; scratchpad/console-queue/bootstrap/s3a.apply.txt. Operator decision (scratchpad/console-queue/decisions.tsv, row of 2026-12-01T22:32:12Z, \"Drop union for specs\"): the rule for docs/architecture/packages/*.md and docs/architecture/logic-first-delivery-design.md is removed from the hub file; CHANGELOG.md and go/.apicover-enforce keep merge=union as append-only lists; the console checks the per-file numstat of each rebuilt unit with a package-spec change by hand. Scores of the two options: (A) remove the union rule: chosen for the specs; it removes the cause for prose files, but a kept rule and each later hub rule stay invisible to a reviewer of a diff. (B) an automated stale or duplicate line check after each apply: not built; it catches a keep-both in any file, also under a kept rule, for the cost of one numstat and hunk compare for each rebuild. B is the open part of this item.",
+  "title": "A hub merge=union rule let git apply --3way keep stale and duplicate prose with no conflict, and no step compares a rebuilt diff with its patch",
+  "weight": 0.8
+}

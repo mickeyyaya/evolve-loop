@@ -1,0 +1,22 @@
+{
+  "acceptance": [
+    "A guard test fails on a fixture test file whose t.Errorf or t.Fatalf formats cmd.Env or os.Environ() whole, and passes on one that prints a single named variable.",
+    "A test proves that a child started by the acsrunner and integration harnesses at test time does not receive a variable named like *_API_KEY from the parent environment.",
+    "The incident record of 2026-12-01 names the variable names (never the values) and the rotation the operator did."
+  ],
+  "created_at": "2026-12-01T04:10:00Z",
+  "files": [
+    "go/test/structure/",
+    "go/internal/acsrunner/runner.go",
+    "go/internal/sysexec/",
+    "go/cmd/evolve/cmd_integration_l2.go"
+  ],
+  "fix": "Add a guard test over every *_test.go in the module that refuses a failure message that formats an environment slice (cmd.Env, os.Environ(), an Env field) whole; a test prints only the one variable it checks (landed in c9914bd2ee). Make the test harnesses that start children (sysexec, acsrunner, integration Command) build the child environment from an allowlist, as plan X2 of the LLM isolation plan does for LLM children.",
+  "id": "test-output-never-prints-the-process-environment",
+  "kind": "bug",
+  "origin": "console",
+  "priority_class": "security",
+  "summary": "On 2026-12-01 a console builder (10x T1a, workflow wf_53eb321b-23c) wrote an acsrunner test whose failure message printed the whole environment of a child command. The environment held the API keys of the user shell (BRAVE, GEMINI, GOOGLE, HUNTER, SERPAPI, SERPER, TAVILY), so their values reached the session transcript. No file in the repository holds them. The builder removed the dump before the verifier ran. Two causes: (1) an assertion printed cmd.Env; (2) test children inherit the full user environment. This is the same class as gap G1 (finding F1.1 of docs/research/llm-isolation-2026-10.md), which covers LLM children; test children are not in that finding. Status on 2026-12-02: acceptance 1 landed in c9914bd2ee. TestNoTestPrintsAWholeProcessEnvironment (go/test/structure/env_print_guard_test.go) refuses a test message that formats a whole environment, and 12 message lines in 11 test files now print a count or one named entry. Open: acceptance 2 (the allowlist environment of test children) and acceptance 3 (the operator rotates the keys, and the record names the rotation). Record: docs/incidents/2026-12-01-a-builder-test-printed-the-process-environment-with-live-api-keys.md.",
+  "title": "Tests: a failure message must never print a process environment, and test children must not inherit the secrets of the user shell",
+  "weight": 0.9
+}

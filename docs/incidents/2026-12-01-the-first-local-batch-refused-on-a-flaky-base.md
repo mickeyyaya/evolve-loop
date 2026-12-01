@@ -100,7 +100,7 @@ _No actions._
 
 ## Open follow-up
 
-- Bound the test parallelism of the local floor, so that the floor does not make the load that flakes it. This is component T1 of the 10x plan. This slice does not change the parallelism.
+- Bound the test parallelism of the local floor, so that the floor does not make the load that flakes it. This is component T1 of the 10x plan. This slice does not change the parallelism. Closed on 2026-12-01 by slice T1a (main `198cdf1545`): each command of the local floor runs at the console share of 6 tokens. The regression index row names its tests.
 
 ## Lessons
 
