@@ -62,6 +62,8 @@ The layered-latency research measures the time of each layer and asks for the me
 
 **F1.2** The research pass applied the planning rule n ≈ 16σ²/δ² (α = 0.05, 80% power) to log durations (P3.1). The MDE column takes one wave split into two equal arms. Label: measured, with the rule as given.
 
+Rebuilt from the committed snapshot of wave 194, four rows reproduce. They are triage (n 34, s_log 0.159), scout (n 34, s_log 0.204), audit (n 60, s_log 0.743) and shipped lane time (n 16, s_log 1.210). A call row uses the model time of each phase span. The shipped row uses the lane time of each cycle with a `ship` span of verdict PASS. The router, TDD and build rows count single calls, which the snapshot does not hold, so they do not reproduce. The row of all started cycles has n 34 and s_log 2.031, against 2.02 here.
+
 | Layer and metric (wave 194) | n | Geometric mean | s_log | MDE ratio, wave split in two | n per arm for a 20% change | n per arm for a 2x change |
 |---|---|---|---|---|---|---|
 | Router call duration | 173 | 0.4 min | 0.18 | 1.08x | 16 | 4 (rank-test floor) |

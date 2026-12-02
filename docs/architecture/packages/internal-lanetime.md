@@ -60,6 +60,28 @@ The consumer (W4, 2026-10-19): at each wave boundary, `runPreWaveProbes` in `cmd
 - The leaf rule is tested as stdlib only. The package therefore keeps its own copy of the signal names and the shapes of the two ndjson files.
 - A lock wait without a positive `wait_ms` or outside every span counts for nothing. Each phase clamps `lock_wait` to `host`.
 
+## The noise reading
+
+> Spec: [loop-eval](../loop-eval.md), section 6. Plan: slice P0d of [loop-eval-2026-12](../../plans/loop-eval-2026-12.md). The verb: `evolve wave noise`.
+
+`NoiseOf(waves [][]CycleSample) []NoiseRow` is a pure function. It reads no file, no clock and no environment. The caller passes the samples of each wave (`SamplesOf`), one slice for each wave.
+
+| Metric | Sample | Rule |
+|---|---|---|
+| `<phase> call duration` | the model time of each span of that phase | One row for each phase name in the samples, sorted by name. A span with no model time gives no sample, so `ship` has n 0. |
+| `lane time, shipped cycles` | the lane time of each cycle that has a `ship` span with the verdict `PASS` | Always present. |
+| `lane time, all started cycles` | the lane time of each cycle with a positive lane time | Always present. |
+
+- **s_log** is the square root of the pooled within-wave variance of the natural log of each duration in seconds. Each wave gives its sum of squares about its own mean. The divisor is the sum of (n − 1) over the waves. For one wave, s_log is the sample standard deviation. A wave mean that differs from another wave mean adds nothing.
+- **Geometric mean** is the exponential of the mean of all logs.
+- **MDE ratio** is exp(4 · s_log / √(n / 2)). It is the smallest ratio that the rule n ≈ 16σ²/δ² (α = 0.05, 80% power) can find when the sample splits in two equal arms.
+- **n per arm** for a ratio r is ceil(16 · s_log² / ln(r)²), and never below 4 (the floor of a rank test). The row gives it for r = 1.2 and for r = 2.
+- **n too small:** a metric gets `too_small` when n is below 4. It gets the same when no wave has two samples (no degree of freedom). The row then has no s_log, MDE or n per arm.
+
+The check on wave 194 is `TestNoiseReading_ReproducesTheWave194Values`. It reads the committed snapshot. It finds F1.2 of the [design research](../../research/loop-eval-design-2026-12.md) for the triage, scout and audit calls. It finds F1.2 also for the lane time of the shipped cycles.
+
+The router, TDD and build rows of F1.2 count single calls. The samples hold one model time for each span. So these three rows do not reproduce from the samples.
+
 ## The T0 base
 
 > Spec: [throughput-t0](../throughput-t0.md) (D13 to D17, D22). `BaseOf(evolveDir, floor, ceiling)` gives the `base` object of `evolve wave latency`.

@@ -322,6 +322,7 @@ evolve wave next [--max-cycles N] [--only IDS] [--exclude IDS] [--merge n,...] [
 evolve wave status [--json] [--project-root P]
 evolve wave supply [...]
 evolve wave latency [--wave N | --cycles A-B | --check] [--json [--samples]] [--project-root P]
+evolve wave noise [--last N] [--json] [--project-root P]
 evolve wave watch [--json] [--project-root P]
 evolve wave note add TEXT | list [--json] | clear [--project-root P]
 evolve wave stop [--wait D] [--json] [--project-root P]
@@ -330,6 +331,7 @@ evolve wave checkin [--json] [--project-root P]
 
 - **What it does:** The operator and LLM path to run waves of cycles. Start the next wave, watch it, check its health, queue notes and stop it at a boundary. `wave watch` prints the lines of the `loop` and `cycle` event channels. It exits 21 when its loop is lost (a `loop.lost` record of its pid that is not historical).
 - **How it works:** `next` builds a goal from facts (merged PRs, the supply census) and makes the wave record. It then launches the loop through the plane binary and `boundary run`. `status`, `supply`, `watch`, `latency` and `checkin` read `.evolve` state, events and `gh pr list`. `stop` turns on the loop-stop brake file and can wait for idle. `note` edits queued context in the wave store.
+- **The noise reading:** `noise` reads the run dirs of the last N closed waves (default 10, newest first). Each acting-layer metric gets a line with n, the geometric mean and s_log. It has the MDE ratio of a wave split in two, then the n per arm for a 20% change and for a 2x change. A metric with n below 4 prints "n too small". `--json` adds the waves and the missing cycles. A bad flag or `--last` below 1 exits 10.
 - **Effect:** `next` LAUNCHES-LLM and STARTS-PROCESSES (it starts the loop, and writes git indirectly). `stop`, `note add` and `note clear` WRITES-LOCAL. The other sub-verbs are READ-ONLY.
 - **Safety:** `next --dry-run` plans without a launch. `next` refuses (exit 3) on a live loop and other guards. `stop` is a brake, not a kill. Agent class: `status`, `supply` and `watch` allowed. `note`, `stop` and `next` denied.
 - **At `local`:** `next` refuses (exit 3, code `main_source_local`) while `integration.main_source` is `local`. A lane pushes GitHub main, so a lane beside the local main diverges the two mains. Slice S3 of the local-first plan ends the refusal.

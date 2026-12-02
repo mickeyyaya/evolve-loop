@@ -335,7 +335,7 @@ Each design has its A/A. A duet row and an equivalence row (class D) take the co
 1. Its count of tests with p < 0.05 is inside the 95% binomial range of 0.05 × the test count.
 2. It passes the attrition check of [section 7.3](#73-rules-of-validity). That check compares only the units lost after the start.
 
-**The noise reading.** At each boundary, the eval prints the s_log and the MDE of each acting-layer metric over the last 10 waves. A new harness version starts a new A/A.
+**The noise reading.** At each boundary, the eval prints the s_log and the MDE of each acting-layer metric over the last 10 waves. A new harness version starts a new A/A. The verb `evolve wave noise` prints this reading ([internal-lanetime](packages/internal-lanetime.md#the-noise-reading)).
 
 **Relation to the noise floor of layered-latency.** The Track M verdict needs a noise floor from A/A pairs of waves ([layered-latency section 6](layered-latency.md#6-budgets-and-ratchets)). Its plan question Q3 proposes a wave with an A/B split and the change off in both arms. The concurrent A/A of this section is that wave. It gives one A/A pair of each segment for each A/A wave.
 

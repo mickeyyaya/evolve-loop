@@ -33,6 +33,7 @@ const (
        evolve wave status [--json] [--project-root P]
        evolve wave supply [--json] [--project-root P]
        evolve wave latency [--wave N | --cycles A-B | --check] [--json [--samples]] [--project-root P]
+       evolve wave noise [--last N] [--json] [--project-root P]
        evolve wave watch [--json] [--project-root P]
        evolve wave note add TEXT | list [--json] | clear [--project-root P]
        evolve wave stop [--wait D] [--json] [--project-root P]
@@ -89,7 +90,7 @@ func defaultWaveEnv() waveEnv {
 }
 
 var waveSubcommands = map[string]func(waveEnv, []string, io.Writer, io.Writer) int{
-	"next": runWaveNext, "status": runWaveStatus, "supply": runWaveSupply, "latency": runWaveLatency, "watch": runWaveWatch, "note": runWaveNote, "stop": runWaveStop, "suite": runWaveSuite, "checkin": runWaveCheckin, "capacity": runWaveCapacity,
+	"next": runWaveNext, "status": runWaveStatus, "supply": runWaveSupply, "latency": runWaveLatency, "noise": runWaveNoise, "watch": runWaveWatch, "note": runWaveNote, "stop": runWaveStop, "suite": runWaveSuite, "checkin": runWaveCheckin, "capacity": runWaveCapacity,
 }
 
 func runWaveWith(env waveEnv, args []string, stdout, stderr io.Writer) int {
