@@ -7,8 +7,11 @@ type censusRow struct {
 }
 
 const (
-	proofLaneStart = "TestLaneStartRefIsIntegrationMainAtLocal"
-	proofPushOnly  = "TestEveryShipDoorAtLocalRefusesBeforeAnyGitCallOfTheShip"
+	proofLaneStart  = "TestLaneStartRefIsIntegrationMainAtLocal"
+	proofPushOnly   = "TestEveryShipDoorAtLocalRefusesBeforeAnyGitCallOfTheShip"
+	proofHubPublish = "TestLaneShipAtLocalFastForwardsPlaneWithoutPush"
+	proofHubCatchUp = "TestLaneShipAtLocalSkipsTheCatchUpAndComparesWithMain"
+	proofHubAdmit   = "TestHubTarget_AdmitReadsMainWithNoFetchAndResumesAFastForwardableLanding"
 )
 
 var readerRows = map[string]censusRow{
@@ -48,12 +51,11 @@ var readerRows = map[string]censusRow{
 	"internal/mainsource/mainsource.go":           {2, "resolver", ""},
 	"internal/mainsync/mainsync.go":               {3, "S3c", ""},
 	"internal/marketplacepoll/marketplacepoll.go": {2, "release", ""},
-	"internal/phases/ship/landing_intent.go":      {2, "S3b", ""},
-	"internal/phases/ship/landing/push.go":        {3, "S3b", ""},
-	"internal/phases/ship/landing/resume.go":      {4, "S3b", ""},
-	"internal/phases/ship/postship.go":            {2, "S3b", ""},
+	"internal/phases/ship/landing_intent.go":      {2, "github-path", proofHubCatchUp},
+	"internal/phases/ship/landing/push.go":        {3, "github-path", proofHubPublish},
+	"internal/phases/ship/landing/resume.go":      {1, "github-path", proofHubAdmit},
+	"internal/phases/ship/landing/target.go":      {2, "github-path", proofHubAdmit},
 	"internal/phases/ship/pushonly.go":            {2, "github-path", proofPushOnly},
-	"internal/phases/ship/worktree_ship.go":       {1, "S3b", ""},
 	"internal/plane/hub.go":                       {1, "constant", ""},
 	"internal/rollback/rollback.go":               {1, "release", ""},
 	"internal/wtcheckpoint/prune.go":              {2, "gc", ""},

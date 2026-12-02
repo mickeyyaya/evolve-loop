@@ -38,11 +38,15 @@ var ErrLanesNeedSliceS3 = errors.New("ship: lanes need slice S3 of ADR-0177; int
 var (
 	ErrPushOnlyAtLocalSource = errors.New("ship: no push target; integration.main_source is local, so --push-only refuses for each class and only the release pushes")
 	ErrMainSourceChanged     = errors.New("ship: integration.main_source changed since the caller read it")
+	ErrTrivialAtLocalSource  = errors.New("ship: the class trivial lands no lane check at integration.main_source local, so it refuses until the main-red stop reads local verdicts")
 )
 
 func (o *Options) refusesLaneAtLocalSource() error {
 	if o.source != policy.MainSourceLocal || o.Class == ClassManual || o.Class == ClassRelease {
 		return nil
+	}
+	if o.Class == ClassTrivial {
+		return ErrTrivialAtLocalSource
 	}
 	return fmt.Errorf("%w (class %s)", ErrLanesNeedSliceS3, o.Class)
 }

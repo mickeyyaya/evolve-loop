@@ -89,6 +89,9 @@ func (p catchUpPlan) advances() bool {
 }
 
 func (s *worktreeShip) planCatchUp() catchUpPlan {
+	if !s.opts.landing().CatchesUp() {
+		return catchUpPlan{}
+	}
 	origin, err := captureGitOutput(s.ctx, s.opts, "rev-parse", "origin/"+s.branch)
 	if origin = strings.TrimSpace(origin); err != nil || origin == "" {
 		return catchUpPlan{}
@@ -241,15 +244,11 @@ func (s *worktreeShip) verifyLandingCommit(in landing.Intent) error {
 }
 
 func pushLanding(ctx context.Context, opts *Options, res *RunResult, in landing.Intent) error {
-	if err := pushWithRepair(ctx, opts, res, landing.PushRequest{Branch: in.Branch, Commit: in.CommitSHA, Site: landing.SiteWorktree}); err != nil {
-		return err
-	}
-	res.Logs = append(res.Logs, fmt.Sprintf("[ship] OK: pushed to origin/%s", in.Branch))
-	return nil
+	return publishLanding(ctx, opts, res, landing.PushRequest{Branch: in.Branch, Commit: in.CommitSHA, Site: landing.SiteWorktree}, landingIntegration(opts, res, in))
 }
 
 func settleLanding(ctx context.Context, opts *Options, res *RunResult, in landing.Intent) error {
-	opts.landing().Integrate(ctx, landingIntegration(opts, res, in))
+	opts.landing().Settle(ctx, landingIntegration(opts, res, in))
 	committedTree, verified, err := verifyCommittedTree(ctx, opts, in.CommitSHA)
 	if err != nil {
 		return err
@@ -367,7 +366,7 @@ func (s *worktreeShip) resume(in landing.Intent) (bool, error) {
 	w, audit, why := s.witness(in)
 	verdict := landing.Verdict{Declined: why}
 	if why == "" {
-		verdict = s.opts.landing().Resume(s.ctx, in, w)
+		verdict = s.resumeVerdict(in, w)
 	}
 	if verdict.Declined != "" {
 		return false, s.decline(in, w, verdict.Declined)
@@ -378,6 +377,10 @@ func (s *worktreeShip) resume(in landing.Intent) (bool, error) {
 	}
 	s.result.RepairAttempted, s.result.RepairOutcome = string(core.CodeGitPushRejected), landingResumed
 	return true, nil
+}
+
+func (s *worktreeShip) resumeVerdict(in landing.Intent, w landing.Witness) landing.Verdict {
+	return s.opts.landing().Resume(s.ctx, in, w)
 }
 
 func (s *worktreeShip) finishResume(in landing.Intent, verdict landing.Verdict) error {

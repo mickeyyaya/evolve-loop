@@ -35,7 +35,7 @@ func (o *Options) wiredLanding() *landing.Landing {
 			return o.run(ctx, "git", args, stdout, stderr)
 		},
 		func() landing.Streams { return landing.Streams{Stdout: o.Stdout, Stderr: o.Stderr} },
-		opts...)
+		opts...).Targeting(o.landingTarget())
 }
 
 func logTo(res *RunResult) func(string) {
@@ -43,11 +43,17 @@ func logTo(res *RunResult) func(string) {
 }
 
 func pushWithRepair(ctx context.Context, opts *Options, res *RunResult, req landing.PushRequest) error {
+	return publishWith(ctx, opts, res, req, func(r landing.PushRequest) (landing.PushResult, error) {
+		return opts.landing().Push(ctx, r)
+	})
+}
+
+func publishWith(ctx context.Context, opts *Options, res *RunResult, req landing.PushRequest, publish func(landing.PushRequest) (landing.PushResult, error)) error {
 	if err := requireShipWindow(ctx, res); err != nil {
 		return err
 	}
 	req.DryRun, req.RepairAttempted, req.Log = opts.DryRun, opts.repairAttempted[core.CodeGitPushRejected], logTo(res)
-	out, err := opts.landing().Push(ctx, req)
+	out, err := publish(req)
 	if out.RepairAttempted {
 		ensureRepairMap(opts)
 		opts.repairAttempted[core.CodeGitPushRejected] = true

@@ -56,17 +56,20 @@ func (l *Landing) Admit(ctx context.Context, in Intent) Verdict {
 	if tree, err := l.Capture(ctx, "rev-parse", in.CommitSHA+"^{tree}"); err != nil || strings.TrimSpace(tree) != in.CommitTree {
 		return Verdict{Declined: fmt.Sprintf("the prepared commit %s does not hold the tree %s", in.CommitSHA, in.CommitTree)}
 	}
-	l.refreshOrigin(ctx, in.Branch)
-	origin, err := l.Capture(ctx, "rev-parse", "origin/"+in.Branch)
+	return l.target.Admit(ctx, l, in)
+}
+
+func (l *Landing) admitAgainst(ctx context.Context, in Intent, ref string) Verdict {
+	origin, err := l.Capture(ctx, "rev-parse", ref)
 	if err != nil {
-		return Verdict{Declined: fmt.Sprintf("origin/%s is unreadable: %v", in.Branch, err)}
+		return Verdict{Declined: fmt.Sprintf("%s is unreadable: %v", ref, err)}
 	}
 	origin = strings.TrimSpace(origin)
 	switch {
 	case l.IsAncestor(ctx, in.CommitSHA, origin):
 		return Verdict{OnOrigin: true}
 	case !l.IsAncestor(ctx, origin, in.CommitSHA):
-		return Verdict{Declined: fmt.Sprintf("origin/%s (%s) diverged from the prepared commit %s", in.Branch, origin, in.CommitSHA)}
+		return Verdict{Declined: fmt.Sprintf("%s (%s) diverged from the prepared commit %s", ref, origin, in.CommitSHA)}
 	case !l.IsAncestor(ctx, in.Branch, in.CommitSHA):
 		return Verdict{Declined: fmt.Sprintf("%s is not an ancestor of the prepared commit %s", in.Branch, in.CommitSHA)}
 	}

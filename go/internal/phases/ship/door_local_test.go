@@ -76,7 +76,7 @@ func TestEveryShipDoorAtLocalRefusesBeforeAnyGitCallOfTheShip(t *testing.T) {
 		want error
 	}{
 		"cycle class, no source from the door":     {Options{Class: ClassCycle}, ErrLanesNeedSliceS3},
-		"trivial class, no source":                 {Options{Class: ClassTrivial}, ErrLanesNeedSliceS3},
+		"trivial class, no source":                 {Options{Class: ClassTrivial}, ErrTrivialAtLocalSource},
 		"push-only manual":                         {Options{Class: ClassManual, PushOnly: true}, ErrPushOnlyAtLocalSource},
 		"push-only release":                        {Options{Class: ClassRelease, PushOnly: true}, ErrPushOnlyAtLocalSource},
 		"push-only cycle":                          {Options{Class: ClassCycle, PushOnly: true}, ErrPushOnlyAtLocalSource},

@@ -22,6 +22,7 @@ func newLocalHub(t *testing.T) localHub {
 	t.Helper()
 	g := gittest.Fixture(t)
 	g.Write("base.txt", "base\n")
+	g.Write(".gitignore", ".evolve/*\n")
 	g.Git("add", ".")
 	g.Git("commit", "-q", "-m", "base")
 	consoleDir := filepath.Join(t.TempDir(), "console")

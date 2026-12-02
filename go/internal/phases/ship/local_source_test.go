@@ -118,15 +118,15 @@ func TestShipManualAtGitHubSourceStillPushesTheBranch(t *testing.T) {
 
 func TestShipNonManualClassAtLocalSourceRefusesBeforeCommitAndPush(t *testing.T) {
 	t.Parallel()
-	for _, class := range []Class{ClassCycle, ClassTrivial} {
+	for class, want := range map[Class]error{ClassCycle: ErrLanesNeedSliceS3, ClassTrivial: ErrTrivialAtLocalSource} {
 		opts, _, _ := pinOptions(t, class)
 		opts.source = policy.MainSourceLocal
 		r := newArgvRecorder(opts)
 
 		err := atomicShip(context.Background(), opts, &RunResult{})
 
-		if !errors.Is(err, ErrLanesNeedSliceS3) {
-			t.Errorf("class %s: err = %v, want ErrLanesNeedSliceS3", class, err)
+		if !errors.Is(err, want) {
+			t.Errorf("class %s: err = %v, want %v", class, err, want)
 		}
 		if got := r.argvs(); len(got) != 0 {
 			t.Errorf("class %s: git calls before the refusal: %v", class, got)

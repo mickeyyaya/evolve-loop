@@ -121,8 +121,8 @@ func TestEveryOriginReaderHasADisposition(t *testing.T) {
 			t.Errorf("reader census: %s is github-path and names the test %q, which does not exist", file, row.proof)
 		}
 	}
-	if s3 != 24 {
-		t.Errorf("reader census: %d rows have an S3 disposition; slice S3a leaves 24", s3)
+	if s3 != 19 {
+		t.Errorf("reader census: %d rows have an S3 disposition; slice S3b leaves 19", s3)
 	}
 }
 

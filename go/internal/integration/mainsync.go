@@ -53,7 +53,7 @@ type LocalSync struct {
 }
 
 func (s LocalSync) Sync(ctx context.Context, _ []int) error {
-	head, err := LocalMain(s).Head(ctx)
+	head, err := LocalMain{Repo: s.Repo}.Head(ctx)
 	if err != nil {
 		return err
 	}

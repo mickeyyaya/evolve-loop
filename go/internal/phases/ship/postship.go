@@ -255,10 +255,11 @@ func isLanded(ctx context.Context, opts *Options, sha string) bool {
 	if branch == "" {
 		return false
 	}
-	if isAncestor(ctx, opts, sha, "origin/"+branch) {
+	mainRef := opts.landing().MainRef(branch)
+	if isAncestor(ctx, opts, sha, mainRef) {
 		return true
 	}
-	return landedByIdentity(ctx, opts, sha, "HEAD", "origin/"+branch)
+	return landedByIdentity(ctx, opts, sha, "HEAD", mainRef)
 }
 
 func readBuildReport(cycleDir string) []byte {

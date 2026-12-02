@@ -53,17 +53,34 @@ type Landing struct {
 	signals func() *signalcenter.Center
 	sleep   func(time.Duration)
 	probe   func(context.Context)
+	target  Target
 }
 
 type Option func(*Landing)
 
 func New(git Git, streams func() Streams, opts ...Option) *Landing {
-	l := &Landing{git: git, streams: streams, sleep: time.Sleep}
+	l := &Landing{git: git, streams: streams, sleep: time.Sleep, target: RemoteTarget{}}
 	for _, opt := range opts {
 		opt(l)
 	}
 	return l
 }
+
+func (l *Landing) Targeting(t Target) *Landing {
+	targeted := *l
+	targeted.target = t
+	return &targeted
+}
+
+func (l *Landing) Publish(ctx context.Context, req PushRequest, in Integration) (PushResult, error) {
+	return l.target.Publish(ctx, l, req, in)
+}
+
+func (l *Landing) Settle(ctx context.Context, in Integration) { l.target.Settle(ctx, l, in) }
+
+func (l *Landing) MainRef(branch string) string { return l.target.MainRef(branch) }
+
+func (l *Landing) CatchesUp() bool { return l.target.CatchesUp() }
 
 func WithSignals(c func() *signalcenter.Center) Option {
 	return func(l *Landing) { l.signals = c }

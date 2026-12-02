@@ -188,9 +188,10 @@ func (s *worktreeShip) commitObject(message string) (string, error) {
 }
 
 func (s *worktreeShip) requireLaneOnOrigin() error {
-	out, err := captureGitOutput(s.ctx, s.opts, "rev-list", "origin/"+s.branch+".."+s.cycleBranch)
+	mainRef := s.opts.landing().MainRef(s.branch)
+	out, err := captureGitOutput(s.ctx, s.opts, "rev-list", mainRef+".."+s.cycleBranch)
 	if err != nil {
-		s.result.Logs = append(s.result.Logs, fmt.Sprintf("[ship] WARN: no origin/%s to compare the lane with (%v); nothing to commit", s.branch, err))
+		s.result.Logs = append(s.result.Logs, fmt.Sprintf("[ship] WARN: no %s to compare the lane with (%v); nothing to commit", mainRef, err))
 		return nil
 	}
 	stranded := strandedLandings(s.opts, strings.Fields(out))
