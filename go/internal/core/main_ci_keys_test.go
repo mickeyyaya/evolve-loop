@@ -30,7 +30,7 @@ func TestStopCIKeys_SplitAStopIntoLaneAndCIKeys(t *testing.T) {
 	}
 }
 
-func TestCIKeysStayRed_NeverRunsACIKeyAndNeverTurnsItGreen(t *testing.T) {
+func TestUnprovableKeysStayRed_NeverRunsACIKeyAndNeverTurnsItGreen(t *testing.T) {
 	t.Parallel()
 	cases := map[string]struct {
 		keys      []baseattr.Key
@@ -58,7 +58,7 @@ func TestCIKeysStayRed_NeverRunsACIKeyAndNeverTurnsItGreen(t *testing.T) {
 				}
 				return c.laneRed, nil
 			}
-			run := CIKeysStayRed(fn)
+			run := UnprovableKeysStayRed(fn)
 
 			red, err := run(context.Background(), "tip", baseattr.Reds{Keys: c.keys})
 

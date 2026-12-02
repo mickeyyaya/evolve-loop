@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/baseattr"
+	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
 	"github.com/mickeyyaya/evolve-loop/go/internal/lanebudget"
@@ -195,6 +196,29 @@ func TestBatchTest_AClampedPoolWarnsOncePerBatchNotOncePerCommand(t *testing.T) 
 	}
 	if lines := strings.Count(warn.String(), "cpu_token_pool"); lines != 1 {
 		t.Errorf("the clamp warning was written %d times, want once: %q", lines, warn.String())
+	}
+}
+
+func TestStopWiring_TheBatchKeyRunNeverGetsAFloorKeyAndLeavesItRed(t *testing.T) {
+	t.Parallel()
+	s := newStopJourney(t, "enforce")
+	var ran []baseattr.Key
+	s.env.KeyRun = func(string, io.Writer) selfheal.KeyRun {
+		return func(_ context.Context, _ string, reds baseattr.Reds) ([]baseattr.Key, error) {
+			ran = append(ran, reds.Keys...)
+			return nil, nil
+		}
+	}
+	hold := stopWiring{env: s.env, projectRoot: s.root, warn: io.Discard}.hold()
+	floor := baseattr.Key{Package: core.FloorPackage, Test: "vet"}
+
+	red, err := hold.Run(context.Background(), "rev", mainstop.ProofReds([]baseattr.Key{stopJourneyKey, floor}))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(ran, []baseattr.Key{stopJourneyKey}) || !slices.Contains(red, floor) {
+		t.Errorf("run got %v and red = %v; want the run to get only the package key and the floor key to stay red", ran, red)
 	}
 }
 

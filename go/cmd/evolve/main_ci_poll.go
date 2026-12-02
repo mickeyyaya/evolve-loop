@@ -36,11 +36,21 @@ func newMainCIPoll(projectRoot string, every time.Duration) *mainCIPoll {
 }
 
 func newLoopMainCIPoll(projectRoot string) *mainCIPoll {
+	source, sourceErr := mainSourceOf(projectRoot)
+	if sourceErr == nil && source == policy.MainSourceLocal {
+		return nil
+	}
 	pol, err := policy.Load(filepath.Join(projectRoot, ".evolve", "policy.json"))
 	if err != nil {
 		pol = policy.Policy{}
 	}
-	return newMainCIPoll(projectRoot, pol.GatesConfig().MainCIPoll)
+	poll := newMainCIPoll(projectRoot, pol.GatesConfig().MainCIPoll)
+	if sourceErr != nil {
+		poll.originMain = func(context.Context) (string, error) {
+			return "", fmt.Errorf("read the main source: %w", sourceErr)
+		}
+	}
+	return poll
 }
 
 func originMainTip(projectRoot string) func(context.Context) (string, error) {

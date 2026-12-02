@@ -220,6 +220,8 @@ At `local`, GitHub main is the release mirror. A red on GitHub main tells nothin
 
 ### Solution
 
+**The design of slice S4.** [local-first-s4](local-first-s4.md) turns this section into numbered decisions and five build slices. Its section 8 lists the changes that the build makes to this section.
+
 **The verdict record.** Each local floor run writes `.evolve/local-ci/<sha>.json`. It holds the commit, the base, the profile, each tier with its command, exit code and times, and the verdict. It also lists the red packages and tests. A green landing writes the record of its tip, so the new head of main has a record with no second run.
 
 **The pack and the record (D22).** A record passes a commit only when it covers the current pack. Its tier names must start the pack in order, and it must be red or have a tier for each step.

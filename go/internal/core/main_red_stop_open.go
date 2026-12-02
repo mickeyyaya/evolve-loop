@@ -62,7 +62,11 @@ func (o mainRedStopOpener) open(projectRoot string, v baseattr.Verdict) (bool, e
 func fixItemOf(stop mainstop.Stop) mainRedFixItem {
 	keys := baseattr.Names(stop.Keys)
 	item := laneFixItem(stop, keys)
-	if StopCIOnly(stop) {
+	if slices.ContainsFunc(stop.Keys, IsFloorKey) {
+		item.Summary = fmt.Sprintf("The local floor of the integration main is red at %s: %s. No lane found it, so each landing is refused at enforce until a green record of the head. The keys of the stop are in .evolve/main-red-stop.json.", stop.MainSHA, keys)
+		item.Fix = fmt.Sprintf("Read the output of the red tier in .evolve/local-ci/%s.json. If the red is a flake, run evolve integration rerun. Otherwise fix %s at its source and ship the fix. A green record of the head releases the stop.", stop.MainSHA, keys)
+		item.Files = []string{}
+	} else if StopCIOnly(stop) {
 		item.Summary = fmt.Sprintf("The CI of origin/main is red at %s: %s. No lane found it, so each landing is refused until main is green. The keys of the stop are in .evolve/main-red-stop.json.", stop.MainSHA, keys)
 		item.Fix = fmt.Sprintf("Read the logs of each failed job (%s) on origin/main, fix each at its source, and ship the fix. The loop poll releases the stop when the CI of origin/main is green.", keys)
 		item.Files = []string{}

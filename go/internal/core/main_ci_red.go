@@ -56,8 +56,12 @@ func IsCIKey(k baseattr.Key) bool {
 	return k.Package == CIPackage
 }
 
+func keysWhere(keys []baseattr.Key, keep func(baseattr.Key) bool) []baseattr.Key {
+	return slices.DeleteFunc(slices.Clone(keys), func(k baseattr.Key) bool { return !keep(k) })
+}
+
 func StopCIKeys(stop mainstop.Stop) []baseattr.Key {
-	return slices.DeleteFunc(slices.Clone(stop.Keys), func(k baseattr.Key) bool { return !IsCIKey(k) })
+	return keysWhere(stop.Keys, IsCIKey)
 }
 
 func StopLaneKeys(stop mainstop.Stop) []baseattr.Key {
@@ -70,14 +74,26 @@ func StopCIOnly(stop mainstop.Stop) bool {
 
 type KeyRunFn func(ctx context.Context, rev string, reds baseattr.Reds) ([]baseattr.Key, error)
 
-func CIKeysStayRed(run KeyRunFn) KeyRunFn {
+func IsUnprovableKey(k baseattr.Key) bool {
+	return IsCIKey(k) || IsFloorKey(k)
+}
+
+func StopUnprovableKeys(stop mainstop.Stop) []baseattr.Key {
+	return keysWhere(stop.Keys, IsUnprovableKey)
+}
+
+func StopUnprovableOnly(stop mainstop.Stop) bool {
+	return stop.Holds() && len(StopUnprovableKeys(stop)) == len(stop.Keys)
+}
+
+func UnprovableKeysStayRed(run KeyRunFn) KeyRunFn {
 	return func(ctx context.Context, rev string, reds baseattr.Reds) ([]baseattr.Key, error) {
-		lane := baseattr.Reds{Keys: slices.DeleteFunc(slices.Clone(reds.Keys), IsCIKey), Flags: reds.Flags}
-		ci := slices.DeleteFunc(slices.Clone(reds.Keys), func(k baseattr.Key) bool { return !IsCIKey(k) })
+		lane := baseattr.Reds{Keys: slices.DeleteFunc(slices.Clone(reds.Keys), IsUnprovableKey), Flags: reds.Flags}
+		stay := keysWhere(reds.Keys, IsUnprovableKey)
 		if len(lane.Keys) == 0 {
-			return ci, nil
+			return stay, nil
 		}
 		red, err := run(ctx, rev, lane)
-		return append(red, ci...), err
+		return append(red, stay...), err
 	}
 }

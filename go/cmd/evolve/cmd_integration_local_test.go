@@ -12,15 +12,48 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/baseattr"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
+	"github.com/mickeyyaya/evolve-loop/go/internal/selfheal"
+	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
 type localJourney struct {
 	*trainJourney
-	mu      sync.Mutex
-	ghCalls []string
-	runs    []string
+	mu       sync.Mutex
+	ghCalls  []string
+	runs     []string
+	events   []signalcenter.Event
+	keyRuns  [][]baseattr.Key
+	keyRed   []baseattr.Key
+	keyErr   error
+	gitCalls []string
+}
+
+func (j *localJourney) keyRun(_ string, _ io.Writer) selfheal.KeyRun {
+	return func(_ context.Context, _ string, reds baseattr.Reds) ([]baseattr.Key, error) {
+		j.mu.Lock()
+		defer j.mu.Unlock()
+		j.keyRuns = append(j.keyRuns, slices.Clone(reds.Keys))
+		return slices.Clone(j.keyRed), j.keyErr
+	}
+}
+
+func (j *localJourney) emit(_ string, _ io.Writer, e signalcenter.Event) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.events = append(j.events, e)
+}
+
+func (j *localJourney) codes() []string {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	codes := []string{}
+	for _, e := range j.events {
+		codes = append(codes, string(e.Code))
+	}
+	return codes
 }
 
 func newLocalJourney(t *testing.T, policyBody string) *localJourney {
@@ -47,9 +80,16 @@ func newLocalJourney(t *testing.T, policyBody string) *localJourney {
 			j.ghCalls = append(j.ghCalls, strings.Join(args, " "))
 			return "", 0, nil
 		},
-		Git:  integration.SysGit(),
-		Root: work.Dir,
-		Wave: "l1",
+		Git: func(ctx context.Context, dir, stdin string, args ...string) (string, error) {
+			j.mu.Lock()
+			j.gitCalls = append(j.gitCalls, strings.Join(args, " "))
+			j.mu.Unlock()
+			return integration.SysGit()(ctx, dir, stdin, args...)
+		},
+		Root:   work.Dir,
+		Wave:   "l1",
+		Emit:   j.emit,
+		KeyRun: j.keyRun,
 		Run: func(_ context.Context, dir string, argv ...string) (string, int, error) {
 			j.mu.Lock()
 			defer j.mu.Unlock()

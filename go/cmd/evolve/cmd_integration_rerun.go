@@ -45,6 +45,9 @@ func rerunVerb(env integrationEnv, args []string, stdout, stderr io.Writer) int 
 		fmt.Fprintf(stderr, "%s%s\n", integrationPrefix, githubRerunAdvice)
 		return exitRefused
 	}
+	if err := requirePlane("integration rerun", root, main); err != nil {
+		return c.fail(err)
+	}
 	return rerunLocalFloor(env, rerunTarget{root: root, hub: main.Plane, tip: tip}, c)
 }
 
@@ -75,13 +78,23 @@ func rerunLocalFloor(env integrationEnv, target rerunTarget, c cliIO) int {
 		return c.fail(fmt.Errorf("no verdict record of %s, so there is no red tier to rerun. Next: run evolve integration batch, which makes the first record", tip))
 	case rec.Verdict == integration.Green:
 		fmt.Fprintf(c.stdout, "%s is green; no tier ran\n", tip)
-		return 0
+		return stepExit(env.mainState(ctx, root, tip, c.stderr), c)
 	}
 	reran, err := ci.RerunRecord(ctx, integration.PR{Tip: tip})
 	if err != nil {
 		return c.fail(err)
 	}
+	if err := env.mainState(ctx, root, tip, c.stderr); err != nil {
+		return c.fail(err)
+	}
 	return printRerun(tip, rec.Red[0], reran, c)
+}
+
+func stepExit(err error, c cliIO) int {
+	if err != nil {
+		return c.fail(err)
+	}
+	return 0
 }
 
 func printRerun(tip, redTier string, reran integration.VerdictRecord, c cliIO) int {

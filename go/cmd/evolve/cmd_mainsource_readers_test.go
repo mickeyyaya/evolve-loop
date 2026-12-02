@@ -55,6 +55,9 @@ func TestEveryMainSourceReaderRunFromAUnitWorktreeTakesTheLocalSourceOfTheHub(t 
 				path, err := recordRatchetPR(ratchetRecordRequest{root: h.unit, pr: 1, bind: anyChangeBinder, env: h.j.env, warn: io.Discard})
 				return err == nil && path != "" && len(h.j.ghCalls) == 0
 			},
+			"loop poll": func(_ *testing.T, h unitOfLocalHub) bool {
+				return newLoopMainCIPoll(h.unit) == nil
+			},
 			"wave next": func(_ *testing.T, h unitOfLocalHub) bool {
 				var refusal *waveRefusal
 				err := checkWaveMainSource(wavePlaneDirs{root: h.unit})

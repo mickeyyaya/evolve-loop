@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/baseattr"
 )
 
 const (
@@ -41,13 +43,14 @@ type TierResult struct {
 }
 
 type VerdictRecord struct {
-	Schema     string       `json:"schema"`
-	Commit     string       `json:"commit"`
-	Profile    string       `json:"profile"`
-	Verdict    Verdict      `json:"verdict"`
-	Red        []string     `json:"red,omitempty"`
-	Tiers      []TierResult `json:"tiers"`
-	FinishedAt time.Time    `json:"finished_at"`
+	Schema     string         `json:"schema"`
+	Commit     string         `json:"commit"`
+	Profile    string         `json:"profile"`
+	Verdict    Verdict        `json:"verdict"`
+	Red        []string       `json:"red,omitempty"`
+	Keys       []baseattr.Key `json:"keys,omitempty"`
+	Tiers      []TierResult   `json:"tiers"`
+	FinishedAt time.Time      `json:"finished_at"`
 }
 
 type LocalCI struct {
@@ -88,20 +91,26 @@ func (c LocalCI) needPack() error {
 }
 
 func (c LocalCI) Watch(ctx context.Context, pr PR) (Verdict, error) {
-	if err := c.needPack(); err != nil {
-		return "", err
-	}
-	rec, coverage, err := c.Read(pr.Tip)
+	rec, err := c.Record(ctx, pr)
 	if err != nil {
 		return "", err
 	}
+	return rec.Verdict, nil
+}
+
+func (c LocalCI) Record(ctx context.Context, pr PR) (VerdictRecord, error) {
+	if err := c.needPack(); err != nil {
+		return VerdictRecord{}, err
+	}
+	rec, coverage, err := c.Read(pr.Tip)
+	if err != nil {
+		return VerdictRecord{}, err
+	}
 	if coverage != Covers {
 		rec.Commit = pr.Tip
-		if rec, err = c.run(ctx, rec); err != nil {
-			return "", err
-		}
+		return c.run(ctx, rec)
 	}
-	return rec.Verdict, nil
+	return rec, nil
 }
 
 func (c LocalCI) Rerun(ctx context.Context, pr PR) error {
@@ -163,11 +172,14 @@ func (r VerdictRecord) sound(commit string) bool {
 	if r.Schema != LocalCISchema || r.Commit != commit {
 		return false
 	}
+	if r.Verdict == Red && len(r.Red) == 0 {
+		return false
+	}
 	return (r.Verdict == Green || r.Verdict == Red) && len(r.Tiers) > 0
 }
 
 func (c LocalCI) run(ctx context.Context, rec VerdictRecord) (VerdictRecord, error) {
-	rec.Schema, rec.Profile, rec.Verdict, rec.Red = LocalCISchema, LocalCIProfile, Green, nil
+	rec.Schema, rec.Profile, rec.Verdict, rec.Red, rec.Keys = LocalCISchema, LocalCIProfile, Green, nil, nil
 	for _, step := range c.Pack[min(len(rec.Tiers), len(c.Pack)):] {
 		started := c.now()
 		out, err := step.Run(ctx, rec.Commit, step.Name)
@@ -176,7 +188,7 @@ func (c LocalCI) run(ctx context.Context, rec VerdictRecord) (VerdictRecord, err
 		}
 		rec.Tiers = append(rec.Tiers, TierResult{Name: step.Name, Green: out.Green, Seconds: c.now().Sub(started).Seconds(), Tokens: out.Tokens, Output: keepOutput(out.Output)})
 		if !out.Green {
-			rec.Verdict, rec.Red = Red, []string{step.Name}
+			rec.Verdict, rec.Red, rec.Keys = Red, []string{step.Name}, baseattr.ParseGoTest(out.Output).Keys
 			break
 		}
 	}

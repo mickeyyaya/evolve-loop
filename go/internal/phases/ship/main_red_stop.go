@@ -53,7 +53,7 @@ func checkMainRedStop(ctx context.Context, opts *Options, warn io.Writer) ([]bas
 }
 
 func (c stopCheck) admitsCIFixLane() bool {
-	if !core.StopCIOnly(c.stop) || c.stop.FixItem == "" || c.opts.WorkspacePath == "" {
+	if !core.StopUnprovableOnly(c.stop) || c.stop.FixItem == "" || c.opts.WorkspacePath == "" {
 		return false
 	}
 	body, _ := triageDecisionBytes(c.opts.WorkspacePath, c.opts.CycleID)
@@ -68,7 +68,7 @@ func heldCIFixItem(opts *Options, warn io.Writer) string {
 		warn = io.Discard
 	}
 	stop, holds := selfheal.ReadStop(opts.evolveDir(), warn)
-	if !holds || !core.StopCIOnly(stop) {
+	if !holds || !core.StopUnprovableOnly(stop) {
 		return ""
 	}
 	return stop.FixItem
@@ -95,7 +95,7 @@ func (c stopCheck) proof(ctx context.Context, tree, base string) mainstop.Proof 
 	if base == "" || base != c.main {
 		return mainstop.Proof{Base: base}
 	}
-	run := core.CIKeysStayRed(func(ctx context.Context, _ string, reds baseattr.Reds) ([]baseattr.Key, error) {
+	run := core.UnprovableKeysStayRed(func(ctx context.Context, _ string, reds baseattr.Reds) ([]baseattr.Key, error) {
 		return c.attr.RunIn(ctx, tree, reds)
 	})
 	red, err := run(ctx, tree, mainstop.ProofReds(c.stop.Keys))

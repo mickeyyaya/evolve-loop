@@ -477,6 +477,7 @@ evolve integration record-pr --pr N (--reviewed | --class NAME)
 evolve integration record --branch B (--reviewed | --class NAME)
 evolve integration batch [--dry-run] [--main-red-fix] [--project-root P] [PR...]
 evolve integration rerun [--tip SHA] [--project-root P]
+evolve integration verify [--tip SHA] [--project-root P]
 evolve integration main-source set <github|local> [--project-root P]
 ```
 
@@ -491,10 +492,15 @@ evolve integration main-source set <github|local> [--project-root P]
   - `record --branch` writes the record of a branch that has no PR number.
   - `rerun` runs the red tier of the verdict record of a tip again, and the tiers behind it. The default tip is the head of local main. A green record prints that it is green, and it runs nothing. A tip with no record exits 2, and the message names `integration batch`, which makes the first record. The result is one line: the tip, the tier and the verdict.
   - When main is red, the advice of `batch` names `evolve integration rerun` for a flake. At `github` the advice is unchanged.
+  - `verify` runs the pack of the local floor on a tip. The default tip is the head of local main. It reuses a sound record that covers the pack. Then it calls the main-state step. Exit 0 = green, 1 = red or `github`, 2 = a git, IO, policy or step error, or a root that is not the plane, 10 = usage.
+  - The main-state step reads the head and its record on disk, under the lock `.evolve/main-state.lock`. A red record of the head opens the main-red stop with the floor key `local-floor.<tier>` and each package key of the record. A green record of the head releases each `origin-main-ci` key and each floor key. It releases a package key only after a green run at the head. `rerun` calls the same step.
+  - `verify` and `rerun` use the plane for the records, the stop and the policy. With a `--project-root` that is not the plane, they exit 2 before a tier runs.
+  - The loop poll of `origin/main` is off at `local`.
   - The stored output of a tier keeps each failure line, with the tail, inside 4096 bytes. A failure line holds `--- FAIL`, `panic:`, `make: ***` or `timed out`, or it starts with `FAIL`.
 - **Effect and safety:** `watch` and `status` are READ-ONLY. `record-pr` and `record` WRITE-LOCAL. `batch` WRITES-GIT and WRITES-REMOTE (push, PR create and merge, inbox move). `batch --dry-run` previews. It refuses (exit 1) when main CI is not green or a main-red stop holds. `--main-red-fix` lands exactly one PR.
 - **Effect at `local`:** `batch` WRITES-GIT only. It moves the local main and writes records. "Main CI" is the verdict record of the head of main. A head with no record is `pending` in a dry run. `record` refuses to run at `github`, and it refuses a merge commit.
 - **Effect of `rerun`:** WRITES-LOCAL. It writes the verdict record. At `github` it refuses and makes no call.
+- **Effect of `verify`:** WRITES-LOCAL. It writes the verdict record and the main-red stop, and it files or consumes the fix item. At `github` it refuses and makes no call.
 - **`main-source set`:** [ADR-0177](../architecture/adr/0177-the-pipeline-lands-and-verifies-locally-and-github-receives-only-official-releases.md), slice S3a. It writes the hub declaration of the main source, the key `evolve.mainSource` in the config file of the git common dir, with `git config --local --replace-all`.
   - It reads the value back, and then prints the result of the resolver.
   - It refuses each value but `github` and `local`, and it writes nothing then.
