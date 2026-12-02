@@ -16,6 +16,21 @@ func branchRecord(t *testing.T, f composeFixture, n int, branch string) Delivera
 	return rec
 }
 
+func TestRecordEndsAtItsNewestCommitOnly(t *testing.T) {
+	t.Parallel()
+	rec := DeliverableRecord{Commits: []CommitIdentity{{SHA: "aaa"}, {SHA: "bbb"}}}
+
+	if !rec.EndsAt("bbb") {
+		t.Error("EndsAt(newest) = false, want true")
+	}
+	if rec.EndsAt("aaa") {
+		t.Error("EndsAt(older commit) = true, want false: only the newest commit counts")
+	}
+	if (DeliverableRecord{}).EndsAt("") {
+		t.Error("a record with no commits ends nowhere")
+	}
+}
+
 func TestBranchRefIsStableNegativeAndDistinctFromAnyPRNumber(t *testing.T) {
 	t.Parallel()
 	a, b := BranchRef("cl/one"), BranchRef("cl/two")

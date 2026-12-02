@@ -549,6 +549,8 @@ var serialTests = map[string]string{
 	"main.TestRunCampaignRun_EachSetupFailureExits1BeforeAnyLaunch":                                                        "swaps seam campaignAbs",
 	"main.TestRunCampaign_NoArgs":                                                                                          "assigns runner.DefaultRouter",
 	"main.TestRunCampaign_UnknownSub":                                                                                      "assigns runner.DefaultRouter",
+	"main.TestCheckpointPushAtLocalRefusesAndSavesNothing":                                                                 "swaps seam checkpointClock",
+	"main.TestDossierPublishVerbAtLocalExitsNonZeroAndNamesTheFailedGitStep":                                               "swaps seam localCloseoutEnv",
 	"main.TestRunCheckpoint_AMalformedCheckpointRefFailsTheList":                                                           "swaps seam checkpointClock",
 	"main.TestRunCheckpoint_JSONWriteFailuresExit1":                                                                        "swaps seam checkpointClock",
 	"main.TestRunCheckpoint_ListPrintsOneLinePerCheckpointWithItsLabel":                                                    "swaps seam checkpointClock",

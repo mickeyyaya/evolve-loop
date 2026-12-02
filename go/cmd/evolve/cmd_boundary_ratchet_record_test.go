@@ -209,11 +209,10 @@ func TestRatchetRecord_UnreadablePolicyRecordsNothingAndSaysSo(t *testing.T) {
 	gh.install(t)
 	t.Setenv("EVOLVE_DISPATCH_DEPTH", "")
 
-	rc, out, _ := o.tighten(t)
+	rc, out, errOut := o.tighten(t)
 
-	f := fields(o.onlyDecision(t))
-	if _, ok := o.recordFor(31); rc != 0 || ok || f["decision"] != "no_record" || f["reason"] != "policy_unreadable" || !strings.Contains(out, "opened a pull request") {
-		t.Errorf("rc=%d fields=%v stdout=%q", rc, f, out)
+	if _, ok := o.recordFor(31); rc != 0 || ok || strings.Contains(out, "opened a pull request") || len(gh.calls) != 0 || !strings.Contains(errOut, "WARN: ratchet tighten") || !strings.Contains(errOut, "sometimes") {
+		t.Errorf("rc=%d stdout=%q stderr=%q gh=%v; an unreadable policy leaves the main source unknown, so the step proposes and records nothing and says so", rc, out, errOut, gh.calls)
 	}
 }
 

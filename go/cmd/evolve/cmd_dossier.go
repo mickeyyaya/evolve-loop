@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/dossier"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
@@ -144,6 +145,18 @@ func sweepDossierPairs(g gitexec.Git, stdout, stderr io.Writer) int {
 }
 
 func publishDossierPairs(projectRoot string, stdout, stderr io.Writer) int {
+	if handled, pass, err := publishLocalCloseouts(projectRoot, stderr); handled {
+		if err != nil {
+			fmt.Fprintf(stderr, "dossier publish: %v\n", err)
+			return 2
+		}
+		fmt.Fprintf(stdout, "dossier publish: %d pairs published into the closeout unit\n", pass.published)
+		if len(pass.refused) > 0 {
+			fmt.Fprintf(stderr, "dossier publish: %d pairs were refused and stay pending: %s\n", len(pass.refused), strings.Join(pass.refused, ", "))
+			return 2
+		}
+		return 0
+	}
 	retroErr := publishPendingRetrospectives(projectRoot, stderr)
 	res, err := dossier.PublishPending(projectRoot, stderr)
 	if err != nil {

@@ -20,14 +20,17 @@ const (
 	proofMainsync   = "TestRun_AtLocalIsCurrentAndRunsNoRemoteCommand"
 	proofCurate     = "TestInboxCurateAtLocalRunsNoGhCommand"
 	proofSweep      = "TestPlanBranchSweepAtLocalRunsNoRemoteCommand"
+
+	proofRatchetLocal  = "TestRatchetAndCheckpointAtLocalWriteNothingToGitHub"
+	proofCloseoutLocal = "TestCloseoutPublishAtLocalLeavesThePlaneUntouched"
 )
 
 var readerRows = map[string]censusRow{
-	"cmd/evolve/cmd_boundary_ratchet.go":          {3, "S3d", ""},
-	"cmd/evolve/cmd_boundary_ratchet_record.go":   {1, "S3d", ""},
+	"cmd/evolve/cmd_boundary_ratchet.go":          {3, "github-path", proofRatchetLocal},
+	"cmd/evolve/cmd_boundary_ratchet_record.go":   {1, "github-path", proofRatchetLocal},
 	"cmd/evolve/cmd_code_refresh.go":              {1, "github-path", proofCodeIndex},
 	"cmd/evolve/cmd_loop_boot_refresh.go":         {3, "github-path", proofSync},
-	"cmd/evolve/cmd_loop_dossiers.go":             {1, "S3d", ""},
+	"cmd/evolve/cmd_loop_dossiers.go":             {1, "github-path", proofCloseoutLocal},
 	"cmd/evolve/cmd_loop_driver.go":               {2, "S3e", ""},
 	"cmd/evolve/cmd_loop_wavesync.go":             {2, "github-path", proofSync},
 	"cmd/evolve/cmd_salvage.go":                   {1, "gc", ""},
@@ -68,7 +71,7 @@ var readerRows = map[string]censusRow{
 }
 
 var writerRows = map[string]censusRow{
-	"cmd/evolve/cmd_boundary_ratchet.go":            {3, "S3d", ""},
+	"cmd/evolve/cmd_boundary_ratchet.go":            {3, "github-path", proofRatchetLocal},
 	"cmd/evolve/cmd_branches.go":                    {2, "operator-read", ""},
 	"cmd/evolve/cmd_checkpoint_verbs.go":            {1, "not-a-call", ""},
 	"cmd/evolve/cmd_loop_wavesync.go":               {1, "S4", ""},
@@ -97,7 +100,7 @@ var writerRows = map[string]censusRow{
 	"internal/phases/ship/landing/push.go":          {2, "S3b", ""},
 	"internal/releasepreflight/releasepreflight.go": {1, "release", ""},
 	"internal/rollback/rollback.go":                 {4, "release", ""},
-	"internal/wtcheckpoint/push.go":                 {1, "S3d", ""},
+	"internal/wtcheckpoint/push.go":                 {1, "github-path", proofRatchetLocal},
 }
 
 var doorRows = map[string]censusRow{

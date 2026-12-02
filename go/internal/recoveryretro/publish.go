@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/atomicwrite"
+	"github.com/mickeyyaya/evolve-loop/go/internal/dossier"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 )
 
@@ -45,6 +46,33 @@ func PublishPending(projectRoot string, logw io.Writer) ([]string, error) {
 		}
 	}
 	return published, failures
+}
+
+func PendingBases(projectRoot string, logw io.Writer) ([]string, error) {
+	entries, err := os.ReadDir(PendingDir(projectRoot))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("recoveryretro: list %s: %w", PendingDir(projectRoot), err)
+	}
+	return pendingPairs(entries, logw), nil
+}
+
+func LoadPending(projectRoot, base string) (dossier.CloseoutPair, error) {
+	pair := dossier.CloseoutPair{Subject: "retrospective: " + base}
+	for _, ext := range pairExts {
+		data, err := readRegular(filepath.Join(PendingDir(projectRoot), base+ext))
+		if err != nil {
+			return dossier.CloseoutPair{}, err
+		}
+		pair.Files = append(pair.Files, dossier.CloseoutFile{Path: DocsHome + "/" + base + ext, Data: data})
+	}
+	return pair, nil
+}
+
+func ClearPending(projectRoot, base string) error {
+	return removePair(PendingDir(projectRoot), base)
 }
 
 func pendingPairs(entries []fs.DirEntry, logw io.Writer) []string {

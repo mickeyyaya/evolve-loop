@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/cmd/evolve/cmdutil"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/rawgitratchet"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sizeratchet"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
@@ -49,6 +51,13 @@ func runBoundaryRatchetTighten(args []string, _ io.Reader, stdout, stderr io.Wri
 func landRatchetTighten(root string, stdout, stderr io.Writer) (err error) {
 	if err := refuseBoundaryWrite(root, os.Getenv, time.Now(), "the offender list"); err != nil {
 		return err
+	}
+	main, err := mainsource.Resolve(context.Background(), root)
+	if err != nil {
+		return err
+	}
+	if main.Source == policy.MainSourceLocal {
+		return ratchetLocalRound{root: root, main: main, stdout: stdout, stderr: stderr, mkTemp: os.MkdirTemp}.land()
 	}
 	dir, err := os.MkdirTemp("", "evolve-ratchet-tighten-")
 	if err != nil {

@@ -121,6 +121,35 @@ func (d ratchetDecision) refuse(reason string) ratchetDecision {
 	return d
 }
 
+type roundVerdict struct {
+	stageErr   error
+	scanReason string
+	proposeErr error
+}
+
+func (v roundVerdict) refusal(d ratchetDecision) (ratchetDecision, bool) {
+	switch {
+	case v.stageErr != nil:
+		return d.refuse("policy_unreadable"), true
+	case v.scanReason != "":
+		d.scans = v.scanReason
+		return d.refuse(v.scanReason), true
+	case v.proposeErr != nil:
+		return d.refuse("propose_failed"), true
+	}
+	return d, false
+}
+
+func (d ratchetDecision) recordFailed(warn io.Writer, label string, err error) ratchetDecision {
+	d.detail = err.Error()
+	fmt.Fprintf(warn, "%sWARN: ratchet record: %s: %v\n", boundaryPrefix, label, err)
+	var refusal *integration.Refusal
+	if errors.As(err, &refusal) {
+		return d.refuse("record_refused")
+	}
+	return d.refuse("record_error")
+}
+
 type ratchetRound struct {
 	root, wt string
 	stdout   io.Writer
@@ -151,15 +180,10 @@ func (r ratchetRound) run() error {
 func (r ratchetRound) settle(res roundResult) ratchetDecision {
 	out := res.out
 	d := ratchetDecision{stage: string(res.stage), decision: decisionNone, headGate: gateSkipped, contentGate: gateSkipped, scans: gateSkipped, candidate: gateSkipped, skipped: out.skipped}
-	switch {
-	case res.stageErr != nil:
-		return d.refuse("policy_unreadable")
-	case out.scanReason != "":
-		d.scans = out.scanReason
-		return d.refuse(out.scanReason)
-	case res.proposeErr != nil:
-		return d.refuse("propose_failed")
-	case out.tight:
+	if refused, ok := (roundVerdict{res.stageErr, out.scanReason, res.proposeErr}).refusal(d); ok {
+		return refused
+	}
+	if out.tight {
 		return r.settleTight(d, res.cand)
 	}
 	d.scans = gatePass
@@ -218,7 +242,7 @@ func headGateOf(out ratchetOutcome) string {
 }
 
 func (r ratchetRound) record(d ratchetDecision) ratchetDecision {
-	if rec, ok := integration.FindPRRecord(r.root, d.pr); ok && rec.Commits[len(rec.Commits)-1].SHA == d.head {
+	if rec, ok := integration.FindPRRecord(r.root, d.pr); ok && rec.EndsAt(d.head) {
 		d.decision = decisionAgain
 		return d
 	}
@@ -228,13 +252,7 @@ func (r ratchetRound) record(d ratchetDecision) ratchetDecision {
 		d.decision = decisionDone
 		return d
 	}
-	d.detail = err.Error()
-	fmt.Fprintf(r.stderr, "%sWARN: ratchet record: #%d: %v\n", boundaryPrefix, d.pr, err)
-	var refusal *integration.Refusal
-	if errors.As(err, &refusal) {
-		return d.refuse("record_refused")
-	}
-	return d.refuse("record_error")
+	return d.recordFailed(r.stderr, fmt.Sprintf("#%d", d.pr), err)
 }
 
 func (r ratchetRound) emit(d ratchetDecision) {

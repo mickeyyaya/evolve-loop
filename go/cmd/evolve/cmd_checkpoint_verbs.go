@@ -43,6 +43,12 @@ func runCheckpointSave(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return 1
 	}
+	if *push {
+		if err := refuseCheckpointPush(*f.projectRoot); err != nil {
+			fmt.Fprintf(stderr, "evolve checkpoint save: --push %v\n", err)
+			return 1
+		}
+	}
 	var targets []wtcheckpoint.Worktree
 	var err error
 	if *all {

@@ -15,6 +15,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/loopchain"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/plane"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/recoveryretro"
 )
 
@@ -41,6 +42,15 @@ func publishPendingDossiers(projectRoot string, warn io.Writer) {
 		return
 	}
 	defer release()
+	if handled, pass, err := publishLocalCloseouts(projectRoot, warn); handled {
+		if err != nil {
+			fmt.Fprintf(warn, "[dossier] WARN: closeout unit: %v — unpublished pairs stay pending\n", err)
+		}
+		if pass.published > 0 {
+			fmt.Fprintf(warn, "[dossier] closeout unit: %d pairs published\n", pass.published)
+		}
+		return
+	}
 	_ = publishPendingRetrospectives(projectRoot, warn)
 	res, err := dossier.PublishPending(projectRoot, warn)
 	if err != nil {
@@ -130,6 +140,13 @@ func hasPendingDossiers(projectRoot string, warn io.Writer) bool {
 func publishHold(projectRoot string) string {
 	if busy := anotherRunLive(projectRoot); busy != "" {
 		return busy
+	}
+	source, err := mainSourceOf(projectRoot)
+	if err != nil {
+		return err.Error()
+	}
+	if source == policy.MainSourceLocal {
+		return ""
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), waveSyncTimeout)
 	defer cancel()

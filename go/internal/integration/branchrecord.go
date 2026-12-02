@@ -74,6 +74,10 @@ func (r DeliverableRecord) HeadRef() string {
 
 func (r DeliverableRecord) LandedLocal() bool { return r.Landed != nil }
 
+func (r DeliverableRecord) EndsAt(sha string) bool {
+	return len(r.Commits) > 0 && r.Commits[len(r.Commits)-1].SHA == sha
+}
+
 func FindConsoleRecord(root string, ref int) (DeliverableRecord, bool) {
 	if ref > 0 {
 		return FindPRRecord(root, ref)

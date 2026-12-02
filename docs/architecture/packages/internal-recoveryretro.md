@@ -24,6 +24,8 @@
 - **Two homes, one writer.** `WriteInto` writes a pair into the directory it receives. `WriteShadow` passes `<workspace>/retrospectives`. At `enforce` the closeout passes `PendingDir` (`.evolve/retrospectives-pending`), so the closeout never touches `docs/retrospectives`.
 - **The boundary publishes.** `PublishPending` commits each pair of the pending directory into `docs/retrospectives` with one commit for each pair, and removes the pending copy. A half pair and a link at a pending path stay pending with a WARN line. A pair with a file already in `docs/retrospectives` is dropped from the pending directory and is never replaced (create-only). A commit failure removes the written files, unstages them and leaves the pair pending.
 
+- **The local closeout unit reads the pending pairs through three functions (slice S3d).** `PendingBases` lists each complete pair and warns on a half pair. `LoadPending` returns a `dossier.CloseoutPair` with the subject `retrospective: <base>` and the two files under `DocsHome`. `ClearPending` removes the pending copy. None of them writes in the plane.
+
 ## Callers
 
 - `core.cycleRun.writeShadowRetrospectives` (`go/internal/core/retrospective_shadow.go`), from `completeCycle` after the dossier write. It reads `retrospectives.stage` from the policy and writes no document at `off`. At `shadow` it calls `WriteShadow`; at `enforce` it calls `WriteInto` with `PendingDir`. It prints one WARN line on an error.

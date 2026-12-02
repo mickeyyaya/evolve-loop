@@ -87,18 +87,26 @@ func pendingCycles(entries []fs.DirEntry) ([]int, map[int]bool) {
 	return cycles, hasJSON
 }
 
+func loadPendingPair(projectRoot string, n int) (jsonB, mdB []byte, err error) {
+	base := fmt.Sprintf("cycle-%d", n)
+	pending := PendingDir(projectRoot)
+	jsonB, err = readPendingFile(filepath.Join(pending, base+".json"))
+	if err != nil {
+		return nil, nil, err
+	}
+	mdB, err = readPendingFile(filepath.Join(pending, base+".md"))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, nil, err
+	}
+	mdB, err = markdownWriteWouldRender(n, jsonB, mdB, RenderMarkdown)
+	return jsonB, mdB, err
+}
+
 func publishPair(projectRoot string, n int) error {
 	base := fmt.Sprintf("cycle-%d", n)
-	pending, corpus := PendingDir(projectRoot), CyclesDir(projectRoot)
-	jsonB, err := readPendingFile(filepath.Join(pending, base+".json"))
+	corpus := CyclesDir(projectRoot)
+	jsonB, mdB, err := loadPendingPair(projectRoot, n)
 	if err != nil {
-		return err
-	}
-	mdB, err := readPendingFile(filepath.Join(pending, base+".md"))
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
-	if mdB, err = markdownWriteWouldRender(n, jsonB, mdB, RenderMarkdown); err != nil {
 		return err
 	}
 	held, err := corpusHoldsPair(corpus, base, jsonB, mdB)

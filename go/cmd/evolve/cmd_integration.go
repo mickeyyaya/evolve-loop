@@ -14,6 +14,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/baseattr"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/derived"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
 	"github.com/mickeyyaya/evolve-loop/go/internal/ipcenv"
 )
@@ -36,6 +37,9 @@ type integrationEnv struct {
 	Derived        func(worktree string) derived.Worktree
 	Chain          integration.ChainPort
 	Version        func(root string) func() (string, error)
+
+	CloseoutGit gitexec.Git
+	MkTemp      func(dir, pattern string) (string, error)
 
 	Run    integration.Command
 	Tokens *consoleTokens
@@ -99,6 +103,8 @@ func productionIntegrationEnv(root string, now time.Time) integrationEnv {
 		Derived:        core.DerivedWorktree,
 		Chain:          ledgerChain{root: root},
 		Version:        deciderVersionOf,
+		CloseoutGit:    gitexec.Isolated(root),
+		MkTemp:         os.MkdirTemp,
 		Run:            sysL2Command,
 		Tokens:         &consoleTokens{},
 		Settle:         pauseFor(registrationWait),
