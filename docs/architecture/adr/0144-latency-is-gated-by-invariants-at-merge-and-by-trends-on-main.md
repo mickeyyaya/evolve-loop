@@ -16,6 +16,7 @@ A later change can undo a latency fix with no test that notices. The plan gives 
 1. Each latency fix gets a hard gate that tests its behavior or counts its work. A hard gate never reads the wall clock.
 2. A seeded simulation of a wave drives the real pool and the real admission with no clock. Its invariants are a hard gate.
 3. CI run times, CI queue times, package wall times and the wave measures are soft gates. A breach needs a relative threshold, an absolute floor and two breaches in a row.
+   - **Amended by (proposed):** [ADR-0178](0178-latency-is-measured-layer-by-layer-from-each-api-to-each-journey-and-each-change-carries-its-measured-delta.md) (2026-12-02), decision 18. The change applies to Track M verdicts only. One DIFFERENT verdict of a segment on the critical path is red at once ([the regression rule](../layered-latency.md#the-regression-rule)). It does not wait for a second breach. The other soft gates keep two breaches in a row: CI times, package wall times and the advisory wave check.
 4. A test package fails CI only when it runs more than min(2 × the ceiling of its size class, `TEST_TIMEOUT`).
 5. Each soft breach files one inbox item for its measure. The item closes when the measure recovers.
 

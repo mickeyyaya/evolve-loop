@@ -17,6 +17,8 @@
 
 ## Design
 
+- **The scope of the documents.** `InDocsScope` takes each `.md` file under `docs/` and the four root files `README.md`, `CLAUDE.md`, `AGENTS.md` and `CHANGELOG.md`. It leaves out each path under a sub-folder of `docs/research/sources/` (`docs/research/sources/<x>/...`) and no other path, with the approval of the operator on 2026-12-02. Pinned by `TestInDocsScope_LeavesOutOnlyTheSubFoldersOfTheSourcesFolder`.
+- **Why the source folders are out of the scope.** Each sub-folder holds the raw research sources of one report byte for byte as evidence, and an STE rewrite changes the evidence. The STE research dossier of each source under `docs/research/` carries its facts, and the lint checks that dossier. A file directly in `docs/research/sources/`, such as its authored `README.md`, stays in the scope. `isVerbatimSource` cleans the path first, so a `..` step cannot move a path in or out of the exemption.
 - **One reader of the generated-region markers.** `RegionEdge` returns 1 for a line that begins a `GENERATED:` region, -1 for a line that ends one, and 0 for any other line. Other packages call it, so the marker grammar has one home. Pinned by `TestRegionEdge_ReadsABeginAnEndAndNeitherOfAGeneratedRegion`.
 - **One home for the word list.** `ParseWordTable` reads the table under the heading "House list of words to replace" in `docs/conventions/ste100-writing.md`. The Go code has no copy of the list. A standard without the table, or with a row that has no replacement, is an error.
 - **Blocks first.** `Check` splits a document into paragraphs. A paragraph is a block of text lines between blank lines. A list item is a paragraph, and each table cell is a paragraph.
@@ -43,6 +45,7 @@
 - Two straight double quotes that are not a pair (for example, two inch marks) make a false quotation. The lint does not check the words between them.
 - A Go constant in another file of the package is not resolved, so the lint does not check that message.
 - A writer with another name (`w`, `out`) is not a stream, so the lint does not check its text.
+- The exemption of the sub-folders of `docs/research/sources/` is a scope rule. A path that you give by name to `evolve docs ste-lint` gets the check, also in such a sub-folder (`explicitSteTargets` in `cmd/evolve/cmd_docs.go`).
 
 ## Consumers
 
@@ -81,6 +84,7 @@ The stages of the floor (2026-10-21):
 
 ## History
 
+- **2026-12-02:** the scope leaves out the sub-folders of `docs/research/sources/`, which hold the verbatim research sources. The `README.md` of that folder stays in the scope. The operator approved this change of the gate.
 - **2026-10-26:** X17a found that an edit of one item of a quoted list reported the whole blockquote. `blockSpan` now reads a quoted line without its `>` marks.
 - **2026-10-17:** the review follow-ups of cycle 1927. The end of a blockquote closes its fence and its HTML comment. A `---` line after a list item is a rule, not a setext underline. Named tests kill three mutants of the quotation rules.
 - **2026-10-08:** fix round 1 after the J_0 review. A quotation is one word, and the lint checks link text and headings for words only. A blockquote is prose. The word-table exemption is for the standard only, and an inline tag does not start an HTML block. The `--go` mode knows injected streams, and three abbreviations join the house list.

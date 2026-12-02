@@ -96,6 +96,28 @@ func TestInDocsScope_IsTheDocsTreeAndTheFourRootFiles(t *testing.T) {
 	}
 }
 
+func TestInDocsScope_LeavesOutOnlyTheSubFoldersOfTheSourcesFolder(t *testing.T) {
+	for path, want := range map[string]bool{
+		"docs/research/sources/2026-12-02-x/report.md":    false,
+		"docs/research/sources/2026-12-02-x/notes/a-b.md": false,
+		"./docs/research/sources/2026-12-02-x/report.md":  false,
+		"docs/research/sources/README.md":                 true,
+		"./docs/research/sources/README.md":               true,
+		"docs/research/sources/a.md":                      true,
+		"docs/research/sources/../a.md":                   true,
+		"docs/research/sources/x/../README.md":            true,
+		"docs/research/a-2026-12.md":                      true,
+		"docs/research/sourcesX/a.md":                     true,
+		"docs/research/sources.md":                        true,
+		"docs/sources/a.md":                               true,
+		"docs/x/research/sources/a.md":                    true,
+	} {
+		if got := stelint.InDocsScope(path); got != want {
+			t.Errorf("InDocsScope(%q) = %v, want %v", path, got, want)
+		}
+	}
+}
+
 func TestInGoScope_IsProductionGoOutsideTheACSTree(t *testing.T) {
 	for path, want := range map[string]bool{
 		"go/internal/x/a.go":            true,

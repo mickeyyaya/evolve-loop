@@ -3,6 +3,8 @@
 > The plan that uses this research: [research-diversity-and-depth-2026-11](../plans/research-diversity-and-depth-2026-11.md). The design: [research-loop](../architecture/research-loop.md). The decision record: [ADR-0171](../architecture/adr/0171-research-is-an-llm-steered-loop-inside-a-code-envelope-gated-in-depth-blocks-by-evidence-coverage.md). The skill that changes: [skills/research/SKILL.md](../../skills/research/SKILL.md).
 >
 > This dossier builds on [oss-harness-architectures-2026-11](oss-harness-architectures-2026-11.md). It does not repeat it. It does not decide. The plan decides.
+>
+> The source report and its four research notes, verbatim: [sources/2026-11-27-ai-deep-research-control-loops/](sources/2026-11-27-ai-deep-research-control-loops/). Section 11 adds the facts of that report that this dossier lacked on 2026-12-02.
 
 Date: 2026-11-27. Method: a read of the research skill and a first round of nine web searches. F1 describes the skill before this change, at commit [6dd24b4](https://github.com/mickeyyaya/evolve-loop/tree/6dd24b416b9288e5c6fcc7ec70ebfc8509f6a30a). A second round gave four research notes: commercial systems, open source frameworks, academic work on adaptive depth, and research-to-decision documents. Each outside fact has an evidence label.
 
@@ -20,6 +22,7 @@ Date: 2026-11-27. Method: a read of the research skill and a first round of nine
 8. [Refinements to adopt](#8-refinements-to-adopt)
 9. [Gaps](#9-gaps)
 10. [Decisions that the dossier supports](#10-decisions-that-the-dossier-supports)
+11. [Facts added from the source report](#11-facts-added-from-the-source-report)
 
 ## 1. Request, answer and local evidence
 
@@ -211,3 +214,38 @@ Each entry has the form Decision, Rationale, Alternatives. The plan owns the dec
 - **Decision.** A decision document cites finding ids, and a missing fact goes back as a `NEEDS-EVIDENCE` marker.
 - **Rationale.** Spec Kit proves the loop (P6.1, P6.2). MADR gives the Confirmation field (P6.4).
 - **Alternatives.** A summary pasted into the plan (P6.3): it has no link back to the evidence.
+
+## 11. Facts added from the source report
+
+On 2026-12-02 we compared this dossier with its source report, link by link and number by number. The facts below were in the report and not in this dossier. They do not change a decision of section 10. Each one keeps the evidence label of the report.
+
+| Id | Finding | Source |
+|---|---|---|
+| P11.1 | Google says that it scaled "multi-step reinforcement learning for search" for its Gemini 3 agent. It does not describe the loop. Label: maker claim. | [Google blog, Dec 2025](https://blog.google/technology/developers/deep-research-agent-gemini-api/) |
+| P11.2 | In both families of P2.1, clarification and plan review are fixed product steps, not policy choices. ChatGPT runs a separate clarifier model before the research starts. | [OpenAI cookbook](https://developers.openai.com/cookbook/examples/deep_research_api/introduction_to_deep_research_api) |
+| P11.3 | The Gemini API has a `collaborative_planning` flag. With the flag, the agent returns a plan that the user can edit, in place of a report. | [Gemini API docs](https://aistudio.google.com/docs/deep-research.md.txt) |
+| P11.4 | Kimi ends a trajectory when the model chooses "finish". A γ-decay reward pays more for shorter correct paths. Label: maker claim. | [Kimi-Researcher](https://moonshotai.github.io/Kimi-Researcher/) |
+| P11.5 | The single ReAct family of P2.3 also holds WebThinker and II-Researcher. The trend is toward that family: control moves into model weights, and the harness keeps only limits and context management. Label: synthesis of the report. | [dzhng deep-research.ts](https://github.com/dzhng/deep-research/blob/1f8f3e285bbc23e80b98a66a64effab9069f3ad4/src/deep-research.ts#L216-L293) |
+| P11.6 | The backstops of P2.4 have these values. ODR runs 6 supervisor iterations, 5 concurrent units and 10 tool calls for each researcher. Jina gives 85% of its token budget to the main loop and holds 15% for a forced "beast mode" answer. Tongyi limits the LLM calls, a clock of 150 minutes and a context of 110K tokens. | [ODR configuration.py](https://github.com/langchain-ai/open_deep_research/blob/1b7d2e80db9faa586165c60e09096dbbfd483a64/src/open_deep_research/configuration.py#L42-L150), [Jina agent.ts](https://github.com/jina-ai/node-DeepResearch/blob/5ece300e77c84c871f4f46a5ab13414ab53aae9f/src/agent.ts#L498-L519), [Tongyi react_agent.py](https://github.com/Alibaba-NLP/DeepResearch/blob/f72f75d8c3eb842f2bbbab096a12206ff66e270f/inference/react_agent.py#L128-L224) |
+| P11.7 | Google says that its model "weighs completeness against compute time and user wait time". It stops when it "judges it has gathered enough information". Label: maker claim. | [Gemini overview](https://gemini.google/overview/deep-research/) |
+| P11.8 | The failures that makers report run toward over-search. The early Anthropic lead started 50 subagents for simple queries, and searched without end for sources that did not exist. Kimi shows over-verification in its examples. | [Anthropic engineering](https://www.anthropic.com/engineering/multi-agent-research-system), [Kimi-Researcher](https://moonshotai.github.io/Kimi-Researcher/) |
+| P11.9 | On BrowseComp-ZH, the ReAct agents of P3.8 made fewer than 0.1 browse calls on average. On BrowseComp, HF Open Deep Research used no tools in about 10% of trajectories. Its abstention rate of 32.3% compares with 1.0% for ReAct. Label: measured. | [BATS](https://arxiv.org/html/2511.17006v1), [Lost in the Maze](https://arxiv.org/html/2510.18939) |
+| P11.10 | With gold claims, the claim coverage stop of P3.3 cut 37–45% of the loops. The zero-shot LLM sufficiency judge saved 10–28%. Label: measured. | [HALT](https://arxiv.org/html/2608.02009) |
+| P11.11 | The verbal 1–5 confidence values of P3.7 had an entropy of 0.182 nats. Label: measured. | [TASR](https://arxiv.org/abs/2606.13814) |
+| P11.12 | In IterResearch, the steepest BrowseComp gains came between 16 and 128 turns. Label: measured. | [IterResearch](https://arxiv.org/html/2511.07327v2) |
+| P11.13 | Full BATS adds planning and the verifier. At a fixed budget it roughly doubled the BrowseComp score of Gemini-2.5-Pro, from 12.6 to 24.6. Label: measured. | [BATS](https://arxiv.org/html/2511.17006v1) |
+| P11.14 | Anthropic says that parallel subagents cut research time by up to 90%. It runs 3 to 5 parallel subagents, with a default of 3. Label: maker claim. | [Anthropic engineering](https://www.anthropic.com/engineering/multi-agent-research-system) |
+| P11.15 | Anthropic added its source heuristics after human testers caught agents that preferred SEO content farms. Its automated evals missed this bias. Label: maker claim. | [Anthropic engineering](https://www.anthropic.com/engineering/multi-agent-research-system) |
+| P11.16 | Google says that Gemini Deep Research is "trained to draw on diverse sources and weigh conflicting evidence". Label: maker claim. | [Google blog, Apr 2026](https://blog.google/innovation-and-ai/models-and-research/gemini-models/next-generation-gemini-deep-research/) |
+| P11.17 | OpenAI admits that its model "may struggle to separate authoritative information from rumors". It gives users site allow-lists, not a fix in the model. | [OpenAI Help Center](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt) |
+| P11.18 | In ResearchQA, the best system covered about three quarters of the expert rubric items. It fully addressed 48% of the limitation items and 49% of the comparison items. Label: measured. | [ResearchQA](https://arxiv.org/abs/2509.00496v2) |
+| P11.19 | The Anthropic CitationAgent places citations after the research loop ends. Elsewhere, citation accuracy is measured in evals or trained into the model. | [Anthropic engineering](https://www.anthropic.com/engineering/multi-agent-research-system) |
+| P11.20 | Commercial products sell depth as product tiers: o3 against o4-mini deep research, and Gemini Deep Research against Max. | [Google blog, Apr 2026](https://blog.google/innovation-and-ai/models-and-research/gemini-models/next-generation-gemini-deep-research/) |
+| P11.21 | OpenSpec makes design.md optional "only if there's a real trade-off". Label: search summary, with no link in the report. | the source report |
+| P11.22 | The Bezos split of P6.8 gives slow deliberation to irreversible one-way doors and fast decisions to reversible two-way doors. Label: search summary, from secondary coverage only. | [Business Insider India](https://www.businessinsider.in/jeff-bezos-there-are-two-types-of-decisions-to-make-and-dont-confuse-them/articleshow/51706758.cms) |
+| P11.23 | The docs of GPT Researcher put its tree of breadth 3 and depth 2 at 7 to 12 minutes, 100+ sources and about $1.30. Label: maker claim. | [GPTR docs](https://github.com/assafelovic/gpt-researcher/blob/9d39a2f86d55e264f69dfeff2365f27fad3c1144/docs/docs/gpt-researcher/gptr/deep_research.md) |
+| P11.24 | No measurement supports a block size of 3. The nearest precedents: smolagents plans again every 4 steps and injects `{remaining_steps}`. STORM runs 3 conversation turns for each persona, and Tongyi Heavy mode works in rounds. | [smolagents agents.py](https://github.com/huggingface/smolagents/blob/474bb3314bb6b6e18d8a743f5f6582c06dd3b6e2/src/smolagents/agents.py#L542-L610), [STORM engine.py](https://github.com/stanford-oval/storm/blob/fb951af7744dab086e34962e9bc6fe878e145f83/knowledge_storm/storm_wiki/engine.py#L130-L165) |
+| P11.25 | Anthropic names synchronous batches as a limitation, because one slow subagent blocks the rest. | [Anthropic engineering](https://www.anthropic.com/engineering/multi-agent-research-system) |
+| P11.26 | Jina drops a near-duplicate query by embedding similarity, with a threshold of 0.86. Label: from the source report, with no link to the code. | the source report |
+
+*Implication (synthesis):* P11.24 supports a block size that is a configuration value, not a constant. P11.25 supports a wall-clock limit for each block that code enforces. A seat that reaches the limit reports `timed-out` with its partial ledger, and does not hold up the decision.

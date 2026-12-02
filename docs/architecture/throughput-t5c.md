@@ -100,7 +100,7 @@ Each finding has a source. "Synthesis" marks our inference. The ids K1 to K19 do
 | 183 | 8 | 5.27 | 9.23 | 10 | 1.08 | 5.77 |
 | 185 | 8 | 7.25 | 8.61 | 4 | 0.46 | 15.53 |
 
-Here X is the ships over the wave window. For wave 194 it gives 16 / 31.19 = 0.51. The plan value 0.60 is S·U/W from the same wave (F1.1).
+Here X is the ships over the wave window. For wave 194 it gives 16 / 31.19 = 0.51. The plan value 0.60 is S·U/W from the same wave, with U as the share of slot-hours used (F1.1). The one home of the identity and of U is [loop-eval section 3.3](loop-eval.md#33-the-throughput-identity). There U counts lane-hours, so S·U/W gives the same 0.51 as this table, and the section explains the difference.
 
 *Implication:* at width 8 the pool averaged 3.31 live lanes, fewer than at width 5. A higher count did not give more live lanes. The one wave near full width 8 (wave 185) had the lowest X and the highest W. Synthesis.
 

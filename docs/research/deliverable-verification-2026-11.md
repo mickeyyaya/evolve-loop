@@ -1,6 +1,8 @@
 # Deliverable verification: static and authentic checks for every deliverable (research, 2026-11)
 
 > The plan that uses this research: [deliverable-verification-2026-11](../plans/deliverable-verification-2026-11.md). The design: [deliverable-verification](../architecture/deliverable-verification.md). The decision record: [ADR-0172](../architecture/adr/0172-every-deliverable-has-a-registered-static-check-and-an-authentic-check.md).
+>
+> The research notes and the measure scripts, verbatim (this research has no report): [sources/2026-11-27-deliverable-verification-matrix/](sources/2026-11-27-deliverable-verification-matrix/). Section 7 adds the facts of those notes that this dossier lacked on 2026-12-02.
 
 Date: 2026-11-27. Method: a read-only inventory of the tree at `origin/main` (`385a332d8`), counts from `git grep` and perl scripts, and a web search of outside practice. Each local claim names its file or its command. "Synthesis" marks our own inference. The working notes are in `.evolve/evidence/deliverable-verification/`, which git ignores. This dossier is the record.
 
@@ -29,6 +31,7 @@ The operator chose the scope of the first guard on the same day: "Docs of record
 4. [Refinements to adopt](#4-refinements-to-adopt)
 5. [Gaps in this research](#5-gaps-in-this-research)
 6. [Decision entries](#6-decision-entries)
+7. [Facts added from the research notes](#7-facts-added-from-the-research-notes)
 
 ## 1. Local evidence
 
@@ -212,3 +215,156 @@ The plan decides. These entries state the proposed decisions with their reasons,
 - Decision: list the stage-gated and advisory gates with their evidence. Flip none.
 - Rationale: F1.9. A flip changes what blocks a cycle, and the operator owns that.
 - Alternatives: flip the safe ones in this work (rejected: no shadow record is in this research).
+
+## 7. Facts added from the research notes
+
+On 2026-12-02 we compared this dossier with its notes, link by link and number by number. All 11 outside links of the notes were already in section 2. The facts below are local facts of `notes/inventory.md` that this dossier lacked. They do not change a decision of section 6.
+
+All counts are of the tree at `385a332d8` on 2026-11-27. A path without a `go/`, `docs/`, `skills/`, `agents/` or `.github/` prefix is under `go/internal/`, as the inventory writes it. Section numbers (§) are those of the inventory.
+
+### 7.1 Doc citations by class
+
+**F7.1** The script `cited.pl` collected 21,136 backticked `Test*`, `Fuzz*` and `Benchmark*` names. The tree defines 37,887 names.
+
+A name is hard-missing when four conditions hold (§4.1). It has no exact definition. It is no prefix of 8 or more characters of a defined name. It has more than 8 characters, and it is not a placeholder. The classes that F1.6 does not list:
+
+| Doc class | Citations | Hard-missing cites | Unique names | Files |
+|---|---|---|---|---|
+| Operations | 73 | 9 | 9 | 3 |
+| Conventions | 9 | 0 | 0 | 0 |
+| Research | 264 | 32 | 32 | 17 |
+| Reports | 294 | 105 | 105 | 11 |
+| Explain | 488 | 19 | 18 | 8 |
+| Skills | 8 | 1, the placeholder `TestFooWorks` | 1 | 1 |
+| Agents | 15 | 2, likely an example (`agents/evolve-tdd-engineer.md:264-265`) | 2 | 1 |
+| History (archive) | 1,741 | 38 | 34 | 20 |
+
+For the classes of F1.6, these are the unique names and their files. Package notes: 56 in 28 files. Specs: 161 in 29. ADRs: 24 in 15. Incidents: 15 in 10. Plans: 424 in 35.
+
+**F7.2** `path:line` citations by class, from `pathline.pl` over 1,460 citations (§4.2):
+
+| Class | Cites | File absent | Line beyond the end |
+|---|---|---|---|
+| Package notes | 7 | 1 (`go/acs/cycle1933/predicates_test.go:57` in `internal-cycleoutcome.md:57`) | 0 |
+| Architecture specs | 53 | 2 | 7 (for example `continuation-defect-ledger.md:94` to `defect_ledger.go:267`) |
+| ADRs | 14 | 0 | 1 |
+| Incidents | 75 | 2 | 1 |
+| Research | 143 | 12 | 3 |
+| Plans | 130 | 0 | 2 |
+| Agents | 4 | 3 (examples such as `go/internal/core/x.go:42`) | 1 |
+| History | 745 | 19 | 18 |
+
+Docs of record cite `path:line` rarely: 7 times in 379 package notes.
+
+**F7.3** Relative links by class, from `links.pl` (§4.5). The script leaves out the shards of `docs/research-index/` (302 links), which resolve only in the rendered index, and `docs/private` (41).
+
+| Class | Links | Broken |
+|---|---|---|
+| Package notes | 1,962 | 3 (for example `internal-core.md:2285` misses one `../`, and `internal-agentclass.md:3` links ADR-0156 by an old slug) |
+| ADRs | 735 | 4 (links to untracked `.evolve/instincts/lessons/*`) |
+| Specs | 825 | about 5 |
+| Incidents | 334 | 6 |
+| Operations | 273 | 4 |
+| Skills | 193 | about 9 (some are placeholders such as `(path)`) |
+| Agents | 120 | 3 (links to `legacy/scripts/*`) |
+
+### 7.2 ACS packages and the test ratchet
+
+**F7.4** ACS measures (§4.3). All 957 cycle packages carry `//go:build acs`. No package lacks an assertion entirely (0 of 957). 45 of 957 have a top-level `t.Skip`. 666 import `go/internal` or `go/cmd`, and 265 only run a command. No testaudit baseline row is under `acs/` (0 of 196 shard files).
+
+**F7.5** Three more exclusions keep the old packages out of every run (§4.3, gap G10). `FAST_PKGS` excludes `/acs/` (`go/Makefile:59`). golangci excludes `acs/` (`go/.golangci.yml:23`). The commit gate runs no `acs/` tests (`commitgate/lanes.go:203`).
+
+**F7.6** The testaudit baseline by rule (§4.4). The command is `git ls-files | grep 'testaudit-baseline.json$' | xargs cat | grep -o '"rule": "[a-z-]*"' | sort | uniq -c`.
+
+| Rule | Tolerated rows |
+|---|---|
+| error-text-match | 1,430 |
+| skip-hides-error | 122 |
+| sleep-sync | 65 |
+| single-file-source-pin | 33 |
+| unverified-fake | 30 |
+| mock-call-order | 30 |
+| single-file-ast-pin | 19 |
+| no-assertion | 4 |
+| literal-field-count | 1 |
+| asserts-own-setup | 1 |
+
+**F7.7** `testaudit/fakes.json` lists all 5 fakes (git, tmux, gh and others) with `real_side: "none"`. So no fake is tested against the contract of the real binary (§4.4).
+
+### 7.3 Static checks with a narrow scope
+
+**F7.8** golangci gives tests only govet and ineffassign. thelper, tparallel, testifylint, usetesting and paralleltest are not enabled (`go/.golangci.yml:29-34`). The commit-gate Go lane runs golangci only if it is installed (`commitgate/lanes.go:138`).
+
+**F7.9** docgo checks that each package has a package doc. It does not check the target of the "See docs/architecture/packages/…" line (`go/acs/regression/docgo/predicates_test.go:21`).
+
+**F7.10** incidentkb checks the incident schema, sections and frontmatter. It does not check that the regression test of the incident exists (`incidentkb/check.go:104-111,159-250`).
+
+**F7.11** On a docs-only PR, the docs-tests job skips the WholeRepository rows (`docstests/docstests.go:108`). It also misses tests that build a doc path with `filepath.Join` (inference, gap G10). A single-document pin runs only when the path is a string literal.
+
+**F7.12** `derived/derived.go:72-82` does not list AGENTS.md as an input of the CLAUDE.md render. An inference: a change of AGENTS.md alone skips the derived check.
+
+**F7.13** The index check passes a dossier that has no shard. `skills/docs-write/SKILL.md:88-89` tells the author to run a link check, and no tool runs it (§3, class D5).
+
+**F7.14** Inbox dead paths only warn (`go/cmd/evolve/cmd_inbox.go:332-350`).
+
+**F7.15** Two guards of the build floor hold an authentic property. A red in an added test cannot be retaken green (`core/build_floor_retake.go:60,86`). treewalk makes sure that tests leave no file in `go/` (`go/Makefile:108-116`).
+
+**F7.16** `acsassert.GoTests` (`go/pkg/acsassert/go_tests.go:32-34,130-167`) and `verifyeval/go_test_evidence.go:12-27` refuse a `-run` pattern that matched no test. They act only inside predicates or evals. testaudit also flags single-file source and AST pins (`testaudit/rules.go:39-40`).
+
+**F7.17** The evalgate source-text lint blocks predicates that only grep, at `enforce` only (`evalgate/sourcetext.go:24`). Trivial bash graders HALT (`evalqualitycheck/evalqualitycheck.go:119-131`). No check proves that a Go predicate can be red.
+
+### 7.4 Claims that only text or an LLM holds
+
+**F7.18** The ship path still reads the LLM `Verdict:` text (`phases/ship/audit.go:200-235`). An exit code of 1 with a narrative PASS gives WARN, which ships unless `strict_audit` is set (`phases/ship/audit.go:40-42,53-63`).
+
+**F7.19** Of the build-report claims, code checks only the removal claims (`core/build_removal_check.go:18-46`) and the derived list of added tests. The manifest gate is in shadow (`phases/ship/manifest.go:51-57`).
+
+**F7.20** The commit gate has a `--bypass-commit-gate` flag (`phases/ship/commitgate.go:45-98`). An inference: a hand-made `attestation.json` with the right tree passes the ship step.
+
+**F7.21** A hand-written CHANGELOG entry skips the generation and is never compared with the commits (`releasepipeline/bridges.go:40`). The consistency check looks only for `[target]` (`releaseconsistency/releaseconsistency.go:143-145`). Preflight reads the audit verdict text with a regex (`releasepreflight/releasepreflight.go:432`), and is advisory when the audit is missing (`releasepreflight/preflight_run.go:211-216`).
+
+**F7.22** These "authentic" properties depend only on an LLM today (§3):
+
+| Property | Who claims it | Source |
+|---|---|---|
+| A new test is red first | the TDD engineer, the builder report, the `## RED Run Output` heading | `agents/evolve-tdd-engineer.md:98,134`; `skills/tdd/SKILL.md:27,35`; `phasecontract/contract.go:68` |
+| Mutants are killed | the diff architecture reviewer, with up to 10 `go test -overlay` probes, and the code reviewer | `agents/evolve-diff-architecture-reviewer.md:57-69,120-123`; `agents/evolve-code-reviewer.md:68` |
+| Wiring to the production entry point | the auditor; the policy "wiring proofs are mandatory" | `agents/evolve-auditor.md:87,146` |
+| Doc citations are true | the docs-review seat | `skills/docs-review/SKILL.md:22-25,50-56,66,76-79` |
+| Release content is reviewed | a docs-review PASS run must exist; its content is LLM | `releasepreflight/content_review.go:17,43` |
+| Audit narrative verdict | the auditor | `agents/evolve-auditor.md:10` |
+
+### 7.5 Other counts
+
+**F7.23** 12 of 300 top-level `go/internal` packages have no package note `docs/architecture/packages/internal-<pkg>.md` (§4.6).
+
+**F7.24** Of the 1,442 commits on main since 2026-11-01, 320 carry `Source-PR:`, 63 `Closes-Inbox:`, 21 `Reviewed-by:` and 12 `Proof:` (§4.6).
+
+**F7.25** The local `.evolve/policy.json` has 8 stages at `enforce` and 4 at `shadow` (gap G9).
+
+### 7.6 Gaps ranked by risk and cost
+
+The inventory ranks twelve gaps (§5). Risk is the chance that a false "done" reaches main. Cost is the work to add a static check.
+
+| Gap | Summary | Risk | Cost |
+|---|---|---|---|
+| G1 | No FAIL_TO_PASS (F1.2, F1.3) | High | Medium |
+| G2 | No revert sensitivity or mutation in a gate (F1.4) | High | Low to medium |
+| G3 | Old ACS packages never run again (F1.8) | Medium-high | Low to measure, medium to triage |
+| G4 | The manifest gate is in shadow (F7.19) | Medium-high | Low |
+| G5 | The audit narrative decides PASS or WARN (F7.18, F7.21) | Medium | Low |
+| G6 | Doc citations are unchecked (F1.6, F1.7) | Medium | Low |
+| G7 | Ship trusts only `tree_state_sha` (F1.10, F7.20) | Medium | Low |
+| G8 | Entry-point wiring is a coverage proxy: apicover and cover-changed pass on unit tests alone | Medium | Medium |
+| G9 | Gates that block only at `enforce` or only warn (F1.9) | Medium | Low for each gate |
+| G10 | Uneven coverage by path class (F7.5, F7.8, F7.11, F7.12) | Low-medium | Low |
+| G11 | 1,735 tolerated testaudit rows and 5 fakes with no real-side contract (F7.6, F7.7) | Low-medium | Medium |
+| G12 | CHANGELOG and commit-body claims are unchecked (F7.21) | Low | Low |
+
+The order of the inventory: first G1, G2, G4, G5 and G6; then G7, G3 and G9; later G8, G10, G11 and G12.
+
+### 7.7 Limits of the inventory
+
+- The filter of F7.1 keeps some false positives and misses some cases. A proposed test in a doc counts as missing. A deleted test whose prefix matches a live test counts as present.
+- F7.2 checks that the file exists and the line count. It does not check the content of the line.
+- The "text only" class of F1.8 is a heuristic on imports and command calls. A text-only package can be a valid document predicate.

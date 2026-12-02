@@ -4,6 +4,7 @@ package stelint
 import (
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 )
@@ -40,13 +41,20 @@ func (f Finding) IsSkipNotice() bool {
 
 var rootDocs = setOf([]string{"README.md", "CLAUDE.md", "AGENTS.md", "CHANGELOG.md"})
 
+const verbatimSourcesDir = "docs/research/sources/"
+
 func normalize(rel string) string {
 	return strings.TrimPrefix(filepath.ToSlash(strings.TrimSpace(rel)), "./")
 }
 
 func InDocsScope(rel string) bool {
 	p := normalize(rel)
-	return rootDocs[p] || (strings.HasPrefix(p, "docs/") && strings.HasSuffix(p, ".md"))
+	return rootDocs[p] || (strings.HasPrefix(p, "docs/") && strings.HasSuffix(p, ".md") && !isVerbatimSource(p))
+}
+
+func isVerbatimSource(p string) bool {
+	rest, found := strings.CutPrefix(path.Clean(p), verbatimSourcesDir)
+	return found && strings.Contains(rest, "/")
 }
 
 func InGoScope(rel string) bool {

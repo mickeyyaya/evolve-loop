@@ -4,6 +4,7 @@
 - **Plan:** not written yet. Its home is `docs/plans/incident-retrospective-2026-11.md`.
 - **Earlier work:** [the issue-record research](issue-record-skills-2026-11.md), [the issue-record plan](../plans/issue-record-skill-2026-11.md), [the incident knowledge-base research](incident-knowledge-base-2026-11.md) and [its plan](../plans/incident-knowledge-base-2026-11.md). This dossier extends them and does not repeat them.
 - **Skills that change:** [retro](../../skills/retro/SKILL.md), [issue-analyze](../../skills/issue-analyze/SKILL.md) and [issue-record](../../skills/issue-record/SKILL.md).
+- **Sources:** the source report and its research notes, verbatim, are in [sources/2026-11-30-incident-retrospective-and-sop-practice/](sources/2026-11-30-incident-retrospective-and-sop-practice/). Section 11 adds the facts of that report that this dossier lacked on 2026-12-02.
 
 Date: 2026-11-30. Method: we read one synthesized report and its four research notes of 2026-11-30, which come from live web searches and page reads. We also read the three skills that change and the `evolve issue` code. Each local claim names its file and line. Each outside claim has its link, as the notes cite it.
 
@@ -28,6 +29,7 @@ Date: 2026-11-30. Method: we read one synthesized report and its four research n
 8. [Gaps](#8-gaps)
 9. [Adopt or reject](#9-adopt-or-reject)
 10. [Implications for evolve-loop](#10-implications-for-evolve-loop)
+11. [Facts added from the source report](#11-facts-added-from-the-source-report)
 
 ## 1. Request and local evidence
 
@@ -239,3 +241,45 @@ The requirement that a record reflect the true history 100% can hold only by con
 | R16 | `issue-record` | It has the five-test level and the "second row promotes" rule (F1.2). | Keep them as the severity tier and the recurrence trigger. The wave retrospective reads the session-log rows as Safety-II frequency data. | P2.2, P3.9 |
 
 The plan must decide two questions that the sources leave open. How do the seven states of R12 join the record statuses of F1.6? How long is the check window of R10, when no source gives a standard length?
+
+## 11. Facts added from the source report
+
+On 2026-12-02 we compared this dossier with its source report, link by link and number by number. The facts below were in the report and not in this dossier. They do not change a refinement of section 10. Each one keeps the evidence label of the report, and the section number shows the topic that it extends.
+
+| Id | Finding | Source |
+|---|---|---|
+| P11.1 | §2. Microsoft Azure publishes a first public review within about 72 hours of mitigation, and a final review within about 14 days. | [Microsoft Learn](https://learn.microsoft.com/en-us/training/modules/intro-to-azure-incident-readiness/5-after-an-incident) |
+| P11.2 | §2. The learning-from-incidents camp adds a second axis: depth follows learning value. A large near miss gets the full toolkit, also with no customer impact. | [Howie guide](https://docs.pagerduty.com/ops-guides/howie-guide); [VOID through InfoQ](https://www.infoq.com/articles/analyzing-incident-data/) |
+| P11.3 | §2. AWS keeps the Five Whys, but recommends a remediation for each answer in the chain, not only for the last answer. | [AWS Well-Architected OPS07-BP01](https://docs.aws.amazon.com/wellarchitected/latest/framework/ops07-bp01.html) |
+| P11.4 | §2. Atlassian asks "how would you have cut the time in half?". The report keeps such counterfactual prompts only as design questions for the future, never as findings about responders. | [Atlassian handbook](https://pages.eml.atlassian.com/rs/594-ATC-127/images/Atlassian-incident-management-handbook-.pdf) |
+| P11.5 | §2. A non-peer-reviewed analysis of 200 postmortems found follow-up data in 94 cases. In 63 of them, a third or more of the action items were never completed. Treat the figure as a signal, not a measurement. | [aws.plainenglish.io](https://aws.plainenglish.io/we-analyzed-200-production-incident-postmortems-heres-what-we-found-12d7b7f324b7) |
+| P11.6 | §3. In the root-cause categories of Google from 2010 to 2017, software (41%) and development-process failure (20%) led. | [SRE Workbook, appendix C](https://sre.google/workbook/postmortem-analysis/) |
+| P11.7 | §3. The postmortem repository of Google parses metadata: services affected, root-cause services, severity, detection mechanism and action-item type. Teams chart incidents for each month from these fields. | [SRE Workbook](https://sre.google/workbook/postmortem-culture/) |
+| P11.8 | §3. The resilience team of Enova does the cross-incident work by hand. It slices "a universe of incidents" by quarter, product and technology. It notes that a deep investigation of single incidents is "difficult to scale". | [SREcon25](https://www.usenix.org/conference/srecon25americas/presentation/granda) |
+| P11.9 | §4. The Cloudflare outage of 2025-11-18 lasted about 2h10m. The outage of 2025-12-05 lasted about 25 minutes and hit 28% of applications. The remediation work was "prioritized above all else". The break-glass drill was on 2026-04-07. | [Cloudflare plan](https://blog.cloudflare.com/fail-small-resilience-plan/); [Cloudflare completion](https://blog.cloudflare.com/code-orange-fail-small-complete/) |
+| P11.10 | §6. AIOpsLab found agents good at detection and localization, but weak at root-cause diagnosis and mitigation. | [AIOpsLab](https://arxiv.org/html/2501.06706v1) |
+| P11.11 | §6. A 2026 preprint audited RCA traces with a separate reverse-reasoning agent. It found a failure class "where a grounded chain existed but was not followed". *Preprint.* | [arXiv 2607.13548](https://arxiv.org/abs/2607.13548) |
+| P11.12 | §6. Rules mined from those audits raised the Full Score from 14.10 to 35.90, against 24.36 for hand-written rules. The result covers one benchmark only. *Preprint.* | [arXiv 2607.13548](https://arxiv.org/abs/2607.13548) |
+| P11.13 | §6. Commercial agents (Datadog Bits AI SRE, PagerDuty Paige, incident.io, Rootly) share one design. They make hypotheses, test each against telemetry, rank them by confidence and show what they ruled out. | [Datadog](https://www.datadoghq.com/blog/building-bits-ai-sre/); [PagerDuty](https://www.pagerduty.com/blog/ai/meet-paige-sre-agent/) |
+| P11.14 | §6. None of these commercial agents has an accuracy that an independent party validated. *Vendor claim.* | [PagerDuty](https://www.pagerduty.com/blog/ai/meet-paige-sre-agent/) |
+| P11.15 | §6. MAST experts built the taxonomy with an inter-annotator Cohen's kappa of 0.88. The 1,642 traces come from seven frameworks. *Measured.* | [MAST](https://arxiv.org/html/2503.13657v3) |
+| P11.16 | §6. The most frequent MAST modes are step repetition (15.7%), reasoning-action mismatch (13.2%), unawareness of termination conditions (12.4%) and disobeying the task specification (11.8%). *Measured.* | [MAST](https://arxiv.org/html/2503.13657v3) |
+| P11.17 | §6. The three verification modes of MAST together hold about a quarter of the failures. A high-level check against the task objective raised success by 15.6% on ProgramDev. *Measured.* | [MAST](https://arxiv.org/html/2503.13657v3) |
+| P11.18 | §6. The MAST authors conclude that "sole reliance on final-stage, low-level checks is inadequate". | [MAST](https://arxiv.org/html/2503.13657v3) |
+| P11.19 | §6. Devin proposes knowledge updates that a user edits or dismisses. | [Devin docs](https://docs.devin.ai/product-guides/knowledge) |
+| P11.20 | §6. PagerDuty plans to push incident data to coding agents. *Vendor claim.* | [PagerDuty release](https://www.nasdaq.com/press-release/pagerduty-unveils-next-generation-operations-cloud-platform-spring-2026-release-2026) |
+| P11.21 | §7. Google reported that 16% of its tests showed some flakiness. | [Google Testing Blog](https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html) |
+| P11.22 | §7. When a stable test turned flaky after a traceable code change, the cause was a production bug about one time in six. | [Google Testing Blog 2017](https://testing.googleblog.com/2017/04/where-do-our-flaky-tests-come-from.html) |
+| P11.23 | §7. GitHub cut flaky red builds from about 1 commit in 11 to fewer than 1 in 200. | [GitHub](https://github.blog/engineering/reducing-flaky-builds-by-18x/) |
+| P11.24 | §7. Slack learned that a filter on results hides failures. So it disables a test in code, through an automated PR that carries a ticket. | [Slack](https://slack.engineering/handling-flaky-tests-at-scale-auto-detection-suppression) |
+| P11.25 | §7. The quarantine systems with an owner and a deadline of P7.3 also include the probabilistic flakiness score of Meta and Testopedia of Uber. | [Meta](https://engineering.fb.com/2020/12/10/developer-tools/probabilistic-flakiness/); [Uber](https://www.uber.com/blog/flaky-tests-overhaul/) |
+| P11.26 | §7. Bazel forbids a test to depend on environment variables that are not listed. It makes the filesystem read-only outside the sandbox. | [Bazel test encyclopedia](https://bazel.build/reference/test-encyclopedia) |
+| P11.27 | §7. Bazel warns that it "automatically falls back" to weaker sandboxes, unless a strict strategy is set. | [Bazel sandboxing](https://bazel.build/docs/sandboxing) |
+| P11.28 | §7. The test infrastructure of Google fails any small test that touches the network or the disk. | [SWE at Google](https://abseil.io/resources/swe-book/html/ch11.html) |
+| P11.29 | §7. The file locks of the Go cache make it safe for several processes on one machine, but not across machines. | [cache.go](https://go.dev/src/cmd/go/internal/cache/cache.go) |
+| P11.30 | §7. The Gitaly cache of GitLab grew to 10 GB and added more than 100 MB for each incremental build. GitLab then added a cleanup above a size threshold. | [gitaly#4392](https://gitlab.com/gitlab-org/gitaly/-/issues/4392); [MR 4765](https://gitlab.com/gitlab-org/gitaly/-/merge_requests/4765) |
+| P11.31 | §7. The Go builders scale the test timeout with a multiplier for each environment (`GO_TEST_TIMEOUT_SCALE`), not with a global raise. | [Go commit](https://go.googlesource.com/go/+/7579867fece7e42b38d69eca202182f5de786390) |
+| P11.32 | §7. Bazel maps test sizes to timeouts of 60, 300, 900 and 3,600 seconds. | [Bazel test encyclopedia](https://bazel.build/reference/test-encyclopedia) |
+| P11.33 | §7. AWS sizes a timeout from observed latency. It chooses an acceptable rate of false timeouts, for example 0.1%, and uses the matching latency percentile. | [AWS Builders' Library](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter) |
+
+*Implication (synthesis):* P11.12 and P11.17 support R7: a check from outside the analysis improves the result. P11.30 and P11.32 support a size cap on the shared cache and a timeout set from recorded durations, beside P7.6 and P7.11.

@@ -1,0 +1,8 @@
+## 2026-12-02 — Loop eval: each change is judged at the layer where it acts
+
+| Document | What it records |
+|---|---|
+| [research/loop-eval-design-2026-12.md](research/loop-eval-design-2026-12.md) | The facts of the research report "Coding agent loop eval design" and its five notes, each with its source. It holds the noise of each layer in wave 194, the exact form of X = S·U/W and the design of small experiments. It also covers replay tasks, the protection of a judge and delivery metrics. The verbatim report is under [research/sources/2026-12-02-coding-agent-loop-eval-design/](research/sources/2026-12-02-coding-agent-loop-eval-design/report.md). |
+| [plans/loop-eval-2026-12.md](plans/loop-eval-2026-12.md) | Five scored designs, 20 decisions and 20 build slices in the phases P0 to P4, with red-first tests. The judge and the A/A come before any verdict, and the levers of the 10x plan are the first customers. |
+| [architecture/adr/0179-the-loop-is-judged-by-an-eval-that-measures-each-change-at-the-layer-where-it-acts.md](architecture/adr/0179-the-loop-is-judged-by-an-eval-that-measures-each-change-at-the-layer-where-it-acts.md) | ADR-0179, Proposed. It records 27 numbered decisions and each element of the operator mandates of 2026-12-02. |
+| [architecture/loop-eval.md](architecture/loop-eval.md) | The spec of record for the acting layer, the throughput identity, the `experiments` table in `policy.json` and the designs. It also covers the A/A calibration, the four verdicts, the replay harness with a sealed holdout and the protected judge. The layers, the critical path, the Track M verdict and the ledger stay in [architecture/layered-latency.md](architecture/layered-latency.md). |

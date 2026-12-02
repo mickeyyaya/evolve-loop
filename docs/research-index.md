@@ -1023,6 +1023,13 @@ approaches / decision / results / retro) — lives at
 | [architecture/adr/0172-every-deliverable-has-a-registered-static-check-and-an-authentic-check.md](architecture/adr/0172-every-deliverable-has-a-registered-static-check-and-an-authentic-check.md) | ADR-0172, Proposed. It gives 19 decision rules, the confirmation by the meta-guard, the good and bad consequences, and the rejected options. |
 | [architecture/deliverable-verification.md](architecture/deliverable-verification.md) | The spec of record. It defines the classes, the registry schema and the five rules of the meta-guard. It gives the designs of V1 to V6 with their stage, the exemption marker, a worked example of one PR and a table of guards. |
 
+## 2026-11-27 — Wave-level concurrency: scoped leases in place of the wave barrier
+
+| Document | What it records |
+|---|---|
+| [research/wave-level-concurrency-2026-11.md](research/wave-level-concurrency-2026-11.md) | Why the wave boundary acts as one global lock, and how harnesses, merge queues and workflow engines split it. The run lease does three jobs: load ceiling, correctness lock and upgrade gate. It holds 8 local findings at base `3e48919e4`, 41 outside findings with links, a comparison table and 10 gaps (G1 to G10). It gives six ranked changes (R1 to R6) and six rejected ideas. The plan of [oss-harness-architectures-2026-11](plans/oss-harness-architectures-2026-11.md) uses the six changes as WC1 to WC6. |
+| [research/sources/2026-11-27-wave-level-concurrency-in-harnesses/](research/sources/2026-11-27-wave-level-concurrency-in-harnesses/) | The source report and its four research notes, verbatim. |
+
 ## 2026-11-28 — agy rule file probe
 
 | Document | What it records |
@@ -1046,6 +1053,18 @@ approaches / decision / results / retro) — lives at
 | Document | What it records |
 |---|---|
 | [research/build-floor-retry-controller-2026-11.md](research/build-floor-retry-controller-2026-11.md) | Four approaches to the retake of a red in the build floor, scored. The controller wins. It stops the retakes on a repeated failure at one tree, on a spent budget and on a host load over the threshold. The trace of the 14 floor runs of cycle 2707 and its replay move cause C2 from hypothesis. |
+
+## 2026-11-30 — Pipeline throughput 10x: where the lane-hours of wave 194 went and what published practice says
+
+| Document | What it records |
+|---|---|
+| [research/pipeline-throughput-10x-2026-11.md](research/pipeline-throughput-10x-2026-11.md) | The research for a tenfold gain in ships per hour. It holds the local findings of the measured wave 194 budget: 34 cycles, 16 ships, 107.76 lane-hours. It holds the published findings with links and evidence labels. They cover merge queues, Go test caching, convergence and capacity. It ends with the requirements R1 to R14. |
+
+## 2026-11-30 — Plan: raise pipeline throughput from 0.60 to 6.0 ships per hour
+
+| Document | What it records |
+|---|---|
+| [plans/pipeline-throughput-10x-2026-11.md](plans/pipeline-throughput-10x-2026-11.md) | Plan: four approaches scored; efficiency first in place wins (33 against 21, 19 and 14). The model X = S·U/W has a central gain of 7.2x (range 2.6x to 16x). 10x needs the upper half of the ranges or about 12 to 13 live lanes. It lists components T0 to T5c with files, acceptance, shadow measurement and rollback. The operator decided on 2026-11-30: continuous batch-and-promote with a gate on shadow evidence (Q1), and no new spend now (Q2). |
 
 ## 2026-12-01 — Local-first integration: land and verify locally, push to GitHub only at a release
 
@@ -1127,5 +1146,23 @@ approaches / decision / results / retro) — lives at
 | Document | What it records |
 |---|---|
 | [architecture/throughput-t5b.md](architecture/throughput-t5b.md) | The spec of record for component T5b of the 10x throughput plan. It measures the Linux-portable share at commit `8c239d5e60`: 387 of 409 tested packages, and 64.6% of the Linux CPU of both tiers. It scores four runner hosts and picks one Linux host that an evolve verb reaches over ssh, under ADR-0177. It is the one home of the spend figure for operator decision Q2: the host cost, and the seats of each LLM family. It gives 22 decisions, the shadow and enforce bar, the rollback, 26 red-first tests and a first slice that needs no spend. |
+
+## 2026-12-02 — Layered latency: the MUST policy measured layer by layer
+
+| Document | What it records |
+|---|---|
+| [research/layered-latency-2026-12.md](research/layered-latency-2026-12.md) | The evidence for rules M1 to M8 of operating-policy section 0.1. It reads waves 194 and 195 and the time records of each layer in the code. It surveys the critical path (CRISP), percentile sample counts, LLM call latency, static latency tests, per-API latency coverage and the measured delta of one change. |
+| [plans/layered-latency-2026-12.md](plans/layered-latency-2026-12.md) | Four scored designs, 24 decisions and 13 build slices with red-first tests. The snapshot of the reference samples comes first. The span slices then go in the order of the time that no span names: ship, build, then audit. |
+| [architecture/adr/0178-latency-is-measured-layer-by-layer-from-each-api-to-each-journey-and-each-change-carries-its-measured-delta.md](architecture/adr/0178-latency-is-measured-layer-by-layer-from-each-api-to-each-journey-and-each-change-carries-its-measured-delta.md) | ADR-0178, Proposed. It adopts M1 to M8 as its decision rules and makes them a hard rule, with 19 numbered decisions. |
+| [architecture/layered-latency.md](architecture/layered-latency.md) | The spec of record for the layers L0 to L4, the span model, the critical-path walk, and the budgets and ratchets. It also defines latency coverage, the static journey tests, the report and the ledger of changes. It is the one home of the baseline. |
+
+## 2026-12-02 — Loop eval: each change is judged at the layer where it acts
+
+| Document | What it records |
+|---|---|
+| [research/loop-eval-design-2026-12.md](research/loop-eval-design-2026-12.md) | The facts of the research report "Coding agent loop eval design" and its five notes, each with its source. It holds the noise of each layer in wave 194, the exact form of X = S·U/W and the design of small experiments. It also covers replay tasks, the protection of a judge and delivery metrics. The verbatim report is under [research/sources/2026-12-02-coding-agent-loop-eval-design/](research/sources/2026-12-02-coding-agent-loop-eval-design/report.md). |
+| [plans/loop-eval-2026-12.md](plans/loop-eval-2026-12.md) | Five scored designs, 20 decisions and 20 build slices in the phases P0 to P4, with red-first tests. The judge and the A/A come before any verdict, and the levers of the 10x plan are the first customers. |
+| [architecture/adr/0179-the-loop-is-judged-by-an-eval-that-measures-each-change-at-the-layer-where-it-acts.md](architecture/adr/0179-the-loop-is-judged-by-an-eval-that-measures-each-change-at-the-layer-where-it-acts.md) | ADR-0179, Proposed. It records 27 numbered decisions and each element of the operator mandates of 2026-12-02. |
+| [architecture/loop-eval.md](architecture/loop-eval.md) | The spec of record for the acting layer, the throughput identity, the `experiments` table in `policy.json` and the designs. It also covers the A/A calibration, the four verdicts, the replay harness with a sealed holdout and the protected judge. The layers, the critical path, the Track M verdict and the ledger stay in [architecture/layered-latency.md](architecture/layered-latency.md). |
 
 <!-- GENERATED:research-index END -->

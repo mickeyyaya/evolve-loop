@@ -89,31 +89,23 @@ Each LLM agent on each CLI (the console, each phase agent, each reviewer and eac
 - **M4. Find the critical path at each layer.**
   - Code calculates the critical path of each layer from its measured segments. The critical path of a layer comes from the critical paths of the layer below it.
   - Each segment shows its wall time and its self time, and its work and its wait (queue and lock). It also shows if it runs in series or in parallel.
-- **M5. Lock the latency.** Each layer has a budget and a ratchet that lets the latency go only down. A regression is a red gate that gives its reason.
+- **M5. Lock the latency.** Each layer has a budget and a ratchet that lets the latency go only down. A regression is a red gate that gives its reason. The spec gives the red gate of each layer in [the regression rule](../architecture/layered-latency.md#the-regression-rule).
 - **M6. Test from the CUJ down, with static tests.**
   - Static tests are deterministic: they use fake clocks or recorded spans. They start at the CUJ and go down, layer by layer.
   - They prove four things: each layer writes its timing, the segments nest, the calculation of the critical path is correct, and the budget check fires.
   - Keep these deterministic tests apart from the statistical measurement of live waves.
 - **M7. Measure each change with real loop data.**
-  - Each change that touches a timed path gets a measured time before and after it. The data comes from real waves of the loop, not from a model and not from one batch.
+  - Each change that touches a timed path gets a measured time before and after it. The data comes from real waves of the loop, not from a model and not from one batch. The spec defines a timed path, and how one change is isolated in a batch, in [section 9](../architecture/layered-latency.md#9-the-ledger-of-changes).
   - The record of a change gives the layer and the segment of the critical path that it moved. It also gives the delta with its sample count and its percentiles, and the baseline.
   - Measure one change at a time: one enforce flip or one landing for each measured wave. Or run an A/B test on the same items, with the change on and off through configuration data.
-  - Write each result to the ledger of changes. Report a change with no measurement as "not measured". Never report it as a gain.
+  - Write each result to the [ledger of changes](../architecture/layered-latency.md#9-the-ledger-of-changes) (proposed until slice S2 of the plan builds it). Report a change with no measurement as "not measured". Never report it as a gain.
 - **M8. Measure before more feature work.**
   - After a major change, run the loop. A small wave is enough. Each measured wave reports the time of each layer and the critical path against the baseline.
   - Do not continue feature work without a measured wave.
 
-**The baseline.** `evolve wave latency --wave 194` gives 34 cycles and 107.8 h of lane time:
+**The baseline.** Waves 194 and 195 are the baseline. Its one home is [section 2 of the spec](../architecture/layered-latency.md#2-the-baseline), with the command, the hub and the date of each number.
 
-| Phase | Share of lane time | Gates | Gate median |
-|---|---|---|---|
-| build | 49.2% | 77 | 18m48s |
-| ship | 27.0% | 0 | none |
-| audit | 18.7% | 60 | 16m15s |
-
-The lane time to a PASS was about 5 h. Wave 195 gave a ship share of 39.1%.
-
-**The status.** The ADR, the spec, the research dossier and the build slices of this policy are in progress on the branch `cl/latency-policy`. Until each gate exists, the console applies these rules by hand and reports each one.
+**The status.** The decision is [ADR-0178](../architecture/adr/0178-latency-is-measured-layer-by-layer-from-each-api-to-each-journey-and-each-change-carries-its-measured-delta.md), status Proposed. The spec of record, [layered-latency](../architecture/layered-latency.md), gives the detail of each rule: the layers, the spans, the critical path, the budgets, the statistics and the tests. The build slices are in the plan [layered-latency-2026-12](../plans/layered-latency-2026-12.md), and the evidence is in the research [layered-latency-2026-12](../research/layered-latency-2026-12.md). The related dossiers are [wave-latency-2026-10](../research/wave-latency-2026-10.md) and [latency-gates-2026-10](../research/latency-gates-2026-10.md). Until each gate exists, the console applies these rules by hand and reports each one.
 
 ## 1. Pipeline-integrity policy (highest severity)
 

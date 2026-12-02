@@ -1,6 +1,8 @@
 # Harness²: core logic and how it drives harness self-improvement (research, 2026-11)
 
 > Related local research: [self-evolving-loop-autonomy-2026-11](self-evolving-loop-autonomy-2026-11.md) and [harness-practices-2026-11](harness-practices-2026-11.md). The plan that uses it: [harness-self-improvement-2026-11](../plans/harness-self-improvement-2026-11.md). The decision record: [ADR-0169](../architecture/adr/0169-lesson-yield-is-measured-before-a-lesson-store-is-built.md). The design: [harness-self-improvement](../architecture/harness-self-improvement.md).
+>
+> The three research notes, verbatim (this research has no report): [sources/2026-11-26-google-research-harness2-self-improvement/](sources/2026-11-26-google-research-harness2-self-improvement/). Section 6 adds the facts of those notes that this dossier lacked on 2026-12-02.
 
 Date: 2026-11-26. Method: a read of the repository `google-research/harness2` at commit `6868817518876de8fd170c6a8354daca273b6191` (2026-11-02), the GitHub API on 2026-11-26, and the paper arXiv:2610.14224 (v1, 2026-10-09). Three researchers wrote notes from these sources. Each local claim names its file and line. Each outside claim names its link.
 
@@ -36,6 +38,7 @@ The operator then added: "Check the docs/ folder and writer skill". The writer s
 - [3. Adopt or reject](#3-adopt-or-reject)
 - [4. Refinements to adopt](#4-refinements-to-adopt)
 - [5. Open questions and evidence gaps](#5-open-questions-and-evidence-gaps)
+- [6. Facts added from the research notes](#6-facts-added-from-the-research-notes)
 
 The short answer (synthesis). Harness² does not rewrite its own code. It edits a file tree around a frozen model, for one task at a time, with no score. It keeps the edits that behavior contrasts support. A second loop stores lessons for later tasks. The stage prompts, the selection rule and the Python loop stay fixed.
 
@@ -456,3 +459,60 @@ Evidence gaps that the notes list:
 - The notes record the commit date as 2026-11-01 in one file and 2026-11-02 in the others. This dossier uses the API value, 2026-11-02.
 - The public history looks like an export, because all visible commits carry one date. This is an inference.
 - Secondary sources (Wavect, remio, KDnuggets) are vendor or press posts. They are not neutral.
+
+## 6. Facts added from the research notes
+
+On 2026-12-02 we compared this dossier with its three research notes, link by link and fact by fact. The facts below were in the notes and not in this dossier. They do not change a refinement of section 4. Each one keeps the label of its note: [code], [docs], [paper] or [inference].
+
+### 6.1 The repository and its reception
+
+- **P6.1** The GitHub API reported 114 subscribers and no topics on 2026-11-26. The languages are Python, 656,398 bytes, and Shell, 5,419 bytes. [code] ([GitHub API](https://api.github.com/repos/google-research/harness2), [languages](https://api.github.com/repos/google-research/harness2/languages))
+- **P6.2** The five newest commits all carry the date 2026-11-02, and come from PR merges #122, #112, #33, #13 and #110. One example is "fix(recursion): keep a rejected attempt's on-surface edits for its retry (#33)". [code] ([commits API](https://api.github.com/repos/google-research/harness2/commits))
+- **P6.3** Open issue #222 (2026-11-19) asks the maintainers to "Add description to make repo more searchable". Issue #149 asks how to deploy without a Propose–Probe–Compose run on every task. ([issue #222](https://github.com/google-research/harness2/issues/222), [issues](https://github.com/google-research/harness2/issues))
+- **P6.4** The project site gives the affiliations "1 Northwestern University · 2 Google Cloud AI Research" and the tagline "Harness the agent. Then harness its self-improvement." One note read the site, so the gap line of section 5 holds only for the other two notes. ([harness2.github.io](https://harness2.github.io))
+- **P6.5** Many third-party derivatives exist, for example `shrinedogg/harness2-hermes`, `kenhuangus/harness2-skill`, `kenhuangus/harness2-redteam`, `Xnmk029/dsh-plugin-harness2` and `BG-Jang/harness2`. ([GitHub search](https://github.com/search?q=harness2&type=repositories))
+- **P6.6** The documented environment is Linux, Python 3.12 and uv. Runs with a model cost API money. ([README](https://github.com/google-research/harness2), [Wavect review, 2026-10-16](https://wavect.io/blog/google-harness2-setup-cost-safety/))
+- **P6.7** Star counts in secondary write-ups vary widely (4,740; 9,912; 16.0k; 24.3k), because each was measured on a different date. The API value of P2.1 is the authority for 2026-11-26. ([Layer3 Labs](https://www.layer3labs.io/guides/harness2-explained), [Activepieces](https://www.activepieces.com/blog/harness2-google-research-repository-overview-2026))
+- **P6.8** The searches found no official Google Research blog post. Coverage points to the repository, the arXiv paper and third-party articles. ([README](https://raw.githubusercontent.com/google-research/harness2/HEAD/README.md), [KDnuggets](https://www.kdnuggets.com/google-open-sources-harness-self-improving-ai-agents-without-retraining))
+- **P6.9** KDnuggets gives three caveats. The results are the own results of Google, "independent reproductions will matter", and the headline numbers are "up to" figures. ([KDnuggets](https://www.kdnuggets.com/google-open-sources-harness-self-improving-ai-agents-without-retraining))
+- **P6.10** Press in 2026-10: KDnuggets (10-22), Layer3 Labs (10-20), Wavect (10-16), remio (about 10-21), Towards AI, the PyTorch Korea forum, inside.com.tw and NYU Shanghai RITS. One Towards AI title is "Google's Harness² runs your agent 4 times per task—price it first". ([Towards AI](https://pub.towardsai.net/googles-harness²-runs-your-agent-4-times-per-task-price-it-first-76f090fbdf6c), [PyTorch KR](https://discuss.pytorch.kr/t/harness-feat-google/12231.md), [inside.com.tw](https://www.inside.com.tw/article/42679-google-harness2-open-source-recursive-agent-harness-propose-probe-compose), [NYU Shanghai RITS](https://rits.shanghai.nyu.edu/ai/google-open-sources-harness2-for-self-improving-ai-agents/))
+- **P6.11** Layer3 Labs claims discussion on Hacker News, Google News and r/LocalLLaMA in October 2026. KDnuggets says that it was "already being discussed on X". The note found no HN or Reddit thread, so this claim is unverified. ([Layer3 Labs](https://www.layer3labs.io/guides/harness2-explained))
+
+### 6.2 Related systems
+
+- **P6.12** ReasoningBank (arXiv 2509.25140, September 2025) was accepted at ICLR 2026. Its authors include Chen-Yu Lee and Tomas Pfister. It distills memory items from successful and failed trajectories, which the agent judges itself, with no labels. ([arXiv 2509.25140](https://arxiv.org/html/2509.25140v1), [ICLR 2026](https://iclr.cc/virtual/2026/poster/10007887))
+- **P6.13** ReasoningBank adds MaTTS, a memory-aware test-time scaling that uses contrastive signals from diverse rollouts. It reports up to +8.3 points on WebArena. The code is at `github.com/google-research/reasoning-bank`. A Google Research blog post by Jun Yan and Chen-Yu Lee appeared on 2026-04-21. ([Google Research blog](https://research.google/blog/reasoningbank-enabling-agents-to-learn-from-experience/))
+- **P6.14** AHE (arXiv 2604.25850) comes from Fudan, PKU and Qiji Zhifeng; v4 is of 2026-05-18. On Terminal-Bench 2 with GPT-5.4, pass@1 rose from 69.7% to 77.0%, above the 71.9% of Codex-CLI. [paper] ([arXiv 2604.25850](https://arxiv.org/html/2604.25850v2))
+- **P6.15** The Harness² text does not mention AlphaEvolve, Gödel Agent, Promptbreeder or OpenEvolve. OpenEvolve is the open source copy of AlphaEvolve. Gödel Agent lets an agent change its own runtime logic, guided by task performance. These contrasts come from the knowledge of the note writer and are unverified. ([OpenEvolve](https://github.com/codelion/openevolve), [Gödel Agent](https://arxiv.org/abs/2410.04444))
+
+### 6.3 The per-task loop
+
+- **P6.16** The prompts carry a version constant, `VERSION = "harness2-1"`. The module docstring says: "The stage prompts are identical across benchmarks… No prompt here names a rubric, a score or a judge". [code] ([prompts.py](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/prompts.py))
+- **P6.17** At k=1 no selector session runs. `trivial_selection` delivers the single final (`pool_policy == "finals" and k == 1`). [code] ([schedule.py](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/schedule.py))
+- **P6.18** The `kept_base` flag records a stage that changed nothing. `chosen_tree_is_base` and a `harness_fingerprint` (`runmark.fingerprint`) go into the selection record. [code] ([recursion.py](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/recursion.py), [schedule.py](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/schedule.py))
+- **P6.19** The selector channel is `adapter.spec.channels["selector"]`. If its spec equals the spec of the proposer, `_selector_for` reuses the same `Proposer`. The reflection (`reflect_adoption`) runs with `prop=selector`. [code] ([schedule.py](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/schedule.py), [selection.py](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/selection.py))
+
+### 6.4 Benchmarks, setup and evaluation
+
+- **P6.20** A held-out option exists. `scripts/split_tasks.py --bench lab --seed 42` makes a train and test split for each domain, with a default train fraction of 0.5. [docs] ([EXPERIMENTS.md](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/EXPERIMENTS.md))
+- **P6.21** The main loop is a streaming, test-time method. So by default the main numbers of the paper do not come from a held-out set. [docs] ([EXPERIMENTS.md](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/EXPERIMENTS.md))
+- **P6.22** JobBench comes from `Job-Bench/job-bench-eval`, with data on Hugging Face `JobBench/job-bench`. The library groups tasks by the occupation folders of the dataset. A download file records the dataset revision. [docs] ([BENCHMARKS.md](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/BENCHMARKS.md))
+- **P6.23** WorkBuddy-Bench comes from `Tencent/workbuddy-bench`, with "Office, web, and code subsets. Needs Docker." It uses a "Harbor-based runtime". The adapter reads the `score.json` of the verifier, and "the improver never receives verifier output". [docs] ([BENCHMARKS.md](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/BENCHMARKS.md))
+- **P6.24** The Tencent license of WorkBuddy-Bench "includes a territorial limitation". [docs] ([BENCHMARKS.md](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/BENCHMARKS.md))
+- **P6.25** `dependencies/` holds `PINNED.md`, `ASSETS.json` and `README.md`. The setup clones upstream repositories and data into it at run time. [code] ([PINNED.md](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/dependencies/PINNED.md))
+- **P6.26** `.env.example` names the cloud project and location (`GOOGLE_CLOUD_LOCATION=global`) and `HARNESS2_RUNS_DIR`. It also names the base URL, container URL, key and model settings of the Codex and judge endpoints. [code] ([.env.example](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/.env.example))
+
+- **P6.27** The setup needs Linux, Python 3.12, uv, Node.js 20+ and the Google Cloud CLI. LAB also needs Pandoc and Poppler, and WorkBuddy needs Docker. The benchmark setup installs its own pinned Bun runtime under `dependencies/`. [docs] ([SETUP.md](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/SETUP.md))
+- **P6.28** The provided configuration uses Vertex Gemini executors and judges, with Vertex Claude or Gemini as the improver. The Codex executor connects to a Responses API endpoint. For Gemini on Vertex AI, `harness2-bridge` gives that interface through a local LiteLLM server. [docs] ([SETUP.md](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/SETUP.md))
+- **P6.29** The agents and judges do not inherit the tokens that `SCRUB_ENV` lists (`harness2/config.py`). Each keeps only the key that its own model call needs. [docs] ([SETUP.md](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/docs/SETUP.md))
+- **P6.30** The adapter factory `cli/_common.make_adapter(bench, subset, substrate, split_file)` maps `wb` to `WbAdapter`, `jb` to `JobBenchAdapter` and `lab` to `LabAdapter`. [code] ([_common.py](https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/cli/_common.py))
+- **P6.31** The JobBench OpenCode base harness lists its "EVOLVABLE components": system prompt, guardrails, long-term memory, skills, sub-agents, scripts, tool guidance and TypeScript plugins. It says "OpenCode itself (the CLI, its tool implementations, the provider) is FROZEN infrastructure", and "c2 context_policy: NOT injectable". [code] ([harness.yaml](https://github.com/google-research/harness2/blob/main/third_party/jb_runner/harness_baseline_oc/harness.yaml))
+
+### 6.5 Activity after the release
+
+- **P6.32** The project stays active after the release. Open PRs include #237 "fix(proposer): stop session process groups on timeout" (2026-11-25) and #232 "re-assert persisted ledger budget identity on resume, judge, and report". ([PRs](https://github.com/google-research/harness2/pulls))
+- **P6.33** Other open PRs are #231 "scrub provider and host tokens…", #228 "add opt-in --blind-compose and prohibition replay for E.6 premise propagation" and #227 "add AntigravitySubstrate (agy) and agy_cli proposer channel". ([PRs](https://github.com/google-research/harness2/pulls))
+- **P6.34** Open issue #195 reports that "`_distil` drops an experience whose field value starts on the next line". ([issues](https://github.com/google-research/harness2/issues))
+- **P6.35** `tests/` holds 16 files at commit `6868817`, for example `test_workflow.py`, `test_stage_retry.py`, `test_proposer_failures.py`, `test_jobbench_rollout_isolation.py` and `test_env_example.py`. [code] ([tests/](https://github.com/google-research/harness2/tree/6868817518876de8fd170c6a8354daca273b6191/tests))
+
+*Implication (synthesis):* P6.21 matters for any reuse of the reported gains. A stream-time number is not a held-out number, so a comparison with our own eval needs the split of P6.20.
