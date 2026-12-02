@@ -30,15 +30,16 @@ const (
 type integrationStatusEvidence = integration.PoolEvidence
 
 type enforceReady struct {
-	Clean    int            `json:"clean"`
-	Need     int            `json:"need"`
-	Pools    []int          `json:"pools"`
-	Fault    string         `json:"fault,omitempty"`
-	Excluded map[int]string `json:"excluded,omitempty"`
+	Clean    int                   `json:"clean"`
+	Need     int                   `json:"need"`
+	Pools    []int                 `json:"pools"`
+	Fault    string                `json:"fault,omitempty"`
+	Excluded map[int]string        `json:"excluded,omitempty"`
+	Bar      []integration.BarItem `json:"bar,omitempty"`
 }
 
 func enforceReadyOf(r integration.Readiness) enforceReady {
-	out := enforceReady{Clean: len(r.Clean), Need: integration.RolloutNeed, Pools: r.Clean, Excluded: r.Excluded}
+	out := enforceReady{Clean: len(r.Clean), Need: integration.RolloutNeed, Pools: r.Clean, Excluded: r.Excluded, Bar: r.Refusals()}
 	if out.Pools == nil {
 		out.Pools = []int{}
 	}
@@ -46,7 +47,7 @@ func enforceReadyOf(r integration.Readiness) enforceReady {
 		out.Excluded = nil
 	}
 	if r.Fault != nil {
-		out.Fault = r.Fault.Error()
+		out.Fault = integration.FaultLine(r.Fault)
 	}
 	return out
 }
@@ -58,18 +59,22 @@ func (e enforceReady) line() string {
 func (e enforceReady) reasons() []string {
 	var out []string
 	if e.Fault != "" {
-		out = append(out, "enforce ready fault: the evidence chain is unreadable: "+e.Fault)
+		out = append(out, "enforce ready fault: "+e.Fault)
 	}
 	for _, pool := range slices.Sorted(maps.Keys(e.Excluded)) {
 		out = append(out, fmt.Sprintf("enforce ready excludes pool %d: %s", pool, e.Excluded[pool]))
+	}
+	for _, item := range e.Bar {
+		out = append(out, fmt.Sprintf("enforce ready bar item %s refuses: %s", item.Name, item.Reason))
 	}
 	return out
 }
 
 type statusContext struct {
-	root  string
-	store integration.FileWaveStore
-	ready enforceReady
+	root    string
+	store   integration.FileWaveStore
+	ready   enforceReady
+	version func() (string, error)
 }
 
 type integrationStatusMember struct {
@@ -87,6 +92,7 @@ type integrationStatusReport struct {
 	Stage       string                         `json:"stage"`
 	Enforce     string                         `json:"enforce"`
 	EnforceInfo enforceReady                   `json:"enforce_ready"`
+	Measure     string                         `json:"measure,omitempty"`
 	Order       string                         `json:"order"`
 	Verdict     string                         `json:"verdict"`
 	Failed      []string                       `json:"failed,omitempty"`
@@ -228,7 +234,8 @@ func statusVerb(env integrationEnv, args []string, stdout, stderr io.Writer) int
 		return rc
 	}
 	store := integration.FileWaveStore{Root: root}
-	sc := statusContext{root: root, store: store, ready: enforceReadyOf(readinessOf(context.Background(), root, env.Chain))}
+	version := env.deciderVersion(root)
+	sc := statusContext{root: root, store: store, version: version, ready: enforceReadyOf(readinessOf(context.Background(), readinessInput{root: root, chain: env.Chain, version: version}))}
 	if waveNum > 0 {
 		return statusOfWave(sc, waveNum, asJSON, stdout, stderr)
 	}
@@ -244,8 +251,21 @@ func statusVerb(env integrationEnv, args []string, stdout, stderr io.Writer) int
 	return printStatus(rep, asJSON, stdout, stderr)
 }
 
+func measureLineOf(rec integration.WaveRecord, version func() (string, error)) string {
+	if !rec.HoldsVerify() {
+		return ""
+	}
+	m, err := integration.MeasureOf(rec, version)
+	if err != nil {
+		return "measure: unavailable, " + integration.FaultLine(err)
+	}
+	return integration.MeasureLine(m)
+}
+
 func reportOf(sc statusContext, pool int) integrationStatusReport {
-	rep := buildIntegrationStatus(pool, gatherEvidence(sc.root, sc.store, pool), sc.ready)
+	ev := gatherEvidence(sc.root, sc.store, pool)
+	rep := buildIntegrationStatus(pool, ev, sc.ready)
+	rep.Measure = measureLineOf(ev.Record, sc.version)
 	rep.Stage = stageOf(sc.root)
 	rep.Wave = waveOfPool(sc.root, pool)
 	rep.ProjectRoot = sc.root
@@ -339,6 +359,9 @@ func printStatus(rep integrationStatusReport, asJSON bool, stdout, stderr io.Wri
 	fmt.Fprintln(stdout, rep.Enforce)
 	for _, reason := range rep.EnforceInfo.reasons() {
 		fmt.Fprintln(stdout, reason)
+	}
+	if rep.Measure != "" {
+		fmt.Fprintln(stdout, rep.Measure)
 	}
 	fmt.Fprintf(stdout, "counts: %s\n", countsLine(rep.Counts))
 	for _, m := range rep.Members {

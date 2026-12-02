@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/integration/landqueue"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
 
@@ -37,6 +38,7 @@ type MemberState struct {
 	Landed      bool         `json:"landed,omitempty"`
 	PatchIDs    []string     `json:"patch_ids,omitempty"`
 	Redelivered []string     `json:"redelivered,omitempty"`
+	Score       string       `json:"score,omitempty"`
 }
 
 type IntegrationBatch struct {
@@ -73,6 +75,7 @@ type WaveRecord struct {
 	Failures   []DriverFailure     `json:"failures,omitempty"`
 	Ended      bool                `json:"ended,omitempty"`
 	LastCycle  int                 `json:"last_cycle,omitempty"`
+	Queue      *landqueue.State    `json:"queue,omitempty"`
 }
 
 func PoolBranch(pool, index int) string {
@@ -81,6 +84,10 @@ func PoolBranch(pool, index int) string {
 
 func WaveRecordPath(projectRoot string, pool int) string {
 	return IntegrationRecordPath(projectRoot, strconv.Itoa(pool))
+}
+
+func (r WaveRecord) HoldsVerify() bool {
+	return r.Queue != nil && len(r.Queue.Verifies) > 0
 }
 
 func (r WaveRecord) Validate() error {
@@ -123,6 +130,20 @@ func (r WaveRecord) validateMembers() error {
 		if !slices.Contains(memberStatuses, m.Status) {
 			return fmt.Errorf("integration: wave record member %d has status %q", cycle, m.Status)
 		}
+		if !landqueue.ValidScore(m.Score) {
+			return fmt.Errorf("integration: wave record member %d has score %q", cycle, m.Score)
+		}
+	}
+	return r.validateQueue()
+}
+
+func (r WaveRecord) validateQueue() error {
+	if r.Queue == nil {
+		return nil
+	}
+	isMember := func(cycle int) bool { _, ok := r.Members[cycle]; return ok }
+	if err := r.Queue.Validate(isMember); err != nil {
+		return fmt.Errorf("integration: wave record of pool %d: %w", r.Pool, err)
 	}
 	return nil
 }

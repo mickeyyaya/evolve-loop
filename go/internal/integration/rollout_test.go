@@ -6,7 +6,6 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -192,7 +191,7 @@ func TestPoolVerdict_EachConditionOfCleanFailsOnItsOwn(t *testing.T) {
 }
 
 func countOf(root string, c ChainPort, s WaveStore) RolloutCount {
-	return RolloutCount{Root: root, Chain: c, Gather: func(pool int) PoolEvidence {
+	return RolloutCount{Root: root, Chain: c, Version: func() (string, error) { return versionV, nil }, Gather: func(pool int) PoolEvidence {
 		rec, found, _ := s.Read(pool)
 		return PoolEvidence{Found: found, Record: rec, Shipped: []int{pool + 1}}
 	}}
@@ -202,11 +201,11 @@ func TestRolloutCount_CountsOnlyChainedCleanPoolsAndNamesWhyTheOthersFail(t *tes
 	t.Parallel()
 	c := newMemChain()
 	s, root := sealedStore(t, c)
-	mustWrite(t, s, cleanRecord(1))
-	unclean := cleanRecord(2)
+	mustWrite(t, s, measuredPool(1, 1, nil))
+	unclean := measuredPool(2, 1, nil)
 	unclean.Ended = false
 	mustWrite(t, s, unclean)
-	mustWrite(t, s, cleanRecord(3))
+	mustWrite(t, s, measuredPool(3, 1, nil))
 	enforceRec := cleanRecord(4)
 	enforceRec.Stage = policy.FleetIntegrationEnforce
 	mustWrite(t, s, enforceRec)
@@ -221,10 +220,10 @@ func TestRolloutCount_CountsOnlyChainedCleanPoolsAndNamesWhyTheOthersFail(t *tes
 		t.Fatal(err)
 	}
 	got := countOf(root, c, s).Count(context.Background(), s.Pools())
-	if !slices.Equal(got.Clean, []int{1}) || got.Fault != nil {
-		t.Fatalf("clean pools = %v, fault %v, want [1]", got.Clean, got.Fault)
+	if len(got.Clean) != 0 || got.Fault != nil {
+		t.Fatalf("clean pools = %v, fault %v, want none: pool 3 stops the walk before pool 1", got.Clean, got.Fault)
 	}
-	for pool, want := range map[int]string{2: "not clean", 3: "not chained", 5: PoolNoEvidence} {
+	for pool, want := range map[int]string{1: "behind pool 3, which stops the walk", 2: "not clean", 3: "not chained", 5: PoolNoEvidence} {
 		if !strings.Contains(got.Excluded[pool], want) {
 			t.Errorf("pool %d excluded as %q, want %q", pool, got.Excluded[pool], want)
 		}
@@ -276,7 +275,7 @@ func TestRolloutCount_ReadsTheChainOnceForAllPools(t *testing.T) {
 	c := newMemChain()
 	s, root := sealedStore(t, c)
 	for pool := 1; pool <= 4; pool++ {
-		mustWrite(t, s, cleanRecord(pool))
+		mustWrite(t, s, measuredPool(pool, 5, nil))
 	}
 	c.reads = 0
 	if got := countOf(root, c, s).Count(context.Background(), s.Pools()); len(got.Clean) != 4 || c.reads != 1 {
@@ -310,8 +309,16 @@ func gatedEnforceRig(pool int, clean ...int) *driverRig {
 	r := newDriverRig(pool, lane(pool, pool+1, "p"))
 	r.stage = policy.FleetIntegrationEnforce
 	r.d.Actors[policy.FleetIntegrationEnforce] = &readyActor{}
-	r.d.Clean = func() Readiness { return Readiness{Clean: clean} }
+	r.d.Clean = func() Readiness { return admitting(clean...) }
 	return r
+}
+
+func admitting(clean ...int) Readiness {
+	ready := Readiness{Clean: clean}
+	for _, name := range []string{BarSample, BarScores, BarFlakes, BarMode} {
+		ready.Bar = append(ready.Bar, BarItem{Name: name, Pass: true})
+	}
+	return ready
 }
 
 func TestDriverGate_EnforceNeedsTwoCleanShadowWaves(t *testing.T) {

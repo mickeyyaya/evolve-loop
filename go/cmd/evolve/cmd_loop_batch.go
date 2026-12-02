@@ -39,6 +39,7 @@ type loopBatchCoordinator struct {
 	newEnforceActor   func(repo integration.Repo, pool int) integration.Actor
 	newChain          func(root string) integration.ChainPort
 	poolPlan          poolPlanAt
+	newReadiness      func(root string, chain integration.ChainPort) integration.Readiness
 	waveStore         integration.WaveStore
 	integrationEnvOf  func(root string, now time.Time) integrationEnv
 	driverFinishLimit time.Duration

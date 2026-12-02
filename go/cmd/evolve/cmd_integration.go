@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"sync"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/cmd/evolve/cmdutil"
@@ -34,12 +35,24 @@ type integrationEnv struct {
 	Now            time.Time
 	Derived        func(worktree string) derived.Worktree
 	Chain          integration.ChainPort
+	Version        func(root string) func() (string, error)
 
 	Run    integration.Command
 	Tokens *consoleTokens
 	Settle func(ctx context.Context) error
 	Emit   stopEmit
 	KeyRun stopKeyRun
+}
+
+func (e integrationEnv) deciderVersion(root string) func() (string, error) {
+	var port func() (string, error)
+	if e.Version != nil {
+		port = e.Version(root)
+	}
+	if port == nil {
+		return nil
+	}
+	return sync.OnceValues(port)
 }
 
 type integrationVerb func(env integrationEnv, args []string, stdout, stderr io.Writer) int
@@ -84,6 +97,7 @@ func productionIntegrationEnv(root string, now time.Time) integrationEnv {
 		Now:            now,
 		Derived:        core.DerivedWorktree,
 		Chain:          ledgerChain{root: root},
+		Version:        deciderVersionOf,
 		Run:            sysL2Command,
 		Tokens:         &consoleTokens{},
 		Settle:         pauseFor(registrationWait),

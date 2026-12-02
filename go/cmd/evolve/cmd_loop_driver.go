@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -31,6 +32,7 @@ const (
 	routePool
 	routeWave
 	routeRepair
+	routeHeld
 )
 
 type forkOutcome struct {
@@ -73,9 +75,9 @@ func (r *driverRun) finish() {
 	}
 }
 
-func (b *loopBatchCoordinator) startDriver(pool int) *driverRun {
+func (b *loopBatchCoordinator) launchDriver(pool int) (run *driverRun, enforceRefused bool) {
 	if pool < 1 {
-		return nil
+		return nil, false
 	}
 	build := b.newDriver
 	if build == nil {
@@ -84,13 +86,14 @@ func (b *loopBatchCoordinator) startDriver(pool int) *driverRun {
 	d, err := build(pool)
 	if err != nil {
 		fmt.Fprintf(b.stderr, "[loop] WARN: integration: the driver of pool %d did not start: %v\n", pool, err)
-		return nil
+		return nil, false
 	}
-	if d.Check() != nil {
+	if err := d.Check(); err != nil {
 		_ = d.Tick(b.ctx)
-		return nil
+		var refusal *integration.RolloutError
+		return nil, errors.As(err, &refusal)
 	}
-	return &driverRun{b: b, run: d.Start(b.ctx, b.driverTickEvery())}
+	return &driverRun{b: b, run: d.Start(b.ctx, b.driverTickEvery())}, false
 }
 
 func (b *loopBatchCoordinator) productionDriver(pool int) (*integration.Driver, error) {
@@ -119,13 +122,20 @@ func (b *loopBatchCoordinator) productionDriver(pool int) (*integration.Driver, 
 		Stage:      b.integrationStage,
 		Actors:     integration.StageActors(actor, b.enforceActorOf(repo, pool)),
 		Epoch:      b.cfg.Epoch,
-		Clean:      func() integration.Readiness { return readinessOf(b.ctx, root, chain) },
+		Clean:      func() integration.Readiness { return b.readinessOf(root, chain) },
 		Store:      integration.SealedWaveStore{Inner: integration.FileWaveStore{Root: root}, Root: root, Chain: chain, Ctx: b.ctx},
 		Records:    func() integration.RecordSet { return integration.ListRecords(root) },
 		Flush:      integration.DefaultFlushPolicy(),
 		Last:       b.highestCycle,
 		Publish:    b.deps.Signals,
 	}, nil
+}
+
+func (b *loopBatchCoordinator) readinessOf(root string, chain integration.ChainPort) integration.Readiness {
+	if b.newReadiness != nil {
+		return b.newReadiness(root, chain)
+	}
+	return readinessOf(b.ctx, readinessInput{root: root, chain: chain, version: deciderVersionOf(root)})
 }
 
 func (b *loopBatchCoordinator) chainOf(root string) integration.ChainPort {
@@ -250,6 +260,11 @@ func (b *loopBatchCoordinator) waitFirstEnforcePool(fc policy.FleetConfig) bool 
 	}
 }
 
+func (b *loopBatchCoordinator) stageIsEnforce() bool {
+	stage, err := b.integrationStage()
+	return err == nil && stage == policy.FleetIntegrationEnforce
+}
+
 func (b *loopBatchCoordinator) waitHoldTick() bool {
 	if b.holdTicks != nil {
 		select {
@@ -274,8 +289,14 @@ func (b *loopBatchCoordinator) runFork(iteration int, fleetConfig policy.FleetCo
 		return forkOutcome{}
 	}
 	pool := b.mintPoolID(fleetConfig)
-	run := b.startDriver(pool)
+	run, refused := b.launchDriver(pool)
 	defer run.finish()
+	if refused {
+		fmt.Fprintf(b.stderr, "[loop] WARN: integration: enforce is refused, so pool %d starts no lane; to release the hold, set fleet.integration.stage to shadow in .evolve/policy.json\n", pool)
+		for b.stageIsEnforce() && b.waitHoldTick() {
+		}
+		return forkOutcome{route: routeHeld}
+	}
 	launch := b.cycleLaunch(waveBinary, pool)
 	if loopwave.ShouldRunPool(fleetConfig) {
 		if out := b.dispatchPool(iteration, fleetConfig, launch); out.route == routePool {
@@ -310,6 +331,8 @@ func (b *loopBatchCoordinator) settleFork(iteration int, fleetConfig policy.Flee
 		if out.repaired {
 			return batchDecision{flow: batchNextIteration}
 		}
+	case routeHeld:
+		return batchDecision{flow: batchNextIteration}
 	}
 	return batchDecision{flow: batchProceed}
 }

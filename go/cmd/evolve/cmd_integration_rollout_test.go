@@ -15,6 +15,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gatecontract"
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
+	"github.com/mickeyyaya/evolve-loop/go/internal/integration/landqueue"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/stageevidence"
 )
@@ -52,9 +53,38 @@ func seedCleanShadowPools(t *testing.T, b *loopBatchCoordinator, root string, po
 	return chain
 }
 
+const statusVersion = "v-status"
+
+func admittingReadiness(pools ...int) integration.Readiness {
+	ready := integration.Readiness{Clean: pools}
+	for _, name := range []string{integration.BarSample, integration.BarScores, integration.BarFlakes, integration.BarMode} {
+		ready.Bar = append(ready.Bar, integration.BarItem{Name: name, Pass: true})
+	}
+	return ready
+}
+
+func admitEnforce(b *loopBatchCoordinator, pools ...int) {
+	b.newReadiness = func(string, integration.ChainPort) integration.Readiness { return admittingReadiness(pools...) }
+}
+
+func measuredStatusPool(rec *integration.WaveRecord) {
+	var cycles []int
+	for c := range rec.Members {
+		cycles = append(cycles, c)
+	}
+	rec.Queue = &landqueue.State{Verifies: []landqueue.Verify{{
+		ID: "b1", Role: landqueue.RoleMain, Members: cycles, Tree: "t", DeciderVersion: statusVersion, Outcome: landqueue.OutcomeGreen, Promoted: true,
+		OpenedAt: time.Unix(0, 0).UTC(), StartedAt: time.Unix(0, 0).UTC(), EndedAt: time.Unix(60, 0).UTC(),
+	}}}
+}
+
+func statusVersionPort(string) func() (string, error) {
+	return func() (string, error) { return statusVersion, nil }
+}
+
 func (r statusRig) runChained(chain integration.ChainPort, args ...string) (int, string, string) {
 	var stdout, stderr bytes.Buffer
-	code := statusVerb(integrationEnv{Root: r.root, Chain: chain}, args, &stdout, &stderr)
+	code := statusVerb(integrationEnv{Root: r.root, Chain: chain, Version: statusVersionPort}, args, &stdout, &stderr)
 	return code, stdout.String(), stderr.String()
 }
 
@@ -72,10 +102,10 @@ func TestStatusVerb_PrintsTheEnforceReadyCountOfChainedCleanPools(t *testing.T) 
 	t.Parallel()
 	r := newStatusRig(t)
 	chain := &fakeChain{sealed: map[int]string{}}
-	r.sealedPool(t, chain, 3, nil)
-	r.sealedPool(t, chain, 4, func(rec *integration.WaveRecord) { rec.Ended = false })
+	r.sealedPool(t, chain, 3, measuredStatusPool)
+	r.sealedPool(t, chain, 2, func(rec *integration.WaveRecord) { rec.Ended = false })
 	code, stdout, _ := r.runChained(chain, "--pool", "3")
-	if code != 0 || !strings.Contains(stdout, "enforce ready: 1/2 clean shadow waves (pools 3)") {
+	if code != 0 || !strings.Contains(stdout, "enforce ready: 1/2 clean shadow waves (pools 3)") || !strings.Contains(stdout, "enforce ready excludes pool 2: not clean") || !strings.Contains(stdout, "enforce ready bar item mode refuses: no pinned merge mode") || !strings.Contains(stdout, "measure: n=") {
 		t.Fatalf("status = %d\n%s", code, stdout)
 	}
 	if strings.Contains(stdout, "no enforce actor") {
@@ -106,8 +136,8 @@ func TestStatusVerb_JSONCarriesTheEnforceReadyFieldsAndTwoCleanPoolsListBoth(t *
 	t.Parallel()
 	r := newStatusRig(t)
 	chain := &fakeChain{sealed: map[int]string{}}
-	r.sealedPool(t, chain, 3, nil)
-	r.sealedPool(t, chain, 5, nil)
+	r.sealedPool(t, chain, 3, measuredStatusPool)
+	r.sealedPool(t, chain, 5, measuredStatusPool)
 	_, stdout, _ := r.runChained(chain, "--pool", "5", "--json")
 	var rep integrationStatusReport
 	if err := json.Unmarshal([]byte(stdout), &rep); err != nil {
@@ -115,6 +145,16 @@ func TestStatusVerb_JSONCarriesTheEnforceReadyFieldsAndTwoCleanPoolsListBoth(t *
 	}
 	if rep.EnforceInfo.Clean != 2 || rep.EnforceInfo.Need != 2 || len(rep.EnforceInfo.Pools) != 2 || !strings.Contains(rep.Enforce, "(pools 3, 5)") {
 		t.Fatalf("report = %+v", rep.EnforceInfo)
+	}
+	refused := map[string]string{}
+	for _, item := range rep.EnforceInfo.Bar {
+		refused[item.Name] = item.Reason
+	}
+	if refused[integration.BarScores] != "no scored member" || refused[integration.BarMode] != "no pinned merge mode" || !strings.HasPrefix(refused[integration.BarSample], "sample n=2 below 20") {
+		t.Fatalf("bar = %v, want the three named refusals", refused)
+	}
+	if !strings.HasPrefix(rep.Measure, "measure: n=1, p_int 0.00, flake share 0.00, T p50 1m0s") {
+		t.Fatalf("measure = %q", rep.Measure)
 	}
 }
 

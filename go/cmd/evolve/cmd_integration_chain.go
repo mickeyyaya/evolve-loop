@@ -70,10 +70,24 @@ func lastDigests(records []stageevidence.Record) map[int]string {
 	return digests
 }
 
-func readinessOf(ctx context.Context, root string, chain integration.ChainPort) integration.Readiness {
-	store := integration.FileWaveStore{Root: root}
-	count := integration.RolloutCount{Root: root, Chain: chain, Gather: func(pool int) integrationStatusEvidence {
-		return gatherEvidence(root, store, pool)
+const integrationStageKey = "fleet.integration.stage"
+
+func deciderVersionOf(root string) func() (string, error) {
+	return func() (string, error) {
+		return newStageEvidenceSite(root, nil, nil).versionOf()(integrationStageKey)
+	}
+}
+
+type readinessInput struct {
+	root    string
+	chain   integration.ChainPort
+	version func() (string, error)
+}
+
+func readinessOf(ctx context.Context, in readinessInput) integration.Readiness {
+	store := integration.FileWaveStore{Root: in.root}
+	count := integration.RolloutCount{Root: in.root, Chain: in.chain, Version: in.version, Gather: func(pool int) integrationStatusEvidence {
+		return gatherEvidence(in.root, store, pool)
 	}}
 	return count.Count(ctx, store.Pools())
 }

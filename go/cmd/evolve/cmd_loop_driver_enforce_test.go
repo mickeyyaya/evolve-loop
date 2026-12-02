@@ -59,8 +59,17 @@ func TestProductionDriver_CheckRefusesEnforceOnTheProductionCompositionWithoutTh
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := d2.Check(); err != nil {
-		t.Fatalf("Check at enforce with 2 clean shadow waves = %v, want nil", err)
+	err = d2.Check()
+	if !errors.As(err, &refusal) || len(refusal.Clean) != 0 {
+		t.Fatalf("Check at enforce with 2 clean shadow waves that measured nothing = %v, want a RolloutError that counts 0", err)
+	}
+	for _, pool := range []int{1, 2} {
+		if got := refusal.Excluded[pool]; !strings.Contains(got, "not measured") {
+			t.Errorf("pool %d reason = %q, want not measured", pool, got)
+		}
+	}
+	if len(refusal.Bar) != 4 {
+		t.Errorf("the refusal names %d bar items, want 4", len(refusal.Bar))
 	}
 }
 
@@ -120,6 +129,7 @@ func TestProductionDriver_AtEnforceADeliveredLaneRecordReachesMainAndThePlaneEqu
 	b, _ := driverCoordinator(t)
 	b.cfg = loopConfig{ProjectRoot: plane.Dir, EvolveDir: evolveDir, Epoch: integration.NewEpochHolder(evolveDir)}
 	seedCleanShadowPools(t, b, plane.Dir, 1, 2)
+	admitEnforce(b, 1, 2)
 	b.newEnforceActor = func(r integration.Repo, _ int) integration.Actor {
 		return integration.EnforceActor{
 			Repo:    r,

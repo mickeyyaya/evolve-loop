@@ -157,8 +157,11 @@ func TestStartDriver_PoolZeroBuildsNoRunAndAnEmptyFinishIsANoOp(t *testing.T) {
 		t.Error("the driver factory ran for pool 0")
 		return nil, nil
 	}
-	run := b.startDriver(0)
+	run, refused := b.launchDriver(0)
 	run.finish()
+	if refused {
+		t.Fatal("pool 0 reported a refused enforce")
+	}
 	if run != nil || console.String() != "" {
 		t.Fatalf("run = %v console = %q, want no run and no output", run, console.String())
 	}
@@ -168,7 +171,7 @@ func TestStartDriver_AFactoryFailureWarnsAndStartsNothing(t *testing.T) {
 	t.Parallel()
 	b, console := driverCoordinator(t)
 	b.newDriver = func(int) (*integration.Driver, error) { return nil, errors.New("no epoch") }
-	if run := b.startDriver(7); run != nil {
+	if run, _ := b.launchDriver(7); run != nil {
 		t.Fatalf("run = %v, want none", run)
 	}
 	if want := "[loop] WARN: integration: the driver of pool 7 did not start: no epoch\n"; console.String() != want {
@@ -182,7 +185,7 @@ func TestStartDriver_EnforceHasNoActorSoTheDriverRefusesWithTheSignal(t *testing
 	sig := &captureSignals{}
 	b.newDriver = stubDriver(&stubActor{}, policy.FleetIntegrationEnforce, &memWaves{}, sig)
 
-	run := b.startDriver(7)
+	run, _ := b.launchDriver(7)
 
 	if run != nil {
 		t.Fatal("the driver started at enforce")
@@ -198,7 +201,7 @@ func TestDriverRun_FinishSendsTheWaveEndOnce(t *testing.T) {
 	actor := &stubActor{}
 	b.newDriver = stubDriver(actor, policy.FleetIntegrationShadow, &memWaves{}, nil)
 
-	run := b.startDriver(7)
+	run, _ := b.launchDriver(7)
 	run.finish()
 
 	if actor.ends() != 1 {
@@ -231,7 +234,7 @@ func TestDriverRun_FinishOfAStalledActorReturnsAtTheLimitAndSaysSoOnACancelledLo
 	b.driverFinishLimit, b.driverTick = 50*time.Millisecond, 5*time.Millisecond
 	ctx, cancel := context.WithCancel(context.Background())
 	b.ctx = ctx
-	run := b.startDriver(7)
+	run, _ := b.launchDriver(7)
 	<-entered
 	cancel()
 
@@ -253,7 +256,8 @@ func TestDriverRun_AWaveEndErrorIsAWarningNotAHalt(t *testing.T) {
 		d, _ := stubDriver(&stubActor{}, policy.FleetIntegrationShadow, &failingWaves{}, nil)(pool)
 		return d, nil
 	}
-	b.startDriver(7).finish()
+	run, _ := b.launchDriver(7)
+	run.finish()
 	if !strings.Contains(console.String(), "[loop] WARN: integration: the wave record did not end cleanly: ") {
 		t.Fatalf("console = %q", console.String())
 	}

@@ -856,6 +856,8 @@
 # launchrecord - the bridge launch record of evolve agent run, which the commit gate reads to attest a review run (ADR-0154 X11).
 ./internal/launchrecord
 ./internal/integration
+# landqueue - the state of the landing queue in the pool wave record (docs/architecture/throughput-t2b.md, slice S1).
+./internal/integration/landqueue
 ./internal/fixability
 # cycleblocker - the one named blocker of a sealed cycle and its seal-time record (docs/plans/slow-cycle-blocker-attribution-2026-11.md).
 ./internal/cycleblocker

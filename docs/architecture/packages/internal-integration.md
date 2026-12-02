@@ -274,10 +274,25 @@ The files are `consolepr.go`, `train.go` and `deliverable.go`.
 - **Telemetry.** `publishFlush` and `fail` name the real stage and the PR of the batch. They stamp `shadow` only at the stage `shadow`. `IsShadow(fields)` reads that stamp.
 - **Limits.** Enforce stays refused until slice 2 supplies the ledger ports; slice 4 wired `l2Gate` into the production batcher and L2. `LaneBatcher.cut` fetches `origin/main` with `gitexec.OriginBranchRefspec`.
 
-- **The rollout gate (H6.0 to H6.4).** `RolloutCount.Count` is the one home of the clean shadow-wave count. The status verb and the driver gate both call it. A pool counts only when `Stage` is not `enforce`, `PoolVerdict` returns `clean` and `Chained` returns true. `Count` returns `Readiness` with clean pools, per-pool exclusion reasons and any chain fault.
+- **The rollout gate (H6.0 to H6.4).** `RolloutCount.Count` is the one home of the clean shadow-wave count. The status verb and the driver gate both call it. `Count` walks the pools from the newest back.
+  - A pool of stage `enforce` is skipped and stays unlisted.
+  - A pool that is not clean, not chained or has an unreadable digest stops the walk. A crashed pool (no `Ended`) is not clean, so it stops the walk too.
+  - A pool with `no evidence`, or with no decided member at the current decider version, is skipped with the reason `not measured: 0 decided members`.
+  - A pool behind a stop gets its own reason, or `behind pool N, which stops the walk`.
+  - The walk ends when it holds `RolloutNeed` pools and `SampleNeed` decided members.
+  - `Readiness` has two parts. `Clean` holds the counted pools. `Bar` holds four items, each with a name, a pass flag and a reason.
+  - `sample` needs n of 20. `scores` needs a scored member, no false ejection and no escape. `flakes` needs a share of flaky trees of at most 0.2. `mode` is the fourth item.
+  - `mode` is a fixed refusal, `no pinned merge mode`, until slice S6. `Admits` is true only with `RolloutNeed` clean pools, no fault and no refused item. An item that nobody evaluated counts as refused, so a zero `Readiness` refuses.
+  - `RolloutCount.Version` is a lazy port. `Count` calls it once, and only when a pool holds a verify. A version error (or no port) is a `Fault` that wraps `ErrDeciderVersion`, and the count is 0. `FaultLine` gives the label of the fault.
+  - `PoolMeasureOf(record, version)` counts the decided members, the ejections, T and wait, the flaky trees and the scores of one pool. A verify of another version counts for nothing.
+  - `MeasureOf(record, version)` is the one home of "measure a pool under a version port". `Count` and the status verb both call it. A pool with no verify does not read the port. A nil port or a port error is an error that wraps `ErrDeciderVersion`.
+  - A member that two ejection rows name counts once in `Decided` and in `Ejected`.
+  - `PInt`, `Flake` and `RunsPerLanded` give null, never 0, when the whole is 0 (`lanetime.Share`). `SumMeasures` adds the counts of the counted pools. `MeasureLine` prints one status line. It shows n, p_int, flake share, T and wait (p50 and p90), and runs per landed change.
+  - The flake item passes at a share of exactly 0.2 and refuses above it.
+  - `WaveRecord.Queue` (`*landqueue.State`) and `MemberState.Score` hold the inputs. A record with no queue keeps its bytes. `WaveRecord.HoldsVerify` is the one test of a measured pool. The gate walk and the status verb both call it, so a queue with no verify is not measured and prints no measure line.
   - `ChainPort` has two methods, `Seal` and `SealedAll`. `SealedAll` reads the chain once per count. `SealedWaveStore` wraps a `WaveStore` and passes `Ctx` to `Seal`. Each `Write` publishes the file, then seals the sha256 of the file bytes under the pool scope.
   - `Chained` returns true only when the digest of the file on disk equals the last seal. A missing file, an edited file and a pool with no seal return false, and read errors propagate.
-  - `Driver.Clean` returns `Readiness`, and `Driver` caches it once per instance. At stage `enforce`, `Check` and each step return `*RolloutError` while clean pools are below `RolloutNeed`. `RolloutError` carries the fault and exclusion reasons and formats its header through `ReadyLine`. A driver with no `Clean` port also refuses.
+  - `Driver.Clean` returns `Readiness`, and `Driver` caches it once per instance. At stage `enforce`, `Check` and each step return `*RolloutError` while `Readiness.Admits` is false. `RolloutError` carries the fault, the exclusion reasons and the refused bar items, and formats its header through `ReadyLine`. A driver with no `Clean` port also refuses.
   - `WaveRecord.Stage` holds the stage of the last write. `HeldBy` reads `firstEnforcePool` to check if a lower enforce pool has no `Ended`. At `enforce`, a later pool waits behind that pool with `*PoolHeldError`.
   - The adapter of `ChainPort` is `ledgerChain` in `cmd/evolve`. It records the digest under `integration.wave_record` (`wave-record/1`) in the pool scope, seals it with `SealStageEvidence` and keeps the highest sequence per pool in `SealedAll`.
 
