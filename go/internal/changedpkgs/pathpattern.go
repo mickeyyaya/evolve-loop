@@ -4,6 +4,8 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/testselect/modulefile"
 )
 
 func PatternOf(file string) (string, bool) {
@@ -12,7 +14,7 @@ func PatternOf(file string) (string, bool) {
 	if !ok || strings.ContainsAny(rel, " \t\n") {
 		return "", false
 	}
-	if rel == "go.mod" || rel == "go.sum" || strings.HasPrefix(rel, "vendor/") {
+	if modulefile.ChangesEveryPackage(rel) {
 		return moduleRootPattern, true
 	}
 	return dirPattern(beforeTestdata(path.Dir(rel))), true

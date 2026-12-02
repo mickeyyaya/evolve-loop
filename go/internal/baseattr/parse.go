@@ -23,6 +23,9 @@ func ParseGoTest(out string) Reds {
 			pending = append(pending, topLevel(failedTest.FindStringSubmatch(line)[1]))
 		case failedPackage.MatchString(line):
 			pkg := failedPackage.FindStringSubmatch(line)[1]
+			if !slices.Contains(r.Packages, pkg) {
+				r.Packages = append(r.Packages, pkg)
+			}
 			r.Unnamed = r.Unnamed || len(pending) == 0
 			for _, test := range pending {
 				r.Keys = appendKey(r.Keys, Key{Package: pkg, Test: test})

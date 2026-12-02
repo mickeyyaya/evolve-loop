@@ -18,9 +18,10 @@ type Key struct {
 }
 
 type Reds struct {
-	Keys    []Key
-	Unnamed bool
-	Flags   []string
+	Keys     []Key
+	Packages []string
+	Unnamed  bool
+	Flags    []string
 }
 
 type Verdict struct {

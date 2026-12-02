@@ -9,15 +9,19 @@ import (
 )
 
 type ChangedFile struct {
-	Path  string
-	Added bool
+	Path    string
+	OldPath string
+	Added   bool
 }
 
 func ChangedFilesChecked(repoRoot, baseRef string) ([]ChangedFile, bool) {
 	if repoRoot == "" || baseRef == "" {
 		return nil, false
 	}
-	g := gitexec.Default(repoRoot)
+	return changedFilesWith(gitexec.Default(repoRoot), baseRef)
+}
+
+func changedFilesWith(g gitexec.Git, baseRef string) ([]ChangedFile, bool) {
 	ctx := context.Background()
 	out, err := g.Output(ctx, "diff", "--name-status", baseRef)
 	if err != nil {
@@ -30,7 +34,11 @@ func ChangedFilesChecked(repoRoot, baseRef string) ([]ChangedFile, bool) {
 			continue
 		}
 		status := fields[0][0]
-		files = append(files, ChangedFile{Path: fields[len(fields)-1], Added: status == 'A' || status == 'R' || status == 'C'})
+		file := ChangedFile{Path: fields[len(fields)-1], Added: status == 'A' || status == 'R' || status == 'C'}
+		if (status == 'R' || status == 'C') && len(fields) == 3 {
+			file.OldPath = fields[1]
+		}
+		files = append(files, file)
 	}
 	out, err = g.Output(ctx, "ls-files", "--others", "--exclude-standard")
 	if err != nil {

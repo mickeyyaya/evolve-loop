@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -104,9 +105,18 @@ func gateOverride(gate string, scope changedpkgs.Scope, worktree string) (overri
 }
 
 func composedGatesTo(log io.Writer) func(ctx context.Context, worktree string) map[string]ciparity.GateOutcome {
+	return composedGatesShadowed(log, newSelectionShadow())
+}
+
+func composedGatesShadowed(log io.Writer, shadow selectionShadow) func(ctx context.Context, worktree string) map[string]ciparity.GateOutcome {
+	return composedGatesWith(log, shadow, shadow.record)
+}
+
+func composedGatesWith(log io.Writer, shadow selectionShadow, record selectionRecorder) func(ctx context.Context, worktree string) map[string]ciparity.GateOutcome {
 	return func(ctx context.Context, worktree string) map[string]ciparity.GateOutcome {
-		run := composedGateRun{log: log, worktree: worktree}
-		scope := changedpkgs.GateScope(worktree, "main")
+		run := composedGateRun{log: log, worktree: worktree, tailCuts: map[string]bool{}}
+		const base = "main"
+		scope := changedpkgs.GateScope(worktree, base)
 		results := make(map[string]ciparity.GateOutcome, len(ciparity.RequiredComposedGates))
 		for _, gate := range ciparity.RequiredComposedGates {
 			if target, ok := composedGateTargets[gate]; ok {
@@ -114,6 +124,7 @@ func composedGatesTo(log io.Writer) func(ctx context.Context, worktree string) m
 			}
 		}
 		recordScopedShadow(ctx, log, worktree, results)
+		shadow.guard(log, record, selectionRun{ctx: ctx, worktree: worktree, base: base, scope: scope, results: maps.Clone(results), tailCuts: maps.Clone(run.tailCuts)})
 		return results
 	}
 }
@@ -121,6 +132,7 @@ func composedGatesTo(log io.Writer) func(ctx context.Context, worktree string) m
 type composedGateRun struct {
 	log      io.Writer
 	worktree string
+	tailCuts map[string]bool
 }
 
 func (r composedGateRun) scoped(ctx context.Context, gate, target string, scope changedpkgs.Scope) ciparity.GateOutcome {
@@ -145,6 +157,7 @@ func (r composedGateRun) gate(ctx context.Context, gate, target, override string
 	started := time.Now()
 	err := cmd.Run()
 	elapsed := time.Since(started)
+	r.tailCuts[gate] = tail.dropped > 0
 	if err == nil {
 		return ciparity.GateOutcome{Status: "pass", Elapsed: elapsed}
 	}
@@ -155,8 +168,9 @@ func (r composedGateRun) gate(ctx context.Context, gate, target, override string
 }
 
 type tailWriter struct {
-	buf []byte
-	max int
+	buf     []byte
+	max     int
+	dropped int
 }
 
 func newTailWriter(max int) *tailWriter { return &tailWriter{max: max} }
@@ -164,6 +178,7 @@ func newTailWriter(max int) *tailWriter { return &tailWriter{max: max} }
 func (t *tailWriter) Write(p []byte) (int, error) {
 	t.buf = append(t.buf, p...)
 	if len(t.buf) > t.max {
+		t.dropped += len(t.buf) - t.max
 		t.buf = t.buf[len(t.buf)-t.max:]
 	}
 	return len(p), nil

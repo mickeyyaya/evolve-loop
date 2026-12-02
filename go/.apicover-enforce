@@ -939,3 +939,7 @@
 ./internal/poolrotation
 ./internal/runnerroute
 ./internal/mainsource
+# testselect - the exact selection of the tests of a change, with a reason for each package (throughput T3c).
+./internal/testselect
+./internal/testselect/inputs
+./internal/testselect/modulefile

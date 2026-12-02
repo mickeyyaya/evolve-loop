@@ -287,6 +287,7 @@ var ProtectedSurfaceManifest = []ProtectedSurfaceEntry{
 	{Fragment: "/go/internal/testrefs/testrefs_test.go", Class: GateGuarantee, Rationale: "the tests of the named-test guard: a lane that could edit them could weaken the guard without a red"},
 	{Fragment: "/go/internal/emptytests/", Class: GateGuarantee, Rationale: "the empty test body guard: a lane that could edit it could add a vacuous Go test that passes (ADR-0158 decision 19)"},
 	{Fragment: "/go/internal/baseattr/", Class: GateGuarantee, Rationale: "the base-red attribution: its parser, its detached-checkout rerun and its verdict decide whether a red test blames the lane (ADR-0165 G4)"},
+	{Fragment: "/go/internal/testselect/", Class: GateGuarantee, Rationale: "the test selection and its inputs, the graph loader and the row adapters: a lane that could edit them could pass an empty graph or drop a source of rows, and so drop the judge of its own change (throughput T3c, D26)"},
 	{Fragment: "/go/internal/mainstop/", Class: GateGuarantee, Rationale: "the main-red stop: its record and its admission rule decide whether a landing may go onto a red main (ADR-0165 G4)"},
 	{Fragment: "/go/internal/core/base_red_floor.go", Class: GateGuarantee, Rationale: "the build floor's base-red judgment: it decides whether a red test blames the lane or its base, and whether the floor rejects (ADR-0165 G4)"},
 	{Fragment: "/go/internal/core/repo_contract_floor.go", Class: GateGuarantee, Rationale: "the build floor's run of the repo-contract pack and the rule that turns its reds into a rejection (ADR-0165 G4)"},

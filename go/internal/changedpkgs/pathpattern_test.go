@@ -1,6 +1,22 @@
 package changedpkgs
 
-import "testing"
+import (
+	"path"
+	"testing"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/testselect/modulefile"
+)
+
+func TestPatternOf_TakesTheModuleFilesFromTheirOneHome(t *testing.T) {
+	t.Parallel()
+	for _, rel := range []string{"go.mod", "go.sum", "vendor/modules.txt", "vendor/x/y.go", "internal/a/a.go", "internal/a/go.mod", "internal/vendor/x.go", "vendored/x.go"} {
+		got, ok := PatternOf("go/" + rel)
+		whole := ok && got == moduleRootPattern
+		if want := modulefile.ChangesEveryPackage(rel) || path.Dir(rel) == "."; whole != want {
+			t.Errorf("PatternOf(go/%s) = %q, whole %v; want whole %v: the composed scope and the test selection read one list of module files", rel, got, whole, want)
+		}
+	}
+}
 
 func TestPatternOf_NamesTheGoTestPatternOfEachPathUnderGo(t *testing.T) {
 	t.Parallel()

@@ -27,10 +27,10 @@ func TestComposedGatesTo_ARedGateCarriesItsNamedTestsAndFlags(t *testing.T) {
 
 	results := composedGatesTo(&bytes.Buffer{})(context.Background(), worktree)
 
-	if got, want := results["test"].Reds, (baseattr.Reds{Keys: []baseattr.Key{{Package: "example.com/m/p", Test: "TestX"}}, Flags: []string{"-race"}}); !reflect.DeepEqual(got, want) {
+	if got, want := results["test"].Reds, (baseattr.Reds{Keys: []baseattr.Key{{Package: "example.com/m/p", Test: "TestX"}}, Packages: []string{"example.com/m/p"}, Flags: []string{"-race"}}); !reflect.DeepEqual(got, want) {
 		t.Errorf("test reds = %+v, want %+v", got, want)
 	}
-	if got, want := results["acs"].Reds, (baseattr.Reds{Keys: []baseattr.Key{{Package: "example.com/m/q", Test: "TestY"}}}); !reflect.DeepEqual(got, want) {
+	if got, want := results["acs"].Reds, (baseattr.Reds{Keys: []baseattr.Key{{Package: "example.com/m/q", Test: "TestY"}}, Packages: []string{"example.com/m/q"}}); !reflect.DeepEqual(got, want) {
 		t.Errorf("acs reds = %+v, want %+v", got, want)
 	}
 	if got := results["apicover"].Reds; got.Attributable() || len(got.Flags) != 2 || got.Flags[0] != "-tags" || got.Flags[1] != "integration" {
