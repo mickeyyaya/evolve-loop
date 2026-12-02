@@ -130,3 +130,21 @@ func BoundsOf(records []Record, i int) Bounds {
 func (b Bounds) Holds(id int) bool {
 	return id > b.Floor && (b.Ceiling == 0 || id <= b.Ceiling)
 }
+
+func (b Bounds) Missing(have []int) []int {
+	present := make(map[int]bool, len(have))
+	top := b.Ceiling
+	for _, id := range have {
+		present[id] = true
+		if b.Ceiling == 0 {
+			top = max(top, id)
+		}
+	}
+	var ids []int
+	for id := b.Floor + 1; id <= top; id++ {
+		if !present[id] {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}

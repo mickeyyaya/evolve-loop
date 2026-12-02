@@ -75,14 +75,13 @@ func median(ds []time.Duration) time.Duration {
 	return (sorted[mid-1] + sorted[mid]) / 2
 }
 
-func (a *phaseAccum) addSpan(s Span, calls []Call) {
-	in := callsIn(s, calls)
+func (a *phaseAccum) add(p PhaseSample) {
 	a.stat.Spans++
-	a.stat.Time += s.End.Sub(s.Start)
-	for _, c := range in {
-		a.stat.Model += overlap(c, s)
-	}
-	for _, g := range gatesAfter(s, in) {
+	a.stat.Time += p.Time
+	a.stat.Model += p.Model
+	a.stat.Host += p.Host
+	a.stat.LockWait += p.LockWait
+	for _, g := range p.Gates {
 		a.gates = append(a.gates, g)
 		a.stat.GateTotal += g
 	}
@@ -91,32 +90,22 @@ func (a *phaseAccum) addSpan(s Span, calls []Call) {
 func Phases(cycles []Cycle) PhaseReport {
 	report := PhaseReport{Cycles: len(cycles)}
 	accums := map[string]*phaseAccum{}
-	for _, c := range cycles {
+	for _, cs := range SamplesOf(cycles) {
 		var spanTime time.Duration
-		usedWaits := make([]bool, len(c.LockWaits))
-		for _, s := range c.Spans {
-			a, ok := accums[s.Phase]
+		for _, p := range cs.Phases {
+			a, ok := accums[p.Phase]
 			if !ok {
-				a = &phaseAccum{stat: PhaseStat{Phase: s.Phase}}
-				accums[s.Phase] = a
+				a = &phaseAccum{stat: PhaseStat{Phase: p.Phase}}
+				accums[p.Phase] = a
 			}
-			a.addSpan(s, c.Calls)
-			for i, w := range c.LockWaits {
-				if !usedWaits[i] && w.Wait > 0 && !w.At.Before(s.Start) && !w.At.After(s.End) {
-					a.stat.LockWait += w.Wait
-					usedWaits[i] = true
-				}
-			}
-			spanTime += s.End.Sub(s.Start)
+			a.add(p)
+			spanTime += p.Time
 		}
-		report.Lane += c.Lane()
-		report.Gap += max(c.Lane()-spanTime, 0)
+		report.Lane += cs.Lane
+		report.Gap += max(cs.Lane-spanTime, 0)
 	}
 	report.GapShare = ratio(float64(report.Gap), float64(report.Lane))
 	for _, a := range accums {
-		a.stat.Model = min(a.stat.Model, a.stat.Time)
-		a.stat.Host = a.stat.Time - a.stat.Model
-		a.stat.LockWait = min(a.stat.LockWait, a.stat.Host)
 		a.stat.Share = ratio(float64(a.stat.Time), float64(report.Lane))
 		a.stat.Gates = len(a.gates)
 		a.stat.GateMedian = median(a.gates)

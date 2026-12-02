@@ -26,6 +26,9 @@ type waveLatencyReport struct {
 	Families   []lanetime.FamilyLane `json:"families"`
 	Base       lanetime.Base         `json:"base"`
 	Warnings   []string              `json:"warnings,omitempty"`
+
+	Samples       []lanetime.CycleSample `json:"samples,omitempty"`
+	MissingCycles []int                  `json:"missing_cycles,omitempty"`
 }
 
 type latencyRequest struct {
@@ -91,19 +94,26 @@ func (r latencyRequest) scope(records []wave.Record) (latencyScope, error) {
 	return s, nil
 }
 
+func (s latencyScope) bounds() wave.Bounds {
+	return wave.Bounds{Floor: s.floor, Ceiling: s.ceiling}
+}
+
 func (s latencyScope) holds(id int) bool {
-	return wave.Bounds{Floor: s.floor, Ceiling: s.ceiling}.Holds(id)
+	return s.bounds().Holds(id)
 }
 
 func runWaveLatency(env waveEnv, args []string, stdout, stderr io.Writer) int {
 	var projectRoot, waveFlag, cyclesFlag string
-	var asJSON, check bool
-	operands, err := cmdutil.Flags().Bools(map[string]*bool{"--json": &asJSON, "--check": &check}).Values(map[string]*string{"--project-root": &projectRoot, "--wave": &waveFlag, "--cycles": &cyclesFlag}).Parse(args)
+	var asJSON, check, samples bool
+	operands, err := cmdutil.Flags().Bools(map[string]*bool{"--json": &asJSON, "--check": &check, "--samples": &samples}).Values(map[string]*string{"--project-root": &projectRoot, "--wave": &waveFlag, "--cycles": &cyclesFlag}).Parse(args)
 	if err == nil && len(operands) > 0 {
 		err = fmt.Errorf("unexpected argument %q", operands[0])
 	}
-	if err == nil && check && (waveFlag != "" || cyclesFlag != "") {
-		err = errors.New("--check reads every recorded wave and excludes --wave and --cycles")
+	if err == nil && samples && !asJSON {
+		err = errors.New("--samples needs --json")
+	}
+	if err == nil && check && (waveFlag != "" || cyclesFlag != "" || samples) {
+		err = errors.New("--check reads every recorded wave and excludes --wave, --cycles and --samples")
 	}
 	var req latencyRequest
 	if err == nil {
@@ -128,10 +138,13 @@ func runWaveLatency(env waveEnv, args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return waveUsageError(stderr, err)
 	}
-	report, err := buildWaveLatency(plane, scope)
+	report, in, err := buildWaveLatency(plane, scope)
 	if err != nil {
 		fmt.Fprintf(stderr, "%s%v\n", wavePrefix, err)
 		return exitIO
+	}
+	if samples {
+		report = withCycleSamples(report, scope, in)
 	}
 	if asJSON {
 		return writeWaveJSON(report, stdout, stderr)
@@ -140,18 +153,32 @@ func runWaveLatency(env waveEnv, args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func buildWaveLatency(plane wavePlaneDirs, scope latencyScope) (waveLatencyReport, error) {
+func (s latencyScope) missing(in []lanetime.Cycle) []int {
+	have := make([]int, len(in))
+	for i, c := range in {
+		have[i] = c.ID
+	}
+	return s.bounds().Missing(have)
+}
+
+func withCycleSamples(report waveLatencyReport, scope latencyScope, in []lanetime.Cycle) waveLatencyReport {
+	report.Samples = lanetime.SamplesOf(in)
+	report.MissingCycles = scope.missing(in)
+	return report
+}
+
+func buildWaveLatency(plane wavePlaneDirs, scope latencyScope) (waveLatencyReport, []lanetime.Cycle, error) {
 	base, err := lanetime.BaseOf(plane.evolveDir, scope.floor, scope.ceiling)
 	if err != nil {
-		return waveLatencyReport{}, err
+		return waveLatencyReport{}, nil, err
 	}
 	all, warnings, err := lanetime.ReadCycles(plane.evolveDir, 0, 0)
 	if err != nil {
-		return waveLatencyReport{}, err
+		return waveLatencyReport{}, nil, err
 	}
-	samples, malformed, err := lanetime.ReadSamples(filepath.Join(plane.evolveDir, "signals.ndjson"))
+	poolSamples, malformed, err := lanetime.ReadSamples(filepath.Join(plane.evolveDir, "signals.ndjson"))
 	if err != nil {
-		return waveLatencyReport{}, err
+		return waveLatencyReport{}, nil, err
 	}
 	if malformed > 0 {
 		warnings = append(warnings, fmt.Sprintf("%d malformed orchestration line(s) were skipped", malformed))
@@ -165,16 +192,16 @@ func buildWaveLatency(plane wavePlaneDirs, scope latencyScope) (waveLatencyRepor
 	report := waveLatencyReport{Wave: scope.wave, Cycles: len(in), Phases: lanetime.Phases(in), Families: lanetime.LaneTimeToPass(all, lanetime.DefaultBuilds), Base: base, Warnings: warnings}
 	if len(in) == 0 {
 		report.Warnings = append(report.Warnings, "no run dir lies in the range; the run dirs may be pruned")
-		return report, nil
+		return report, in, nil
 	}
 	report.FirstCycle, report.LastCycle = in[0].ID, in[len(in)-1].ID
 	from, to := scope.from, scope.to
 	if scope.wave == 0 {
 		from, to = lanetime.SpanOf(in)
 	}
-	samples, from, to = lanetime.WaveSamples(samples, scope.pid, from, to)
-	report.Slots = lanetime.SlotUse(samples, from, to)
-	return report, nil
+	poolSamples, from, to = lanetime.WaveSamples(poolSamples, scope.pid, from, to)
+	report.Slots = lanetime.SlotUse(poolSamples, from, to)
+	return report, in, nil
 }
 
 func writeWaveLatencyText(w io.Writer, r waveLatencyReport) {

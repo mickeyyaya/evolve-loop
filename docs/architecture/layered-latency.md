@@ -89,18 +89,18 @@ This section is the one home of the baseline numbers. Other documents link here 
 
 **How to read three columns.** These notes prevent three wrong readings:
 
-- `gates` counts the LLM calls in the spans of the phase. `gate-med` is the median host gap after a call (`go/internal/lanetime/phases.go:53-63`, `:121-122`). So "77 gates" means 77 build calls, not 77 gate runs.
-- The lock wait is a part of the host time. The code clamps it to the host time (`phases.go:117-119`). Model plus host equals the phase time.
+- `gates` counts the LLM calls in the spans of the phase. `gate-med` is the median host gap after a call (`go/internal/lanetime/phases.go:53-63`, `:111`). So "77 gates" means 77 build calls, not 77 gate runs.
+- The lock wait is a part of the host time. The code clamps it to the host time of each span in one place (`go/internal/lanetime/samples.go:36-51`). The phase totals are the sums of these spans. So the samples of a wave always add up to its phase totals. Model plus host equals the phase time. The rebuilt snapshot of waves 194 and 195 has the same phase totals as the first one, so no number in the tables above changed.
 - "About 5 h for each PASS" is the agy line, 5h1m49s. It is a rolling value of each family.
 
 **The reference.** Waves 194 and 195 are the fixed reference of each Track M comparison (section 6). Only an operator decision changes the reference. A new reference gets a row in this section with its command, its hub and its date.
 
 **The keeper of the reference samples.** A Track M verdict compares samples, not totals. So it needs the values of each cycle and each segment of waves 194 and 195, and the tables above hold only totals.
 
-- Today these values exist only in the run dirs of the hub. On 2026-12-02, a listing of `.evolve/runs` on the hub showed a run dir for each number from 2687 to 2741, except 2701 and 2722. That is 34 run dirs for wave 194 and 19 for wave 195, the cycle counts that the verb printed.
+- Today these values exist only in the run dirs of the hub. On 2026-12-02, a listing of `.evolve/runs` on the hub showed a run dir for each number from 2687 to 2741, except 2701 and 2722. That is 34 run dirs for wave 194 and 19 for wave 195, the cycle counts that the verb printed. The snapshot (`missing_cycles`) names three cycles with no readable run dir: 2686 and 2701 for wave 194, and 2722 for wave 195. The cycle 2686 is below the first run dir of wave 194 in that listing, so the listing does not show it.
 - gc has no pin for a run dir. It lists each run dir under `runs/` for removal (`go/internal/gc/discover.go:42-66`), so a later gc can remove a reference cycle.
 - Slice S12 adds the flag `--samples` to `evolve wave latency --json`. The flag prints the lane time of each cycle and the time, model, host and lock wait of each phase span. It also prints each L0 unit that the records of today time (section 11).
-- The console writes the output for each reference wave to `docs/research/pipeline-health-readings/<date>/latency-reference-194.json` and `latency-reference-195.json`, and adds the two paths to this section. Each Track M verdict reads these files, not the run dirs.
+- The console writes the output for each reference wave to `docs/research/pipeline-health-readings/<date>/latency-reference-194.json` and `latency-reference-195.json`, and adds the two paths to this section. Each Track M verdict reads these files, not the run dirs. The snapshot of 2026-12-02 is in [the readings folder](../research/pipeline-health-readings/2026-12-02/README.md).
 - S12 is the first slice of the plan order, because gc can act before any other slice lands.
 
 **Limit.** If gc removes a reference cycle before S12 runs, the snapshot names the cycle as missing, and the n of the reference drops by one. The totals in the tables above stay as the verb printed them, and they are not samples.

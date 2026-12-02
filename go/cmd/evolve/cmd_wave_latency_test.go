@@ -36,6 +36,12 @@ func latencyPlane(t *testing.T) wavePlane {
 	if err != nil {
 		t.Fatal(err)
 	}
+	saveLatencyWaves(t, p)
+	return p
+}
+
+func saveLatencyWaves(t *testing.T, p wavePlane) {
+	t.Helper()
 	end := time.Date(2026, 10, 19, 11, 30, 0, 0, time.UTC)
 	for _, r := range []wave.Record{
 		{Number: 1, RunID: "r1", CycleFloor: 0, StartedAt: time.Date(2026, 10, 19, 10, 0, 0, 0, time.UTC), EndedAt: &end},
@@ -45,7 +51,6 @@ func latencyPlane(t *testing.T) wavePlane {
 			t.Fatal(err)
 		}
 	}
-	return p
 }
 
 func decodeLatency(t *testing.T, h *waveHarness, rc int) waveLatencyReport {
