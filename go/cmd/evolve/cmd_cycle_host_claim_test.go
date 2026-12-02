@@ -11,11 +11,15 @@ import (
 
 func wiredWithRealPhases(t *testing.T) orchDeps {
 	t.Helper()
+	return wiredWithRealPhasesAt(t, t.TempDir())
+}
+
+func wiredWithRealPhasesAt(t *testing.T, root string) orchDeps {
+	t.Helper()
 	repoRoot, err := filepath.Abs(filepath.Join("..", "..", ".."))
 	if err != nil {
 		t.Fatal(err)
 	}
-	root := t.TempDir()
 	if err := os.Symlink(filepath.Join(repoRoot, "agents"), filepath.Join(root, "agents")); err != nil {
 		t.Fatal(err)
 	}

@@ -375,7 +375,8 @@ These rules held in comments before the comment-zero change. Tests pin the ones 
 
 The file is `main_red_ci.go`. The plan is [main-red-stop-provable-means-a-lane-can-prove-it-2026-11.md](../../plans/main-red-stop-provable-means-a-lane-can-prove-it-2026-11.md).
 
-- `Config.MainCI` is a `ciwatch.Fetcher`. The production root sets it through `landcmd.MainCIFetcher`. With no `MainCI`, the source is off.
+- `Config.MainCI` is a `ciwatch.Fetcher`. The production root sets it through `shipMainCIOf`. At `github` that is `landcmd.MainCIFetcher`. At `local` it is `localRuns.LatestRunOn` over the verdict records of the plane, so the source calls no `gh`. With no `MainCI`, the source is off.
+- `reproduced` runs the provable keys through `core.UnprovableKeysStayRed`. A floor row (`local-floor.<tier>`) stays red and runs no test, so the judge holds it. The source never writes a record or a stop.
 - `checkMainRedStop` calls `mainCI.sync` before it reads the stop result. The call resolves the `main` ref, and a ref that does not resolve gets a WARN line and no CI read.
 - A stop that holds is not judged again. When its `MainSHA` is the `main` tip, `sync` records that commit as judged, so a release does not reopen the stop on the same commit.
 - `sync` reads the judged record before it asks for the CI run. A judged commit costs no download of job logs.

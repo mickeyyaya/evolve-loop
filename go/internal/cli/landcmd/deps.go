@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/ciwatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/derived"
+	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
@@ -24,6 +26,20 @@ type Deps struct {
 	NewSignalCenter func(role, projectRoot, evolveDir string, console io.Writer) (*signalcenter.Center, func())
 	DarwinSet       func(args []string, stdout, stderr io.Writer) int
 	RefreshWorktree func(root string) derived.Worktree
+	LocalCI         func(root string, warn io.Writer) (ci integration.LocalCI, local bool, err error)
+}
+
+func (d Deps) classifySource(root, modulePath string, t ciwatch.Target, warn io.Writer) (ciwatch.ClassifySource, error) {
+	if fn := d.LocalCI; fn != nil && t.Kind == ciwatch.TargetSHA {
+		ci, local, err := fn(root, warn)
+		if err != nil {
+			return nil, err
+		}
+		if local {
+			return NewLocalRuns(ci), nil
+		}
+	}
+	return ciwatch.NewGHClassifySource(root, modulePath), nil
 }
 
 func (d Deps) resolveRoot(projectRoot string, stderr io.Writer) (string, error) {

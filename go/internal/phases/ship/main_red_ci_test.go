@@ -412,6 +412,49 @@ func TestCheckMainRedStop_ARecordThatCannotBeWrittenFailsClosedWithASignal(t *te
 	l.noStop(t)
 }
 
+func TestShipMainRedSourceReadsTheVerdictRecordAtLocal_AFloorRowOpensTheStopWithoutAKeyRun(t *testing.T) {
+	t.Parallel()
+	l := newBaseRedLane(t)
+	floorKey := baseattr.Key{Package: core.FloorPackage, Test: "vet"}
+	ci := ciOf(redRun(
+		ciwatch.FailingTest{Package: core.FloorPackage, Test: "vet", Step: "vet", Jobs: []string{"vet"}},
+		ciwatch.FailingTest{Package: redPkg, Test: redTest, Jobs: []string{"vet"}},
+	))
+	at := &provenAtMain{red: []baseattr.Key{redKey}}
+
+	stopCheckOf(t, l.mainCIOptions(ci, at))
+
+	stop := l.stop(t)
+	if !stop.Holds() || !slices.Contains(stop.Keys, floorKey) || !slices.Contains(stop.Keys, redKey) || stop.MainSHA != l.base {
+		t.Errorf("stop = %+v, want the floor key and the package key at %s", stop, l.base)
+	}
+	for _, asked := range at.asked {
+		if slices.Contains(asked.Keys, floorKey) {
+			t.Errorf("the key run was asked for the floor key: %v", asked.Keys)
+		}
+	}
+	if got := l.emitted(CodeMainRedCIUnprovable); len(got) != 0 {
+		t.Errorf("unprovable signals = %+v, want none: the floor key is held", got)
+	}
+}
+
+func TestShipMainRedSourceReadsTheVerdictRecordAtLocal_AFloorRowAloneOpensTheStop(t *testing.T) {
+	t.Parallel()
+	l := newBaseRedLane(t)
+	floorKey := baseattr.Key{Package: core.FloorPackage, Test: "vet"}
+	ci := ciOf(redRun(ciwatch.FailingTest{Package: core.FloorPackage, Test: "vet", Step: "vet", Jobs: []string{"vet"}}))
+	at := &provenAtMain{}
+
+	stopCheckOf(t, l.mainCIOptions(ci, at))
+
+	if stop := l.stop(t); !stop.Holds() || !slices.Equal(stop.Keys, []baseattr.Key{floorKey}) {
+		t.Errorf("stop = %+v, want the floor key local-floor.vet alone", stop)
+	}
+	if at.calls != 0 {
+		t.Errorf("the key run ran %d times, want 0 for an unprovable key", at.calls)
+	}
+}
+
 func TestShipPhase_AStepRedOnMainParksNoLane(t *testing.T) {
 	l := newBaseRedLane(t)
 	l.landable(t)

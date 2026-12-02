@@ -27,6 +27,7 @@ var entryRows = map[string]string{
 	"Phase.StageEvidenceWired":  dispositionNoShip,
 	"Phase.Name":                dispositionNoShip,
 	"Phase.MainCIWired":         dispositionNoShip,
+	"Phase.MainCIFetcher":       dispositionNoShip,
 	"Phase.HasCredentialSource": dispositionNoShip,
 	"HostCredentialSource":      dispositionNoShip,
 	"New":                       dispositionNoShip,

@@ -93,7 +93,12 @@ func runCIClassify(args []string, stdout, stderr io.Writer, deps Deps) int {
 		fmt.Fprintf(stderr, "%s%v\n", ciClassifyPrefix, err)
 		return exitIO
 	}
-	rep, err := ciwatch.ClassifyTarget(context.Background(), ciwatch.NewGHClassifySource(root, opts.ModulePath), a.target, opts)
+	src, err := deps.classifySource(root, opts.ModulePath, a.target, stderr)
+	if err != nil {
+		fmt.Fprintf(stderr, "%s%v\n", ciClassifyPrefix, err)
+		return exitIO
+	}
+	rep, err := ciwatch.ClassifyTarget(context.Background(), src, a.target, opts)
 	switch {
 	case errors.Is(err, ciwatch.ErrNoRun), errors.Is(err, ciwatch.ErrRunNotCompleted):
 		fmt.Fprintf(stderr, "%s%v\n", ciClassifyPrefix, err)

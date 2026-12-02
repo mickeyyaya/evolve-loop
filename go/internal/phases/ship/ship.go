@@ -81,6 +81,8 @@ func (p *Phase) signalsWired() bool { return p.signals != nil }
 
 func (p *Phase) MainCIWired() bool { return p.mainCI != nil }
 
+func (p *Phase) MainCIFetcher() ciwatch.Fetcher { return p.mainCI }
+
 func defaultCommitMessage(req core.PhaseRequest) string {
 	if core.DocumentCycle(req.Workspace) {
 		if ids := core.BoundTaskIDs(req.Workspace); len(ids) > 0 {

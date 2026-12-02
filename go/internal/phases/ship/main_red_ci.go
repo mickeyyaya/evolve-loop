@@ -100,7 +100,10 @@ func (m mainCI) reproduced(ctx context.Context, sha string, keys []baseattr.Key)
 	if len(keys) == 0 {
 		return nil, nil
 	}
-	return m.attr.RunAt(ctx, sha, mainstop.ProofReds(keys))
+	run := core.UnprovableKeysStayRed(func(ctx context.Context, rev string, reds baseattr.Reds) ([]baseattr.Key, error) {
+		return m.attr.RunAt(ctx, rev, reds)
+	})
+	return run(ctx, sha, mainstop.ProofReds(keys))
 }
 
 func provableKeys(rows []ciwatch.FailingTest) []baseattr.Key {

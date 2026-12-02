@@ -16,6 +16,7 @@ func landDeps() landcmd.Deps {
 		NewSignalCenter: newRoleSignalCenter,
 		DarwinSet:       darwinSetVerb.run,
 		RefreshWorktree: prRefreshWorktree,
+		LocalCI:         classifyLocalCI,
 	}
 }
 

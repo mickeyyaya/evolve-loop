@@ -10,8 +10,6 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/ciparity"
 )
 
-const stepFailure = "failure"
-
 type ghJobsDoc struct {
 	Jobs []struct {
 		DatabaseID int64  `json:"databaseId"`
@@ -38,7 +36,7 @@ func (s ghClassifySource) withGateRows(ctx context.Context, st RunStatus) RunSta
 	for _, job := range doc.Jobs {
 		for _, step := range job.Steps {
 			gate, ok := ciparity.LookupGateStep(job.Name, step.Name)
-			if ok && step.Conclusion == stepFailure {
+			if ok && step.Conclusion == ConclusionFailure {
 				gated[job.Name] = gateRow(gate, job.DatabaseID, attempt)
 				break
 			}

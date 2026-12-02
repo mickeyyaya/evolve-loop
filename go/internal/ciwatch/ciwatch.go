@@ -21,7 +21,10 @@ import (
 
 const StatusCompleted = "completed"
 
-const ConclusionSuccess = "success"
+const (
+	ConclusionSuccess = "success"
+	ConclusionFailure = "failure"
+)
 
 const maxLogExcerpt = 4000
 
