@@ -49,7 +49,36 @@ func (o *Orchestrator) shipWindowOptions(cycle int, runID string) shipwindow.Opt
 	}
 	w.OnStaleBreak = func(h shipwindow.StaleHolder) { o.reportShipWindowBreak(cycle, runID, h) }
 	w.OnLost = func(e *shipwindow.LostError) { o.reportShipWindowLost(cycle, runID, e) }
+	s := ShipWindowSignal{Cycle: cycle, RunID: runID, Origin: "Orchestrator.holdShipWindow", Holder: shipwindow.HolderRecovery}
+	w.OnAcquired = func(a shipwindow.Acquired) { o.signals.Emit(s.Acquired(a)) }
+	w.OnReleased = func(r shipwindow.Released) { o.signals.Emit(s.Released(r)) }
 	return w
+}
+
+type ShipWindowSignal struct {
+	Cycle  int
+	RunID  string
+	Origin string
+	Holder string
+}
+
+func (s ShipWindowSignal) Acquired(a shipwindow.Acquired) signalcenter.Event {
+	reason := "the " + s.Holder + " holder asked for the ship window: " + a.Outcome
+	return s.event(signalcenter.Event{Code: signalcenter.CodeShipWindowAcquired, Reason: reason}, a.Abnormal(), a.Fields(s.Holder))
+}
+
+func (s ShipWindowSignal) Released(r shipwindow.Released) signalcenter.Event {
+	reason := "the " + s.Holder + " holder released the ship window: " + r.Outcome
+	return s.event(signalcenter.Event{Code: signalcenter.CodeShipWindowReleased, Reason: reason}, r.Abnormal(), r.Fields(s.Holder))
+}
+
+func (s ShipWindowSignal) event(e signalcenter.Event, abnormal bool, fields map[string]string) signalcenter.Event {
+	e.Cycle, e.RunID, e.Origin, e.Phase = s.Cycle, s.RunID, s.Origin, string(PhaseShip)
+	e.Module, e.Kind, e.Severity, e.Fields = signalcenter.ModuleShip, signalcenter.KindShipWarning, signalcenter.SeverityInfo, fields
+	if abnormal {
+		e.Severity = signalcenter.SeverityWarn
+	}
+	return e
 }
 
 func (o *Orchestrator) releaseShipWindow() {

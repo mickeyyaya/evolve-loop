@@ -617,7 +617,9 @@ the ship phase's own `ship-error.json` and ledger entries keep the unprefixed sp
 | `SHIP_TRIVIAL_CRITICAL_PATHS` | verify-class: a trivial-class ship touches critical paths |
 | `SHIP_TRIVIAL_NOT_TRIVIAL` | verify-class: a trivial-class ship exceeds the trivial diff bound |
 | `SHIP_UNKNOWN` | an unclassified ship failure |
+| `SHIP_WINDOW_ACQUIRED` | a lane asked for the ship window and the request ended. fields.holder is ship or recovery, fields.wait_ms is the time from the request to the result, and fields.outcome is acquired, cancelled or error. A shadow measure: no step reads it |
 | `SHIP_WINDOW_LEASE_BROKEN` | the ship-window lease was broken. A ship broke the lease of a live holder whose heartbeat passed the TTL (fields.owner_pid and fields.heartbeat_at name the holder). Or the holder lost its own lease at a beat (fields.role is holder, and fields.reason names the cause). Two lanes can overlap in the window |
+| `SHIP_WINDOW_RELEASED` | a lane released the ship window. fields.holder is ship or recovery, fields.hold_ms is the time from the grant to the release, and fields.outcome is released or lost (the heartbeat lost the lease). A shadow measure: no step reads it |
 | `SHIP_WORKTREE_RESOLVE` | atomic-ship: the cycle worktree failed to resolve |
 
 ### signal

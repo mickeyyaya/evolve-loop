@@ -63,7 +63,11 @@ func TestHoldShipWindow_ALostLeaseSignalsTheHolderAndTheReShipSeesIt(t *testing.
 	clock, beats := shipwindowtest.NewClock(), shipwindowtest.NewBeats()
 	center := signalcenter.New()
 	emitted := make(chan signalcenter.Event, 4)
-	center.Subscribe(func(e signalcenter.Event) { emitted <- e })
+	center.Subscribe(func(e signalcenter.Event) {
+		if e.Code == CodeShipWindowLeaseBroken {
+			emitted <- e
+		}
+	})
 	o := NewOrchestrator(&fakeStorage{}, &fakeLedger{}, buildRunners(nil), WithSignalCenter(center), WithShipWindowOptions(windowFor(clock, beats, 101)))
 	o.holdShipWindow(context.Background(), root, 9, "run-9")
 	defer o.releaseShipWindow()

@@ -1055,6 +1055,12 @@ approaches / decision / results / retro) — lives at
 | [architecture/adr/0177-the-pipeline-lands-and-verifies-locally-and-github-receives-only-official-releases.md](architecture/adr/0177-the-pipeline-lands-and-verifies-locally-and-github-receives-only-official-releases.md) | ADR-0177, Proposed. It gives 20 decision rules, the good and bad consequences, and the rejected options. |
 | [architecture/local-first-integration.md](architecture/local-first-integration.md) | The spec of record. It defines the integration main, the 16 readers of `origin/main` and the local landing. It maps each CI job to a local command and names the Linux gap. It also gives the main state at `local`, the release push, the inbox publish, the 83 open PRs, the offsite copy and T2b. |
 
+## 2026-12-01 — Throughput T0: the measurement base of the 10x plan
+
+| Document | What it records |
+|---|---|
+| [architecture/throughput-t0.md](architecture/throughput-t0.md) | The spec of record for component T0 of the 10x throughput plan, revised on 2026-12-01 after a failed critic review. It holds 22 findings with `path:line`, probe output and wave 194 counts, and three designs, scored. The winner puts signals at the source and one leaf reader behind `evolve wave latency --json`. It defines the coverage of each measure by its marker, and it measures each `go test` process of the floor. It gives 25 decisions, the citation bar of two waves, 22 red-first tests and five build slices. |
+
 ## 2026-12-01 — Throughput T2a: one verify for a byte-identical rebase
 
 | Document | What it records |

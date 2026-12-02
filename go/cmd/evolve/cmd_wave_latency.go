@@ -24,6 +24,7 @@ type waveLatencyReport struct {
 	Slots      lanetime.Slots        `json:"slots"`
 	Phases     lanetime.PhaseReport  `json:"phases"`
 	Families   []lanetime.FamilyLane `json:"families"`
+	Base       lanetime.Base         `json:"base"`
 	Warnings   []string              `json:"warnings,omitempty"`
 }
 
@@ -140,6 +141,10 @@ func runWaveLatency(env waveEnv, args []string, stdout, stderr io.Writer) int {
 }
 
 func buildWaveLatency(plane wavePlaneDirs, scope latencyScope) (waveLatencyReport, error) {
+	base, err := lanetime.BaseOf(plane.evolveDir, scope.floor, scope.ceiling)
+	if err != nil {
+		return waveLatencyReport{}, err
+	}
 	all, warnings, err := lanetime.ReadCycles(plane.evolveDir, 0, 0)
 	if err != nil {
 		return waveLatencyReport{}, err
@@ -157,7 +162,7 @@ func buildWaveLatency(plane wavePlaneDirs, scope latencyScope) (waveLatencyRepor
 			in = append(in, c)
 		}
 	}
-	report := waveLatencyReport{Wave: scope.wave, Cycles: len(in), Phases: lanetime.Phases(in), Families: lanetime.LaneTimeToPass(all, lanetime.DefaultBuilds), Warnings: warnings}
+	report := waveLatencyReport{Wave: scope.wave, Cycles: len(in), Phases: lanetime.Phases(in), Families: lanetime.LaneTimeToPass(all, lanetime.DefaultBuilds), Base: base, Warnings: warnings}
 	if len(in) == 0 {
 		report.Warnings = append(report.Warnings, "no run dir lies in the range; the run dirs may be pruned")
 		return report, nil
@@ -181,6 +186,7 @@ func writeWaveLatencyText(w io.Writer, r waveLatencyReport) {
 	writeLatencySlots(w, r.Slots)
 	writeLatencyPhases(w, r.Phases)
 	writeLatencyFamilies(w, r.Families)
+	writeLatencyShipWindow(w, r.Base.ShipWindow)
 	for _, warning := range r.Warnings {
 		fmt.Fprintf(w, "warning: %s\n", warning)
 	}
@@ -208,6 +214,29 @@ func writeLatencySlots(w io.Writer, s lanetime.Slots) {
 	target := s.CapacitySlotHours / s.Window.Hours()
 	fmt.Fprintf(w, "slots: avg live %.2f of %.2f, %.2f of %.2f slot-hours used (%.1f%%) over %s\n",
 		s.AvgLive, target, s.UsedSlotHours, s.CapacitySlotHours, s.Utilization*100, roundSecond(s.Window))
+}
+
+func writeLatencyShipWindow(w io.Writer, s lanetime.ShipWindow) {
+	if s.N == 0 {
+		fmt.Fprintf(w, "ship-window: no grant signal in the range (%d marker(s))\n", s.Markers)
+		return
+	}
+	coverage, citable := "none", "no"
+	if s.Coverage != nil {
+		coverage = fmt.Sprintf("%.2f", *s.Coverage)
+	}
+	if s.Citable {
+		citable = "yes"
+	}
+	fmt.Fprintf(w, "ship-window: n %d, coverage %s of %d marker(s), citable %s, wait p50 %s p90 %s, hold p90 %s, unleased %d, open %d, abandoned %d\n",
+		s.N, coverage, s.Markers, citable, secondsText(s.WaitP50S), secondsText(s.WaitP90S), secondsText(s.HoldP90S), s.Unleased, s.OpenHolds, s.AbandonedHolds)
+}
+
+func secondsText(v *float64) string {
+	if v == nil {
+		return "none"
+	}
+	return roundSecond(time.Duration(*v * float64(time.Second))).String()
 }
 
 func writeLatencyFamilies(w io.Writer, families []lanetime.FamilyLane) {

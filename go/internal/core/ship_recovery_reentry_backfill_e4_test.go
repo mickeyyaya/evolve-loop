@@ -20,7 +20,12 @@ func (s *refusingCycleStateStorage) WriteCycleState(context.Context, core.CycleS
 
 func reentryAbortReason(t *testing.T, center *signalcenter.Center) string {
 	t.Helper()
-	events := center.Recent()
+	var events []signalcenter.Event
+	for _, e := range center.Recent() {
+		if e.Code != signalcenter.CodeShipWindowAcquired && e.Code != signalcenter.CodeShipWindowReleased {
+			events = append(events, e)
+		}
+	}
 	if len(events) != 1 || events[0].Code != core.CodeRebaseReentryAborted {
 		t.Fatalf("want exactly one re-entry abort event, got %+v", events)
 	}

@@ -95,6 +95,10 @@ The slow ship checks run before the lease: the repo-contract scanner pack, the e
 - **A crashed waiter cannot wedge the queue.** `queueHead` removes the ticket of a dead pid. It never sweeps the caller's own ticket. A ticket whose pid does not parse is never swept (fail-safe), and it holds the head.
 - **`Release` is idempotent and safe after a break.** The record carries a token (the ticket). If the lease was broken and taken again by another lane, the token does not match and `Release` removes nothing. A lock that does not parse also counts as already broken.
 - **Pid probe.** `pidAlive` sends signal 0. `EPERM` means the pid exists under another user, so it is alive.
+- **The wait and the hold are reported by callback (throughput T0, D2 and D4).** `Options.OnAcquired` receives an `Acquired` on each return of `Acquire`. It holds the wait, which is the time from the request to the result, and an outcome: `acquired`, `cancelled` or `error`. `Options.OnReleased` receives a `Released` on each `Release`. It holds the hold, which is the time from the grant to the release, and an outcome: `released` or `lost`. Both durations come from `Options.Now`, so one clock gives both.
+- **One clock read starts the hold.** `Acquire` reads the clock once after the result. That time ends the wait and starts the hold. A `Lease` reports its release one time only, so a second `Release` reports nothing.
+- **The signal schema has one home.** `Acquired` and `Released` each have `Fields(holder)` and `Abnormal()`. They give the one schema and the one severity rule of the two signals. Each holder sets only its name. The constants `HolderShip` and `HolderRecovery` name the two holders.
+- **A callback changes no result.** A nil callback reports nothing, and a callback never changes the result of `Acquire` or `Release`. The two holders map the callbacks to the signals `SHIP_WINDOW_ACQUIRED` and `SHIP_WINDOW_RELEASED` with the field `holder`.
 - **Options.** The zero value is ready for production. A zero TTL means `DefaultTTL`. A nil `Now` means `time.Now`.
 - A zero `MaxHold` means `DefaultMaxHold`. A nil `Ticker` means `time.NewTicker`. A nil `OnLost` means no report.
 - A nil `Alive` means the pid probe. A zero `Poll` means 500 ms. A zero `OwnerPID` means `os.Getpid()`.
@@ -110,6 +114,7 @@ The slow ship checks run before the lease: the repo-contract scanner pack, the e
 - **A live holder break is reported, a dead one is not.** `TestStaleHolder_OnStaleBreakReportsALiveHolderBrokenAtTheTTL` and `TestOnStaleBreak_IsSilentForADeadHolder` pin it. `TestHeld_WithHeldMarksTheContextOfTheHolder` pins the mark.
 - **A live holder past the TTL is not broken.** `TestAcquire_LiveHolderPastTTLWithHeartbeatIsNotBroken` and `TestShipWindow_TwoLanesWithSectionsLongerThanTTLNeverOverlap` pin it.
 - **A lost lease never lands.** `TestEnterShipWindow_ALostLeaseAbortsTheLandingWithoutAPush` pins it.
+- **The wait and the hold are reported.** `TestAcquire_ReportsTheWaitBehindAPeerOnTheClockOfThePackage`, `TestAcquire_ReportsACancelledWaitAndStillReturnsTheContextError`, `TestAcquire_ReportsAFailedAcquisitionAsAnError`, `TestRelease_ReportsTheHoldFromTheGrant` and `TestRelease_ReportsALeaseThatPassedTheHardCapAsLost` pin them.
 - **Lease path.** `TestShipWindowLease_PathIn` pins `<evolveDir>/ship-window.lock`, the path that operators search for and that `gc` sweeps.
 
 ## Findings

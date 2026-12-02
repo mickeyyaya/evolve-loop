@@ -36,6 +36,9 @@ func (o *Options) shipWindowOptions(res *RunResult) shipwindow.Options {
 	w := o.ShipWindow
 	w.OnStaleBreak = func(h shipwindow.StaleHolder) { reportShipWindowBreak(o, res, h) }
 	w.OnLost = func(e *shipwindow.LostError) { reportShipWindowLost(o, e) }
+	s := core.ShipWindowSignal{Cycle: o.CycleID, RunID: o.RunID, Origin: "enterShipWindow", Holder: shipwindow.HolderShip}
+	w.OnAcquired = func(a shipwindow.Acquired) { o.Signals.Emit(s.Acquired(a)) }
+	w.OnReleased = func(r shipwindow.Released) { o.Signals.Emit(s.Released(r)) }
 	return w
 }
 

@@ -44,6 +44,43 @@ type Options struct {
 	MaxHold      time.Duration
 	Ticker       Ticker
 	OnLost       func(*LostError)
+	OnAcquired   func(Acquired)
+	OnReleased   func(Released)
+}
+
+const (
+	OutcomeAcquired  = "acquired"
+	OutcomeCancelled = "cancelled"
+	OutcomeError     = "error"
+	OutcomeReleased  = "released"
+	OutcomeLost      = "lost"
+)
+
+const (
+	HolderShip     = "ship"
+	HolderRecovery = "recovery"
+)
+
+type Acquired struct {
+	Wait    time.Duration
+	Outcome string
+}
+
+func (a Acquired) Abnormal() bool { return a.Outcome != OutcomeAcquired }
+
+func (a Acquired) Fields(holder string) map[string]string {
+	return map[string]string{"holder": holder, "wait_ms": strconv.FormatInt(a.Wait.Milliseconds(), 10), "outcome": a.Outcome}
+}
+
+type Released struct {
+	Hold    time.Duration
+	Outcome string
+}
+
+func (r Released) Abnormal() bool { return r.Outcome != OutcomeReleased }
+
+func (r Released) Fields(holder string) map[string]string {
+	return map[string]string{"holder": holder, "hold_ms": strconv.FormatInt(r.Hold.Milliseconds(), 10), "outcome": r.Outcome}
 }
 
 type StaleHolder struct {
@@ -102,9 +139,13 @@ type record struct {
 }
 
 type Lease struct {
-	path  string
-	token string
-	beat  *beat
+	path       string
+	token      string
+	beat       *beat
+	grantedAt  time.Time
+	now        func() time.Time
+	onReleased func(Released)
+	reported   atomic.Bool
 }
 
 func NextTicketName(now time.Time, pid int) string {
@@ -117,6 +158,29 @@ func PathIn(evolveDir string) string {
 
 func Acquire(ctx context.Context, evolveDir string, opts Options) (*Lease, error) {
 	o := opts.normalized()
+	requested := o.Now()
+	l, err := acquire(ctx, evolveDir, o)
+	settled := o.Now()
+	if l != nil {
+		l.grantedAt, l.now, l.onReleased = settled, o.Now, o.OnReleased
+	}
+	if o.OnAcquired != nil {
+		o.OnAcquired(Acquired{Wait: settled.Sub(requested), Outcome: acquireOutcome(err)})
+	}
+	return l, err
+}
+
+func acquireOutcome(err error) string {
+	switch {
+	case err == nil:
+		return OutcomeAcquired
+	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+		return OutcomeCancelled
+	}
+	return OutcomeError
+}
+
+func acquire(ctx context.Context, evolveDir string, o Options) (*Lease, error) {
 	queueDir := filepath.Join(evolveDir, queueDirName)
 	if err := os.MkdirAll(queueDir, 0o755); err != nil {
 		return nil, fmt.Errorf("shipwindow: queue dir: %w", err)
@@ -251,7 +315,15 @@ func (l *Lease) Release() error {
 	if l.beat != nil {
 		l.stopBeat()
 	}
-	return l.removeIfOwned()
+	err := l.removeIfOwned()
+	if l.onReleased != nil && l.reported.CompareAndSwap(false, true) {
+		outcome := OutcomeReleased
+		if l.Err() != nil {
+			outcome = OutcomeLost
+		}
+		l.onReleased(Released{Hold: l.now().Sub(l.grantedAt), Outcome: outcome})
+	}
+	return err
 }
 
 func pidAlive(pid int) bool {

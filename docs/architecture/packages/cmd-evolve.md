@@ -102,6 +102,9 @@ The cycle's production composition root, `wireOrchestratorDeps` in `cmd_cycle.go
   - With nothing pending it returns before the lock; outside a git checkout it does nothing.
   - The ordering is proved by behaviour: a publish moved before the sync diverges the plane and halts the boundary (`TestPrepareIteration_PublishesPendingCloseoutsOntoTheSyncedPlane`), and one moved after the rollup counts nothing (`TestLoopSummaryCountsTheLastWavesPendingCloseouts`).
 - **`evolve wave latency`** (`cmd_wave_latency.go`, [wave-latency-2026-10](../../plans/wave-latency-2026-10.md) W0, [internal-lanetime.md](internal-lanetime.md)). The read-only verb prints the slot use, the lane time by phase, the model and host split and the gate time. It also prints the lane time to a PASS of each CLI family.
+  - The JSON report has a `base` object, and the text report has a `ship-window` line ([internal-lanetime.md](internal-lanetime.md), *The T0 base*). A measure with no data is `null`. The verb has no new flag.
+  - The guard `TestT0Guard_NoStepDecisionReadsAT0SignalOrBaseOf` allows `lanetime.BaseOf` only in `cmd_wave_latency.go` and `cmd_stage.go`.
+  - The guard `TestT0Guard_TheOutcomeAndHolderValuesOfLanetimeAreThoseTheWindowEmits` compares the holder and outcome values that `lanetime` keys on with the `shipwindow` constants. Its probe fixture is `testdata/t0guard/projection`.
   - `parseLatencyRequest` takes `--wave N` or `--cycles A-B`. The two flags exclude each other. With no flag, the verb reports the latest wave.
   - `latencyRequest.scope` turns a wave into a cycle floor (its `cycle_floor`), a ceiling and a window. The ceiling is the `cycle_floor` of the next record. The window runs from `started_at` to `ended_at`.
   - A wave that has a `pid` reads only the samples of that loop process, from its first sample. The pool starts a few seconds before the record is saved. A cycle range takes its window from its own spans.

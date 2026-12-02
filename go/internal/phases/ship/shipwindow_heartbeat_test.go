@@ -44,7 +44,11 @@ func TestEnterShipWindow_ALostLeaseAbortsTheLandingWithoutAPush(t *testing.T) {
 	clock, beats := shipwindowtest.NewClock(), shipwindowtest.NewBeats()
 	center := signalcenter.New()
 	emitted := make(chan signalcenter.Event, 4)
-	center.Subscribe(func(e signalcenter.Event) { emitted <- e })
+	center.Subscribe(func(e signalcenter.Event) {
+		if e.Code == CodeShipWindowLeaseBroken {
+			emitted <- e
+		}
+	})
 	pushes := &pushRecorder{t: t}
 	opts := &Options{Class: ClassCycle, ProjectRoot: root, CycleID: 7, RunID: "run-7", Signals: center, Runner: pushes.run,
 		ShipWindow: windowOptions(clock, beats, nil, 101)}

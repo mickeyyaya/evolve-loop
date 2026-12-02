@@ -36,6 +36,9 @@ type signalLine struct {
 		Cause      string `json:"cause"`
 		StopReason string `json:"stop_reason"`
 		WaitMS     string `json:"wait_ms"`
+		HoldMS     string `json:"hold_ms"`
+		Holder     string `json:"holder"`
+		Outcome    string `json:"outcome"`
 	} `json:"fields"`
 }
 

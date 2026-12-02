@@ -59,6 +59,33 @@ The consumer (W4, 2026-10-19): at each wave boundary, `runPreWaveProbes` in `cmd
 - The leaf rule is tested as stdlib only. The package therefore keeps its own copy of the signal names and the shapes of the two ndjson files.
 - A lock wait without a positive `wait_ms` or outside every span counts for nothing. Each phase clamps `lock_wait` to `host`.
 
+## The T0 base
+
+> Spec: [throughput-t0](../throughput-t0.md) (D13 to D17, D22). `BaseOf(evolveDir, floor, ceiling)` gives the `base` object of `evolve wave latency`.
+
+`BaseOf` reads the run dirs in its own pass. It does not use `ReadCycles` or `Cycle`. So only the report and the stage-flip evidence reader can read a T0 line. The guard `TestT0Guard_NoStepDecisionReadsAT0SignalOrBaseOf` in `cmd/evolve` pins the callers.
+
+The reader keeps its own copy of the holder and outcome values (`holderShip`, `holderRecovery`, `outcomeGranted`). The guard `TestT0Guard_TheOutcomeAndHolderValuesOfLanetimeAreThoseTheWindowEmits` fails when a copy differs from the `shipwindow` constant. A `wait_ms` or `hold_ms` that does not parse gives no seconds: the line counts in `n`, and the totals and percentiles skip it.
+
+The first measure is `ship_window`. It reads `SHIP_WINDOW_ACQUIRED` and `SHIP_WINDOW_RELEASED`.
+
+| Field | Rule |
+|---|---|
+| `n` | The count of `SHIP_WINDOW_ACQUIRED` lines. It includes a `cancelled` or `error` grant. `unleased` counts those two. |
+| `wait_*` | The total, the p50 and the p90 of `wait_ms` over each grant line. The percentile is the nearest rank. |
+| `hold_*` | The total and the p90 of `hold_ms` over each release line. |
+| `by_holder` | The same fields for `ship` and for `recovery`. A holder with no line is absent. |
+| `markers` | The count of cycles with a `ship` span that has the verdict PASS. |
+| `coverage` | The marker cycles that have a grant line, over `markers`. It is `null` when `markers` is 0, so a division by zero never reaches the JSON. |
+| `first_cycle` | The first cycle of the range that has a window line. A grant line and a release line are each a window line. |
+| `open_holds`, `abandoned_holds` | A grant with no release. The grant is `open` when the same process wrote the end of its holder scope after the grant. Otherwise it is `abandoned`. A scope end in the same second as the grant is not after it, so the hold is `abandoned`. |
+| `checks` | `open_holds_zero` and `release_has_grant`. The list is empty when no window line exists. |
+| `citable` | `n` above 0, coverage of 1.0 and each check passed. |
+
+The end of the scope of the `ship` holder is a `phase.outcome` or `phase.aborted` of the phase `ship`. The end of the scope of the `recovery` holder is the same line, or a `phase.dispatched` of another phase. The holder writes other lines while it holds the window, so any later line is not proof that the hold went on.
+
+A value with no data is `null`, never 0.
+
 ## The wave check
 
 `Check(WaveInput, Bounds) Verdict` judges one wave for `evolve wave latency --check`. The status is `ok`, `breach` or `left_out`.
