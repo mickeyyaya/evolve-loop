@@ -8,6 +8,8 @@ import (
 	"io"
 	"strconv"
 	"strings"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 )
 
 const codeExitStale = 21
@@ -16,31 +18,32 @@ type codeIndexFreshness struct {
 	Head   string
 	Main   string
 	Behind int
+	Name   string
 }
 
 func (f codeIndexFreshness) stale() bool { return f.Head != f.Main }
 
-func (h codeIndexHost) freshness(ctx context.Context, indexDir string) (codeIndexFreshness, error) {
+func (h codeIndexHost) freshness(ctx context.Context, indexDir string, main mainsource.Main) (codeIndexFreshness, error) {
 	if err := h.present(indexDir); err != nil {
 		return codeIndexFreshness{}, err
 	}
-	return h.compare(ctx, indexDir)
+	return h.compare(ctx, indexDir, main)
 }
 
-func (h codeIndexHost) compare(ctx context.Context, indexDir string) (codeIndexFreshness, error) {
-	heads, err := h.git(ctx, indexDir, "rev-parse", "HEAD", codeIndexMainRef)
+func (h codeIndexHost) compare(ctx context.Context, indexDir string, main mainsource.Main) (codeIndexFreshness, error) {
+	heads, err := h.git(ctx, indexDir, "rev-parse", "HEAD", main.Name)
 	if err != nil {
 		return codeIndexFreshness{}, err
 	}
 	lines := strings.Fields(heads)
 	if len(lines) != 2 {
-		return codeIndexFreshness{}, fmt.Errorf("git rev-parse HEAD %s in %s: want two object names, got %q", codeIndexMainRef, indexDir, strings.TrimSpace(heads))
+		return codeIndexFreshness{}, fmt.Errorf("git rev-parse HEAD %s in %s: want two object names, got %q", main.Name, indexDir, strings.TrimSpace(heads))
 	}
-	f := codeIndexFreshness{Head: lines[0], Main: lines[1]}
+	f := codeIndexFreshness{Head: lines[0], Main: lines[1], Name: main.Name}
 	if !f.stale() {
 		return f, nil
 	}
-	count, err := h.git(ctx, indexDir, "rev-list", "--count", "HEAD.."+codeIndexMainRef)
+	count, err := h.git(ctx, indexDir, "rev-list", "--count", "HEAD.."+main.Name)
 	if err != nil {
 		return codeIndexFreshness{}, err
 	}
@@ -66,9 +69,9 @@ func checkCodeFreshness(ctx context.Context, idx codeIndexHandle, verb string) c
 	case !f.stale():
 		return codeFreshnessCheck{fresh: &f}
 	}
-	gap := fmt.Sprintf("the code index is %d commit(s) behind %s (index %s, %s %s)", f.Behind, codeIndexMainRef, shortSHA(f.Head), codeIndexMainRef, shortSHA(f.Main))
+	gap := fmt.Sprintf("the code index is %d commit(s) behind %s (index %s, %s %s)", f.Behind, f.Name, shortSHA(f.Head), f.Name, shortSHA(f.Main))
 	if f.Behind == 0 {
-		gap = fmt.Sprintf("the code index is not at %s but misses none of its commits (index %s, %s %s)", codeIndexMainRef, shortSHA(f.Head), codeIndexMainRef, shortSHA(f.Main))
+		gap = fmt.Sprintf("the code index is not at %s but misses none of its commits (index %s, %s %s)", f.Name, shortSHA(f.Head), f.Name, shortSHA(f.Main))
 	}
 	if idx.refuseStale {
 		return codeFreshnessCheck{fresh: &f, refused: fmt.Sprintf("evolve code %s: refused: %s and code_index.stale is refuse; run evolve code refresh first", verb, gap)}

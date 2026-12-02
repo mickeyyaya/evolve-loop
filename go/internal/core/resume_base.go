@@ -12,7 +12,9 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/ipcenv"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
+	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
 
 func (o ResumeOptions) withMaxAge(evolveDir string) ResumeOptions {
@@ -38,13 +40,25 @@ func warnMainMoved(projectRoot, base string, opts ResumeOptions) {
 	if base == "" {
 		return
 	}
+	reportMainMoved(integrationMainName(mainsource.Resolve, projectRoot), projectRoot, base, opts)
+}
+
+func reportMainMoved(name, projectRoot, base string, opts ResumeOptions) {
 	ahead, err := opts.MainAhead(projectRoot, base)
 	switch {
 	case err != nil:
-		fmt.Fprintf(opts.Log, "[resume] WARN: could not compare the base %s with %s (%v); the checkpoint is kept\n", base, gitexec.RemoteMain, err)
+		fmt.Fprintf(opts.Log, "[resume] WARN: could not compare the base %s with %s (%v); the checkpoint is kept\n", base, name, err)
 	case ahead > 0:
-		fmt.Fprintf(opts.Log, "[resume] WARN: %s is %d commit(s) past the base %s; resuming, and ship rebases the cycle onto main before it lands\n", gitexec.RemoteMain, ahead, base)
+		fmt.Fprintf(opts.Log, "[resume] WARN: %s is %d commit(s) past the base %s; resuming, and ship rebases the cycle onto main before it lands\n", name, ahead, base)
 	}
+}
+
+func integrationMainName(resolve mainResolver, projectRoot string) string {
+	main, err := resolve(context.Background(), projectRoot)
+	if err != nil {
+		return gitexec.RemoteMain
+	}
+	return main.Name
 }
 
 func checkpointBase(gitHead string, blob map[string]any) string {
@@ -62,12 +76,21 @@ func staleHint(statePath string) string {
 }
 
 func defaultMainAhead(projectRoot, base string) (int, error) {
-	out, stderr, code, err := gitexec.Git{Dir: projectRoot, Exec: gitRunner}.Capture(context.Background(), "rev-list", "--count", base+".."+gitexec.RemoteMain)
+	return mainAheadVia(mainsource.Resolve, gitRunner, projectRoot, base)
+}
+
+func mainAheadVia(resolve mainResolver, exec sysexec.RunFunc, projectRoot, base string) (int, error) {
+	ctx := context.Background()
+	main, err := resolve(ctx, projectRoot)
+	if err != nil {
+		return 0, err
+	}
+	out, stderr, code, err := gitexec.Git{Dir: projectRoot, Exec: exec}.Capture(ctx, "rev-list", "--count", base+".."+main.Ref)
 	if err != nil {
 		return 0, err
 	}
 	if code != 0 {
-		return 0, fmt.Errorf("git rev-list %s..%s: rc=%d: %s", base, gitexec.RemoteMain, code, strings.TrimSpace(stderr))
+		return 0, fmt.Errorf("git rev-list %s..%s: rc=%d: %s", base, main.Name, code, strings.TrimSpace(stderr))
 	}
 	return strconv.Atoi(strings.TrimSpace(out))
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxstamps"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/mainsync"
 	"github.com/mickeyyaya/evolve-loop/go/internal/plane"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
@@ -69,7 +70,8 @@ func syncMainFromOriginAtWaveBoundary(ctx context.Context, projectRoot string, w
 	defer cancel()
 	g := gitexec.Git{Dir: projectRoot, Exec: sysexec.DefaultRunner}
 	if _, _, code, err := g.Capture(sctx, "remote", "get-url", "origin"); err != nil || code != 0 {
-		return false, nil
+		_, sourceErr := mainsource.Resolve(sctx, projectRoot)
+		return false, sourceErr
 	}
 	res := mainsync.Run(sctx, g, mainsync.Policy{Gate: waveCIGate(projectRoot, warn), Around: waveInboxStamps(warn)})
 	return reportWaveSync(warn, res)
@@ -78,6 +80,8 @@ func syncMainFromOriginAtWaveBoundary(ctx context.Context, projectRoot string, w
 func reportWaveSync(warn io.Writer, res mainsync.Result) (synced bool, halt error) {
 	rel := res.Relation
 	switch res.Outcome {
+	case mainsync.OutcomeSourceFailed:
+		return false, res.Err
 	case mainsync.OutcomeFetchFailed:
 		fmt.Fprintf(warn, "[loop] WARN: wave-boundary sync: fetch origin failed (rc=%d %v: %s) — planning against the local main\n", res.Code, res.Err, res.Stderr)
 	case mainsync.OutcomeRelationFailed:

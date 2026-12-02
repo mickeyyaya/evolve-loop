@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/codeindex/gotypes"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/plane"
 	"github.com/mickeyyaya/evolve-loop/go/internal/subagent"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
@@ -22,8 +24,6 @@ const (
 	codeRefreshVerbName     = "refresh"
 	codeRefreshSchema       = "evolve.code.refresh/1"
 	codeIndexRefreshTimeout = 5 * time.Minute
-	codeIndexMainBranch     = "main"
-	codeIndexMainRef        = "origin/" + codeIndexMainBranch
 
 	codeExitRefused    = 3
 	codeExitIndexDirty = 22
@@ -55,6 +55,7 @@ type codeIndexMove struct {
 	To       string   `json:"to"`
 	Behind   int      `json:"behind"`
 	Rebuilt  []string `json:"rebuilt"`
+	Name     string   `json:"-"`
 
 	Warnings []string `json:"-"`
 }
@@ -74,22 +75,42 @@ func (h codeIndexHost) refresh(ctx context.Context, projectRoot string) (codeInd
 	if err := h.checkIndexWorktree(ctx, loc.indexDir); err != nil {
 		return codeIndexMove{}, err
 	}
-	if _, err := h.git(ctx, loc.indexDir, "fetch", "--quiet", "origin", codeIndexMainBranch); err != nil {
-		return codeIndexMove{}, fmt.Errorf("%w: %w", errCodeIndexFetch, err)
-	}
-	fresh, err := h.compare(ctx, loc.indexDir)
+	main, err := mainsource.Resolve(ctx, projectRoot)
 	if err != nil {
 		return codeIndexMove{}, err
 	}
-	if _, err := h.git(ctx, loc.indexDir, "checkout", "--quiet", "--detach", codeIndexMainRef); err != nil {
+	if err := h.refreshMain(ctx, loc.indexDir, main); err != nil {
+		return codeIndexMove{}, fmt.Errorf("%w: %w", errCodeIndexFetch, err)
+	}
+	fresh, err := h.compare(ctx, loc.indexDir, main)
+	if err != nil {
+		return codeIndexMove{}, err
+	}
+	if _, err := h.git(ctx, loc.indexDir, "checkout", "--quiet", "--detach", main.Name); err != nil {
 		return codeIndexMove{}, fmt.Errorf("%w; clean the index worktree, then run evolve code refresh", err)
 	}
 	rebuilt, err := backends.Refresh(ctx)
-	moved := codeIndexMove{IndexDir: loc.indexDir, From: fresh.Head, To: fresh.Main, Behind: fresh.Behind, Rebuilt: append([]string{}, rebuilt...)}
+	moved := codeIndexMove{IndexDir: loc.indexDir, From: fresh.Head, To: fresh.Main, Behind: fresh.Behind, Rebuilt: append([]string{}, rebuilt...), Name: main.Name}
 	if warning := h.buildGotypesIndex(ctx, loc.indexDir); warning != "" {
 		moved.Warnings = append(moved.Warnings, warning)
 	}
 	return moved, err
+}
+
+func (h codeIndexHost) refreshMain(ctx context.Context, indexDir string, main mainsource.Main) error {
+	git := gitexec.Git{Dir: indexDir, Exec: h.runWithHostEnv}
+	_, stderr, rc, err := main.Refresh(ctx, git, gitexec.FetchRetry{})
+	switch {
+	case err != nil:
+		return fmt.Errorf("git fetch in %s: %w", indexDir, err)
+	case rc != 0:
+		return fmt.Errorf("git fetch in %s: exit %d: %s", indexDir, rc, firstNonBlankLine(stderr))
+	}
+	return nil
+}
+
+func (h codeIndexHost) runWithHostEnv(ctx context.Context, name, dir string, args, _ []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+	return h.run(ctx, name, dir, args, h.env, stdin, stdout, stderr)
 }
 
 func (h codeIndexHost) buildGotypesIndex(ctx context.Context, indexDir string) string {
@@ -244,7 +265,7 @@ func codeRefreshVerb(args []string, stdout, stderr io.Writer, host codeIndexHost
 		return out.fail(rc, kind, fmt.Sprintf("evolve code refresh: %v", err))
 	}
 	if !out.json {
-		fmt.Fprintf(stdout, "code refresh: %s is at %s (%s), %d commit(s) after %s\n", moved.IndexDir, codeIndexMainRef, shortSHA(moved.To), moved.Behind, shortSHA(moved.From))
+		fmt.Fprintf(stdout, "code refresh: %s is at %s (%s), %d commit(s) after %s\n", moved.IndexDir, moved.Name, shortSHA(moved.To), moved.Behind, shortSHA(moved.From))
 	}
 	return out.ok(moved)
 }

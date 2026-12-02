@@ -6,12 +6,23 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/recoveryretro"
 )
 
 var boundaryOwnedPrefixes = []string{"knowledge-base/cycles/", ".evolve/inbox/", recoveryretro.DocsHome + "/"}
 
+type mainResolver = func(ctx context.Context, projectRoot string) (mainsource.Main, error)
+
 func originMainRef(ctx context.Context, git gitFn, dir string) (string, bool) {
+	return originMainRefVia(ctx, mainsource.Resolve, git, dir)
+}
+
+func originMainRefVia(ctx context.Context, resolve mainResolver, git gitFn, dir string) (string, bool) {
+	if main, err := resolve(ctx, dir); err == nil && main.Source == policy.MainSourceLocal {
+		return "", false
+	}
 	if url, code, err := git(ctx, dir, "config", "--get", "remote.origin.url"); err != nil || code != 0 || strings.TrimSpace(url) == "" {
 		return "", false
 	}

@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
 
@@ -150,6 +152,13 @@ func (o BranchSweepOptions) remoteTips(ctx context.Context) (map[string]string, 
 func PlanBranchSweep(ctx context.Context, o BranchSweepOptions) (BranchSweepManifest, error) {
 	if o.Exec == nil {
 		return BranchSweepManifest{}, errors.New("gc: PlanBranchSweep requires Exec")
+	}
+	main, err := mainsource.Resolve(ctx, o.ProjectRoot)
+	if err != nil {
+		return BranchSweepManifest{}, fmt.Errorf("gc: resolve the main source: %w", err)
+	}
+	if main.Source == policy.MainSourceLocal {
+		return BranchSweepManifest{}, nil
 	}
 	held, err := o.checkedOutBranches(ctx)
 	if err != nil {

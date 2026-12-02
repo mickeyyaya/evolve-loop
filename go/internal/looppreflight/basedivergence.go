@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
 
 const reconcileCommand = "evolve sync-main"
@@ -20,6 +22,7 @@ type baseState struct {
 	Branch  string
 	Ahead   int
 	Behind  int
+	Against string
 }
 
 var baseDivergenceProbe = defaultBaseDivergenceProbe
@@ -39,6 +42,13 @@ func defaultBaseDivergenceProbe(ctx context.Context, projectRoot string) (baseSt
 	if branch == "" || branch == "HEAD" {
 		return baseState{Skipped: true, Reason: "detached HEAD — no base branch to compare"}, nil
 	}
+	main, err := mainsource.Resolve(ctx, projectRoot)
+	if err != nil {
+		return baseState{}, err
+	}
+	if main.Source == policy.MainSourceLocal {
+		return localBaseState(ctx, g, branch, main)
+	}
 	remotes, err := g.Output(ctx, "remote")
 	if err != nil {
 		return baseState{}, fmt.Errorf("list remotes: %w", err)
@@ -50,15 +60,23 @@ func defaultBaseDivergenceProbe(ctx context.Context, projectRoot string) (baseSt
 	if err := g.Run(ctx, "fetch", "origin", branch); err != nil {
 		return baseState{}, fmt.Errorf("fetch origin %s: %w", branch, err)
 	}
-	counts, err := g.Output(ctx, "rev-list", "--left-right", "--count", "HEAD...FETCH_HEAD")
+	return countedBaseState(ctx, g, branch, "FETCH_HEAD", "origin/"+branch)
+}
+
+func localBaseState(ctx context.Context, g gitexec.Git, branch string, main mainsource.Main) (baseState, error) {
+	return countedBaseState(ctx, g, branch, main.Ref, main.Name)
+}
+
+func countedBaseState(ctx context.Context, g gitexec.Git, branch, ref, against string) (baseState, error) {
+	counts, err := g.Output(ctx, "rev-list", "--left-right", "--count", "HEAD..."+ref)
 	if err != nil {
-		return baseState{}, fmt.Errorf("count divergence against origin/%s: %w", branch, err)
+		return baseState{}, fmt.Errorf("count divergence against %s: %w", against, err)
 	}
 	ahead, behind, err := parseLeftRightCount(counts)
 	if err != nil {
 		return baseState{}, err
 	}
-	return baseState{Branch: branch, Ahead: ahead, Behind: behind}, nil
+	return baseState{Branch: branch, Ahead: ahead, Behind: behind, Against: against}, nil
 }
 
 func hasRemoteOrigin(remotes string) bool {
@@ -113,18 +131,18 @@ func checkBaseDivergence(o resolved) CheckResult {
 		return CheckResult{
 			Name:    name,
 			Level:   LevelHalt,
-			Message: fmt.Sprintf("local %s is %d commit(s) behind origin/%s", st.Branch, st.Behind, st.Branch),
+			Message: fmt.Sprintf("local %s is %d commit(s) behind %s", st.Branch, st.Behind, st.Against),
 			Detail: fmt.Sprintf(
 				"every lane in this batch would be cut from a stale base and its ship would be rejected at push (GIT_PUSH_REJECTED).\n"+
-					"local %s: %d ahead / %d behind origin/%s (freshly fetched).\n"+
+					"local %s: %d ahead / %d behind %s.\n"+
 					"reconcile first: `%s`",
-				st.Branch, st.Ahead, st.Behind, st.Branch, reconcileCommand),
+				st.Branch, st.Ahead, st.Behind, st.Against, reconcileCommand),
 		}
 	}
 	return CheckResult{
 		Name:    name,
 		Level:   LevelPass,
-		Message: fmt.Sprintf("base %s is up to date with origin", st.Branch),
-		Detail:  fmt.Sprintf("%d ahead / 0 behind origin/%s", st.Ahead, st.Branch),
+		Message: fmt.Sprintf("base %s is up to date with %s", st.Branch, st.Against),
+		Detail:  fmt.Sprintf("%d ahead / 0 behind %s", st.Ahead, st.Against),
 	}
 }

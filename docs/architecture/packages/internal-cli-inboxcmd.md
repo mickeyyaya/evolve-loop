@@ -21,6 +21,8 @@
 
 ## Invariants
 
+- At `local`, `inbox curate` runs no `gh` command (S3-D27, slice S3c). `openPRMatcherWith` resolves the main source first. At `local`, no item has an open pull request. A source that does not resolve prints `WARN open-pr lookup skipped` and runs no `gh` command. At `github`, the lookup is the `gh pr list` of today. Pinned by `TestInboxCurateAtLocalRunsNoGhCommand`, `TestInboxCurateAtGitHubStillListsTheOpenPullRequests` and `TestInboxCurateWarnsAndRunsNoGhCommandWhenTheSourceDoesNotResolve`.
+
 - The exit codes and the output of each verb are the same as before the move (`TestC2503_003_TheInboxVerbBehavesTheSameThroughTheProductionBinary`).
 - Only the shim stays among the non-test `cmd_inbox*.go` files of `main` (`TestC2503_002_OnlyTheShimRemainsAmongTheNonTestInboxFilesOfMain`).
 - The package tests use `testDeps` in `host_test.go`. The tests that need the real queue gate stay in `main` and go through the shim (`cmd_inbox_live_lane_test.go`).

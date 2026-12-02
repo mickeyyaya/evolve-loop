@@ -2,6 +2,8 @@ package mainsource
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -20,13 +22,22 @@ func ResolveWith(ctx context.Context, git Git, projectRoot string) (Main, error)
 	return resolveVia(ctx, git, filepath.Abs, projectRoot)
 }
 
+func DeclaredSource(ctx context.Context, git Git, projectRoot string) (string, error) {
+	m, err := resolveDecoded(ctx, git, filepath.Abs, projectRoot, TolerantSource)
+	return m.Source, err
+}
+
 func resolveVia(ctx context.Context, git Git, abs func(string) (string, error), projectRoot string) (Main, error) {
+	return resolveDecoded(ctx, git, abs, projectRoot, strictSource)
+}
+
+func resolveDecoded(ctx context.Context, git Git, abs func(string) (string, error), projectRoot string, decode decoder) (Main, error) {
 	stored, err := hasGitStore(projectRoot, abs)
 	if err != nil {
 		return Main{}, err
 	}
 	if !stored {
-		return resolveWithoutStore(projectRoot)
+		return resolveWithoutStore(projectRoot, decode)
 	}
 	list, err := listWorktrees(ctx, git, projectRoot)
 	if err != nil {
@@ -37,7 +48,7 @@ func resolveVia(ctx context.Context, git Git, abs func(string) (string, error), 
 	if err != nil {
 		return Main{}, err
 	}
-	committed, err := committedDeclaration(ctx, git, projectRoot)
+	committed, err := committedDeclaration(ctx, git, projectRoot, decode)
 	if err != nil {
 		return Main{}, err
 	}
@@ -45,9 +56,9 @@ func resolveVia(ctx context.Context, git Git, abs func(string) (string, error), 
 		return resolveMissingPlane(plane, hub, committed)
 	}
 	if !hasPlane {
-		return resolveWithoutPlane(list, hub, committed)
+		return resolveWithoutPlane(list, hub, committed, decode)
 	}
-	declared, err := planeDeclaration(plane.Path)
+	declared, err := planeDeclaration(plane.Path, decode)
 	if err != nil {
 		return Main{}, err
 	}
@@ -91,8 +102,8 @@ func hasGitStore(projectRoot string, abs func(string) (string, error)) (bool, er
 	}
 }
 
-func resolveWithoutStore(projectRoot string) (Main, error) {
-	source, err := policyDeclaration(projectRoot)
+func resolveWithoutStore(projectRoot string, decode decoder) (Main, error) {
+	source, err := policyDeclaration(projectRoot, decode)
 	if err != nil {
 		return Main{}, err
 	}
@@ -101,25 +112,26 @@ func resolveWithoutStore(projectRoot string) (Main, error) {
 	return m, nil
 }
 
-func resolveWithoutPlane(list []Worktree, hub, committed string) (Main, error) {
+func resolveWithoutPlane(list []Worktree, hub, committed string, decode decoder) (Main, error) {
 	source, err := agreedSource(hub, committed, "")
 	if err != nil {
 		return Main{}, err
 	}
-	if source == policy.MainSourceLocal || slices.ContainsFunc(list, declaresLocalOrUnknown) {
+	declaresLocal := func(w Worktree) bool { return declaresLocalOrUnknown(w, decode) }
+	if source == policy.MainSourceLocal || slices.ContainsFunc(list, declaresLocal) {
 		return Main{}, fmt.Errorf("%w: %s", ErrNoPlane, localMainRef)
 	}
 	return forSource(policy.MainSourceGitHub), nil
 }
 
-func declaresLocalOrUnknown(w Worktree) bool {
+func declaresLocalOrUnknown(w Worktree, decode decoder) bool {
 	if w.Bare {
 		return false
 	}
 	if w.missing() {
 		return true
 	}
-	value, err := policyDeclaration(w.Path)
+	value, err := policyDeclaration(w.Path, decode)
 	return err != nil || value == policy.MainSourceLocal
 }
 
@@ -140,21 +152,52 @@ func agreedSource(hub, committed, declared string) (string, error) {
 	return source, nil
 }
 
-func planeDeclaration(plane string) (string, error) {
-	p, err := policy.Load(filepath.Join(paths.EvolveDirOf(plane), "policy.json"))
+type decoder func(raw []byte) (string, error)
+
+func strictSource(raw []byte) (string, error) {
+	p, err := policy.Parse(raw)
 	if err != nil {
-		return "", fmt.Errorf("mainsource: load the policy of the plane %s: %w", plane, err)
+		return "", fmt.Errorf("policy: parse: %w", err)
 	}
 	return declaredValue(p)
 }
 
-func policyDeclaration(root string) (string, error) {
-	p, err := policy.Load(filepath.Join(paths.EvolveDirOf(root), "policy.json"))
+func TolerantSource(raw []byte) (string, error) {
+	var doc struct {
+		Integration *policy.IntegrationPolicy `json:"integration"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return "", fmt.Errorf("policy: read integration.main_source: %w", err)
+	}
+	return declaredValue(policy.Policy{Integration: doc.Integration})
+}
+
+func policyFileDeclaration(path string, decode decoder) (string, error) {
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("policy: read %s: %w", path, err)
+	}
+	return decode(raw)
+}
+
+func planeDeclaration(plane string, decode decoder) (string, error) {
+	value, err := policyFileDeclaration(filepath.Join(paths.EvolveDirOf(plane), "policy.json"), decode)
+	if err != nil {
+		return "", fmt.Errorf("mainsource: load the policy of the plane %s: %w", plane, err)
+	}
+	return value, nil
+}
+
+func policyDeclaration(root string, decode decoder) (string, error) {
+	value, err := policyFileDeclaration(filepath.Join(paths.EvolveDirOf(root), "policy.json"), decode)
 	if err != nil {
 		return "", fmt.Errorf("mainsource: load the policy of %s: %w", root, err)
 	}
-	if value, err := declaredValue(p); err != nil || value != "" {
-		return value, err
+	if value != "" {
+		return value, nil
 	}
 	return policy.MainSourceGitHub, nil
 }
@@ -192,7 +235,7 @@ func hubValue(raw string) (string, error) {
 	}
 }
 
-func committedDeclaration(ctx context.Context, git Git, dir string) (string, error) {
+func committedDeclaration(ctx context.Context, git Git, dir string, decode decoder) (string, error) {
 	blob, code, err := git(ctx, dir, "rev-parse", "--verify", "--quiet", committedPolicy)
 	switch {
 	case err != nil:
@@ -206,11 +249,11 @@ func committedDeclaration(ctx context.Context, git Git, dir string) (string, err
 	if err != nil || code != 0 {
 		return "", fmt.Errorf("mainsource: read %s: rc=%d err=%v", committedPolicy, code, err)
 	}
-	p, err := policy.Parse([]byte(raw))
+	value, err := decode([]byte(raw))
 	if err != nil {
 		return "", fmt.Errorf("mainsource: parse %s: %w", committedPolicy, err)
 	}
-	return declaredValue(p)
+	return value, nil
 }
 
 func SetHubDeclaration(ctx context.Context, git Git, dir, value string) error {

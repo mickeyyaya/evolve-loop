@@ -20,12 +20,15 @@ func stubProbe(t *testing.T, fn func(context.Context, string) (baseState, error)
 
 func TestCheckBaseDivergence_BehindHalts(t *testing.T) {
 	stubProbe(t, func(context.Context, string) (baseState, error) {
-		return baseState{Branch: "main", Ahead: 0, Behind: 3}, nil
+		return baseState{Branch: "main", Ahead: 0, Behind: 3, Against: "origin/main"}, nil
 	})
 
 	c := checkBaseDivergence(resolved{projectRoot: "/repo"})
 	if c.Level != LevelHalt {
 		t.Fatalf("behind-origin base: want LevelHalt, got %s (%s)", c.Level, c.Detail)
+	}
+	if want := "local main is 3 commit(s) behind origin/main"; c.Message != want {
+		t.Errorf("halt message = %q, want %q", c.Message, want)
 	}
 	if !strings.Contains(c.Message+c.Detail, reconcileCommand) {
 		t.Errorf("halt does not name %q:\n%s\n%s", reconcileCommand, c.Message, c.Detail)
@@ -34,21 +37,29 @@ func TestCheckBaseDivergence_BehindHalts(t *testing.T) {
 
 func TestCheckBaseDivergence_InSyncPasses(t *testing.T) {
 	stubProbe(t, func(context.Context, string) (baseState, error) {
-		return baseState{Branch: "main"}, nil
+		return baseState{Branch: "main", Against: "origin/main"}, nil
 	})
 
-	if c := checkBaseDivergence(resolved{projectRoot: "/repo"}); c.Level != LevelPass {
+	c := checkBaseDivergence(resolved{projectRoot: "/repo"})
+	if c.Level != LevelPass {
 		t.Fatalf("in-sync base: want LevelPass, got %s (%s)", c.Level, c.Detail)
+	}
+	if want := "base main is up to date with origin/main"; c.Message != want {
+		t.Errorf("pass message = %q, want %q", c.Message, want)
 	}
 }
 
 func TestCheckBaseDivergence_AheadOnlyPasses(t *testing.T) {
 	stubProbe(t, func(context.Context, string) (baseState, error) {
-		return baseState{Branch: "main", Ahead: 4}, nil
+		return baseState{Branch: "main", Ahead: 4, Against: "origin/main"}, nil
 	})
 
-	if c := checkBaseDivergence(resolved{projectRoot: "/repo"}); c.Level != LevelPass {
+	c := checkBaseDivergence(resolved{projectRoot: "/repo"})
+	if c.Level != LevelPass {
 		t.Fatalf("ahead-only base: want LevelPass, got %s (%s)", c.Level, c.Detail)
+	}
+	if want := "4 ahead / 0 behind origin/main"; c.Detail != want {
+		t.Errorf("pass detail = %q, want %q", c.Detail, want)
 	}
 }
 
@@ -138,8 +149,8 @@ func TestDefaultProbe_BehindIsReported(t *testing.T) {
 	if err != nil {
 		t.Fatalf("probe: %v", err)
 	}
-	if st.Skipped || st.Behind != 7 || st.Ahead != 1 || st.Branch != "main" {
-		t.Fatalf("got %+v; want main 1 ahead / 7 behind, not skipped", st)
+	if st.Skipped || st.Behind != 7 || st.Ahead != 1 || st.Branch != "main" || st.Against != "origin/main" {
+		t.Fatalf("got %+v; want main 1 ahead / 7 behind origin/main, not skipped", st)
 	}
 }
 

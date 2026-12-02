@@ -12,24 +12,32 @@ const (
 	proofHubPublish = "TestLaneShipAtLocalFastForwardsPlaneWithoutPush"
 	proofHubCatchUp = "TestLaneShipAtLocalSkipsTheCatchUpAndComparesWithMain"
 	proofHubAdmit   = "TestHubTarget_AdmitReadsMainWithNoFetchAndResumesAFastForwardableLanding"
+	proofSync       = "TestEachSyncReaderAtLocalRunsNoRemoteCommand"
+	proofCodeIndex  = "TestCodeRefresh_AtLocalMovesTheIndexToTheLocalMainWithNoFetch"
+	proofRecovery   = "TestMovedMainAtLocalRunsNoProofAgainstOrigin"
+	proofAhead      = "TestDefaultMainAhead_AtLocalCountsTheCommitsOfTheLocalMainPastTheBase"
+	proofBase       = "TestBaseDivergenceProbe_AtLocalComparesWithTheLocalMainAndRunsNoRemoteCommand"
+	proofMainsync   = "TestRun_AtLocalIsCurrentAndRunsNoRemoteCommand"
+	proofCurate     = "TestInboxCurateAtLocalRunsNoGhCommand"
+	proofSweep      = "TestPlanBranchSweepAtLocalRunsNoRemoteCommand"
 )
 
 var readerRows = map[string]censusRow{
 	"cmd/evolve/cmd_boundary_ratchet.go":          {3, "S3d", ""},
 	"cmd/evolve/cmd_boundary_ratchet_record.go":   {1, "S3d", ""},
-	"cmd/evolve/cmd_code_refresh.go":              {3, "S3c", ""},
-	"cmd/evolve/cmd_loop_boot_refresh.go":         {4, "S3c", ""},
+	"cmd/evolve/cmd_code_refresh.go":              {1, "github-path", proofCodeIndex},
+	"cmd/evolve/cmd_loop_boot_refresh.go":         {3, "github-path", proofSync},
 	"cmd/evolve/cmd_loop_dossiers.go":             {1, "S3d", ""},
 	"cmd/evolve/cmd_loop_driver.go":               {2, "S3e", ""},
-	"cmd/evolve/cmd_loop_wavesync.go":             {2, "S3c", ""},
+	"cmd/evolve/cmd_loop_wavesync.go":             {2, "github-path", proofSync},
 	"cmd/evolve/cmd_salvage.go":                   {1, "gc", ""},
-	"cmd/evolve/cmd_syncmain.go":                  {4, "S3c", ""},
+	"cmd/evolve/cmd_syncmain.go":                  {4, "github-path", proofSync},
 	"cmd/evolve/cmd_worktree_dev.go":              {2, "S2", ""},
 	"cmd/evolve/main_ci_poll.go":                  {5, "S4", ""},
 	"internal/cloudlaunch/repo.go":                {2, "not-main", ""},
-	"internal/core/landed_main.go":                {2, "S3c", ""},
-	"internal/core/resume_base.go":                {4, "S3c", ""},
-	"internal/core/ship_recovery.go":              {2, "S3c", ""},
+	"internal/core/landed_main.go":                {2, "github-path", proofRecovery},
+	"internal/core/resume_base.go":                {1, "github-path", proofAhead},
+	"internal/core/ship_recovery.go":              {2, "github-path", proofRecovery},
 	"internal/core/worktree.go":                   {5, "github-path", proofLaneStart},
 	"internal/gc/archive.go":                      {1, "gc", ""},
 	"internal/gc/branchsweep.go":                  {1, "gc", ""},
@@ -39,17 +47,15 @@ var readerRows = map[string]censusRow{
 	"internal/gc/salvage.go":                      {5, "gc", ""},
 	"internal/gc/worktrees.go":                    {1, "gc", ""},
 	"internal/gctest/gctest.go":                   {1, "gc", ""},
-	"internal/inboxmover/curate.go":               {3, "S3c", ""},
 	"internal/integration/gitmain.go":             {1, "S1", ""},
 	"internal/integration/lanebatcher.go":         {1, "S3e", ""},
 	"internal/integration/mainsync.go":            {3, "S1", ""},
 	"internal/integration/record.go":              {1, "S3e", ""},
 	"internal/integration/sync.go":                {3, "S3e", ""},
-	"internal/landed/landed.go":                   {3, "S3c", ""},
-	"internal/landed/untracked.go":                {1, "S3c", ""},
-	"internal/looppreflight/basedivergence.go":    {1, "S3c", ""},
-	"internal/mainsource/mainsource.go":           {2, "resolver", ""},
-	"internal/mainsync/mainsync.go":               {3, "S3c", ""},
+	"internal/looppreflight/basedivergence.go":    {2, "github-path", proofBase},
+	"internal/gittest/remoteguard.go":             {1, "test-fixture", ""},
+	"internal/mainsource/mainsource.go":           {3, "resolver", ""},
+	"internal/mainsync/mainsync.go":               {2, "github-path", proofMainsync},
 	"internal/marketplacepoll/marketplacepoll.go": {2, "release", ""},
 	"internal/phases/ship/landing_intent.go":      {2, "github-path", proofHubCatchUp},
 	"internal/phases/ship/landing/push.go":        {3, "github-path", proofHubPublish},
@@ -74,12 +80,13 @@ var writerRows = map[string]censusRow{
 	"internal/ciwatch/classify_source.go":           {1, "S4", ""},
 	"internal/ciwatch/ghfetcher.go":                 {2, "S4", ""},
 	"internal/cli/gccmd/cmd_gc_devwt.go":            {3, "S2", ""},
-	"internal/cli/inboxcmd/cmd_inbox_curator.go":    {1, "S3c", ""},
+	"internal/cli/inboxcmd/cmd_inbox_curator.go":    {1, "github-path", proofCurate},
 	"internal/cli/landcmd/cmd_pr_boundary.go":       {1, "S3f", ""},
 	"internal/cli/landcmd/cmd_pr_window.go":         {1, "S3f", ""},
 	"internal/cli/landcmd/cmd_pr.go":                {1, "S3f", ""},
 	"internal/core/boot_preflight.go":               {1, "not-a-call", ""},
-	"internal/gc/remotegh.go":                       {1, "S3c", ""},
+	"internal/gc/remotegh.go":                       {1, "github-path", proofSweep},
+	"internal/gittest/remoteguard.go":               {2, "test-fixture", ""},
 	"internal/gctest/gctest.go":                     {1, "not-a-call", ""},
 	"internal/guards/ship.go":                       {1, "not-a-call", ""},
 	"internal/integration/ghci.go":                  {2, "S3e", ""},
@@ -106,8 +113,8 @@ var doorRows = map[string]censusRow{
 	"internal/phases/ship/ship.go":            {5, "door", ""},
 }
 
-var readerDispositions = []string{"S3a", "S3b", "S3c", "S3d", "S3e", "github-path", "resolver", "S1", "S2", "S4", "release", "gc", "constant", "not-main"}
+var readerDispositions = []string{"S3a", "S3b", "S3c", "S3d", "S3e", "github-path", "resolver", "S1", "S2", "S4", "release", "gc", "constant", "not-main", "test-fixture"}
 
-var writerDispositions = []string{"S3b", "S3c", "S3d", "S3e", "S3f", "port", "S1", "S4", "S2", "release", "operator-read", "not-a-call"}
+var writerDispositions = []string{"S3b", "S3c", "S3d", "S3e", "S3f", "github-path", "port", "S1", "S4", "S2", "release", "operator-read", "not-a-call", "test-fixture"}
 
 var doorDispositions = []string{"door", "name-check"}

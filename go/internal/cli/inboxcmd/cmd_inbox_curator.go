@@ -18,6 +18,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxbatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxcurator"
 	"github.com/mickeyyaya/evolve-loop/go/internal/landedclaim"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
@@ -188,6 +189,14 @@ func openPRMatcher(ctx context.Context, root string, stderr io.Writer) func(stri
 }
 
 func openPRMatcherWith(ctx context.Context, run sysexec.RunFunc, root string, stderr io.Writer) func(string) bool {
+	main, err := mainsource.Resolve(ctx, root)
+	if err != nil {
+		fmt.Fprintf(stderr, "inbox curate: WARN open-pr lookup skipped: %v\n", err)
+		return func(string) bool { return false }
+	}
+	if main.Source == policy.MainSourceLocal {
+		return func(string) bool { return false }
+	}
 	out, err := sysexec.Output(ctx, run, root, "gh", "pr", "list", "--state", "open", "--limit", "1000", "--json", "number,title,headRefName,body")
 	if err != nil {
 		fmt.Fprintf(stderr, "inbox curate: WARN open-pr lookup failed: %v\n", err)

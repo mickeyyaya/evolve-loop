@@ -27,7 +27,7 @@ func onAbsentIndexOf(root string, rec *runRecord, refuseStale bool, behind int) 
 	return func(string) (codeIndexHandle, error) {
 		set, err := buildCodeBackends(root, rec.run, []string{"PATH=/usr/bin"})
 		fresh := func(context.Context) (codeIndexFreshness, error) {
-			return codeIndexFreshness{Head: "1111111111111111", Main: "2222222222222222", Behind: behind}, nil
+			return codeIndexFreshness{Head: "1111111111111111", Main: "2222222222222222", Behind: behind, Name: "origin/main"}, nil
 		}
 		return codeIndexHandle{backends: set, freshness: fresh, refuseStale: refuseStale}, err
 	}

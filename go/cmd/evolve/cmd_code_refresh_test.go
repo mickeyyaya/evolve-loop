@@ -43,9 +43,9 @@ func (r *refreshRunner) answer(dir string, args []string) string {
 		return cmpOr(r.top, dir) + "\n"
 	case "status --porcelain --untracked-files=normal":
 		return r.status
-	case "rev-parse HEAD origin/main":
+	case "rev-parse HEAD origin/main", "rev-parse HEAD main":
 		return cmpOr(r.heads, "1111111111111111\n2222222222222222\n")
-	case "rev-list --count HEAD..origin/main":
+	case "rev-list --count HEAD..origin/main", "rev-list --count HEAD..main":
 		return cmpOr(r.behind, "3\n")
 	}
 	return ""
@@ -107,7 +107,7 @@ func refreshWith(t *testing.T, host codeIndexHost, args ...string) (int, string,
 var fullRefresh = []string{
 	"git rev-parse --show-toplevel",
 	"git status --porcelain --untracked-files=normal",
-	"git fetch --quiet origin main",
+	"git fetch origin +refs/heads/main:refs/remotes/origin/main",
 	"git rev-parse HEAD origin/main",
 	"git rev-list --count HEAD..origin/main",
 	"git checkout --quiet --detach origin/main",

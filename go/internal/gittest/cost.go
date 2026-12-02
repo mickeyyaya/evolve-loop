@@ -9,6 +9,7 @@ var startCosts = map[string]int{
 	"Clone":            1,
 	"Repo.CloneBare":   1,
 	"BranchExists":     1,
+	"NewLocalHub":      11,
 	"Repo.Git":         1,
 	"FromTemplate":     0,
 	"BareFromTemplate": 0,

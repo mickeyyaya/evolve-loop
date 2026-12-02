@@ -12,7 +12,10 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 )
+
+var githubMainF3 = mainsource.Main{Source: "github", Ref: "refs/remotes/origin/main", Name: "origin/main"}
 
 type stepF3 struct {
 	stdout string
@@ -147,11 +150,11 @@ func TestReadBlobsAndMainModes_ReportAFailingGitStep(t *testing.T) {
 	changes := []change{{oldMode: "100644", newMode: "100755", status: "M", path: "a.txt"}}
 	exec := &scriptedExecF3{byCommand: map[string]stepF3{"cat-file": {code: 128, stderr: "no\n"}, "ls-tree": {code: 128, stderr: "no\n"}}}
 
-	blobs, err := readBlobs(context.Background(), exec.git(t.TempDir()), "BASE", changes)
+	blobs, err := readBlobs(context.Background(), exec.git(t.TempDir()), githubMainF3, "BASE", changes)
 	if blobs != nil || err == nil || !strings.Contains(err.Error(), "git cat-file --batch: rc=128") {
 		t.Fatalf("blobs=%v err=%v", blobs, err)
 	}
-	modes, err := mainModes(context.Background(), exec.git(t.TempDir()), changes)
+	modes, err := mainModes(context.Background(), exec.git(t.TempDir()), githubMainF3, changes)
 	if modes != nil || err == nil || !strings.Contains(err.Error(), "ls-tree") {
 		t.Fatalf("modes=%v err=%v", modes, err)
 	}
@@ -165,7 +168,7 @@ func TestMainModes_OnlyAChangedModeAsksOriginAndMalformedEntriesAreSkipped(t *te
 	}
 	exec := &scriptedExecF3{byCommand: map[string]stepF3{"ls-tree": {stdout: "100755 blob abc\texec.sh\x00garbage without a tab\x00100644 blob\tshort.txt\x00"}}}
 
-	modes, err := mainModes(context.Background(), exec.git(t.TempDir()), changes)
+	modes, err := mainModes(context.Background(), exec.git(t.TempDir()), githubMainF3, changes)
 
 	if err != nil || len(modes) != 1 || modes["exec.sh"] != "100755" {
 		t.Fatalf("modes=%v err=%v", modes, err)
@@ -174,7 +177,7 @@ func TestMainModes_OnlyAChangedModeAsksOriginAndMalformedEntriesAreSkipped(t *te
 		t.Fatalf("calls = %v", exec.calls)
 	}
 	untouched := &scriptedExecF3{}
-	if modes, err := mainModes(context.Background(), untouched.git(t.TempDir()), changes[:1]); err != nil || len(modes) != 0 || len(untouched.calls) != 0 {
+	if modes, err := mainModes(context.Background(), untouched.git(t.TempDir()), githubMainF3, changes[:1]); err != nil || len(modes) != 0 || len(untouched.calls) != 0 {
 		t.Fatalf("no mode change means no git call: modes=%v err=%v calls=%v", modes, err, untouched.calls)
 	}
 }
@@ -243,6 +246,8 @@ func TestJudgePath_EachVerdictNamesItsPathAndReason(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+
+			tc.v.mainName = githubMainF3.Name
 
 			v, err := judgePath(context.Background(), gitexec.Default(t.TempDir()), tc.change, tc.v)
 

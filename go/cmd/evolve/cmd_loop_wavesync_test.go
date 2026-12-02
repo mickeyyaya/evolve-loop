@@ -325,13 +325,13 @@ func retireOnOrigin(t *testing.T, origin, rel string) {
 
 func TestSyncMainAtWaveBoundary_NonInboxDirtNamesNoInboxFile(t *testing.T) {
 	origin, runtime := syncFixture(t)
-	policy := filepath.Join(".evolve", "policy.json")
-	commitOnOrigin(t, origin, policy, `{}`)
+	notes := "notes.txt"
+	commitOnOrigin(t, origin, notes, "origin\n")
 	gitrun(t, runtime, "pull", "-q", "--ff-only", "origin", "main")
-	if err := os.WriteFile(filepath.Join(runtime, policy), []byte(`{"local":true}`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(runtime, notes), []byte("local\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	commitOnOrigin(t, origin, policy, `{"fleet":{}}`)
+	commitOnOrigin(t, origin, notes, "origin again\n")
 	var warn bytes.Buffer
 
 	if synced, _ := syncMainFromOriginAtWaveBoundary(context.Background(), runtime, &warn); synced {

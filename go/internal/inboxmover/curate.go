@@ -7,6 +7,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxmover/lifecycle"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 )
 
 type (
@@ -47,12 +48,17 @@ func VerifyPremise(opts Options, taskID, evidence string) (string, error) {
 }
 
 func originMainHead(root string) (string, error) {
-	out, stderr, code, err := gitexec.Default(root).Capture(context.Background(), "rev-parse", "--verify", "--quiet", gitexec.RemoteMain+"^{commit}")
+	ctx := context.Background()
+	main, err := mainsource.Resolve(ctx, root)
+	if err != nil {
+		return "", err
+	}
+	out, stderr, code, err := gitexec.Default(root).Capture(ctx, "rev-parse", "--verify", "--quiet", main.Ref+"^{commit}")
 	switch {
 	case err != nil:
-		return "", fmt.Errorf("git rev-parse %s: %w", gitexec.RemoteMain, err)
+		return "", fmt.Errorf("git rev-parse %s: %w", main.Name, err)
 	case code != 0:
-		return "", fmt.Errorf("git rev-parse %s exit=%d: %s", gitexec.RemoteMain, code, strings.TrimSpace(stderr))
+		return "", fmt.Errorf("git rev-parse %s exit=%d: %s", main.Name, code, strings.TrimSpace(stderr))
 	}
 	return strings.TrimSpace(out), nil
 }

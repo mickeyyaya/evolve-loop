@@ -15,7 +15,9 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxmover"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxstamps"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
@@ -56,24 +58,39 @@ func runSyncMain(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 	}
 	branch = strings.TrimSpace(branch)
 
-	if err := fetchSyncBranch(absRoot, branch, stderr); err != nil {
+	main, err := mainsource.Resolve(context.Background(), absRoot)
+	if err != nil {
 		fmt.Fprintf(stderr, "evolve sync-main: %v\n", err)
+		return 1
+	}
+	human := humanWriter(stdout, asJSON)
+	if main.Source == policy.MainSourceLocal {
+		if code := (stampLanding{root: absRoot, stdout: human, stderr: stderr}).keepAll(stamps); code != 0 {
+			return code
+		}
+		fmt.Fprintln(human, "sync-main: the main source is local; there is nothing to fetch or merge (the loop's inbox stamps are committed).")
+	} else if code := (stampLanding{root: absRoot, stdout: human, stderr: stderr}).syncFromOrigin(git, branch, stamps); code != 0 {
+		return code
+	}
+	if !asJSON {
+		return 0
+	}
+	return printVerbJSON("sync-main", syncMainResult{Root: absRoot, Branch: branch}, stdout, stderr)
+}
+
+func (l stampLanding) syncFromOrigin(git func(...string) (string, error), branch string, stamps []inboxstamps.Stamp) int {
+	if err := fetchSyncBranch(l.root, branch, l.stderr); err != nil {
+		fmt.Fprintf(l.stderr, "evolve sync-main: %v\n", err)
 		if errors.Is(err, errSyncDetachedHead) {
 			return cliExitRefused
 		}
 		return 1
 	}
-
-	human := humanWriter(stdout, asJSON)
-	landing := stampLanding{root: absRoot, stdout: human, stderr: stderr}
-	merge := func() int { return mergeOriginClearingCopies(git, absRoot, branch, human, stderr) }
-	if code := landing.aroundMerge("origin/"+branch, stamps, merge); code != 0 {
+	merge := func() int { return mergeOriginClearingCopies(git, l.root, branch, l.stdout, l.stderr) }
+	if code := l.aroundMerge("origin/"+branch, stamps, merge); code != 0 {
 		return code
 	}
-	if code := finishSyncMain(branch, human); code != 0 || !asJSON {
-		return code
-	}
-	return printVerbJSON("sync-main", syncMainResult{Root: absRoot, Branch: branch}, stdout, stderr)
+	return finishSyncMain(branch, l.stdout)
 }
 
 type syncMainResult struct {
@@ -124,7 +141,7 @@ func syncMainCodeIndex(root string, host codeIndexHost, timeout time.Duration, s
 	rc, _ := codeRefreshExit(err)
 	switch rc {
 	case 0:
-		fmt.Fprintf(stdout, "sync-main: moved the code index %s to %s %s, %d commit(s) after %s\n", moved.IndexDir, codeIndexMainRef, shortSHA(moved.To), moved.Behind, shortSHA(moved.From))
+		fmt.Fprintf(stdout, "sync-main: moved the code index %s to %s %s, %d commit(s) after %s\n", moved.IndexDir, moved.Name, shortSHA(moved.To), moved.Behind, shortSHA(moved.From))
 		return 0
 	case codeExitAbsent:
 		fmt.Fprintf(stdout, "sync-main: no code index to refresh: %v\n", err)
@@ -253,6 +270,16 @@ func (l stampLanding) prepare(remoteRef string, stamps []inboxstamps.Stamp) (inb
 	}
 	reportInboxStamps(l.stdout, "committed %d inbox stamp(s) the loop wrote", plan.Kept)
 	return plan, 0
+}
+
+func (l stampLanding) keepAll(stamps []inboxstamps.Stamp) int {
+	plan := inboxstamps.Plan{Kept: stamps}
+	if err := plan.CommitKept(context.Background(), gitexec.Default(l.root)); err != nil {
+		fmt.Fprintf(l.stderr, "evolve sync-main: landing the loop's inbox stamps failed: %v\n", err)
+		return 1
+	}
+	reportInboxStamps(l.stdout, "committed %d inbox stamp(s) the loop wrote", plan.Kept)
+	return 0
 }
 
 func (l stampLanding) replay(plan inboxstamps.Plan) int {

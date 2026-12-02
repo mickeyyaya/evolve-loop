@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
-	"github.com/mickeyyaya/evolve-loop/go/internal/plane"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 )
 
 func ListUntracked(ctx context.Context, worktree gitexec.Git) ([]UntrackedFile, error) {
@@ -21,7 +21,7 @@ func ListUntracked(ctx context.Context, worktree gitexec.Git) ([]UntrackedFile, 
 	}
 	slices.Sort(names)
 	if i := slices.IndexFunc(names, func(n string) bool { return strings.Contains(n, "\n") }); i >= 0 {
-		return nil, fmt.Errorf("untracked %q has a newline in its name, so its content cannot be compared with origin/main", names[i])
+		return nil, fmt.Errorf("untracked %q has a newline in its name, so its content cannot be compared with the integration main", names[i])
 	}
 	hashes, err := gitIn(ctx, worktree, strings.Join(names, "\n")+"\n", "hash-object", "--stdin-paths")
 	if err != nil {
@@ -42,9 +42,13 @@ func Untracked(ctx context.Context, worktree gitexec.Git, files []UntrackedFile)
 	if len(files) == 0 {
 		return landedVerdict, nil
 	}
+	main, err := mainsource.Resolve(ctx, worktree.Dir)
+	if err != nil {
+		return Verdict{}, err
+	}
 	var query strings.Builder
 	for _, f := range files {
-		query.WriteString(plane.OriginMainRef + ":" + f.Name + "\n")
+		query.WriteString(main.Ref + ":" + f.Name + "\n")
 	}
 	out, err := gitIn(ctx, worktree, query.String(), "cat-file", "--batch-check=%(objectname)")
 	if err != nil {
@@ -58,9 +62,9 @@ func Untracked(ctx context.Context, worktree gitexec.Git, files []UntrackedFile)
 		switch {
 		case answers[i] == f.Hash:
 		case strings.HasSuffix(answers[i], " missing"):
-			return notLanded("untracked %s is not in origin/main", f.Name), nil
+			return notLanded("untracked %s is not in %s", f.Name, main.Name), nil
 		default:
-			return notLanded("untracked %s differs from origin/main", f.Name), nil
+			return notLanded("untracked %s differs from %s", f.Name, main.Name), nil
 		}
 	}
 	return landedVerdict, nil

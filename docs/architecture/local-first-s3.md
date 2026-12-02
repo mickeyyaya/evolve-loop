@@ -4,7 +4,9 @@
 >
 > This file is the spec of record for slice S3. S3 has four parts: the resolver in each reader, the lane landing at `local`, the closeout unit and the T2b shadow at `local`. The parent spec holds the integration main, the local landing, the local floor and the release push. Slice S4 holds the main state at `local`, and its design is in the worktree `cl-local-first-s4`. The T2b spec is `docs/architecture/throughput-t2b.md` in the worktree `cl-10x-t2b-batch-promote`, not yet on `main`.
 >
-> **Status:** slice S3a is built, 2026-12-01. It is the safety slice of section 9.1. It adds `internal/mainsource`, the verb `evolve integration main-source set` and the censuses. It also refuses each push-only run and each cycle door at `local`. Slice S3b is built, 2026-12-02, with `HubTarget` and the plane lock. Slices S3c to S3f are not built.
+> **Status:** slice S3a is built, 2026-12-01. It is the safety slice of section 9.1. It adds `internal/mainsource`, the verb `evolve integration main-source set` and the censuses. It also refuses each push-only run and each cycle door at `local`. Slice S3b is built, 2026-12-02, with `HubTarget` and the plane lock. Slices S3d to S3f are not built.
+>
+> **Slice S3c:** built, 2026-12-02. At `local`, the sync readers, the recovery readers, the curate step and the branch sweep run no remote command. `Main.Refresh` has its first caller. S3-T9 covers the proof step only (`TestMovedMainAtLocalRunsNoProofAgainstOrigin`). Its ship half is still open: S3b landed without it.
 >
 > S3 builds on the local S1b commit `2269acae41` (branch `cl/local-first-s1b`), which holds the S1 commit `4c7b5fe4b0` and S1b. Neither commit is on `origin/main`. The worktree `cl-local-first-s3` starts at `4c7b5fe4b0`, so slice S3a starts from `2269acae41`. Section 13 gives the fix of each finding of the round-1 review.
 >
@@ -397,7 +399,7 @@ At `local`, these steps change:
 | S3c | `go/internal/core/landed_main.go` | 14-19 | the resolver gives the ref |
 | S3c | `go/internal/core/resume_base.go` | 65 | count against `refs/heads/main` |
 | S3c | `go/cmd/evolve/cmd_syncmain.go` | 149, 162 | no fetch and no merge; the stamp commits stay (parent spec, row 15) |
-| S3c | `go/cmd/evolve/cmd_loop_boot_refresh.go` | 92, 95 | ancestor of `refs/heads/main` |
+| S3c | `go/cmd/evolve/cmd_loop_boot_refresh.go` | 92, 95 | ancestor of `refs/heads/main`; the boot refresh reads the main source without a strict policy parse (`mainsource.DeclaredSource`), because it runs before the policy parse |
 | S3c | `go/internal/inboxmover/curate.go` | 50 | `main^{commit}` |
 | S3c | `go/internal/landed/landed.go` | 108, 148, 201 | the resolver gives the ref |
 | S3c | `go/internal/landed/untracked.go` | 47 | the resolver gives the ref |
@@ -631,13 +633,15 @@ Each changed function is at 100% coverage under `make cover-changed` (parent spe
 | Slice | Content | Tests | Needs | Effect at `local` |
 |---|---|---|---|---|
 | **S3a** | The resolver, its plane rule, the durable declarations, the verb `evolve integration main-source set` and the resolve in `validate`. The refusal of push-only at `local`, the refusal of the cycle wiring, the lane start ref, the censuses and the entry table. | S3-T1 to S3-T4, S3-T20 to S3-T24, S3-T26 to S3-T28 | S1 and S1b (`2269acae41`) | S3a lands no lane. It lands first, before slice S4a, the first slice of S4 (console decision, 2026-12-01). Each door of the ship resolves the source before any git command of the ship. At `local`, a manual ship commits and pushes nothing, each push-only run refuses for each class, and no class pushes except the release. A cycle refuses before any phase, and a prune or a re-add of the plane does not change the source. At `github`, a plane policy that does not load now stops the cycle and the ship, where today the cycle logs a WARN (S3-E15). |
-| **S3b** | The target port, `HubTarget` in the plane, the error on a failed fast-forward, the lock of the plane, the refusal of `trivial` | S3-T5 to S3-T8 | S3a | `HubTarget` exists, and its tests call the landing step directly. `ErrLanesNeedSliceS3` still refuses the class `cycle`, and `wave next` still refuses. The class `trivial` refuses with `ErrTrivialAtLocalSource`. The five reader rows of S3b are `github-path` or gone, so the census counts 19 S3 rows. |
-| S3c | The sync readers and the recovery readers of section 5.5, the curate step and the remote sweep (S3-D27) | S3-T9, S3-T10 | S3a | No reader of the lane path fetches, and the chain runs no `gh` command. |
+| **S3b** | The target port, `HubTarget` in the plane, the error on a failed fast-forward, the lock of the plane, the refusal of `trivial` | S3-T5 to S3-T8 | S3a | `HubTarget` exists, and its tests call the landing step directly. `ErrLanesNeedSliceS3` still refuses the class `cycle`, and `wave next` still refuses. The class `trivial` refuses with `ErrTrivialAtLocalSource`. The five reader rows of S3b are `github-path` or gone, so the census counted 19 S3 rows after S3b and counts 7 after S3c. |
+| S3c | The sync readers and the recovery readers of section 5.5, the curate step and the remote sweep (S3-D27) | S3-T9, S3-T10 | S3a | No reader of the lane path fetches, and the chain runs no `gh` command. Built 2026-12-02. `ship_recovery.go` is a protected file, so `originMainRef` in `landed_main.go` gives no proof ref at `local`, and the file stays as it is. `cmd_loop_wavesync.go` stays a `github-path` row: the stamp plan runs only after a fast-forward, and `mainsync.Run` returns `current` first at `local`. The gc sweep stops in `PlanBranchSweep`. |
 | S3d | The closeout unit, the class `bookkeeping`, the ratchet unit and the refusal of `checkpoint --push` | S3-T11 to S3-T13 | S3a; the S1 verb `record --branch` | The publish and the ratchet stop moving main and stop writing to GitHub. |
 | S3e | The held base, the cut, `PlaneOf`, the refusal of `enforce`, the strong-only read and the lane record | S3-T14 to S3-T17 | S3b; R-S4.7 | The T2b shadow reads the integration main. |
 | S3f | The lift of the three refusals (section 5.8), the refusal of the `pr` verbs and the journey | S3-T18, S3-T19, S3-T25 | S3b to S3e; R-S4.1 to R-S4.6; the hub declaration `local` (S3-D28) | Waves run at `local` with the stage `shadow`. |
 
 S3c, S3d and S3e can run beside each other after S3a. S3e and S3f need S3b.
+
+The rebase half of S3-T9 is covered by the fake-based tests of `core`. A later slice (S3e or S3f) carries the real-git check, because a real-git test in `core` exceeds the git-starts ceiling of `core`.
 
 ### 9.1 The first slice in detail
 

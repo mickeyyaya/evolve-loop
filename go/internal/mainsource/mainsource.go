@@ -43,6 +43,13 @@ type Main struct {
 	Plane  string
 }
 
+func (m Main) Refresh(ctx context.Context, git gitexec.Git, retry gitexec.FetchRetry) (stdout, stderr string, exitCode int, err error) {
+	if m.Source == policy.MainSourceLocal {
+		return "", "", 0, nil
+	}
+	return git.FetchOriginBranch(ctx, retry, mainBranch)
+}
+
 func forSource(source string) Main {
 	if source == policy.MainSourceLocal {
 		return Main{Source: source, Ref: localMainRef, Name: mainBranch}

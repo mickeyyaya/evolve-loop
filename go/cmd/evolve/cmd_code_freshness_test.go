@@ -11,12 +11,15 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/codeindex"
 	"github.com/mickeyyaya/evolve-loop/go/internal/codeindex/codeindextest"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 )
+
+var githubCodeMain = mainsource.Main{Source: "github", Ref: "refs/remotes/origin/main", Name: "origin/main"}
 
 func staleIndexOf(behind int, refuse bool, backends ...codeindex.Backend) codeBackendsBuilder {
 	return func(string) (codeIndexHandle, error) {
 		fresh := func(context.Context) (codeIndexFreshness, error) {
-			return codeIndexFreshness{Head: "1111111111111111", Main: "2222222222222222", Behind: behind}, nil
+			return codeIndexFreshness{Head: "1111111111111111", Main: "2222222222222222", Behind: behind, Name: "origin/main"}, nil
 		}
 		return codeIndexHandle{backends: codeindex.NewBackends(backends...), freshness: fresh, refuseStale: refuse}, nil
 	}
@@ -173,10 +176,10 @@ func TestCodeIndexHostFreshness_ComparesTheIndexHeadWithTheLocalOriginMainRef(t 
 		want      codeIndexFreshness
 		wantCalls []string
 	}{
-		"at main": {&refreshRunner{heads: "abc\nabc\n"}, codeIndexFreshness{Head: "abc", Main: "abc"}, []string{"git rev-parse HEAD origin/main"}},
-		"behind":  {&refreshRunner{behind: "114\n"}, codeIndexFreshness{Head: "1111111111111111", Main: "2222222222222222", Behind: 114}, []string{"git rev-parse HEAD origin/main", "git rev-list --count HEAD..origin/main"}},
+		"at main": {&refreshRunner{heads: "abc\nabc\n"}, codeIndexFreshness{Head: "abc", Main: "abc", Name: "origin/main"}, []string{"git rev-parse HEAD origin/main"}},
+		"behind":  {&refreshRunner{behind: "114\n"}, codeIndexFreshness{Head: "1111111111111111", Main: "2222222222222222", Behind: 114, Name: "origin/main"}, []string{"git rev-parse HEAD origin/main", "git rev-list --count HEAD..origin/main"}},
 	} {
-		got, err := refreshHost(tc.runner).freshness(context.Background(), "/abs/index")
+		got, err := refreshHost(tc.runner).freshness(context.Background(), "/abs/index", githubCodeMain)
 
 		if err != nil || got != tc.want || !slices.Equal(tc.runner.argvs(), tc.wantCalls) {
 			t.Errorf("%s: got=%+v err=%v argvs=%q, want %+v after %q", name, got, err, tc.runner.argvs(), tc.want, tc.wantCalls)
@@ -193,7 +196,7 @@ func TestCodeIndexHostFreshness_AnAbsentIndexRunsNoGit(t *testing.T) {
 	host := refreshHost(rr)
 	host.stat = absentStat
 
-	_, err := host.freshness(context.Background(), "/abs/index")
+	_, err := host.freshness(context.Background(), "/abs/index", githubCodeMain)
 
 	if !errors.Is(err, errCodeIndexAbsent) || len(rr.calls) != 0 {
 		t.Errorf("err=%v calls=%v", err, rr.argvs())

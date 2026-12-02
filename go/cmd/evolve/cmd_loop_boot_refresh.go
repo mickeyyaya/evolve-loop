@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/loopchain"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
 	"github.com/mickeyyaya/evolve-loop/go/internal/selfsha"
@@ -87,14 +89,27 @@ func defaultBootRefreshHead(projectRoot string) (string, error) {
 }
 
 func defaultBootRefreshHeadShipped(projectRoot, head string) (bool, error) {
-	ctx := context.Background()
+	return headShippedVia(context.Background(), mainsource.SysGit(), projectRoot, head, os.Stderr)
+}
+
+func headShippedVia(ctx context.Context, git mainsource.Git, projectRoot, head string, warn io.Writer) (bool, error) {
+	target := gitexec.RemoteMain
+	declared, err := mainsource.DeclaredSource(ctx, git, projectRoot)
+	if errors.Is(err, mainsource.ErrMainSourceConflict) {
+		return false, err
+	}
+	if err != nil {
+		fmt.Fprintf(warn, "[loop] boot-refresh: WARN cannot read the hub declaration of the main source (%v) — comparing with %s\n", err, target)
+	}
 	g := gitexec.Default(projectRoot)
-	if _, _, code, err := g.Capture(ctx, "remote", "get-url", gitexec.Remote); err != nil || code != 0 {
+	if declared == policy.MainSourceLocal {
+		target = gitexec.MainBranch
+	} else if _, _, code, err := g.Capture(ctx, "remote", "get-url", gitexec.Remote); err != nil || code != 0 {
 		return true, nil
 	}
-	_, stderr, code, err := g.Capture(ctx, "merge-base", "--is-ancestor", head, gitexec.RemoteMain)
+	_, stderr, code, err := g.Capture(ctx, "merge-base", "--is-ancestor", head, target)
 	if err != nil || (code != 0 && code != 1) {
-		return false, fmt.Errorf("git merge-base --is-ancestor %s %s exit=%d err=%v: %s", head, gitexec.RemoteMain, code, err, strings.TrimSpace(stderr))
+		return false, fmt.Errorf("git merge-base --is-ancestor %s %s exit=%d err=%v: %s", head, target, code, err, strings.TrimSpace(stderr))
 	}
 	return code == 0, nil
 }

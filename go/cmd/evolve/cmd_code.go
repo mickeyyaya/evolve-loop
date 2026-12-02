@@ -18,6 +18,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/codeindex/gotypes"
 	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/codeindex/trail"
 	"github.com/mickeyyaya/evolve-loop/go/internal/codeindex"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/plane"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
@@ -272,7 +273,13 @@ func buildCodeIndex(projectRoot string, host codeIndexHost) (codeIndexHandle, er
 	if err != nil {
 		return codeIndexHandle{}, err
 	}
-	fresh := func(ctx context.Context) (codeIndexFreshness, error) { return host.freshness(ctx, loc.indexDir) }
+	fresh := func(ctx context.Context) (codeIndexFreshness, error) {
+		main, err := mainsource.Resolve(ctx, projectRoot)
+		if err != nil {
+			return codeIndexFreshness{}, err
+		}
+		return host.freshness(ctx, loc.indexDir, main)
+	}
 	return codeIndexHandle{backends: backends, freshness: fresh, refuseStale: loc.stale == policy.CodeIndexStaleRefuse}, nil
 }
 

@@ -121,8 +121,8 @@ func TestEveryOriginReaderHasADisposition(t *testing.T) {
 			t.Errorf("reader census: %s is github-path and names the test %q, which does not exist", file, row.proof)
 		}
 	}
-	if s3 != 19 {
-		t.Errorf("reader census: %d rows have an S3 disposition; slice S3b leaves 19", s3)
+	if s3 != 7 {
+		t.Errorf("reader census: %d rows have an S3 disposition; slices S3b and S3c leave 7", s3)
 	}
 }
 
@@ -130,6 +130,11 @@ func TestEveryWriterAndDoorHasADisposition(t *testing.T) {
 	t.Parallel()
 
 	checkCensus(t, "writer", scanGo(t, writerPattern), writerRows, writerDispositions)
+	for file, row := range writerRows {
+		if row.disposition == "github-path" && !testFuncExists(t, row.proof) {
+			t.Errorf("writer census: %s is github-path and names the test %q, which does not exist", file, row.proof)
+		}
+	}
 	checkCensus(t, "door", scanGo(t, doorPattern), doorRows, doorDispositions)
 
 	doors, names := 0, 0

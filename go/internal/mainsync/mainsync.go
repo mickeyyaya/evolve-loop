@@ -6,11 +6,14 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxmover"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
 
 type Outcome string
 
 const (
+	OutcomeSourceFailed   Outcome = "source-failed"
 	OutcomeFetchFailed    Outcome = "fetch-failed"
 	OutcomeRelationFailed Outcome = "relation-failed"
 	OutcomeGated          Outcome = "gated"
@@ -37,7 +40,14 @@ type Policy struct {
 }
 
 func Run(ctx context.Context, g gitexec.Git, p Policy) Result {
-	if _, stderr, code, err := g.Capture(ctx, gitexec.FetchMainArgs()...); err != nil || code != 0 {
+	main, err := mainsource.Resolve(ctx, g.Dir)
+	if err != nil {
+		return Result{Outcome: OutcomeSourceFailed, Err: err}
+	}
+	if main.Source == policy.MainSourceLocal {
+		return Result{Outcome: OutcomeCurrent}
+	}
+	if _, stderr, code, err := main.Refresh(ctx, g, gitexec.FetchRetry{}); err != nil || code != 0 {
 		return Result{Outcome: OutcomeFetchFailed, Err: err, Code: code, Stderr: strings.TrimSpace(stderr)}
 	}
 	rel, err := g.RelationToRemote(ctx, gitexec.RemoteMain)

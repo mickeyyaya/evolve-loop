@@ -17,9 +17,9 @@
 
 | | Count |
 |---|---|
-| Incidents mapped | 93 |
-| Distinct failure modes (coverage-map rows) | 162 |
-| ✅ covered (a test fails if the bug comes back) | 107 |
+| Incidents mapped | 94 |
+| Distinct failure modes (coverage-map rows) | 163 |
+| ✅ covered (a test fails if the bug comes back) | 108 |
 | 🟡 partial (related test, doesn't pin the exact mode) | 11 |
 | ❌ none (no regression test) | 44 |
 | ⛔ untestable (external infra / live CLI) | 0 |
@@ -60,6 +60,8 @@ The map now holds 81 incidents and 130 rows. Of these, 89 are covered, 11 are pa
 Recounted on 2026-11-21: the record of the wave 185 stall adds 1 incident and 5 rows. All five rows have no test yet, and each names the item that tracks it. The map now holds 82 incidents and 135 rows. Of these, 89 are covered, 11 are partial and 35 have no test. Before these rows, main held 81 incidents and 130 rows (89 covered, 11 partial, 30 with no test).
 
 Recounted on 2026-12-01: the record of the local batch layer adds 1 incident and 3 rows. All three rows are covered by the tests of slice S1c-1. The summary table counts 87 incidents and 144 rows, of which 95 are covered, 11 are partial and 38 have no test.
+
+Recounted on 2026-12-02: the record of the boot refresh that parsed the policy adds 1 incident and 1 covered row.
 
 **Historical baseline.** The 2026-05-29 13-agent parallel sweep counted 14
 incidents and 73 distinct failure modes: 40 covered, 20 partial, 10 with no
@@ -222,6 +224,7 @@ not the coverage map, which is the hand-maintained per-incident record.
 | [2026-12-01 — the local batch tested each record as a layer](2026-12-01-the-local-batch-tested-each-record-as-a-layer.md) | The tag-free tests under `go/acs/regression/` ran only in the layer, so with no layer no tier ran them. | `integration/l2pack.go`, `acs/regression` | ✅ | `cmd/evolve/cmd_integration_local_tip_test.go::TestIntegrationBatchLocalRunsTheDurableACSTier` and `repocontract/acs_tier_home_test.go::TestEveryUntaggedACSTestIsInTheDurableTier` |
 | [2026-12-01 — the local batch tested each record as a layer](2026-12-01-the-local-batch-tested-each-record-as-a-layer.md) | `LocalCI.Read` passed a stored record without a compare of its tier names with the pack, so a new tier never ran on an old base. | `integration/localci.go` | ✅ | `integration/localci_cover_test.go::TestLocalCIWatchRunsTheTiersThatTheRecordLacks` and `integration/local_train_test.go::TestTrainAtLocalSourceRefusesABaseThatIsRedOnATierItsRecordLacks` |
 | [2026-12-01 — the local batch tested each record as a layer](2026-12-01-the-local-batch-tested-each-record-as-a-layer.md) | Each layer runs one `go test` for each affected package, one after another (`layer` in `batchtest.go`), so layer 1 of S1b ran about 171 commands. | `integration/batchtest.go` | ❌ | item `local-batch-runs-affected-package-tests-serially` |
+| [2026-12-02 — the boot refresh parsed the policy before the rebuild](2026-12-02-the-boot-refresh-parsed-the-policy-before-the-rebuild.md) | The boot refresh resolved the main source through the policy parse, so a stale binary met an unknown policy key and never rebuilt. | `cmd/evolve/cmd_loop_boot_refresh.go`, `internal/mainsource/resolve.go` | ✅ | `cmd/evolve/cmd_wave_next_refresh_test.go::TestWaveNext_APolicyKeyTheBinaryDoesNotKnowRebuildsAndReExecsBeforeTheParse` and `cmd/evolve/cmd_loop_boot_refresh_local_test.go::TestBootRefresh_AtLocalWithAPolicyKeyTheBinaryDoesNotKnowRebuildsAndReExecsWithNoRemoteCommand` |
 | [2026-12-01 — the go build cache trim spared every entry on a busy host](2026-12-01-the-go-build-cache-trim-spared-every-entry.md) | The trim sent each entry through an `lsof` holder check. On a loaded host the check timed out, `sparedByHolder` spared the entry, and nothing was removed while the cache reached 136 GiB. | `cli/gccmd/cmd_gc_gocache_test.go` (`TestGCGoCache_TrimsExecutableDirsWithRemoveAllAndNeverStartsLsof`), `cli/gccmd/cmd_gc_midwave_test.go` (`TestMidWave_LeavesLiveResourcesInPlace`, `TestMidWave_RunsOnlyCacheScope`); preserved by `gc/gocache_liveness_test.go` (`TestTrimGoCache_AnEntryInsideTheInUseWindowIsNeverRemoved`) | ✅ | item `gc-go-cache-trim-fails-closed-under-load` |
 | [2026-12-01 — a builder test printed the process environment](2026-12-01-a-builder-test-printed-the-process-environment-with-live-api-keys.md) | A test failure message formatted a whole environment (`cmd.Env`, `os.Environ()`), so the API keys of the shell reached a session transcript. | `go/**/*_test.go` | ✅ | `test/structure/env_print_guard_test.go::TestNoTestPrintsAWholeProcessEnvironment` |
 | [2026-12-01 — a builder test printed the process environment](2026-12-01-a-builder-test-printed-the-process-environment-with-live-api-keys.md) | A test child inherits the whole environment of the user shell, with its keys. This is the class of gap G1 of the LLM isolation research, whose finding covers only LLM children. | `acsrunner/runner.go`, `sysexec`, `cmd/evolve/cmd_integration_l2.go` | ❌ | item `test-output-never-prints-the-process-environment`, acceptance 2 |
