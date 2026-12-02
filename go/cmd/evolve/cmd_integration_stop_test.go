@@ -567,7 +567,7 @@ func TestProductionEnforceActor_AStopThatHoldsBlocksItsMergeOfMain(t *testing.T)
 	b, _ := driverCoordinator(t)
 	b.cfg.ProjectRoot = s.root
 	b.integrationEnvOf = func(string, time.Time) integrationEnv { return s.env }
-	actor, ok := b.productionEnforceActor(integration.Repo{Dir: s.root, Git: s.env.Git}, 7).(integration.EnforceActor)
+	actor, ok := b.productionEnforceActor(integration.Repo{Dir: s.root, Git: s.env.Git}, githubMain, 7).(integration.EnforceActor)
 	if !ok {
 		t.Fatal("productionEnforceActor does not return an EnforceActor")
 	}

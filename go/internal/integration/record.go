@@ -227,9 +227,13 @@ func (r Repo) StartBatchFromOrigin(ctx context.Context, wave string, index int) 
 }
 
 func (r Repo) CutFromOrigin(ctx context.Context, b Batch) (Batch, error) {
-	out, err := r.Git(ctx, r.Dir, "", "rev-parse", "--verify", "--end-of-options", originMainRef+"^{commit}")
+	return r.cutFromRef(ctx, b, originMainRef)
+}
+
+func (r Repo) cutFromRef(ctx context.Context, b Batch, ref string) (Batch, error) {
+	out, err := r.Git(ctx, r.Dir, "", "rev-parse", "--verify", "--end-of-options", ref+"^{commit}")
 	if err != nil {
-		return Batch{}, fmt.Errorf("integration: read %s: %w", originMainRef, err)
+		return Batch{}, fmt.Errorf("integration: read %s: %w", ref, err)
 	}
 	b.Base = strings.TrimSpace(out)
 	return r.StartBatch(ctx, b)

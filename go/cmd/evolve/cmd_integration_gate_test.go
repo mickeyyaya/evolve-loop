@@ -292,7 +292,7 @@ func newGateTrain(t *testing.T, files ...string) *gateTrain {
 	admitEnforce(b, 1, 2)
 	b.integrationEnvOf = func(string, time.Time) integrationEnv { return env }
 	b.newEnforceActor = func(r integration.Repo, pool int) integration.Actor {
-		actor, ok := b.productionEnforceActor(r, pool).(integration.EnforceActor)
+		actor, ok := b.productionEnforceActor(r, githubMain, pool).(integration.EnforceActor)
 		if !ok {
 			t.Fatal("productionEnforceActor does not return an EnforceActor")
 		}
@@ -321,7 +321,7 @@ func TestProductionDriver_TheProductionBatcherNamesNoMissingPort(t *testing.T) {
 	t.Parallel()
 	b, _ := driverCoordinator(t)
 	b.integrationEnvOf = func(string, time.Time) integrationEnv { return productionIntegrationEnv(b.cfg.ProjectRoot, time.Now()) }
-	actor, ok := b.productionEnforceActor(integration.Repo{Dir: b.cfg.ProjectRoot, Git: integration.SysGit()}, 7).(integration.EnforceActor)
+	actor, ok := b.productionEnforceActor(integration.Repo{Dir: b.cfg.ProjectRoot, Git: integration.SysGit()}, githubMain, 7).(integration.EnforceActor)
 	if !ok {
 		t.Fatal("productionEnforceActor does not return an EnforceActor")
 	}

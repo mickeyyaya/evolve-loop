@@ -22,6 +22,8 @@ type RolloutError struct {
 	Bar      []BarItem
 }
 
+var ErrEnforceAtLocal = errors.New("integration: the stage enforce is refused at integration.main_source local, because the enforce merger pushes GitHub main")
+
 var ErrDeciderVersion = errors.New("the decider version is unreadable")
 
 func FaultLine(fault error) string {
@@ -216,6 +218,9 @@ func HeldBy(store WaveStore, pool int) (by int, held bool, err error) {
 func (d *Driver) admitStage(stage string) error {
 	if stage != policy.FleetIntegrationEnforce {
 		return nil
+	}
+	if d.Source == policy.MainSourceLocal {
+		return ErrEnforceAtLocal
 	}
 	ready := d.readiness()
 	if !ready.Admits() {

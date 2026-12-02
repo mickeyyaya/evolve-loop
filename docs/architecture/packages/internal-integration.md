@@ -366,3 +366,15 @@ Spec: [local-first-integration](../local-first-integration.md). Plan: [local-fir
   - `evolve integration verify` (slice S4) is the verb that runs it again.
   - The step lines still say "batch PR #N", and N is the batch index.
   - A reference that is a branch shows as a negative number in `landed:` and in a step line.
+
+## The enforce path and the verdict records at the local source (ADR-0177, slice S3e)
+
+Spec: [local-first-s3](../local-first-s3.md), decisions S3-D17 to S3-D21.
+
+- **`Repo.ResolveMain`.** It is the one call that gives the enforce path and the held base the main source. It runs `mainsource.ResolveWith` over `Repo.Git`. A `GitError` with an exit code and no cause reaches the resolver as that exit code. The resolver reads the exit code 1 of `git config` as "no value".
+- **One resolve for each pool.** `productionDriver` calls `Repo.ResolveMain` once. It gives the `Main` to the held base, to `LaneBatcher.Main` and to `PlaneOf(repo, main)`. These consumers never resolve the source again, so a pool keeps the source that it was admitted with (S3-D30). Pinned by `TestPoolAdmittedAtGithubKeepsGithubWhenTheDeclarationFlipsToLocal`.
+- **`LaneBatcher.cut`.** At `local`, it cuts the batch from `refs/heads/main` with `Repo.CutFromRef` and runs no fetch. At `github`, it fetches `origin main` and cuts from `refs/remotes/origin/main`, as before. It reads `LaneBatcher.Main`. Pinned by `TestLaneBatcherCutAtLocalCutsFromTheLocalMainWithNoFetch`.
+- **`PlaneOf`.** At `local`, it returns `SyncCurrent` and runs no git command that talks to a remote. It reads the `Main` that the caller passes. Pinned by `TestPlaneOfAtLocalIsCurrentAndRunsNoRemoteCommand`.
+- **`Driver.Source`.** The loop sets it from the resolver. `admitStage` refuses the stage `enforce` with `ErrEnforceAtLocal` when it is `local`, before the rollout count, because the enforce merger pushes GitHub main. The loop reads that error as a refused enforce and holds the pool. Pinned by `TestEnforceStageAtLocalIsRefused`.
+- **The strong-only read (S3-D20, R-S4.7).** `VerdictRecord.strong` is true for the profiles `batch`, `boundary` and `release`. `LocalCI.Read` returns `Absent` for a sound record of another profile. So `LocalCI.Watch`, `Record`, `RerunRecord` and `LocalPeek.Watch` never take a lane record as a verdict. A run then writes the `batch` record over the lane record. This is the one home of the rule (`TestLocalCIReadsOnlyStrongRecordsAsAVerdict`), and slice S4 uses it.
+- **The lane record (S3-D21).** `WriteLaneRecord` writes a green record with the profile `lane` to `<evolve dir>/local-ci/<commit>.json`. It links the staged file into place, so an existing record stays and the call returns `false`. It refuses a name that is no object id, a record with no tier and a red tier. `publishVerdict` is the one writer of both kinds of record.

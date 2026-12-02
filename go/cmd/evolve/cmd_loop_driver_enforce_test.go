@@ -135,7 +135,7 @@ func TestProductionDriver_AtEnforceADeliveredLaneRecordReachesMainAndThePlaneEqu
 			Repo:    r,
 			Merger:  integration.Merger{CI: greenCI{}, Main: integration.GitMain{Repo: r}},
 			Batcher: integration.LaneBatcher{Repo: r, Composer: integration.Composer{Repo: r, Gate: func(context.Context, string, overlap.Tier) error { return nil }}, Wave: "p7"},
-			Plane:   integration.PlaneOf(r),
+			Plane:   integration.PlaneOf(r, githubMain),
 			Requeue: okPorts{}, Promote: okPorts{}, Briefs: okPorts{},
 		}
 	}

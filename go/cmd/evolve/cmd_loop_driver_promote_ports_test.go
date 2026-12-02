@@ -47,7 +47,7 @@ func newPromoteFixture(t *testing.T) promoteFixture {
 	if err := committedset.WriteRecord(root, committedset.Record{Cycle: promoteCycle, ItemIDs: []string{promoteItem, promoteDeferred}}); err != nil {
 		t.Fatal(err)
 	}
-	built, ok := b.productionEnforceActor(integration.Repo{Dir: root}, 7).(integration.EnforceActor)
+	built, ok := b.productionEnforceActor(integration.Repo{Dir: root}, githubMain, 7).(integration.EnforceActor)
 	if !ok {
 		t.Fatalf("productionEnforceActor did not return an integration.EnforceActor")
 	}
@@ -72,7 +72,7 @@ func newPromoteFixture(t *testing.T) promoteFixture {
 func TestProductionEnforceActor_APromoterIsWiredSoMissingNamesNoPromote(t *testing.T) {
 	t.Parallel()
 	b, _ := driverCoordinator(t)
-	actor, ok := b.productionEnforceActor(integration.Repo{Dir: b.cfg.ProjectRoot}, 7).(integration.EnforceActor)
+	actor, ok := b.productionEnforceActor(integration.Repo{Dir: b.cfg.ProjectRoot}, githubMain, 7).(integration.EnforceActor)
 	if !ok {
 		t.Fatal("productionEnforceActor does not return an EnforceActor")
 	}

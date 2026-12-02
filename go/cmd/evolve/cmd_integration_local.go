@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	localCIDir                   = "local-ci"
+	localCIDir                   = integration.LocalCIDir
 	integrationRecordBranchUsage = "usage: evolve integration record --branch B (--reviewed | --class NAME)"
 	integrationRerunUsage        = "usage: evolve integration rerun [--tip SHA] [--project-root P]"
 )

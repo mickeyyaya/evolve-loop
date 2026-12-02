@@ -47,7 +47,7 @@ func newEjectFixture(t *testing.T) ejectFixture {
 	if err := committedset.WriteRecord(root, committedset.Record{Cycle: ejectCycle, ItemIDs: []string{ejectItem}}); err != nil {
 		t.Fatal(err)
 	}
-	built, ok := b.productionEnforceActor(integration.Repo{Dir: root}, 7).(integration.EnforceActor)
+	built, ok := b.productionEnforceActor(integration.Repo{Dir: root}, githubMain, 7).(integration.EnforceActor)
 	if !ok {
 		t.Fatalf("productionEnforceActor did not return an integration.EnforceActor")
 	}

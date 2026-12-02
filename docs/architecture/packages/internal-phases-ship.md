@@ -562,6 +562,13 @@ The file is `main_red_stop.go`. The design is in [gate-contract-g4-base-red-attr
 - Pinned by `TestLaneShipAtLocalFastForwardsPlaneWithoutPush`, `TestLaneShipAtLocalFailedFastForwardIsAnErrorAndMainStays`, `TestLocalMainFastForwardWaitsForTheShipLockOfThePlane`, `TestHubLandingTakesTheShipLockOfThePlaneOnlyWhenTheRootIsNotThePlane`, `TestTrivialShipAtLocalStaysRefused`, `TestLaneShipAtLocalSkipsTheCatchUpAndComparesWithMain`, `TestLocalSourceReadersCompareWithRefsHeadsMain` and `TestLocalSourceResumeAdmitsAgainstMainWithNoFetch`. The harness fails each test when a `push`, a `fetch` or a ref under `origin` appears in the git calls.
 - `publishWith` maps the result of a push or a publish onto the repair state and the result of the run. `pushWithRepair` and `publishLanding` both call it. Pinned by `TestPublishLandingRecordsTheRepairOutcomeOfThePublish`, `TestRepairResumeUnpushedAtLocalRunsNoRemoteCommand`, `TestReleaseClassAtLocalStillPushes`, `TestHubLandingRefusesAMainThatIsNoLongerLocal` and `TestLocalSourceLandedByIdentityComparesWithRefsHeadsMain`.
 
+## The lane record at the local main source (ADR-0177, slice S3e)
+
+- `publishLanding` calls `Options.writeLaneRecord` after a publish that did not fail, outside a dry run, at the word `local`. It finds the plane with `planeOfMain` and writes the lane record of the landed commit to `.evolve/local-ci` of the plane. The record holds one green tier, `integration.LaneFloorTier`. The ship does not keep the result of each tier of its floor to the landing, so the record names the floor as one tier.
+- A failed write adds a WARN line to the log of the run. It does not fail the landing, because main has moved. A record that exists stays (`WriteLaneRecord` never replaces).
+- A failed fast-forward writes no record. At `github`, no record is written.
+- Pinned by `TestLaneLandingAtLocalWritesALaneRecord`, `TestLaneLandingAtLocalKeepsARecordThatExists`, `TestLaneLandingAtLocalWarnsWhenTheLaneRecordCannotBeWritten`, `TestLaneLandingAtLocalWritesNoLaneRecordWhenTheFastForwardFails` and `TestLaneLandingAtGithubWritesNoLaneRecord`.
+
 ## The manual ship at the local main source (ADR-0177, slice S1)
 
 - `Options.MainSource` holds the word that the caller read from `integration.main_source`. `cmd/evolve` sets it from the hub through `mainsource.Resolve`. An empty word means that the caller read nothing, and the ship then uses the resolved word.

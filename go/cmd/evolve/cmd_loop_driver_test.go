@@ -373,7 +373,7 @@ func TestHeldBase_FetchesTheLivePrivateRefAndLeavesTheTrackingRefAlone(t *testin
 	tracking := strings.TrimSpace(plane.Git("rev-parse", "refs/remotes/origin/main"))
 	repo := integration.Repo{Dir: plane.Dir, Git: integration.SysGit()}
 
-	base, failures := heldBase(context.Background(), repo)
+	base, failures := heldBase(context.Background(), repo, githubMain)
 
 	if base != moved || len(failures) != 0 {
 		t.Fatalf("base = %s failures = %+v, want %s and none", base, failures, moved)
@@ -390,7 +390,7 @@ func TestHeldBase_AFailedFetchIsRecordedAndFallsBackToTheLocalRefs(t *testing.T)
 	plane.Git("remote", "set-url", "origin", filepath.Join(origin.Dir, "gone"))
 	tracking := strings.TrimSpace(plane.Git("rev-parse", "refs/remotes/origin/main"))
 
-	base, failures := heldBase(context.Background(), repo)
+	base, failures := heldBase(context.Background(), repo, githubMain)
 	if base != tracking || len(failures) != 1 || failures[0].Step != "base" {
 		t.Fatalf("base = %s failures = %+v, want the tracking ref and one failure", base, failures)
 	}
@@ -399,13 +399,13 @@ func TestHeldBase_AFailedFetchIsRecordedAndFallsBackToTheLocalRefs(t *testing.T)
 	plane.Git("commit", "-q", "--allow-empty", "-m", "later")
 	plane.Git("update-ref", integration.PrivateMainRef, "HEAD")
 	held := strings.TrimSpace(plane.Git("rev-parse", "HEAD"))
-	if base, _ := heldBase(context.Background(), repo); base != held {
+	if base, _ := heldBase(context.Background(), repo, githubMain); base != held {
 		t.Fatalf("base = %s, want the last held private ref %s", base, held)
 	}
 
 	plane.Git("update-ref", "-d", integration.PrivateMainRef)
 	plane.Git("update-ref", "-d", "refs/remotes/origin/main")
-	if base, failures := heldBase(context.Background(), repo); base != "" || len(failures) != 1 {
+	if base, failures := heldBase(context.Background(), repo, githubMain); base != "" || len(failures) != 1 {
 		t.Fatalf("base = %q failures = %+v, want no base and the fetch failure", base, failures)
 	}
 }

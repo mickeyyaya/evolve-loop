@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/overlap"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
@@ -81,7 +82,7 @@ func (w *laneWorld) actor(ci CI, ports *stubEnforcePorts, sink Publisher) Enforc
 		Repo:    w.repo,
 		Merger:  Merger{CI: ci, Main: GitMain{Repo: w.repo}},
 		Batcher: LaneBatcher{Repo: w.repo, Composer: Composer{Repo: w.repo, Gate: func(context.Context, string, overlap.Tier) error { return nil }}, Wave: "p1"},
-		Plane:   PlaneOf(w.repo),
+		Plane:   PlaneOf(w.repo, mainsource.Main{}),
 		Requeue: ports,
 		Briefs:  ports,
 		Promote: ports,
@@ -359,7 +360,7 @@ func TestPlaneOf_SyncsThePlaneToOrigin(t *testing.T) {
 	other.Git("commit", "-q", "-m", "console")
 	other.Git("push", "-q", "origin", "main")
 
-	out, err := PlaneOf(w.repo).Sync(context.Background())
+	out, err := PlaneOf(w.repo, mainsource.Main{}).Sync(context.Background())
 
 	if err != nil || out != SyncMoved || w.plane.Git("rev-parse", "main") != w.origin.Git("rev-parse", "main") {
 		t.Fatalf("Sync = %v, %v; want moved and equal mains", out, err)

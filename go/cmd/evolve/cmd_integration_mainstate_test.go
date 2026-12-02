@@ -331,7 +331,7 @@ func TestMainStateStepRefusesARecordThatDoesNotCoverThePack(t *testing.T) {
 		"absent": func(*testing.T, *localJourney, string) {},
 		"partial": func(t *testing.T, j *localJourney, head string) {
 			ci := j.env.localCI(integration.Repo{Dir: j.work.Dir, Git: integration.SysGit()}, j.work.Dir, io.Discard)
-			rec := integration.VerdictRecord{Schema: integration.LocalCISchema, Commit: head, Verdict: integration.Green, Tiers: []integration.TierResult{{Name: "repo-contract", Green: true}}}
+			rec := integration.VerdictRecord{Schema: integration.LocalCISchema, Profile: integration.LocalCIProfile, Commit: head, Verdict: integration.Green, Tiers: []integration.TierResult{{Name: "repo-contract", Green: true}}}
 			raw, err := json.Marshal(rec)
 			if err != nil {
 				t.Fatal(err)

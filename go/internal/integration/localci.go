@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/baseattr"
@@ -16,9 +17,13 @@ import (
 const (
 	LocalCISchema   = "evolve.local-ci/1"
 	LocalCIProfile  = "batch"
+	BoundaryProfile = "boundary"
+	ReleaseProfile  = "release"
 	batchRefPrefix  = "refs/evolve/batch/"
 	tierOutputLimit = 4096
 )
+
+var strongProfiles = []string{LocalCIProfile, BoundaryProfile, ReleaseProfile}
 
 var errNoVerdictRecord = errors.New("integration: no verdict record to rerun")
 
@@ -153,6 +158,9 @@ func (c LocalCI) Read(commit string) (VerdictRecord, Coverage, error) {
 	if err := json.Unmarshal(raw, &rec); err != nil || !rec.sound(commit) {
 		return VerdictRecord{}, Absent, fmt.Errorf("integration: the verdict record of %s is not a sound %s record of that commit: %v", commit, LocalCISchema, err)
 	}
+	if !rec.strong() {
+		return VerdictRecord{}, Absent, nil
+	}
 	if matched := c.matchedTiers(rec); matched < len(rec.Tiers) || (rec.Verdict == Green && matched < len(c.Pack)) {
 		rec.Tiers = rec.Tiers[:matched]
 		return rec, Partial, nil
@@ -166,6 +174,10 @@ func (c LocalCI) matchedTiers(rec VerdictRecord) int {
 		matched++
 	}
 	return matched
+}
+
+func (r VerdictRecord) strong() bool {
+	return slices.Contains(strongProfiles, r.Profile)
 }
 
 func (r VerdictRecord) sound(commit string) bool {
@@ -197,19 +209,24 @@ func (c LocalCI) run(ctx context.Context, rec VerdictRecord) (VerdictRecord, err
 }
 
 func (c LocalCI) write(rec VerdictRecord) error {
+	return publishVerdict(c.Dir, rec, os.Rename)
+}
+
+func publishVerdict(dir string, rec VerdictRecord, place func(tmp, dst string) error) error {
 	raw, err := marshalRecord(rec, "", "  ")
 	if err != nil {
 		return fmt.Errorf("integration: encode the verdict record of %s: %w", rec.Commit, err)
 	}
-	if err := os.MkdirAll(c.Dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("integration: create the verdict directory: %w", err)
 	}
-	tmp, err := stageRecord(c.Dir, rec.Commit+"-", append(raw, '\n'))
+	tmp, err := stageRecord(dir, rec.Commit+"-", append(raw, '\n'))
 	if err != nil {
 		return fmt.Errorf("integration: write the verdict record of %s: %w", rec.Commit, err)
 	}
-	if err := os.Rename(tmp, VerdictPath(c.Dir, rec.Commit)); err != nil {
-		_ = os.Remove(tmp)
+	err = place(tmp, VerdictPath(dir, rec.Commit))
+	_ = os.Remove(tmp)
+	if err != nil {
 		return fmt.Errorf("integration: publish the verdict record of %s: %w", rec.Commit, err)
 	}
 	return nil

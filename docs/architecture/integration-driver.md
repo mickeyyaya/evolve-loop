@@ -156,7 +156,7 @@ A resumed lane takes the current pool id. Pool directories sort numerically.
 
 Shadow answers four questions: the order, the overlap, the conflict count and the landed fact. It uses a held base, so a lane that lands during the pool does not hide a conflict.
 
-- **The held base.** At pool start, `git fetch --refmap= origin +refs/heads/main:refs/evolve/integration-main` writes a private ref. The SHA is the `ShadowBase` for the whole pool.
+- **The held base.** At pool start, `git fetch --refmap= origin +refs/heads/main:refs/evolve/integration-main` writes a private ref. The SHA is the `ShadowBase` for the whole pool. At `integration.main_source: local`, the loop copies `refs/heads/main` to the same private ref with `git update-ref` and fetches nothing. The stage `enforce` is refused at `local` with `ErrEnforceAtLocal`, until the enforce merger reads the local main.
   - The empty `--refmap=` is required. Without it, git also updates `refs/remotes/origin/main` as a side effect of the fetch.
   - No write ever touches `refs/remotes/origin/main`. A lane that lands does not move this base.
 - **The compose.** Each flush composes each new member onto the batch chain from `ShadowBase`, in `OrderDeliverables` order. So order, overlap and conflict are real, and a member that landed since is still composed.

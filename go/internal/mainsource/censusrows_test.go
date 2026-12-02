@@ -21,6 +21,11 @@ const (
 	proofCurate     = "TestInboxCurateAtLocalRunsNoGhCommand"
 	proofSweep      = "TestPlanBranchSweepAtLocalRunsNoRemoteCommand"
 
+	proofHeldBase = "TestHeldBaseAtLocalCopiesTheIntegrationMain"
+	proofCut      = "TestLaneBatcherCutAtLocalCutsFromTheLocalMainWithNoFetch"
+	proofPlaneOf  = "TestPlaneOfAtLocalIsCurrentAndRunsNoRemoteCommand"
+	proofEnforce  = "TestEnforceStageAtLocalIsRefused"
+
 	proofRatchetLocal  = "TestRatchetAndCheckpointAtLocalWriteNothingToGitHub"
 	proofCloseoutLocal = "TestCloseoutPublishAtLocalLeavesThePlaneUntouched"
 )
@@ -31,7 +36,7 @@ var readerRows = map[string]censusRow{
 	"cmd/evolve/cmd_code_refresh.go":              {1, "github-path", proofCodeIndex},
 	"cmd/evolve/cmd_loop_boot_refresh.go":         {3, "github-path", proofSync},
 	"cmd/evolve/cmd_loop_dossiers.go":             {1, "github-path", proofCloseoutLocal},
-	"cmd/evolve/cmd_loop_driver.go":               {2, "S3e", ""},
+	"cmd/evolve/cmd_loop_driver.go":               {2, "github-path", proofHeldBase},
 	"cmd/evolve/cmd_loop_wavesync.go":             {2, "github-path", proofSync},
 	"cmd/evolve/cmd_salvage.go":                   {1, "gc", ""},
 	"cmd/evolve/cmd_syncmain.go":                  {4, "github-path", proofSync},
@@ -51,10 +56,10 @@ var readerRows = map[string]censusRow{
 	"internal/gc/worktrees.go":                    {1, "gc", ""},
 	"internal/gctest/gctest.go":                   {1, "gc", ""},
 	"internal/integration/gitmain.go":             {1, "S1", ""},
-	"internal/integration/lanebatcher.go":         {1, "S3e", ""},
+	"internal/integration/lanebatcher.go":         {1, "github-path", proofCut},
 	"internal/integration/mainsync.go":            {3, "S1", ""},
-	"internal/integration/record.go":              {1, "S3e", ""},
-	"internal/integration/sync.go":                {3, "S3e", ""},
+	"internal/integration/record.go":              {1, "github-path", proofCut},
+	"internal/integration/sync.go":                {3, "github-path", proofPlaneOf},
 	"internal/looppreflight/basedivergence.go":    {2, "github-path", proofBase},
 	"internal/gittest/remotespy.go":               {1, "test-fixture", ""},
 	"internal/mainsource/mainsource.go":           {3, "resolver", ""},
@@ -92,9 +97,9 @@ var writerRows = map[string]censusRow{
 	"internal/gittest/remotespy.go":                 {2, "test-fixture", ""},
 	"internal/gctest/gctest.go":                     {1, "not-a-call", ""},
 	"internal/guards/ship.go":                       {1, "not-a-call", ""},
-	"internal/integration/ghci.go":                  {2, "S3e", ""},
-	"internal/integration/gitmain.go":               {1, "S3e", ""},
-	"internal/integration/record.go":                {1, "S3e", ""},
+	"internal/integration/ghci.go":                  {2, "github-path", proofEnforce},
+	"internal/integration/gitmain.go":               {1, "github-path", proofEnforce},
+	"internal/integration/record.go":                {1, "github-path", proofEnforce},
 	"internal/phases/ship/gitops.go":                {1, "release", ""},
 	"internal/phases/ship/landing/landing.go":       {1, "not-a-call", ""},
 	"internal/phases/ship/landing/push.go":          {2, "S3b", ""},

@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
 	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
+	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phases/ship/landing"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
@@ -51,7 +53,22 @@ func resolvedPath(p string) string {
 }
 
 func publishLanding(ctx context.Context, opts *Options, res *RunResult, req landing.PushRequest, in landing.Integration) error {
-	return publishWith(ctx, opts, res, req, func(r landing.PushRequest) (landing.PushResult, error) {
+	err := publishWith(ctx, opts, res, req, func(r landing.PushRequest) (landing.PushResult, error) {
 		return opts.landing().Publish(ctx, r, in)
 	})
+	if err == nil && !opts.DryRun && opts.source == policy.MainSourceLocal {
+		opts.writeLaneRecord(ctx, res, in.Commit)
+	}
+	return err
+}
+
+func (o *Options) writeLaneRecord(ctx context.Context, res *RunResult, commit string) {
+	plane, err := o.planeOfMain(ctx)
+	if err == nil {
+		tier := integration.TierResult{Name: integration.LaneFloorTier, Green: true}
+		_, err = integration.WriteLaneRecord(filepath.Join(paths.EvolveDirOf(plane), integration.LocalCIDir), commit, []integration.TierResult{tier}, o.clock())
+	}
+	if err != nil {
+		res.Logs = append(res.Logs, "[ship] WARN: the lane record of "+commit+" was not written: "+err.Error())
+	}
 }

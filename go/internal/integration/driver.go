@@ -86,6 +86,7 @@ type Driver struct {
 	ShadowBase string
 	Startup    []DriverFailure
 	Stage      func() (string, error)
+	Source     string
 	Clean      func() Readiness
 	Actors     map[string]Actor
 	Epoch      EpochReader

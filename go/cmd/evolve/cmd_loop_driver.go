@@ -14,6 +14,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxmover"
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
 	"github.com/mickeyyaya/evolve-loop/go/internal/loopwave"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
 
@@ -91,7 +92,7 @@ func (b *loopBatchCoordinator) launchDriver(pool int) (run *driverRun, enforceRe
 	if err := d.Check(); err != nil {
 		_ = d.Tick(b.ctx)
 		var refusal *integration.RolloutError
-		return nil, errors.As(err, &refusal)
+		return nil, errors.As(err, &refusal) || errors.Is(err, integration.ErrEnforceAtLocal)
 	}
 	return &driverRun{b: b, run: d.Start(b.ctx, b.driverTickEvery())}, false
 }
@@ -106,12 +107,16 @@ func (b *loopBatchCoordinator) productionDriver(pool int) (*integration.Driver, 
 	}
 	root := b.cfg.ProjectRoot
 	repo := integration.Repo{Dir: root, Git: integration.SysGit()}
+	main, err := repo.ResolveMain(b.ctx)
+	if err != nil {
+		return nil, fmt.Errorf("resolve the source of main: %w", err)
+	}
 	chain := b.chainOf(root)
-	base, startup := heldBase(b.ctx, repo)
+	base, startup := heldBase(b.ctx, repo, main)
 	actor := integration.ShadowActor{
 		Composer: integration.ShadowComposer(repo),
 		Records:  func() integration.RecordSet { return integration.ListRecords(root) },
-		Refresh:  func(ctx context.Context) error { return fetchHeldBase(ctx, repo) },
+		Refresh:  func(ctx context.Context) error { return refreshHeldBase(ctx, repo, main) },
 		Publish:  b.deps.Signals,
 	}
 	return &integration.Driver{
@@ -120,7 +125,8 @@ func (b *loopBatchCoordinator) productionDriver(pool int) (*integration.Driver, 
 		ShadowBase: base,
 		Startup:    startup,
 		Stage:      b.integrationStage,
-		Actors:     integration.StageActors(actor, b.enforceActorOf(repo, pool)),
+		Source:     main.Source,
+		Actors:     integration.StageActors(actor, b.enforceActorOf(repo, main, pool)),
 		Epoch:      b.cfg.Epoch,
 		Clean:      func() integration.Readiness { return b.readinessOf(root, chain) },
 		Store:      integration.SealedWaveStore{Inner: integration.FileWaveStore{Root: root}, Root: root, Chain: chain, Ctx: b.ctx},
@@ -145,14 +151,14 @@ func (b *loopBatchCoordinator) chainOf(root string) integration.ChainPort {
 	return ledgerChain{root: root, signals: b.deps.Signals}
 }
 
-func (b *loopBatchCoordinator) enforceActorOf(repo integration.Repo, pool int) integration.Actor {
+func (b *loopBatchCoordinator) enforceActorOf(repo integration.Repo, main mainsource.Main, pool int) integration.Actor {
 	if b.newEnforceActor != nil {
 		return b.newEnforceActor(repo, pool)
 	}
-	return b.productionEnforceActor(repo, pool)
+	return b.productionEnforceActor(repo, main, pool)
 }
 
-func (b *loopBatchCoordinator) productionEnforceActor(repo integration.Repo, pool int) integration.Actor {
+func (b *loopBatchCoordinator) productionEnforceActor(repo integration.Repo, main mainsource.Main, pool int) integration.Actor {
 	envOf := b.integrationEnvOf
 	if envOf == nil {
 		envOf = productionIntegrationEnv
@@ -168,8 +174,8 @@ func (b *loopBatchCoordinator) productionEnforceActor(repo integration.Repo, poo
 	return integration.EnforceActor{
 		Repo:    repo,
 		Merger:  env.enforceMerger(b.cfg.ProjectRoot, b.stderr),
-		Batcher: integration.LaneBatcher{Repo: ports.Repo, Composer: composer, Wave: "p" + strconv.Itoa(pool)},
-		Plane:   integration.PlaneOf(repo),
+		Batcher: integration.LaneBatcher{Repo: ports.Repo, Main: main, Composer: composer, Wave: "p" + strconv.Itoa(pool)},
+		Plane:   integration.PlaneOf(repo, main),
 		Requeue: inboxmover.Requeuer{Options: inboxOpts},
 		Briefs:  integration.FileBriefStore{Dir: integration.WaveDir(b.cfg.ProjectRoot, strconv.Itoa(pool))},
 		Promote: inboxmover.Promoter{Options: inboxOpts},
@@ -189,21 +195,31 @@ func (b *loopBatchCoordinator) highestCycle(ctx context.Context) (int, error) {
 	return s.HighestCycleNumber(), nil
 }
 
-func fetchHeldBase(ctx context.Context, repo integration.Repo) error {
+func refreshHeldBase(ctx context.Context, repo integration.Repo, main mainsource.Main) error {
 	ctx, cancel := context.WithTimeout(ctx, driverFetchLimit)
 	defer cancel()
+	if main.Source == policy.MainSourceLocal {
+		if _, err := repo.Git(ctx, repo.Dir, "", "update-ref", "--end-of-options", integration.PrivateMainRef, main.Ref); err != nil {
+			return fmt.Errorf("copy main to the held base: %w", err)
+		}
+		return nil
+	}
 	if _, err := repo.Git(ctx, repo.Dir, "", "fetch", "--quiet", "--no-tags", "--refmap=", "origin", heldBaseRefspec); err != nil {
 		return fmt.Errorf("fetch the held base: %w", err)
 	}
 	return nil
 }
 
-func heldBase(ctx context.Context, repo integration.Repo) (string, []integration.DriverFailure) {
+func heldBase(ctx context.Context, repo integration.Repo, main mainsource.Main) (string, []integration.DriverFailure) {
 	var failures []integration.DriverFailure
-	if err := fetchHeldBase(ctx, repo); err != nil {
+	if err := refreshHeldBase(ctx, repo, main); err != nil {
 		failures = append(failures, integration.DriverFailure{Step: stepHeldBase, Error: err.Error(), At: time.Now()})
 	}
-	for _, ref := range []string{integration.PrivateMainRef, "refs/remotes/origin/main"} {
+	refs := []string{integration.PrivateMainRef}
+	if main.Source != policy.MainSourceLocal {
+		refs = append(refs, "refs/remotes/origin/main")
+	}
+	for _, ref := range refs {
 		out, err := repo.Git(ctx, repo.Dir, "", "rev-parse", "--verify", "--quiet", "--end-of-options", ref+"^{commit}")
 		if err == nil {
 			return strings.TrimSpace(out), failures
