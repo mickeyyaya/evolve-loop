@@ -949,3 +949,5 @@
 ./internal/itemgatereview
 # experiment - the pure assignment of a unit to an arm and the resolved policy with its config hash (loop eval slice P0b).
 ./internal/experiment
+# harnessversion - the version of the committed judge code that each cycle stamps into its run record (loop eval slice P0c).
+./internal/harnessversion

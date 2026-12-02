@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-const cliVersionsFile = "cli-versions.json"
+const cliVersionsFile = VersionCacheFile
 
 func writeCLIVersions(t *testing.T, evolveDir string, versions map[string]string) {
 	t.Helper()

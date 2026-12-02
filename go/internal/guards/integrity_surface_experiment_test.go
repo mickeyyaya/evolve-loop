@@ -22,6 +22,23 @@ func TestProtectedSurface_TheExperimentPackageIsAnAuditVerdictEntry(t *testing.T
 	}
 }
 
+func TestProtectedSurface_TheHarnessVersionPackageIsAnAuditVerdictEntry(t *testing.T) {
+	for _, path := range []string{
+		"go/internal/harnessversion/harnessversion.go",
+		"go/internal/harnessversion/harnessversion_test.go",
+	} {
+		if !IsProtectedSurface(path) {
+			t.Errorf("%s must be on the protected surface from its first commit", path)
+		}
+		if got := ClassOf(path); got != AuditVerdictGuarantee {
+			t.Errorf("ClassOf(%s) = %q, want %q", path, got, AuditVerdictGuarantee)
+		}
+	}
+	if IsProtectedSurface("go/internal/harnessversionx/other.go") {
+		t.Error("the harness version fragment must not match a package with a longer name")
+	}
+}
+
 func TestProtectedSurface_TheRegistrationRecordAndItsCheckArePolicyEntries(t *testing.T) {
 	for _, path := range []string{
 		".evolve/experiments-registry.json",

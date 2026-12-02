@@ -268,6 +268,26 @@ func TestWriteLiveWidth_RoundTripsThroughCurrent(t *testing.T) {
 	}
 }
 
+func TestReadLiveWidth_ReadsTheNamedFileAndNotTheEnvironment(t *testing.T) {
+	aliveAs(t, true, 4242)
+	t.Setenv(ipcenv.FleetLiveWidthKey, filepath.Join(t.TempDir(), "other.json"))
+	dir := t.TempDir()
+	path := filepath.Join(dir, LiveWidthFile)
+	if err := WriteLiveWidth(path, 4242, 3); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := ReadLiveWidth(path); !ok || got != 3 {
+		t.Errorf("ReadLiveWidth = %d %v, want 3 true", got, ok)
+	}
+	aliveAs(t, false, 4242)
+	if got, ok := ReadLiveWidth(path); ok {
+		t.Errorf("a dead writer must read as absent, got %d", got)
+	}
+	if _, ok := ReadLiveWidth(filepath.Join(dir, "missing.json")); ok {
+		t.Error("a missing file must read as absent")
+	}
+}
+
 func TestWriteLiveWidth_AnUnwritablePathIsAnError(t *testing.T) {
 	blocker := filepath.Join(t.TempDir(), "file")
 	if err := os.WriteFile(blocker, nil, 0o644); err != nil {

@@ -22,7 +22,7 @@ type versionChanges struct {
 
 func classifyVersionChanges(evolveDir string, prev, current map[string]string) versionChanges {
 	records, err := cliupdate.LoadRecords(evolveDir)
-	records = recordedSinceBaseline(records, filepath.Join(evolveDir, "cli-versions.json"))
+	records = recordedSinceBaseline(records, filepath.Join(evolveDir, VersionCacheFile))
 	out := versionChanges{recordErr: err}
 	for bin, cur := range current {
 		was, had := prev[bin]

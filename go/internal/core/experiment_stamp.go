@@ -10,23 +10,29 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/cyclestate"
 )
 
-func ExperimentStampFromWorkspace(workspace string) ([]cyclestate.ExperimentArm, string) {
+type ExperimentStamp struct {
+	Arms           []cyclestate.ExperimentArm
+	ConfigHash     string
+	HarnessVersion string
+}
+
+func ExperimentStampFromWorkspace(workspace string) ExperimentStamp {
 	if workspace == "" {
-		return nil, ""
+		return ExperimentStamp{}
 	}
 	path := filepath.Join(workspace, RunStateFile)
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, ""
+		return ExperimentStamp{}
 	}
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "[core] WARN experiment stamp: read %s: %v (the row is written without arms and config_hash)\n", path, err)
-		return nil, ""
+		fmt.Fprintf(os.Stderr, "[core] WARN experiment stamp: read %s: %v (the row is written without arms, config_hash and harness_version)\n", path, err)
+		return ExperimentStamp{}
 	}
 	var record CycleState
 	if err := json.Unmarshal(raw, &record); err != nil {
-		fmt.Fprintf(os.Stderr, "[core] WARN experiment stamp: parse %s: %v (the row is written without arms and config_hash)\n", path, err)
-		return nil, ""
+		fmt.Fprintf(os.Stderr, "[core] WARN experiment stamp: parse %s: %v (the row is written without arms, config_hash and harness_version)\n", path, err)
+		return ExperimentStamp{}
 	}
-	return record.Experiments, record.ConfigHash
+	return ExperimentStamp{Arms: record.Experiments, ConfigHash: record.ConfigHash, HarnessVersion: record.HarnessVersion}
 }

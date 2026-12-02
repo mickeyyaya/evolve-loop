@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -52,6 +53,14 @@ func captureVersionInventory(bins []string) map[string]string {
 		}
 	}
 	return inv
+}
+
+const VersionCacheFile = "cli-versions.json"
+
+func CachedCLIVersion(evolveDir, binary string) (string, bool) {
+	versions, err := loadVersionCache(filepath.Join(evolveDir, VersionCacheFile))
+	version := versions[binary]
+	return version, err == nil && version != ""
 }
 
 func loadVersionCache(path string) (map[string]string, error) {

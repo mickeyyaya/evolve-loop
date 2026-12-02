@@ -60,6 +60,14 @@ type ExperimentArm struct {
 	Arm        string `json:"arm"`
 }
 
+type Covariates struct {
+	LoadAvg1    *float64 `json:"load_avg_1,omitempty"`
+	LiveWidth   *int     `json:"live_width,omitempty"`
+	SizeClass   string   `json:"size_class,omitempty"`
+	CLIVersion  string   `json:"cli_version,omitempty"`
+	ServedModel string   `json:"served_model,omitempty"`
+}
+
 type CycleState struct {
 	FinalVerdict                    string         `json:"final_verdict,omitempty"`
 	GoalHash                        string         `json:"goal_hash,omitempty"`
@@ -101,6 +109,9 @@ type CycleState struct {
 
 	Experiments []ExperimentArm `json:"experiments,omitempty"`
 	ConfigHash  string          `json:"config_hash,omitempty"`
+
+	HarnessVersion string      `json:"harness_version,omitempty"`
+	Covariates     *Covariates `json:"covariates,omitempty"`
 }
 
 type CarryChain struct {

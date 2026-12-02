@@ -172,7 +172,7 @@ func checkCLIVersionDrift(o resolved) CheckResult {
 		return CheckResult{Name: name, Level: LevelPass, Message: "no CLI version inventory"}
 	}
 
-	cachePath := filepath.Join(o.evolveDir, "cli-versions.json")
+	cachePath := filepath.Join(o.evolveDir, VersionCacheFile)
 	prev, _ := loadVersionCache(cachePath)
 	changes := classifyVersionChanges(o.evolveDir, prev, current)
 

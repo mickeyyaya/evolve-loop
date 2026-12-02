@@ -239,6 +239,7 @@ Each Go package directory has one page. The page holds what the code cannot say:
 | `internal/cloudlaunch` | the typed outcome of a cloud session launch and the repository checks before it | [internal-cloudlaunch.md](internal-cloudlaunch.md) |
 | `internal/llmcalls` | the model-try ledger and its performance index | [internal-llmcalls.md](internal-llmcalls.md) |
 | `internal/experiment` | the pure assignment of a unit to an arm, the resolved policy of the unit and its config hash | [internal-experiment.md](internal-experiment.md) |
+| `internal/harnessversion` | the version of the judge surface of the loop eval | [internal-harnessversion.md](internal-harnessversion.md) |
 | `internal/core/failurediag` | the phase failure sidecar and the delivery-failure classifier | [internal-core-failurediag.md](internal-core-failurediag.md) |
 | `internal/releaseconsistency` | the version-marker consistency check of a release | [internal-releaseconsistency.md](internal-releaseconsistency.md) |
 | `internal/adapters/flock` | the blocking and non-blocking file-lock primitives | [internal-adapters-flock.md](internal-adapters-flock.md) |

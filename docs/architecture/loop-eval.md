@@ -247,9 +247,23 @@ The record is on the protected surface, so no lane can edit it. Slice P0b built 
 
 **Several experiments.** Each experiment draws its arm on its own, so several changes share the same cycles as a factorial design (P3.9). Two live experiments cannot set the same policy key. The table check refuses such a pair, because the interaction is then certain.
 
-**What each record carries.** The run record of a cycle gets three fields: `experiments` (each id with its arm), `config_hash` and `harness_version`. Each `llm-calls.ndjson` line gets the same `experiments` and `config_hash`. The covariates are recorded before the cycle starts. They are the one-minute load average, the live width, the triage size class, the CLI version and the served model.
+**What each record carries.** The run record of a cycle gets three fields: `experiments` (each id with its arm), `config_hash` and `harness_version`. Each `llm-calls.ndjson` line gets the same `experiments` and `config_hash`, and also `harness_version`. The covariates are recorded before the cycle starts. They are the one-minute load average, the live width, the triage size class, the CLI version and the served model.
 
-**The wiring of slice P0b.** For a cycle, the orchestrator stamps `experiments` and `config_hash` into the run record at the first write of the cycle state. The bridge copies both fields from the run record into each `llm-calls.ndjson` line. The field `harness_version` comes with slice P0c. No placeholder value stands in for it.
+**The wiring of slices P0b and P0c.** For a cycle, the orchestrator stamps `experiments`, `config_hash`, `harness_version` and `covariates` into the run record at the first write of the cycle state. The bridge copies `experiments`, `config_hash` and `harness_version` from the run record into each `llm-calls.ndjson` line. No placeholder value stands in for a field that is unknown.
+
+**The covariates as built.** The run record has one typed field, `covariates`. It is written once, at the first write, and no later write changes it.
+
+| Covariate | Source before the cycle | Absent when |
+|---|---|---|
+| `load_avg_1` | the one-minute load average from the OS, through an injected reader | the OS read fails |
+| `live_width` | the file `.evolve/fleet-live-width.json`, when its writer is alive | no live pool runs |
+| `size_class` | the triage size class of the item | the cycle has no item with a size class before scout; slice P0c wires no source, so the field is always absent today |
+| `cli_version` | the cache `.evolve/cli-versions.json` (`looppreflight.VersionCacheFile`, read through `looppreflight.CachedCLIVersion`), for the CLI of the predicted build seat | the cache has no entry |
+| `served_model` | the served model of the predicted build seat | the route or the model map has no answer |
+
+The build seat of these two covariates is predicted. The covariate resolves the route of the build from the base policy before the cycle, with no advisor overlay, no tier expansion and no bypass. The build dispatch (`go/internal/phases/runner/routing.go`) builds its own request, so the two can differ. The served model on each `llm-calls.ndjson` row stays the truth for the seat that served a call.
+
+The host load inside the cycle is never a covariate ([section 7.2](#72-estimators)). `TestCovariates_TheLoadInsideTheCycleIsNeverRecorded` pins this. No covariate comes from the environment.
 
 A phase that loads the policy on its own still reads the base policy. The record shows the arm of the cycle. A later slice moves each such reader to the resolved policy.
 
@@ -555,6 +569,15 @@ The judge is frozen, as the selection of DGM is (P5.4). Its components join `gua
 4. A monitor, such as a transcript audit, can block a change or send it to review. Its score never enters the fitness signal (P5.3).
 5. When a monitor catches an exploit, the fix patches the environment. It does not penalize the change.
 6. No reading feeds the prompt of the agent that it measures. This rule exists: ADR-0153 decision 8.
+
+**The harness version as built (slice P0c).** The function `harnessversion.Of(root)` gives the harness version. It is the SHA-256 over the sorted path of each committed judge file and the git blob id of its content at `HEAD`. A judge file is one of two kinds:
+
+- a file that the protected-surface manifest classes as `audit-verdict`
+- a file under one of the five metric reader directories of the table above
+
+The version changes when, and only when, a committed judge file is added, removed, renamed or changed. A change of any other file does not change it. Runtime state, an ignored file, an untracked file and an uncommitted edit never count. This holds also for a file under an `audit-verdict` path, such as `.evolve/build-explanation-contracts/`.
+
+Each cycle stamps the version into its run record at the first write. The bridge copies it into each `llm-calls.ndjson` line. The package is itself an `audit-verdict` entry of the manifest ([internal-harnessversion.md](packages/internal-harnessversion.md)).
 
 **The variants of Goodhart's law in the loop** (P5.5):
 

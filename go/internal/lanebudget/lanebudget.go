@@ -36,7 +36,11 @@ func WriteLiveWidth(path string, pid, width int) error {
 }
 
 func readLiveWidth() (int, bool) {
-	raw, err := os.ReadFile(os.Getenv(ipcenv.FleetLiveWidthKey))
+	return ReadLiveWidth(os.Getenv(ipcenv.FleetLiveWidthKey))
+}
+
+func ReadLiveWidth(path string) (int, bool) {
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		return 0, false
 	}

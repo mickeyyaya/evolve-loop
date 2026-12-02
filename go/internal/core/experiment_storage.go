@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/cyclestate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/experiment"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
@@ -20,10 +21,16 @@ func (e armValuesNotWiredError) Error() string {
 	return fmt.Sprintf("a live experiment row %q with unit cycle is refused: no phase reads the arm values yet (open slice %s)", e.row, e.slice)
 }
 
+type StampSources struct {
+	Covariates     func(cycleID int) cyclestate.Covariates
+	HarnessVersion func() (string, error)
+}
+
 type experimentStorage struct {
 	Storage
 	base       policy.Policy
 	policyPath string
+	sources    StampSources
 }
 
 type experimentUpdaterStorage struct {
@@ -35,9 +42,9 @@ func (s experimentUpdaterStorage) UpdateState(ctx context.Context, mutate func(*
 	return s.updater.UpdateState(ctx, mutate)
 }
 
-func WithExperiments(base policy.Policy, policyPath string) Option {
+func WithExperiments(base policy.Policy, policyPath string, sources StampSources) Option {
 	return func(o *Orchestrator) {
-		wrapped := experimentStorage{Storage: o.storage, base: base, policyPath: policyPath}
+		wrapped := experimentStorage{Storage: o.storage, base: base, policyPath: policyPath, sources: sources}
 		if updater, ok := o.storage.(StateUpdater); ok {
 			o.storage = experimentUpdaterStorage{experimentStorage: wrapped, updater: updater}
 			return
@@ -67,10 +74,31 @@ func (s experimentStorage) stamp(cs CycleState) (CycleState, error) {
 	if err != nil {
 		return cs, err
 	}
+	version, err := s.harnessVersion()
+	if err != nil {
+		return cs, err
+	}
 	if err := policy.RegisterExperiments(s.policyPath, s.base.Experiments); err != nil {
 		return cs, err
 	}
 	cs.Experiments = resolved.Arms
 	cs.ConfigHash = resolved.ConfigHash
+	cs.HarnessVersion = version
+	cs.Covariates = s.covariates(cs.CycleID)
 	return cs, nil
+}
+
+func (s experimentStorage) harnessVersion() (string, error) {
+	if s.sources.HarnessVersion == nil {
+		return "", nil
+	}
+	return s.sources.HarnessVersion()
+}
+
+func (s experimentStorage) covariates(cycleID int) *cyclestate.Covariates {
+	if s.sources.Covariates == nil {
+		return nil
+	}
+	read := s.sources.Covariates(cycleID)
+	return &read
 }

@@ -22,16 +22,24 @@
 
 ## Wiring
 
-- **The cycle.** `core.WithExperiments(policy, policyPath)` wraps the storage of the orchestrator.
+- **The cycle.** `core.WithExperiments(policy, policyPath, sources)` wraps the storage of the orchestrator. `sources` is a `core.StampSources` with two injected readers: `Covariates` and `HarnessVersion`.
   - The wrapper acts on the first write of the cycle state of a cycle. That write has a cycle id above 0 and no `config_hash`. The wrapper resolves the policy for the unit id `strconv.Itoa(cycleID)`.
   - It refuses a live row whose `unit` is `cycle`, with an error that names the open slice `eval-p0b2-arm-values-reach-each-phase`. No phase reads the arm values yet, so a record of an arm is false (`TestExperimentStorage_ALiveCycleRowIsRefusedUntilTheArmValuesReachThePhases`). Remove this refusal when the readers use the resolved policy.
   - It stamps `experiments` (each id with its arm) and `config_hash` into the run record `run.json`. With no cycle row, the stamp has no arm and the hash of the base policy.
+  - In the same write, it stamps `harness_version` ([internal-harnessversion.md](internal-harnessversion.md)) and `covariates` (slice P0c). It reads each source once, at the first write. A later write never reads them again (`TestCycleStart_RecordsTheCovariatesBeforeTheFirstPhase`, `TestCovariates_TheLoadInsideTheCycleIsNeverRecorded`). A source that is not set writes no field. A harness version that cannot be computed fails the write (`TestRunRecord_AHarnessVersionThatCannotBeComputedFailsTheWrite`).
   - It registers the analysis fields of each row ([internal-policy.md](internal-policy.md#the-freeze-of-the-analysis-fields)).
   - It keeps the `StateUpdater` of the inner storage.
   - `TestRunRecord_CarriesTheConfigHashAndRegistersTheRows` pins the stamp. `TestExperiments_AreWiredIntoTheCycleOrchestrator` pins that `wireOrchestratorDeps` passes the option.
 - **Why a wrapper.** The cycle-start code is on the protected surface and slice P0b has no approval to edit it. The wrapper sits in a new file of `internal/core` and needs no edit there. A later slice can move the call into `newCycleRun` and delete the wrapper.
 - **The `llm-calls.ndjson` line.** `core.ExperimentStampFromWorkspace` reads `experiments` and `config_hash` from `run.json` of the workspace. The bridge copies both fields into each row it writes (`TestLLMCallRow_CarriesTheArmsAndTheConfigHash`). A workspace with no run record or no stamp gives a row with neither field. An unreadable or malformed run record prints a WARN and gives the same row.
-- **`harness_version`.** The run record and the row do not carry `harness_version` yet. Slice P0c adds it. No placeholder value is written.
+- **`harness_version`.** The stamp reader also gives `harness_version` from the run record, and the bridge writes it on each row (`TestLLMCallRow_CarriesTheHarnessVersion`, `TestRunRecord_CarriesTheHarnessVersion`). A run record with no version gives a row with no version. No placeholder value is written.
+- **The covariates.** The run record holds the covariates only. The row does not copy them. `cmd/evolve/experiments_wiring.go` builds the sources. It reads these values:
+  - the load, from the OS reader of `internal/hostpressure`
+  - the live width, from `.evolve/fleet-live-width.json`
+  - the CLI version, from `.evolve/cli-versions.json`
+  - the served model, from `bridgechain.ServedModel` for the routed build seat
+
+  The triage size class has no source before scout, so it stays absent.
 
 ## Invariants
 

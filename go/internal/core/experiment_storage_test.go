@@ -27,7 +27,13 @@ func cycleExperimentRow(id string) policy.Experiment {
 }
 
 func experimentOrchestrator(storage Storage, base policy.Policy, policyPath string) *Orchestrator {
-	return NewOrchestrator(storage, nil, nil, WithExperiments(base, policyPath))
+	return NewOrchestrator(storage, nil, nil, WithExperiments(base, policyPath, StampSources{}))
+}
+
+func stampedOrchestrator(t *testing.T, storage Storage, sources StampSources) *Orchestrator {
+	t.Helper()
+	policyPath := filepath.Join(t.TempDir(), "policy.json")
+	return NewOrchestrator(storage, nil, nil, WithExperiments(policy.Policy{}, policyPath, sources))
 }
 
 func landingExperimentRow(id string) policy.Experiment {
@@ -70,7 +76,10 @@ func TestRunRecord_CarriesTheConfigHashAndRegistersTheRows(t *testing.T) {
 		t.Fatalf("the run record has no config_hash field: %s", raw)
 	}
 	if _, ok := fields["harness_version"]; ok {
-		t.Fatal("harness_version comes with slice P0c: no placeholder may be written")
+		t.Fatal("a cycle with no harness version source must write no placeholder")
+	}
+	if _, ok := fields["covariates"]; ok {
+		t.Fatal("a cycle with no covariate source must write no covariates")
 	}
 	if _, err := os.Stat(filepath.Join(filepath.Dir(policyPath), policy.ExperimentRegistryFile)); err != nil {
 		t.Fatalf("the first assignment must write the registration record: %v", err)
@@ -115,6 +124,29 @@ func TestExperimentStorage_ARefusedRegistrationFailsTheWrite(t *testing.T) {
 	}
 	if len(fs.cycleStateLog) != 0 {
 		t.Fatal("a refused registration must not write the run record")
+	}
+}
+
+func TestExperimentStorage_AFailingHarnessVersionRegistersNoRow(t *testing.T) {
+	t.Parallel()
+	policyPath := filepath.Join(t.TempDir(), "policy.json")
+	base := policy.Policy{Experiments: []policy.Experiment{landingExperimentRow("unregistered")}}
+	versionErr := errors.New("judge unreadable")
+	sources := StampSources{HarnessVersion: func() (string, error) { return "", versionErr }}
+	fs := &fakeStorage{}
+	o := NewOrchestrator(fs, nil, nil, WithExperiments(base, policyPath, sources))
+
+	err := o.storage.WriteCycleState(context.Background(), CycleState{CycleID: 6})
+
+	if !errors.Is(err, versionErr) {
+		t.Fatalf("got %v, want the version error", err)
+	}
+	if len(fs.cycleStateLog) != 0 {
+		t.Fatal("a failed version must not write the run record")
+	}
+	registry := filepath.Join(filepath.Dir(policyPath), policy.ExperimentRegistryFile)
+	if _, statErr := os.Stat(registry); !errors.Is(statErr, os.ErrNotExist) {
+		t.Fatalf("the registry must not exist after a failed version: stat err = %v", statErr)
 	}
 }
 

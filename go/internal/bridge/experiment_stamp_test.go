@@ -41,6 +41,22 @@ func TestLLMCallRow_CarriesTheArmsAndTheConfigHash(t *testing.T) {
 	}
 }
 
+func TestLLMCallRow_CarriesTheHarnessVersion(t *testing.T) {
+	t.Parallel()
+	ws := t.TempDir()
+	writeRunRecord(t, ws, cyclestate.CycleState{CycleID: 9, RunID: "run-9", ConfigHash: "abc123", HarnessVersion: "hv-judge-1"})
+	e := newTestEngine(Deps{Stderr: new(strings.Builder)})
+	start := time.Date(2026, 12, 2, 1, 0, 0, 0, time.UTC)
+	req := core.BridgeRequest{CLI: "codex", Agent: "build", Cycle: 9, RunID: "run-9", Workspace: ws}
+
+	e.recordModelAttempt(req, "auto", ExitOK, start, start.Add(time.Second), modelDispatch{}, "", &core.BridgeResponse{})
+
+	row := lastLedgerRecord(t, ws)
+	if row.HarnessVersion != "hv-judge-1" || row.ConfigHash != "abc123" {
+		t.Fatalf("row carries harness_version %q config_hash %q, want hv-judge-1 abc123", row.HarnessVersion, row.ConfigHash)
+	}
+}
+
 func TestLLMCallRow_NoRunRecordOrAnUnstampedOneAddsNoFields(t *testing.T) {
 	t.Parallel()
 	e := newTestEngine(Deps{Stderr: new(strings.Builder)})
@@ -54,8 +70,8 @@ func TestLLMCallRow_NoRunRecordOrAnUnstampedOneAddsNoFields(t *testing.T) {
 
 	for _, ws := range []string{bare, unstamped} {
 		row := lastLedgerRecord(t, ws)
-		if row.Experiments != nil || row.ConfigHash != "" {
-			t.Fatalf("%s: row carries %+v %q with no stamp in the run record", ws, row.Experiments, row.ConfigHash)
+		if row.Experiments != nil || row.ConfigHash != "" || row.HarnessVersion != "" {
+			t.Fatalf("%s: row carries %+v %q %q with no stamp in the run record", ws, row.Experiments, row.ConfigHash, row.HarnessVersion)
 		}
 	}
 }

@@ -99,6 +99,8 @@ type Record struct {
 
 	Experiments []cyclestate.ExperimentArm `json:"experiments,omitempty"`
 	ConfigHash  string                     `json:"config_hash,omitempty"`
+
+	HarnessVersion string `json:"harness_version,omitempty"`
 }
 
 func (r Record) ModelIdentity() (model, source string) {

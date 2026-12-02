@@ -40,6 +40,8 @@ var legacyCycleStateKeys = []string{
 var additiveCycleStateKeys = []string{
 	"experiments",
 	"config_hash",
+	"harness_version",
+	"covariates",
 	"run_id",
 	"worktree_base_sha",
 	"audit_fail_reasons",

@@ -176,7 +176,8 @@ func attributeToRequest(rec *llmcalls.Record, req core.BridgeRequest, attempt in
 	rec.RunID = req.RunID
 	rec.Profile = req.Profile
 	rec.Purpose = attemptPurpose(req, attempt)
-	rec.Experiments, rec.ConfigHash = core.ExperimentStampFromWorkspace(req.Workspace)
+	stamp := core.ExperimentStampFromWorkspace(req.Workspace)
+	rec.Experiments, rec.ConfigHash, rec.HarnessVersion = stamp.Arms, stamp.ConfigHash, stamp.HarnessVersion
 }
 
 func attemptPurpose(req core.BridgeRequest, attempt int) string {
