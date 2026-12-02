@@ -238,6 +238,20 @@ func TestCapReviewer_WarnsOnFilelessCards(t *testing.T) {
 	}
 }
 
+func TestCapReviewer_AnEmptyTopNCompanionHidesTheProseCardsFromTheClamp(t *testing.T) {
+	ws := writeTriageWorkspace(t, cardFilesReport)
+	if err := os.WriteFile(filepath.Join(ws, TriageDecisionName()), []byte(`{"top_n":[]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var logs []string
+	r := newTestReviewer(config.StageEnforce, nil, nil)
+	r.logf = func(f string, a ...any) { logs = append(logs, fmt.Sprintf(f, a...)) }
+	r.Review(context.Background(), reviewIn(ws))
+	if joined := strings.Join(logs, "\n"); strings.Contains(joined, "surface-verdict-conflict-in-audit-classify") {
+		t.Errorf("Review logged %q, want no file-less card warning for a routed cycle with an empty top_n", joined)
+	}
+}
+
 func TestDeclaredFilesNeverInflateFloorCount(t *testing.T) {
 	pkgs := []string{"core", "bridge", "guards", "triagecap"}
 	const companion = "/nonexistent/companion.json"

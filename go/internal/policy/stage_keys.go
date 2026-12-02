@@ -176,6 +176,8 @@ var stageReaders = map[string]stageReader{
 	"workflow.cycle_spend.stage":                 plainStage(func(p Policy) string { return p.WorkflowConfig().CycleSpend.Stage.String() }),
 	"workflow.builder_selfcheck.stage":           plainStage(func(p Policy) string { return p.WorkflowConfig().BuilderSelfCheck.Stage.String() }),
 	"workflow.supersede.stage":                   plainStage(func(p Policy) string { return p.WorkflowConfig().Supersede.Stage.String() }),
+	"workflow.item_gate.spec.stage":              plainStage(func(p Policy) string { return stageWord(p.WorkflowConfig().ItemGate.SpecStage) }),
+	"workflow.item_gate.size.stage":              plainStage(func(p Policy) string { return stageWord(p.WorkflowConfig().ItemGate.SizeStage) }),
 	"swarm.stage":                                plainStage(func(p Policy) string { return p.SwarmConfig().Stage }),
 	"failure_disposition.stage":                  plainStage(func(p Policy) string { return p.FailureDispositionConfig().Stage }),
 	"merge_gate.stage":                           plainStage(func(p Policy) string { return p.MergeGateConfig().Stage }),

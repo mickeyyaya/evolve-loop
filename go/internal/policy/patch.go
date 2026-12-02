@@ -77,7 +77,7 @@ func (i *IsolationPolicy) validate() error {
 }
 
 func (w *WorkflowPolicy) validate() error {
-	for _, check := range []func() error{w.validateRetryLadder, w.validateRepair, w.validateCycleSpend, w.validateBlockerAttribution, w.validateBuilderSelfCheck, w.validateSupersede} {
+	for _, check := range []func() error{w.validateRetryLadder, w.validateRepair, w.validateCycleSpend, w.validateBlockerAttribution, w.validateBuilderSelfCheck, w.validateSupersede, w.validateItemGate} {
 		if err := check(); err != nil {
 			return err
 		}

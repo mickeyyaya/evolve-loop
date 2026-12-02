@@ -35,6 +35,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/guards"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxbatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxmover"
+	"github.com/mickeyyaya/evolve-loop/go/internal/itemgatereview"
 	"github.com/mickeyyaya/evolve-loop/go/internal/kbgraph"
 	"github.com/mickeyyaya/evolve-loop/go/internal/landedclaim"
 	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
@@ -436,6 +437,8 @@ type orchDeps struct {
 	RoutingErr       error
 	CatalogRefresher func(context.Context) error
 	Main             mainsource.Main
+
+	TriageReviewers []core.DeliverableReviewer
 }
 
 func refuseDeps(d orchDeps, verb string, stderr io.Writer) (int, bool) {
@@ -677,13 +680,9 @@ func wireOrchestratorDeps(projectRoot, evolveDir string, console io.Writer, run 
 		contractVerifier = rev
 		reviewers = append(reviewers, rev)
 	}
-	if cfg.TriageCapGate != config.StageOff {
-		reviewers = append(reviewers, triagecap.NewReviewer(cfg.TriageCapGate))
-	}
-	if cfg.TopNGate != config.StageOff {
-		reviewers = append(reviewers, topngate.NewReviewer(cfg.TopNGate))
-	}
-	reviewers = append(reviewers, wireHandoffJudge(core.NewHandoffReviewer(pol.HandoffConfig(), handoffReviewCheck), judgeDeps{walked: walked, router: cliRouter, vendors: pol.CatalogConfig().AllowedFamilies, signals: signals}))
+	handoffJudge := wireHandoffJudge(core.NewHandoffReviewer(pol.HandoffConfig(), handoffReviewCheck), judgeDeps{walked: walked, router: cliRouter, vendors: pol.CatalogConfig().AllowedFamilies, signals: signals})
+	triageChain := triageReviewers(cfg, handoffJudge, wfCfg.ItemGate)
+	reviewers = append(reviewers, triageChain...)
 	if len(reviewers) > 0 {
 		opts = append(opts, core.WithReviewer(core.ChainReviewers(reviewers...)))
 	}
@@ -727,7 +726,19 @@ func wireOrchestratorDeps(projectRoot, evolveDir string, console io.Writer, run 
 		Router:           cliRouter,
 		CatalogRefresher: catalogRefresher,
 		Main:             main,
+		TriageReviewers:  triageChain,
 	}
+}
+
+func triageReviewers(cfg config.RoutingConfig, handoffJudge core.DeliverableReviewer, gate policy.ItemGateConfig) []core.DeliverableReviewer {
+	var reviewers []core.DeliverableReviewer
+	if cfg.TriageCapGate != config.StageOff {
+		reviewers = append(reviewers, triagecap.NewReviewer(cfg.TriageCapGate))
+	}
+	if cfg.TopNGate != config.StageOff {
+		reviewers = append(reviewers, topngate.NewReviewer(cfg.TopNGate))
+	}
+	return append(reviewers, handoffJudge, itemgatereview.NewReviewer(itemgatereview.Config{SpecStage: gate.SpecStage, SizeStage: gate.SizeStage, MaxFiles: gate.MaxFiles}))
 }
 
 func stopReviewRecorder(ld core.Ledger) func(cycle int, phase, action, reason string) {

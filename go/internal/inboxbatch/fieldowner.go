@@ -104,6 +104,7 @@ var fieldRoles = map[string]FieldRole{
 	"files":          curated(ListValue),
 	"deps":           curated(ListValue),
 	"connects_to":    curated(ListValue),
+	"interface":      curated(ListValue),
 
 	RouteField:                  loopStamp,
 	RoutedReasonField:           loopStamp,

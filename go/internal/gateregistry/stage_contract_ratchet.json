@@ -1209,6 +1209,80 @@
         "window_cycles": 0,
         "max_false_stop_pct": 0
       }
+    },
+    {
+      "key": "workflow.item_gate.spec.stage",
+      "rules": [
+        "no-registry-entry",
+        "string-typed-stage",
+        "no-signal",
+        "signal-unregistered",
+        "no-emit-site",
+        "no-would-fields",
+        "would-field-missing"
+      ],
+      "signal": "TRIAGE_SPEC_GATE",
+      "fields": [
+        "stage",
+        "item",
+        "would_send_back",
+        "sent_back",
+        "reasons",
+        "item_found",
+        "acceptance_lines",
+        "interface_entries"
+      ],
+      "emit_sites": [
+        {
+          "path": "internal/itemgatereview/signals.go",
+          "func": "emitSpecDecision",
+          "ref": "CodeSpecGate"
+        }
+      ],
+      "promotion": {
+        "max_escapes": 0,
+        "max_false_stops": 0,
+        "min_decisions": 0,
+        "window_cycles": 0,
+        "max_false_stop_pct": 0
+      }
+    },
+    {
+      "key": "workflow.item_gate.size.stage",
+      "rules": [
+        "no-registry-entry",
+        "string-typed-stage",
+        "no-signal",
+        "signal-unregistered",
+        "no-emit-site",
+        "no-would-fields",
+        "would-field-missing"
+      ],
+      "signal": "TRIAGE_SIZE_GATE",
+      "fields": [
+        "stage",
+        "item",
+        "would_send_back",
+        "sent_back",
+        "reasons",
+        "declared_files",
+        "size_source",
+        "cap"
+      ],
+      "emit_sites": [
+        {
+          "path": "internal/itemgatereview/signals.go",
+          "func": "emitSizeDecision",
+          "ref": "CodeSizeGate"
+        }
+      ],
+      "promotion": {
+        "max_escapes": 0,
+        "max_false_stops": 0,
+        "min_decisions": 0,
+        "window_cycles": 0,
+        "max_false_stop_pct": 0
+      }
     }
   ],
   "violations": [

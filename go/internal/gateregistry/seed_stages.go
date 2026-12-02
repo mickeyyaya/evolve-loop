@@ -7,6 +7,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gatecontract"
 	"github.com/mickeyyaya/evolve-loop/go/internal/hostsentinel"
+	"github.com/mickeyyaya/evolve-loop/go/internal/itemgatereview"
 	"github.com/mickeyyaya/evolve-loop/go/internal/orchestrator"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phases/ship"
 	"github.com/mickeyyaya/evolve-loop/go/internal/selfheal"
@@ -63,6 +64,20 @@ var stageSeeds = []stageSeed{
 	{key: "workflow.cycle_spend.stage", signal: "CYCLE_SPEND_SHADOW", closure: []string{"internal/cyclespend"}},
 	{key: "workflow.builder_selfcheck.stage"},
 	{key: "workflow.supersede.stage"},
+	{
+		key:     "workflow.item_gate.spec.stage",
+		signal:  itemgatereview.CodeSpecGate,
+		site:    gatecontract.EmitSite{Path: "internal/itemgatereview/signals.go", Func: "emitSpecDecision", Ref: "CodeSpecGate"},
+		fields:  []string{"stage", "item", "would_send_back", "sent_back", "reasons", "item_found", "acceptance_lines", "interface_entries"},
+		closure: []string{"internal/itemgate"},
+	},
+	{
+		key:     "workflow.item_gate.size.stage",
+		signal:  itemgatereview.CodeSizeGate,
+		site:    gatecontract.EmitSite{Path: "internal/itemgatereview/signals.go", Func: "emitSizeDecision", Ref: "CodeSizeGate"},
+		fields:  []string{"stage", "item", "would_send_back", "sent_back", "reasons", "declared_files", "size_source", "cap"},
+		closure: []string{"internal/itemgate"},
+	},
 	{key: "swarm.stage"},
 	{key: "failure_disposition.stage"},
 	{key: "merge_gate.stage"},

@@ -16,6 +16,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxbatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxmover"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxrank"
+	"github.com/mickeyyaya/evolve-loop/go/internal/itemgate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/repostate"
 )
@@ -311,7 +312,7 @@ func lintMissingFields(items []inboxbatch.Item, stderr io.Writer) {
 		if !hasSummary(it.Summary) {
 			fmt.Fprintf(stderr, "inbox lint: warning: %s: missing summary\n", it.ID)
 		}
-		if !hasAcceptance(it.Acceptance) {
+		if itemgate.AcceptanceLines(it.Acceptance) == 0 {
 			fmt.Fprintf(stderr, "inbox lint: warning: %s: missing acceptance\n", it.ID)
 		}
 	}
@@ -327,15 +328,6 @@ func hasSummary(raw json.RawMessage) bool {
 		return strings.TrimSpace(s) != ""
 	}
 	return true
-}
-
-func hasAcceptance(acc []string) bool {
-	for _, a := range acc {
-		if strings.TrimSpace(a) != "" {
-			return true
-		}
-	}
-	return false
 }
 
 func lintDeadPaths(root string, items []inboxbatch.Item, stderr io.Writer) {

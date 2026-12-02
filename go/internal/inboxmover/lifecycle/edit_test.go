@@ -58,6 +58,23 @@ func TestMover_Edit_SetsOnlyTheNamedFieldAndRecordsIt(t *testing.T) {
 	}
 }
 
+func TestMover_Edit_AddsAndRemovesAnInterfaceEntry(t *testing.T) {
+	inbox, path := curationInbox(t)
+
+	if _, err := New(inbox, &recordingAppender{}).Edit("curated", []FieldEdit{{Op: EditAdd, Field: "interface", Value: "go:internal/itemgate.Judge"}}); err != nil {
+		t.Fatalf("add interface: %v", err)
+	}
+	if got := readItem(t, path)["interface"]; !reflect.DeepEqual(got, []any{"go:internal/itemgate.Judge"}) {
+		t.Errorf("interface after add = %#v, want the one entry", got)
+	}
+	if _, err := New(inbox, &recordingAppender{}).Edit("curated", []FieldEdit{{Op: EditRemove, Field: "interface", Value: "go:internal/itemgate.Judge"}}); err != nil {
+		t.Fatalf("remove interface: %v", err)
+	}
+	if got := readItem(t, path)["interface"]; len(got.([]any)) != 0 {
+		t.Errorf("interface after remove = %#v, want empty", got)
+	}
+}
+
 func TestMover_Edit_AppliesListEditsInOrder(t *testing.T) {
 	inbox, path := curationInbox(t)
 	rec := &recordingAppender{}

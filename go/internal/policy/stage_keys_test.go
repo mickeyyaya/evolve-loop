@@ -32,6 +32,8 @@ var effectiveStageDefaults = map[string]string{
 	"workflow.cycle_spend.stage":                 "shadow",
 	"workflow.builder_selfcheck.stage":           "shadow",
 	"workflow.supersede.stage":                   "shadow",
+	"workflow.item_gate.spec.stage":              "shadow",
+	"workflow.item_gate.size.stage":              "shadow",
 	"swarm.stage":                                "shadow",
 	"failure_disposition.stage":                  "shadow",
 	"merge_gate.stage":                           "shadow",
@@ -95,6 +97,8 @@ var effectiveStageProbes = map[string]stageProbe{
 	"fleet.orchestrator.window.adaptive.stage":   {set: "enforce", want: "enforce", with: map[string]string{"fleet.orchestrator.stage": "enforce"}},
 	"fleet.budget.stage":                         {set: "enforce", want: "enforce"},
 	"fleet.orchestrator.continuous.stage":        {set: "shadow", want: "shadow", with: map[string]string{"fleet.orchestrator.stage": "enforce"}},
+	"workflow.item_gate.spec.stage":              {set: "off", want: "off"},
+	"workflow.item_gate.size.stage":              {set: "off", want: "off"},
 }
 
 func probeFor(key string) stageProbe {

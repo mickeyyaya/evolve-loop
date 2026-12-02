@@ -943,3 +943,7 @@
 ./internal/testselect
 ./internal/testselect/inputs
 ./internal/testselect/modulefile
+# itemgate - the pure spec and size decider of the triage item gate (10x T4b slice 1).
+./internal/itemgate
+# itemgatereview - the triage reviewer that records the item gate decision for each committed card (10x T4b slice 1).
+./internal/itemgatereview

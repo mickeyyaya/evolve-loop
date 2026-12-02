@@ -44,6 +44,7 @@ type Item struct {
 	Tier              json.RawMessage            `json:"tier,omitempty"`
 	Continuation      *continuation.Continuation `json:"continuation,omitempty"`
 	Acceptance        []string                   `json:"acceptance,omitempty"`
+	Interface         []string                   `json:"interface,omitempty"`
 	DeliverableKind   string                     `json:"deliverable_kind,omitempty"`
 	Probes            []Probe                    `json:"probes,omitempty"`
 	RetryPlan         json.RawMessage            `json:"retry_plan,omitempty"`

@@ -38,6 +38,7 @@ type WorkflowPolicy struct {
 	BlockerAttribution       *BlockerAttributionPolicy `json:"blocker_attribution,omitempty"`
 	BuilderSelfCheck         *BuilderSelfCheckPolicy   `json:"builder_selfcheck,omitempty"`
 	Supersede                *SupersedePolicy          `json:"supersede,omitempty"`
+	ItemGate                 *ItemGatePolicy           `json:"item_gate,omitempty"`
 }
 
 type WorkflowConfig struct {
@@ -71,6 +72,7 @@ type WorkflowConfig struct {
 	BlockerAttribution       BlockerAttributionConfig
 	BuilderSelfCheck         BuilderSelfCheckConfig
 	Supersede                SupersedeConfig
+	ItemGate                 ItemGateConfig
 	Convergence              ConvergenceConfig
 }
 
@@ -110,6 +112,7 @@ func (p Policy) defaultWorkflowConfig() WorkflowConfig {
 		BlockerAttribution:       p.blockerAttributionConfig(),
 		BuilderSelfCheck:         p.builderSelfCheckConfig(),
 		Supersede:                p.supersedeConfig(),
+		ItemGate:                 p.itemGateConfig(),
 		Convergence:              p.ConvergenceConfig(),
 	}
 }

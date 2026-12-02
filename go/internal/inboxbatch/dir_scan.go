@@ -1,6 +1,7 @@
 package inboxbatch
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -46,6 +47,26 @@ func ScanDir(dir string) (DirScan, error) {
 	sort.SliceStable(scan.Items, func(i, j int) bool { return scan.Items[i].ID < scan.Items[j].ID })
 	scan.Warnings = append(scan.Warnings, duplicateIDWarnings(scan.Items)...)
 	return scan, nil
+}
+
+var (
+	ErrLoadInbox        = errors.New("load inbox")
+	ErrLoadClaimedInbox = errors.New("load claimed inbox")
+)
+
+func ScanOpenAndClaimed(inboxDir string, cycle int) (DirScan, error) {
+	open, err := ScanDir(inboxDir)
+	if err != nil {
+		return DirScan{}, fmt.Errorf("%w: %w", ErrLoadInbox, err)
+	}
+	claimed, err := ScanDir(ProcessingCycleDir(inboxDir, cycle))
+	if err != nil {
+		return DirScan{}, fmt.Errorf("%w: %w", ErrLoadClaimedInbox, err)
+	}
+	return DirScan{
+		Items:    append(open.Items, claimed.Items...),
+		Warnings: append(open.Warnings, claimed.Warnings...),
+	}, nil
 }
 
 func (s DirScan) withoutResurrected(consumed map[string][]ConsumedRecord) DirScan {

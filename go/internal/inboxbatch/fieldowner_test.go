@@ -64,7 +64,7 @@ func TestRoleOf_EachCuratedFieldCarriesTheShapeAnEditParses(t *testing.T) {
 	for shape, keys := range map[inboxbatch.ValueShape][]string{
 		inboxbatch.TextValue:   {"fix", "id", "priority_class", "summary", "title"},
 		inboxbatch.NumberValue: {"weight"},
-		inboxbatch.ListValue:   {"acceptance", "connects_to", "deps", "files"},
+		inboxbatch.ListValue:   {"acceptance", "connects_to", "deps", "files", "interface"},
 	} {
 		for _, key := range keys {
 			if got := inboxbatch.RoleOf(key).Shape; got != shape {
@@ -76,7 +76,7 @@ func TestRoleOf_EachCuratedFieldCarriesTheShapeAnEditParses(t *testing.T) {
 
 func TestFieldsOwnedBy_ListsEachOwnersExactKeysSorted(t *testing.T) {
 	for owner, want := range map[inboxbatch.FieldOwner][]string{
-		inboxbatch.CuratorOwned:       {"acceptance", "connects_to", "deps", "files", "fix", "id", "priority_class", "summary", "title", "weight"},
+		inboxbatch.CuratorOwned:       {"acceptance", "connects_to", "deps", "files", "fix", "id", "interface", "priority_class", "summary", "title", "weight"},
 		inboxbatch.LoopStampOwned:     loopStampKeys,
 		inboxbatch.OperatorStampOwned: operatorStampKeys,
 		inboxbatch.AuthorOwned:        nil,

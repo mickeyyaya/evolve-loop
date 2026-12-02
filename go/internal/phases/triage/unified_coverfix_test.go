@@ -83,7 +83,7 @@ func TestProcessUnifiedCommitment_UnreadableInboxIsAnError(t *testing.T) {
 	small := unifiedItems(2, "seam")
 	req := writeUnifiedFixture(t, small, itemIDs(small), itemIDs(small), false)
 	replaceWithFile(t, filepath.Join(req.ProjectRoot, ".evolve", "inbox"))
-	if _, err := processUnifiedCommitment(req); err == nil || !strings.Contains(err.Error(), "load inbox for unified_commitment") {
+	if _, err := processUnifiedCommitment(req); err == nil || !strings.Contains(err.Error(), "unified_commitment: load inbox:") {
 		t.Fatalf("want the inbox load error, got %v", err)
 	}
 }
@@ -93,7 +93,7 @@ func TestProcessUnifiedCommitment_UnreadableClaimedInboxIsAnError(t *testing.T) 
 	small := unifiedItems(2, "seam")
 	req := writeUnifiedFixture(t, small, itemIDs(small), itemIDs(small), false)
 	replaceWithFile(t, filepath.Join(req.ProjectRoot, ".evolve", "inbox", "processing", "cycle-1720"))
-	if _, err := processUnifiedCommitment(req); err == nil || !strings.Contains(err.Error(), "load claimed inbox for unified_commitment") {
+	if _, err := processUnifiedCommitment(req); err == nil || !strings.Contains(err.Error(), "unified_commitment: load claimed inbox:") {
 		t.Fatalf("want the claimed inbox load error, got %v", err)
 	}
 }

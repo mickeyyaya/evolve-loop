@@ -654,5 +654,7 @@ the ship phase's own `ship-error.json` and ledger entries keep the unprefixed sp
 |---|---|
 | `TRIAGE_CAP_COMPANION_MALFORMED` | triage-decision.json beside the triage report is malformed (bad JSON or non-string-list committed_floors or deferred_floors). Capacity clamp falls back to counting report prose; WARN. Reason names file and error |
 | `TRIAGE_CAP_DEMOTION_DEFECT_UNWRITTEN` | triage capacity clamp demoted to shadow for one cycle (ADR-0046 Layer 2), but auto-filed defect write failed. Cycle is relieved, but relief record is missing, so later cycles can re-trigger; WARN. Reason names file and error |
+| `TRIAGE_SIZE_GATE` | item gate size rule decision for one committed triage card: would the card be sent back for more declared files than the cap. INFO for a pass, WARN for a fail. Shadow records only. Fields name the stage, the item, would_send_back, sent_back, the reasons, the declared files, their source and the cap |
+| `TRIAGE_SPEC_GATE` | item gate spec rule decision for one committed triage card: would the card be sent back for a missing acceptance, files or interface. INFO for a pass, WARN for a fail. Shadow records only. Fields name the stage, the item, would_send_back, sent_back, the reasons and the counts that the rule read |
 
 <!-- GENERATED:signal-codes END -->

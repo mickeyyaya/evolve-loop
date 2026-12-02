@@ -337,6 +337,20 @@ The block sets the spend limit of one cycle ([ADR-0158](adr/0158-a-repair-round-
 | `max_cache_read_tokens` | 1000000 to 500000000 | cache-read tokens | 40000000 |
 | `max_audit_rounds` | 1 to 4 | `audit_dispatches` of the cycle | 2 |
 
+## Item gate (`workflow.item_gate`)
+
+The block sets the two rules that triage applies to each committed card ([throughput-t4b](throughput-t4b.md), [internal-itemgate](packages/internal-itemgate.md), [internal-itemgatereview](packages/internal-itemgatereview.md)). The spec rule needs acceptance lines, files and an interface. The size rule needs no more declared files than the cap. Each rule has its own stage key, so each rule flips on its own evidence.
+
+The loader refuses an unknown stage word, a value outside its range and `enforce`, with the key name. Slice 1 has no send-back actor, so `enforce` stays refused until slice 3. To get the default, leave the key out.
+
+| Key | Range | Meaning | Default |
+|---|---|---|---|
+| `spec.stage` | `off`, `shadow` | `shadow`: the reviewer records `TRIAGE_SPEC_GATE` for each committed card and changes nothing. `off`: no record. | `shadow` |
+| `size.stage` | `off`, `shadow` | `shadow`: the reviewer records `TRIAGE_SIZE_GATE` for each committed card and changes nothing. `off`: no record. | `shadow` |
+| `size.max_files` | 1 to 20 | the most declared files that a card can have | 5 (`itemgate.DefaultMaxFiles`) |
+
+The default of `size.max_files` is a constant of the decider package. A change of the default therefore changes the decision version of the stage key. A value that `policy.json` sets also changes the version, because `workflow.item_gate.size` is the policy subtree of the size key.
+
 ## Blocker attribution (`workflow.blocker_attribution`)
 
 The block sets when a shipped cycle names `waiting` as its blocker ([slow-cycle-blocker-attribution-2026-11](../plans/slow-cycle-blocker-attribution-2026-11.md), [internal-cycleblocker](packages/internal-cycleblocker.md)). The loader refuses an unknown key and a value outside its range with the key name. To get the default, leave the key out.

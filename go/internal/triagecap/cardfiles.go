@@ -87,13 +87,17 @@ func companionCards(companionPath string) ([]cardCheck, bool) {
 		return nil, false
 	}
 	var decision struct {
-		TopN []cardShape `json:"top_n"`
+		TopN json.RawMessage `json:"top_n"`
 	}
 	if json.Unmarshal(data, &decision) != nil || len(decision.TopN) == 0 {
 		return nil, false
 	}
-	cards := make([]cardCheck, 0, len(decision.TopN))
-	for _, c := range decision.TopN {
+	var topN []cardShape
+	if json.Unmarshal(decision.TopN, &topN) != nil {
+		return nil, false
+	}
+	cards := make([]cardCheck, 0, len(topN))
+	for _, c := range topN {
 		if c.ID == "" {
 			continue
 		}
@@ -105,7 +109,21 @@ func companionCards(companionPath string) ([]cardCheck, bool) {
 		}
 		cards = append(cards, cardCheck{id: c.ID, text: c.Action, usable: usable, declaredRaw: len(c.Files)})
 	}
-	return cards, len(cards) > 0
+	return cards, true
+}
+
+type Card struct {
+	ID    string
+	Files []string
+}
+
+func CommittedCards(artifact, companionPath string) []Card {
+	checks, _ := committedCards(artifact, companionPath)
+	cards := make([]Card, 0, len(checks))
+	for _, c := range checks {
+		cards = append(cards, Card{ID: c.id, Files: c.usable})
+	}
+	return cards
 }
 
 func dedupe(paths []string) []string {
