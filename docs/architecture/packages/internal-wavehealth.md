@@ -23,7 +23,7 @@
 | A3 | The blocker breaker of the loop (`core.EvaluateBlockerBreaker`) on the failure digests of the wave. A halt is REPEAT, a BRAKE. The reading lists the failure classes. | `failure_policy.thresholds` |
 | A4 | One kind of WARN or ERROR event with `abnormal_min_events` events in `abnormal_min_cycles` cycles is a SHARED FAULT, a BRAKE. | `wave.checkin` |
 | A5 | `stall_lines` lines of `LOOP_ORCH_LANE_STALLED` inside `stall_window_minutes` is a STALL, a BRAKE. A line counts only while its lane is silent: a line with `LastEvent` after its time is a recovered lane and does not count. | `wave.checkin` |
-| A6 | Main CI: completed success and not completed are OK. Completed failure and an unavailable CI are FIX-LOCAL. Any other reading is BRAKE with the reading `unmapped reading`. | the SOP |
+| A6 | Main CI: completed success and not completed are OK. Completed failure and an unavailable CI are FIX-LOCAL. Any other reading is BRAKE with the reading `unmapped reading`. At `local`, the table of A6 changes (see below). | the SOP |
 | A8-disk | Free disk under the floor is FIX-LOCAL. | `gc.disk_floor_gb` |
 | A8-load | Every host sample of `load_sustained_minutes` at or over `load_per_core_limit`, with 2 samples or more, is BRAKE. | `wave.checkin` |
 | A7, A8-seats, A9, A10 | GAP rows. The row names the command to run by hand. | none |
@@ -31,6 +31,8 @@
 `Evaluate` cuts each list at `Now`: the events, the stall lines, the host samples and the failure digests. A replay with a past clock then sees only what the console can see at that time. The ship count and the cycle count are not cut.
 
 One cut sits in the gatherer. The verb cuts the pool signals at `Now` before `wave.PoolLive` reduces them to the live lane count. A caller of `Evaluate` that builds its own snapshot must apply the same cut. A replay test pins it.
+
+**A6 at `local`:** the gatherer sets `CIState.Local`, and the step reads the verdict record of the head. Completed success is OK, and completed failure, no record and an unreadable record are FIX-LOCAL with the action `evolve integration verify`. The step has no row for a live run, because the record exists only when a run ends. Any other reading is BRAKE. Pinned by `TestEvaluate_A6LocalFloorRecord` and `TestCheckinA6ReadsLocalVerdictAtLocalSource`.
 
 One cut sits in the gatherer for A5. `WaveRead.LaneLastEvent` gives `LastEvent` of a stall line: the latest signal of its lane at or before `Now`. The lease made the stall line, so a cycle of the lane counts through `orchestrator.CycleFreshest`, the rule of the lease. A lifecycle signal of the lane counts too, so a lane that exited after its stall is recovered. Wave 186 gave BRAKE at 23:39Z while every live cycle had a signal in the last 10 minutes. This rule removes that false positive.
 

@@ -226,7 +226,7 @@ func prCheckState(checks []ghPRCheck) (string, []string) {
 	return state, nil
 }
 
-func statusMainCI(ctx context.Context, root string) statusRemote {
+func statusGitHubMainCI(ctx context.Context, root string) statusRemote {
 	st, err := ciwatch.LatestRequiredRunOnBranch(ctx, root, statusMainBranch)
 	if err != nil {
 		return statusRemote{Error: err.Error()}

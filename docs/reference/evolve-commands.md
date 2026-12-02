@@ -917,8 +917,8 @@ evolve status [--json] [--quality report|all] [--project-root P]
 ```
 
 - **What it does:** Prints one read-only report. It covers the loop, the cycles, the ship streak, the open PRs with their checks and the failing CI on main.
-- **How it works:** `buildStatusReport` reads the `.evolve` state and runs `gh pr list --state open --json ...` and the CI state. It renders text or JSON.
-- **Effect and safety:** READ-ONLY (network read through `gh`). Agent class: allowed.
+- **How it works:** `buildStatusReport` reads the `.evolve` state and runs `gh pr list --state open --json ...` and the CI state. It renders text or JSON. When `integration.main_source` is `local`, the CI state is the verdict record of the head of the integration main (`.evolve/local-ci/<sha>.json`), with the workflow name `local-floor`. A head with no record shows the status `no-record`. This read runs no `gh` command and no tier.
+- **Effect and safety:** READ-ONLY (network read through `gh`, except for the CI state at `local`). Agent class: allowed.
 - **Output:** `--json` prints one JSON object (also `-json`).
 - **Exit codes:** 0, 1 root or encode error, 10 usage or a stray argument.
 - **Called by:** the operator, console and the loop.

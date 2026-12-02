@@ -224,9 +224,13 @@ func runIDOf(url string) string {
 
 func ciStateOf(r statusRemote) wavehealth.CIState {
 	runs, ok := r.Items.([]statusCIRun)
-	if !r.Available || !ok || len(runs) == 0 {
+	if !ok || len(runs) == 0 {
 		return wavehealth.CIState{}
 	}
 	run := runs[0]
-	return wavehealth.CIState{Available: true, Status: run.Status, Conclusion: run.Conclusion, RunID: runIDOf(run.URL)}
+	local := run.Workflow == statusLocalWorkflow
+	if !r.Available {
+		return wavehealth.CIState{Local: local}
+	}
+	return wavehealth.CIState{Available: true, Local: local, Status: run.Status, Conclusion: run.Conclusion, RunID: runIDOf(run.URL)}
 }

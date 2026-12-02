@@ -4,7 +4,7 @@
 >
 > Earlier slices: S1 is commit `4c7b5fe4b0`. S1b is commit `2269acae41` on the branch `cl/local-first-s1b`. It adds `evolve integration rerun`, `LocalCI.RerunRecord` and `keepOutput`, with the incident `docs/incidents/2026-12-01-the-first-local-batch-refused-on-a-flaky-base.md`. S1b is not yet on the integration main. Each `path:line` of this file is a line of `2269acae41`. Slice S3a of the S3 spec (`docs/architecture/local-first-s3.md` in the worktree `cl-local-first-s3`) lands before S4a (section 10).
 >
-> **Status:** proposed, 2026-12-01, round 3. Slice S4a is built. Slice S4b is built on 2026-12-02 (D18, D34, T9, T23). The other slices are not built. Section 14 gives the result of each finding of the round-1 review. Section 15 gives the result of the round-2 findings that round 3 fixes.
+> **Status:** proposed, 2026-12-01, round 3. Slices S4a, S4b (D18, D34, T9, T23) and S4d (D24 to D26, T15) are built. S4b and S4d are built on 2026-12-02. The other slices are not built. Section 14 gives the result of each finding of the round-1 review. Section 15 gives the result of the round-2 findings that round 3 fixes.
 >
 > **Ids:** the ids F, D, I and T are local to this file. This file cites the ids of the plan as "plan D14" and the sections of the spec as "spec section 6". It cites the ids of the S3 spec as "S3-D6".
 >
@@ -360,14 +360,14 @@ Each slice is one unit: one branch and one record for the local landing. S4a sta
 | S4a | The keys of the record, the floor key, its predicates and the opener in `core`. The step, `verify`, the step in `rerun`, and the poll off at `local`. | D1 to D17, D19, D20, D32, D33 | T1 to T8, T10, T11, T19 to T22, T24, T25, T27 |
 | S4b (built, 2026-12-02) | The step in the batch, and the proof of unprovable keys from the tip record | D18, D34 | T9, T23 |
 | S4c | `localRuns`, the ship CI source and `ci classify` at `local` | D21 to D23 | T12 to T14 |
-| S4d | `statusMainCI` and A6 at `local` | D24 to D26 | T15 |
+| S4d (built, 2026-12-02) | `statusMainCI` and A6 at `local` | D24 to D26 | T15 |
 | S4e | The inheritance of plan D16 | D27 to D30 | T16 to T18 |
 
 **The protected edit.** S4a carries D31 and T26. The operator approved the edit of `go/internal/phases/ship/main_red_stop.go` on 2026-12-02 (items 5 and 6 below). The ship and the batch call `UnprovableKeysStayRed`, and `CIKeysStayRed` is removed, so each key run leaves a floor key red.
 
 **The order.** The console decided this order on 2026-12-01: S3a, then S4a, then S3b, the lane landing (S3 spec, section 9). S3a builds the resolver, the source in each door, the censuses and the refusal of a cycle, and it lands no lane. S4a needs S3a, because S4a widens `admitsCIFixLane` to floor stops (D31) and releases the live stop of F3.2. Before S3a, both let a lane at `local` pass the stop and push (F3.17). With S3a in the base, `validate` refuses the lane before the stop check (F3.18, S3-D6, S3-D12), and T26 pins it.
 
-S4a carries the slice test, and it turns the poll off at `local`. S4b follows, because the batch is the main writer of records at `local`. S3f needs S4a to S4c, because a lane ship reads the stop and the CI source. S4d and S4e do not block S3.
+S4a carries the slice test, and it turns the poll off at `local`. S4b follows, because the batch is the main writer of records at `local`. S3f needs S4a to S4d. A lane ship reads the stop and the CI source (S4a to S4c). The check-in A6 before `wave next` reads the record of the head (S4d, R-S4.6 of [local-first-s3](local-first-s3.md)). S4e does not block S3.
 
 ### The first slice in detail
 

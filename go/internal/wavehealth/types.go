@@ -72,6 +72,7 @@ func (l StallLine) Recovered() bool { return l.LastEvent.After(l.At) }
 
 type CIState struct {
 	Available  bool
+	Local      bool
 	Status     string
 	Conclusion string
 	RunID      string
