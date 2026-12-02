@@ -373,9 +373,13 @@ func TestTrainForChoosesThePortsOfTheMainSource(t *testing.T) {
 	if _, ok := local.Sync.(integration.LocalSync); !ok || local.L2.Pack != nil || local.L2.Composer.Stage != "" {
 		t.Errorf("local train: Sync %T, L2.Pack nil %v, stage %q; want LocalSync, no per-batch pack and the zero stage", local.Sync, local.L2.Pack == nil, local.L2.Composer.Stage)
 	}
-	localCI, ok := local.MainCI.(integration.LocalCI)
-	if !ok || len(localCI.Pack) == 0 || localCI.Pack[len(localCI.Pack)-1].Name != "acs-durable" {
-		t.Errorf("local main CI = %T with pack %v; want a LocalCI whose pack ends with acs-durable", local.MainCI, localCI.Pack)
+	stepped, steppedOK := local.MainCI.(integration.StepMainCI)
+	localCI, ok := stepped.MainCI.(integration.LocalCI)
+	if !steppedOK || !ok || len(localCI.Pack) == 0 || localCI.Pack[len(localCI.Pack)-1].Name != "acs-durable" {
+		t.Errorf("local main CI = %T with pack %v; want a step over a LocalCI whose pack ends with acs-durable", local.MainCI, localCI.Pack)
+	}
+	if _, ok := local.Main.(integration.StepMain); !ok {
+		t.Errorf("local main = %T, want StepMain", local.Main)
 	}
 	if _, ok := local.Host.(integration.RecordHost); !ok {
 		t.Errorf("local train host = %T, want RecordHost", local.Host)
@@ -393,6 +397,12 @@ func TestTrainForChoosesThePortsOfTheMainSource(t *testing.T) {
 	}
 	if _, ok := github.Host.(integration.GhHost); !ok {
 		t.Errorf("github train host = %T, want GhHost", github.Host)
+	}
+	if _, ok := github.Main.(integration.StepMain); ok {
+		t.Errorf("github main = %T, want no step", github.Main)
+	}
+	if _, ok := github.MainCI.(integration.StepMainCI); ok {
+		t.Errorf("github main CI = %T, want no step", github.MainCI)
 	}
 }
 

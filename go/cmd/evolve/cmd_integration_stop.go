@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
+	"slices"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/baseattr"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
@@ -76,10 +78,36 @@ func (w stopWiring) hold() *selfheal.StopHold {
 	return &selfheal.StopHold{
 		EvolveDir: evolveDir, Enforced: gates.MainRedStopEnforced(), Warn: w.warn, Emit: w.emit,
 		Event: signalcenter.Event{Origin: batchEventOrigin},
-		Run: selfheal.KeyRun(core.UnprovableKeysStayRed(func(ctx context.Context, rev string, reds baseattr.Reds) ([]baseattr.Key, error) {
+		Run: w.provenByTipRecord(selfheal.KeyRun(core.UnprovableKeysStayRed(func(ctx context.Context, rev string, reds baseattr.Reds) ([]baseattr.Key, error) {
 			return w.env.KeyRun(w.projectRoot, w.warn)(procs.scope(ctx), rev, reds)
-		})),
+		}))),
 	}
+}
+
+func (w stopWiring) provenByTipRecord(run selfheal.KeyRun) selfheal.KeyRun {
+	return func(ctx context.Context, rev string, reds baseattr.Reds) ([]baseattr.Key, error) {
+		red, err := run(ctx, rev, reds)
+		if err != nil || !w.tipFloorGreen(rev) {
+			return red, err
+		}
+		return slices.DeleteFunc(slices.Clone(red), core.IsUnprovableKey), nil
+	}
+}
+
+func (w stopWiring) tipFloorGreen(tip string) bool {
+	source, err := mainSourceOf(w.projectRoot)
+	if err != nil {
+		fmt.Fprintf(w.warn, "integration batch: the tip record of %s proves no key: %v\n", tip, err)
+		return false
+	}
+	if source != policy.MainSourceLocal {
+		return false
+	}
+	verdict, err := w.env.peekMainCI(w.projectRoot, source).Watch(context.Background(), integration.PR{Tip: tip})
+	if err != nil && !errors.Is(err, integration.ErrRunPending) {
+		fmt.Fprintf(w.warn, "integration batch: the tip record of %s proves no key: %v\n", tip, err)
+	}
+	return err == nil && verdict == integration.Green
 }
 
 func (w stopWiring) landed(green []baseattr.Key, tip string) func() {

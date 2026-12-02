@@ -215,6 +215,16 @@ The files are `batchpr.go`, `train.go`, `runlog.go` and `ghci.go`. The design is
 - The command prints the hold line, emits one `SHIP_INTEGRATION_BATCH_HELD` signal through the batch event origin, and exits with the code of a main refusal.
 - Pinned by `TestMergerHoldsARedBatchWhenTheBasePortRefuses`, `TestTrainLandHoldsARedBatchWhenTheBaseIsRed`, `TestTrainLandClosesAMemberThatMainTookDuringTheRunAsAlreadyLanded` and `TestRunBatch_HoldsARedBatchOnARedBaseAndSaysSo`.
 
+## The main-state steps of the local train
+
+The file is `stepmain.go`. It is slice S4b of [local-first-s4](../local-first-s4.md), decision D18.
+
+- `StepMainCI` wraps a `MainCI`. After the inner `Watch` gives a verdict with no error, it calls `After` with the watched tip. A watch error passes with no step.
+- A step error is the error of the wrapper, with the verdict that the inner `Watch` gave.
+- `StepMain` wraps a `Main`. After the inner `FastForward` moved `main`, it calls `After` with the new head. A move error passes with no step. A step error comes after the landing, so `main` has moved.
+- This package imports no stop package. The caller gives `After`, so the rule of the stop stays in `cmd/evolve`.
+- Pinned by the `TestStepMain*` tests, with 100% of the statements of the file.
+
 ## The stop gate of the train
 
 The file is `stopgate.go`. The design is in [gate-contract-g4-base-red-attribution.md](../gate-contract-g4-base-red-attribution.md), section 13.

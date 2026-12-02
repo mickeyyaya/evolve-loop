@@ -61,7 +61,7 @@ func (e integrationEnv) enforceMerger(projectRoot string, warn io.Writer) integr
 func (e integrationEnv) train(projectRoot, source string, warn io.Writer) (integration.Train, *integration.RunLog) {
 	p := e.trainPorts(projectRoot, source, warn)
 	gate := e.stopGate(projectRoot, warn)
-	return integration.Train{
+	t := integration.Train{
 		Composer:    integration.Composer{Repo: p.Repo, Stage: policy.FleetIntegrationShadow, Regen: e.regenPort(p.Repo, projectRoot, warn)},
 		L2:          p.L2,
 		Sync:        p.Sync,
@@ -74,7 +74,20 @@ func (e integrationEnv) train(projectRoot, source string, warn io.Writer) (integ
 		HeadCI:      p.HeadCI,
 		MainCI:      p.MainCI,
 		PullRefWait: pullRefWait(projectRoot, warn),
-	}, p.Runs
+	}
+	if source == policy.MainSourceLocal {
+		t = e.mainStateSteps(t, projectRoot, warn)
+	}
+	return t, p.Runs
+}
+
+func (e integrationEnv) mainStateSteps(t integration.Train, projectRoot string, warn io.Writer) integration.Train {
+	step := func(ctx context.Context, commit string) error {
+		return e.mainState(ctx, projectRoot, commit, warn)
+	}
+	t.MainCI = integration.StepMainCI{MainCI: t.MainCI, After: step}
+	t.Main = integration.StepMain{Main: t.Main, After: step}
+	return t
 }
 
 func pullRefWait(projectRoot string, warn io.Writer) time.Duration {
