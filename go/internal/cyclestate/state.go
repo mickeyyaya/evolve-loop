@@ -55,6 +55,11 @@ type CarryoverTodo struct {
 	ExpiresAt      string `json:"expiresAt,omitempty"`
 }
 
+type ExperimentArm struct {
+	Experiment string `json:"experiment"`
+	Arm        string `json:"arm"`
+}
+
 type CycleState struct {
 	FinalVerdict                    string         `json:"final_verdict,omitempty"`
 	GoalHash                        string         `json:"goal_hash,omitempty"`
@@ -93,6 +98,9 @@ type CycleState struct {
 	BookkeepingRegradeAttempted     bool           `json:"bookkeeping_regrade_attempted,omitempty"`
 	QuotaWall                       []WallEnd      `json:"quota_wall,omitempty"`
 	Ladder                          *LadderState   `json:"ladder,omitempty"`
+
+	Experiments []ExperimentArm `json:"experiments,omitempty"`
+	ConfigHash  string          `json:"config_hash,omitempty"`
 }
 
 type CarryChain struct {

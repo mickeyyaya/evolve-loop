@@ -699,6 +699,7 @@ func wireOrchestratorDeps(projectRoot, evolveDir string, console io.Writer, run 
 	opts = append(opts, core.WithContinuationShedder(hostContinuationShedder(signals)), core.WithBindingSettler(freshBindingSettler(projectRoot, evolveDir, console, signals)))
 	opts = append(opts, core.WithWorkflowConfig(wfCfg), core.WithResumeIdentity(resumeIdentityConfig(pol)))
 	opts = append(opts, core.WithChronicleConfig(pol.ChronicleConfig()))
+	opts = append(opts, experimentOptions(pol, policyErr, filepath.Join(projectRoot, ".evolve", "policy.json"))...)
 	if fp, err := pol.FailurePolicyConfig(); err == nil {
 		opts = append(opts, core.WithFailurePolicy(fp))
 	} else {

@@ -120,6 +120,9 @@ func Load(path string) (Policy, error) {
 	if err != nil {
 		return Policy{}, fmt.Errorf("policy: parse %s: %w", path, err)
 	}
+	if err := checkExperimentsFrozen(path, p.Experiments); err != nil {
+		return Policy{}, fmt.Errorf("policy: %s: %w", path, err)
+	}
 	return p, nil
 }
 

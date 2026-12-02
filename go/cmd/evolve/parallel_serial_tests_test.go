@@ -833,6 +833,8 @@ var serialTests = map[string]string{
 	"main.TestWireOrchestratorDeps_AMalformedFailurePolicyWarnsAndKeepsTheDefaults":                                        "assigns runner.DefaultRouter",
 	"main.TestWireOrchestratorDeps_RegistersTheFreshBindingSettler":                                                        "calls process-global setter SetModelCatalogDirFn",
 	"main.TestWireOrchestratorDeps_AMalformedPolicyIsRefusedBeforeAnyDispatch":                                             "calls process-global setter SetModelCatalogDirFn",
+	"main.TestWireOrchestratorDeps_AFrozenAnalysisFieldStopsTheCycleAndKeepsTheFreeze":                                     "calls process-global setter SetModelCatalogDirFn",
+	"main.TestWireOrchestratorDeps_AnUnreadableRegistryStopsTheCycle":                                                      "calls process-global setter SetModelCatalogDirFn",
 	"main.TestWireOrchestratorDeps_AProjectWithNoProfilesDirectoryRoutesAsBefore":                                          "assigns runner.DefaultRouter",
 	"main.TestWireOrchestratorDeps_ARefusedOverrideIsARoutingErrorBeforeAnyDispatch":                                       "calls process-global setter SetModelCatalogDirFn",
 	"main.TestWireOrchestratorDeps_AShipFloorOverrideWiresWithoutAWarning":                                                 "assigns runner.DefaultRouter",

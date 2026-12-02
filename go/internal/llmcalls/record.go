@@ -96,6 +96,9 @@ type Record struct {
 	Context      string `json:"context,omitempty"`
 	LadderStage  string `json:"ladder_stage,omitempty"`
 	LadderWould  string `json:"ladder_would,omitempty"`
+
+	Experiments []cyclestate.ExperimentArm `json:"experiments,omitempty"`
+	ConfigHash  string                     `json:"config_hash,omitempty"`
 }
 
 func (r Record) ModelIdentity() (model, source string) {

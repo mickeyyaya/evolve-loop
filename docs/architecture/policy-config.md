@@ -479,6 +479,26 @@ The loop warns when a stage emits its start signal and its end signal does not f
 
 A key that is 0 or absent keeps its default. The block refuses each other key.
 
+## Experiments (`experiments`)
+
+The key `experiments` is an array of rows. Each row is one experiment of the loop eval. The design is in [loop-eval.md](loop-eval.md#4-the-experiments-table). The check and the freeze are in [internal-policy.md](packages/internal-policy.md#the-experiments-table). The assignment is in [internal-experiment.md](packages/internal-experiment.md). A policy with no `experiments` key runs no experiment.
+
+| Field | Meaning | Default | Refused |
+|---|---|---|---|
+| `id` | the name of the experiment | none | empty, or used twice |
+| `class` | the class of the change | none | not `A` to `F` |
+| `design` | `concurrent`, `duet`, `switchback`, `shadow` or `equivalence` | none | any other word |
+| `unit` | `cycle`, `gate_run`, `landing` or `block` | none | any other word |
+| `variants` | the arms: each has a `name` and a `policy` map of dotted policy keys to values | none | fewer than 2 arms, a repeated name, or a key that is not a registered policy key |
+| `allocation` | the weight of each arm, in the order of `variants` | none | a duet with one; any other design with no weights, a negative weight, or a sum other than 100 |
+| `primary`, `guardrails` | the primary metric and the guardrail metrics with their `delta_ni` | none | (frozen after the first unit) |
+| `delta_min` | the smallest worthwhile effect | 0 | (frozen after the first unit) |
+| `delta_ni` | the non-inferiority margin of the primary metric | the value of `delta_min` | (frozen after the first unit) |
+| `max_n`, `looks` | the largest n of each arm, and the n at each look | none | more than 4 looks; both are frozen after the first unit |
+| `strata`, `covariates`, `block_hours`, `buffer_blocks`, `warmup`, `attrition_tolerance`, `harness_version` | the other fields of the spec | none | none |
+
+Two rows cannot set one policy key. A key that holds another key counts as the same key, for example `cover_changed` and `cover_changed.stage`. The key `experiments` is not a variant key. A field that is frozen cannot change after the first unit of the row. Removing the row does not free its id, because a registration ends only by an explicit end (slice P2d). Until the readers of a phase use the resolved policy, a cycle refuses a row with `unit` `cycle` (item `eval-p0b2-arm-values-reach-each-phase`).
+
 ## Token weights (`telemetry.token_weights`)
 
 The token report adds the four token counts of a call with one weight for each count. The sum is the cache-weighted unit (CWU). The plan is [token-telemetry-2026-10.md](../plans/token-telemetry-2026-10.md), component T8.

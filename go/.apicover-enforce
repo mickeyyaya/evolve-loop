@@ -947,3 +947,5 @@
 ./internal/itemgate
 # itemgatereview - the triage reviewer that records the item gate decision for each committed card (10x T4b slice 1).
 ./internal/itemgatereview
+# experiment - the pure assignment of a unit to an arm and the resolved policy with its config hash (loop eval slice P0b).
+./internal/experiment

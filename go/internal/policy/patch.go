@@ -57,6 +57,9 @@ func (p Policy) validate() error {
 	if err := p.validateDiskFloor(); err != nil {
 		return err
 	}
+	if err := checkExperimentsTable(p.Experiments); err != nil {
+		return err
+	}
 	return p.Telemetry.validate()
 }
 

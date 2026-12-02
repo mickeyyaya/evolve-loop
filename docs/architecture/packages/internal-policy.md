@@ -137,6 +137,37 @@
   - `TestConvergencePolicy_AnUnknownKeyIsRefused`.
 - **Wire shapes are contracts.** `AdvisorSkillRejection` is written to `advisor-rejections.json`, so its JSON tags are pinned. The `bridge.phase_artifact_timeout_s` key and the compiled budgets must appear in runtime-reference.md, which `artifact_budget_docs_pin_test.go` checks by reflecting on the struct tag.
 
+## The experiments table
+
+The key `experiments` is an array of rows. Each row is one experiment of the loop eval ([loop-eval.md](../loop-eval.md#4-the-experiments-table)). The operator approved the protected edits of `core.go` and `strict_keys.go` for this key on 2026-12-02. Slice P0b of [loop-eval-2026-12.md](../../plans/loop-eval-2026-12.md) added it.
+
+- **The schema.** `Experiment` in `experiments.go` has each field of the spec. The strict parser refuses an unknown field of a row, as it does for each other block (`TestExperimentsTable_AnUnknownFieldOfARowIsRefused`). `delta_ni` is a pointer. A row with no `delta_ni` takes the value of `delta_min` (`EffectiveDeltaNI`).
+- **The table check.** `checkExperimentsTable` runs in `Policy.validate`, so `Parse` and `Load` both run it. It refuses a row with one of these faults:
+  - no id, or an id that another row uses;
+  - an unknown class, design or unit;
+  - more than four looks;
+  - fewer than two variants, or a repeated variant name;
+  - a variant key that is not a registered policy key.
+
+  It also refuses two rows that set one key. The interaction of the two arms is then certain (`TestExperimentsTable_TwoLiveExperimentsCannotSetOneKey`).
+- **The allocation rule.** A duet has no `allocation`. Each other design needs one weight for each variant, with no negative weight, and the weights sum to 100 (`TestExperimentsTable_ADuetHasNoAllocationAndTheOthersSumTo100`).
+- **The one registry of keys.** `registeredKey` in `strict_keys.go` walks a dotted key through `keyType` and `keyShapes`, the same functions that `refuseUnknownKeys` uses. The table check has no second list of keys (`TestRegisteredKey_FollowsTheKeysTheStrictParserKnows`). A key that the strict parser refuses at the top level of `policy.json` is also refused as a variant key.
+
+### The freeze of the analysis fields
+
+After the first unit of an experiment, a change to an analysis field is refused ([loop-eval.md](../loop-eval.md#4-the-experiments-table) names the fields). The struct `analysisFields` in `experiments.go` is the one home of the field names. The error `FrozenRowError` carries the row id and the JSON tags of that struct (`TestExperimentsTable_TheFrozenErrorCarriesTheRowAndTheAnalysisFields`). The design has these parts:
+
+- **The registration record.** The file `experiments-registry.json` sits beside `policy.json` (`.evolve/experiments-registry.json`). It maps each experiment id to the SHA-256 of its analysis fields in JSON. The hash uses the effective `delta_ni`, so a row that writes the default value out is not a change.
+- **The write.** `RegisterExperiments(policyPath, rows)` writes the record. The cycle calls it at the first assignment of each cycle, through `core.WithExperiments` ([internal-experiment.md](internal-experiment.md#wiring)). It refuses with `ErrAnalysisFrozen` when a row differs from its record. It writes the record atomically.
+  - It only adds new rows. A row that is absent from its input stays in the record (`TestExperimentsTable_ARowAbsentFromTheInputStaysRegistered`).
+  - It never rewrites an existing registration. It writes nothing when the input adds no row.
+  - A registration ends only by an explicit end. A later verb of slice P2d adds that end.
+  - A cycle whose `Load` failed has the empty fallback policy. That policy cannot unfreeze a row (`TestExperimentsTable_AFailedLoadCannotUnfreezeARow`). The cycle also refuses to start on `ErrAnalysisFrozen` and `ErrExperimentRegistry` (`TestWireOrchestratorDeps_AFrozenAnalysisFieldStopsTheCycleAndKeepsTheFreeze`). The main-source step of `wireOrchestratorDeps` loads the policy first and returns the error, with the row id. The cycle never passes `core.WithExperiments` a fallback policy (`TestExperimentOptions_AFallbackPolicyGetsNoOption`).
+- **The keys of a variant.** The table check refuses a key that holds another key, within one variant and across rows (`TestExperimentsTable_AKeyThatContainsAnotherKeyIsRefused`). It refuses the key `experiments`.
+- **The check.** `Load` calls `checkExperimentsFrozen` after the parse. A row whose hash differs from its record makes `Load` return `ErrAnalysisFrozen`. A policy with no rows does not read the record. A record that cannot be read or parsed is an error that names the file (`TestExperimentsTable_ARegistryThatCannotBeReadFailsLoudly`).
+- **Free fields.** The other fields, for example `allocation`, `warmup` and `strata`, can change after the first unit (`TestExperimentsTable_AnAnalysisFieldIsFrozenAfterTheFirstUnit`).
+- **The surface.** The record and the two source files are protected, because a lane that can edit them can unfreeze a plan of analysis. The manifest has a `policy-parser` entry for each (`TestProtectedSurface_TheRegistrationRecordAndItsCheckArePolicyEntries`).
+
 ## Findings
 
 - **2026-06-22 doc↔impl audit**: the `floor` key sat in the checked-in policy.json with no struct field, so `json.Unmarshal` dropped it and the gate enforced nothing. See [ADR-0062](../adr/0062-doc-impl-reconciliation.md).

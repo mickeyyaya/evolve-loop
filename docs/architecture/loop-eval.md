@@ -231,11 +231,27 @@ Each experiment is one row of the table `experiments` in `.evolve/policy.json`. 
 
 **The row is the registration.** The plan of analysis is the row itself. After its first unit, a change to `primary`, `delta_min`, `delta_ni`, `guardrails`, `max_n` or `looks` is refused (P3.13). Only the end of the experiment can change the row.
 
+The freeze needs a record of what the row said at the first unit. The record is the file `.evolve/experiments-registry.json`. It maps each experiment id to the SHA-256 of its six analysis fields. `policy.Load` refuses a row whose hash differs from its record with `ErrAnalysisFrozen`.
+
+Limit of slice P0b: the first cycle that writes its run record registers each live row. That includes a row of a unit that a cycle does not draw. Thus a row freezes at the first cycle after it is added, which can be before its first unit. Slice P0b-2 (item eval-p0b2-arm-values-reach-each-phase) registers only the drawn rows.
+
+The removal of a row from the table does not remove it from the record. A registration ends only by an explicit end. A later verb of slice P2d adds that end.
+
+A cycle does not start when `policy.Load` returns `ErrAnalysisFrozen` or `ErrExperimentRegistry`. The error names the row.
+
+The record is on the protected surface, so no lane can edit it. Slice P0b built this ([internal-policy.md](packages/internal-policy.md#the-freeze-of-the-analysis-fields)).
+
 **The assignment.** One pure function gives the arm of each unit. It hashes the experiment id and the unit id with SHA-256, and maps the hash to a number in [0, 1). It picks the arm whose share of `allocation` covers that number. The unit id is the cycle id, the gate-run id, the landing id or the block index. The function reads only the row and the unit id, never the environment and never the clock.
+
+**The resolved policy.** The assignment lives in the package [internal/experiment](packages/internal-experiment.md). The resolved policy of a unit is the base policy with the variant map of its arm of each live experiment laid over it. The `config_hash` is the SHA-256 of the resolved policy in canonical JSON. A removed row gives the base policy.
 
 **Several experiments.** Each experiment draws its arm on its own, so several changes share the same cycles as a factorial design (P3.9). Two live experiments cannot set the same policy key. The table check refuses such a pair, because the interaction is then certain.
 
 **What each record carries.** The run record of a cycle gets three fields: `experiments` (each id with its arm), `config_hash` and `harness_version`. Each `llm-calls.ndjson` line gets the same `experiments` and `config_hash`. The covariates are recorded before the cycle starts. They are the one-minute load average, the live width, the triage size class, the CLI version and the served model.
+
+**The wiring of slice P0b.** For a cycle, the orchestrator stamps `experiments` and `config_hash` into the run record at the first write of the cycle state. The bridge copies both fields from the run record into each `llm-calls.ndjson` line. The field `harness_version` comes with slice P0c. No placeholder value stands in for it.
+
+A phase that loads the policy on its own still reads the base policy. The record shows the arm of the cycle. A later slice moves each such reader to the resolved policy.
 
 **Worked example: a row for `cover_changed.single_run`.** That key is a registered stage key (`go/internal/policy/stage_keys.go:17`). Its change acts on the changed-coverage gate, an L0 unit. The values below are an example of the format, not a decision:
 

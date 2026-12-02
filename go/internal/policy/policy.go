@@ -93,4 +93,5 @@ type Policy struct {
 	Incident           *IncidentPolicy           `json:"incident,omitempty"`
 	Telemetry          *TelemetryPolicy          `json:"telemetry,omitempty"`
 	Events             *EventsBlock              `json:"events,omitempty"`
+	Experiments        []Experiment              `json:"experiments,omitempty"`
 }

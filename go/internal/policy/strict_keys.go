@@ -78,6 +78,27 @@ func unknownObjectKey(obj map[string]any, t reflect.Type, path string) error {
 	return nil
 }
 
+func registeredKey(path string) bool {
+	t := reflect.TypeFor[Policy]()
+	for _, segment := range strings.Split(path, ".") {
+		for t.Kind() == reflect.Pointer {
+			t = t.Elem()
+		}
+		if shape, ok := keyShapes[t]; ok {
+			t = shape
+		}
+		if segment == "" || (t.Kind() != reflect.Struct && t.Kind() != reflect.Map) {
+			return false
+		}
+		next, ok := keyType(t, segment)
+		if !ok {
+			return false
+		}
+		t = next
+	}
+	return true
+}
+
 func keyType(t reflect.Type, key string) (reflect.Type, bool) {
 	if t.Kind() == reflect.Map {
 		return t.Elem(), true
