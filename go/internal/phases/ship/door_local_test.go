@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 
@@ -57,6 +58,18 @@ func (r *doorRunner) run(_ context.Context, name, _ string, args, _ []string, _ 
 	return 0, nil
 }
 
+func (r *doorRunner) pushes() [][]string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out [][]string
+	for _, c := range r.calls {
+		if slices.Contains(c, "push") {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 func TestEveryShipDoorAtLocalRefusesBeforeAnyGitCallOfTheShip(t *testing.T) {
 	t.Parallel()
 	h := newLocalDoorHub(t, "local")
@@ -75,7 +88,6 @@ func TestEveryShipDoorAtLocalRefusesBeforeAnyGitCallOfTheShip(t *testing.T) {
 		opts Options
 		want error
 	}{
-		"cycle class, no source from the door":     {Options{Class: ClassCycle}, ErrLanesNeedSliceS3},
 		"trivial class, no source":                 {Options{Class: ClassTrivial}, ErrTrivialAtLocalSource},
 		"push-only manual":                         {Options{Class: ClassManual, PushOnly: true}, ErrPushOnlyAtLocalSource},
 		"push-only release":                        {Options{Class: ClassRelease, PushOnly: true}, ErrPushOnlyAtLocalSource},
@@ -103,18 +115,18 @@ func TestEveryShipDoorAtLocalRefusesBeforeAnyGitCallOfTheShip(t *testing.T) {
 	if runner := factory(core.PhaseRequest{ProjectRoot: h.unit}); runner != nil {
 		_, registryErr = runner.Run(context.Background(), core.PhaseRequest{ProjectRoot: h.unit, Cycle: 1})
 	}
-	if !errors.Is(phaseErr, ErrLanesNeedSliceS3) || phaseResp.Verdict == core.VerdictPASS || len(rec.calls) != 0 {
-		t.Errorf("(*Phase).Run: err = %v, git calls = %v; want ErrLanesNeedSliceS3 and no call", phaseErr, rec.calls)
+	if errors.Is(phaseErr, ErrLanesNeedSliceS3) || phaseResp.Verdict == core.VerdictPASS || errors.Is(registryErr, ErrLanesNeedSliceS3) {
+		t.Errorf("(*Phase).Run: err = %v, registry err = %v; the cycle class no longer refuses at local, and a run with no commit message never passes", phaseErr, registryErr)
 	}
-	if !errors.Is(registryErr, ErrLanesNeedSliceS3) {
-		t.Errorf("registry factory: err = %v; want ErrLanesNeedSliceS3, so a door that forgets the source cannot push", registryErr)
+	if pushes := rec.pushes(); len(pushes) != 0 {
+		t.Errorf("(*Phase).Run pushed at local: %v", pushes)
 	}
 	if after := h.refs(); after != before {
 		t.Errorf("refs moved:\nbefore %s\nafter  %s", before, after)
 	}
 }
 
-func TestAPreparedCycleIntentIsNeverResumedAtTheLocalSource(t *testing.T) {
+func TestAPreparedCycleIntentAtTheLocalSourceResumesWithNoPush(t *testing.T) {
 	t.Parallel()
 	h := newLocalDoorHub(t, "local")
 	laneTree := t.TempDir()
@@ -129,15 +141,11 @@ func TestAPreparedCycleIntentIsNeverResumedAtTheLocalSource(t *testing.T) {
 
 	_, err := Run(context.Background(), opts)
 
-	if !errors.Is(err, ErrLanesNeedSliceS3) {
-		t.Errorf("err = %v; want ErrLanesNeedSliceS3 before any resume", err)
+	if errors.Is(err, ErrLanesNeedSliceS3) {
+		t.Errorf("err = %v; the cycle class no longer refuses at local", err)
 	}
-	if len(rec.calls) != 0 {
-		t.Errorf("the ship ran git commands for a refused resume: %v", rec.calls)
-	}
-	got, found, readErr := landing.ReadIntent(intentPath(&opts, 7))
-	if readErr != nil || !found || got.Status != landing.IntentPrepared {
-		t.Errorf("intent = %+v found=%v err=%v; want it still prepared", got, found, readErr)
+	if pushes := rec.pushes(); len(pushes) != 0 {
+		t.Errorf("the resume pushed at local: %v", pushes)
 	}
 }
 

@@ -84,6 +84,9 @@ func runPRWindow(args []string, stdout, stderr io.Writer, deps Deps) int {
 		fmt.Fprintf(stderr, "%s%v\n", prWindowPrefix, err)
 		return exitIO
 	}
+	if rc, refused := refusePRAtLocalSource(prWindowPrefix, root, stderr); refused {
+		return rc
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), prWindowTimeout)
 	defer cancel()
 	d, err := decidePRWindow(ctx, root, a, cmdutil.GHIn(root))

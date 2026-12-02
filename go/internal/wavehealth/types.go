@@ -78,6 +78,10 @@ type CIState struct {
 	RunID      string
 }
 
+func (c CIState) GreenLocalRecord() bool {
+	return c.Local && c.Available && c.Status == "completed" && c.Conclusion == "success"
+}
+
 type LoadSample struct {
 	At      time.Time
 	PerCore float64

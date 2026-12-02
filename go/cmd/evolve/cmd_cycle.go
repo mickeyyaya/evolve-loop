@@ -450,13 +450,7 @@ func refuseDeps(d orchDeps, verb string, stderr io.Writer) (int, bool) {
 }
 
 func (d orchDeps) refusal() error {
-	if d.RoutingErr != nil {
-		return d.RoutingErr
-	}
-	if d.Main.Source == policy.MainSourceLocal {
-		return ship.ErrLanesNeedSliceS3
-	}
-	return nil
+	return d.RoutingErr
 }
 
 func (d orchDeps) closeSignals() {
@@ -590,13 +584,14 @@ func wireOrchestratorDeps(projectRoot, evolveDir string, console io.Writer, run 
 	newLiveReaction(evolveDir, pol.HealingLiveReaction(), console).arm(signals)
 	swCfg := swarmrunner.Config{Stage: pol.SwarmConfig().Stage, PortBase: pol.SwarmConfig().PortBase, WorktreeBase: pol.WorktreeBase()}
 	gatesCfg := pol.GatesConfig()
+	if enforceErr := refuseEnforceAtLocal(main); enforceErr != nil {
+		return orchDeps{Signals: signals, CloseSignals: closeSignals, RoutingErr: enforceErr}
+	}
 	shipIntegration, integrationErr := shipIntegrationOf(pol, fleetLaneFromEnv() || len(run.scope) > 0 || run.pool > 0, run.integrationScope(), run.pool, console)
 	if integrationErr != nil {
 		return orchDeps{Signals: signals, CloseSignals: closeSignals, RoutingErr: integrationErr}
 	}
-	routerCfg := pol.RouterConfig()
-	recoveryCfg := pol.RecoveryConfig()
-	cfg, _ = loader.ApplyPolicyStages(cfg, policyStagesOf(gatesCfg, recoveryCfg, routerCfg, pol.ParallelEvaluateConfig()))
+	cfg, _ = loader.ApplyPolicyStages(cfg, policyStagesOf(gatesCfg, pol.RecoveryConfig(), pol.RouterConfig(), pol.ParallelEvaluateConfig()))
 	wfCfg := pol.WorkflowConfig()
 
 	catalog, builtinCat, userSpecs := loadPhaseCatalog(projectRoot, registryPath, prm, signals.Emit)

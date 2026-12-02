@@ -28,6 +28,7 @@ const (
 
 	proofRatchetLocal  = "TestRatchetAndCheckpointAtLocalWriteNothingToGitHub"
 	proofCloseoutLocal = "TestCloseoutPublishAtLocalLeavesThePlaneUntouched"
+	proofPRLocal       = "TestPrVerbsRefuseAtLocal"
 )
 
 var readerRows = map[string]censusRow{
@@ -89,9 +90,9 @@ var writerRows = map[string]censusRow{
 	"internal/ciwatch/ghfetcher.go":                 {2, "S4", ""},
 	"internal/cli/gccmd/cmd_gc_devwt.go":            {3, "S2", ""},
 	"internal/cli/inboxcmd/cmd_inbox_curator.go":    {1, "github-path", proofCurate},
-	"internal/cli/landcmd/cmd_pr_boundary.go":       {1, "S3f", ""},
-	"internal/cli/landcmd/cmd_pr_window.go":         {1, "S3f", ""},
-	"internal/cli/landcmd/cmd_pr.go":                {1, "S3f", ""},
+	"internal/cli/landcmd/cmd_pr_boundary.go":       {1, "github-path", proofPRLocal},
+	"internal/cli/landcmd/cmd_pr_window.go":         {1, "github-path", proofPRLocal},
+	"internal/cli/landcmd/cmd_pr.go":                {1, "github-path", proofPRLocal},
 	"internal/core/boot_preflight.go":               {1, "not-a-call", ""},
 	"internal/gc/remotegh.go":                       {1, "github-path", proofSweep},
 	"internal/gittest/remotespy.go":                 {2, "test-fixture", ""},
@@ -102,7 +103,7 @@ var writerRows = map[string]censusRow{
 	"internal/integration/record.go":                {1, "github-path", proofEnforce},
 	"internal/phases/ship/gitops.go":                {1, "release", ""},
 	"internal/phases/ship/landing/landing.go":       {1, "not-a-call", ""},
-	"internal/phases/ship/landing/push.go":          {2, "S3b", ""},
+	"internal/phases/ship/landing/push.go":          {2, "github-path", proofHubPublish},
 	"internal/releasepreflight/releasepreflight.go": {1, "release", ""},
 	"internal/rollback/rollback.go":                 {4, "release", ""},
 	"internal/wtcheckpoint/push.go":                 {1, "github-path", proofRatchetLocal},

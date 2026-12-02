@@ -250,7 +250,7 @@ Each test must fail on the code of 2026-11-30 and pass after its slice.
 | S1 | `TestLocalLandingRunsPackOncePerBatch` | a batch of three records runs each tier of the pack fake once on the tip | `batchtest.go:195` runs the pack after each prefix |
 | S1 | `TestLocalCIRedBatchSplitsAndLandsCleanHalf` | four records, one red on the floor: three land, one is ejected with a brief, and no `gh` call | `LocalCI` is absent |
 | S1 | `TestRecordHostCloseMarksLandedLocal` | `Close` writes `landed_local` and the main SHA, and calls no `gh` | `RecordHost` is absent |
-| S1 | `TestWaveNextRefusesLocalSourceBeforeLaneSupport` | at `local`, `evolve wave next` exits non-zero, and the text names S3 | the key is absent |
+| S1 | `TestWaveNextRefusesLocalSourceBeforeLaneSupport` (slice S3f lifts this refusal and replaces the test with `TestWaveNextAtLocalLaunchNeedsAGreenStrongHeadRecord`) | at `local`, `evolve wave next` exits non-zero, and the text names S3 | the key is absent |
 | S1 | `TestIntegrationBatchLocalJourney` | a temp hub, two records, policy `local`: the batch exits 0, main gets two composed commits with `Source-PR`, and the `gh` fake has 0 calls | the key is absent |
 | S1 | `TestShipManualAtLocalSourceCommitsWithoutPush` | `evolve ship --class manual` on a branch commits and pushes nothing | `gitops.go` pushes the branch (`push.go:99`) |
 | S1 | `TestRecordBranchWritesBranchKeyedRecord` | `evolve integration record --branch B --reviewed` writes a record with no PR number, and refuses a merge commit | the verb is absent |

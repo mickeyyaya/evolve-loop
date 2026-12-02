@@ -42,13 +42,10 @@ var (
 )
 
 func (o *Options) refusesLaneAtLocalSource() error {
-	if o.source != policy.MainSourceLocal || o.Class == ClassManual || o.Class == ClassRelease {
-		return nil
-	}
-	if o.Class == ClassTrivial {
+	if o.source == policy.MainSourceLocal && o.Class == ClassTrivial {
 		return ErrTrivialAtLocalSource
 	}
-	return fmt.Errorf("%w (class %s)", ErrLanesNeedSliceS3, o.Class)
+	return nil
 }
 
 func pushDirectBranch(ctx context.Context, opts *Options, res *RunResult, branch string) error {

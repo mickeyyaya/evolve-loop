@@ -89,7 +89,15 @@ func runPRBoundaryWith(planeOf func(string) boundaryPlane, args []string, stdout
 		fmt.Fprintf(stderr, "%s%v\n%s\n", prBoundaryPrefix, err, usagePRBoundary)
 		return exitUsage
 	}
-	rep, err := boundaryReport(a.projectRoot, planeOf, stderr, deps)
+	root, err := deps.resolveRoot(a.projectRoot, stderr)
+	if err != nil {
+		fmt.Fprintf(stderr, "%s%v\n", prBoundaryPrefix, err)
+		return exitIO
+	}
+	if rc, refused := refusePRAtLocalSource(prBoundaryPrefix, root, stderr); refused {
+		return rc
+	}
+	rep, err := boundaryReport(root, planeOf)
 	if err == nil {
 		err = writePRBoundary(stdout, rep, a.asJSON)
 	}
@@ -103,11 +111,7 @@ func runPRBoundaryWith(planeOf func(string) boundaryPlane, args []string, stdout
 	return exitBoundary
 }
 
-func boundaryReport(projectRoot string, planeOf func(string) boundaryPlane, stderr io.Writer, deps Deps) (prBoundaryReport, error) {
-	root, err := deps.resolveRoot(projectRoot, stderr)
-	if err != nil {
-		return prBoundaryReport{}, err
-	}
+func boundaryReport(root string, planeOf func(string) boundaryPlane) (prBoundaryReport, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), prWindowTimeout)
 	defer cancel()
 	return decidePRBoundary(ctx, root, planeOf(root))

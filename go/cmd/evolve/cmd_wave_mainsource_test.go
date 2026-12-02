@@ -5,30 +5,6 @@ import (
 	"testing"
 )
 
-func TestWaveNextRefusesLocalSourceBeforeLaneSupport(t *testing.T) {
-	t.Parallel()
-	for _, args := range [][]string{nil, {"--dry-run"}} {
-		p := newWavePlane(t)
-		p.write(".evolve/policy.json", `{"integration":{"main_source":"local"}}`)
-		h := newWaveHarness()
-
-		rc := h.run(append([]string{"next", "--json", "--project-root", p.root}, args...)...)
-
-		e := decodeWaveEnvelope(t, h.stdout.Bytes())
-		if rc != cliExitRefused || e.Refused != waveRefusedLocalSource || e.Launched {
-			t.Fatalf("args %v: rc = %d envelope = %+v; want a %s refusal and no launch", args, rc, e, waveRefusedLocalSource)
-		}
-		for _, want := range []string{"integration.main_source", "local", "S3"} {
-			if !strings.Contains(e.Error, want) {
-				t.Errorf("args %v: the refusal %q does not name %q", args, e.Error, want)
-			}
-		}
-		if len(e.Steps) != 0 || len(h.verbs.calls) != 0 {
-			t.Errorf("args %v: steps %+v, verbs run %v; want no step run", args, e.Steps, h.verbs.calls)
-		}
-	}
-}
-
 func TestWaveNextStartsAtTheDefaultAndAtGitHubSource(t *testing.T) {
 	t.Parallel()
 	for _, policyBody := range []string{"", `{"integration":{"main_source":"github"}}`} {

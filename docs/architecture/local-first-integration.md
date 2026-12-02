@@ -381,7 +381,7 @@ T5b of the 10x plan puts portable packages on Linux runners. At `local`, such ru
 | Commit and push only through `evolve ship` | the ship guard (`go/internal/guards/ship.go:19`, `:51-55`) | exists |
 | At `local`, no GitHub write between releases | `TestTrainAtLocalSourceFetchesNothingFromOrigin`, `TestIntegrationBatchLocalJourney` and `TestShipManualAtLocalSourceCommitsWithoutPush` | exists (S1) |
 | Main moves only by a fast-forward from the planned base | the head check (`batchpr.go:228-236`) and `TestLocalMainFastForwardRefusesMovedBase` | exists (S1) |
-| No lane runs beside a local main before S3 | `TestWaveNextRefusesLocalSourceBeforeLaneSupport` | exists (S1) |
+| No wave launches at a local main with no green strong record of the head | `TestWaveNextAtLocalLaunchNeedsAGreenStrongHeadRecord` | exists (S3f) |
 | GitHub main moves only to a tip that is green on its release PR | the release tests of slice S5, named in section 8.1 of the plan | planned |
 | The local floor has one home | the tier table, and `TestLocalLandingRunsPackOncePerBatch` for the pack | the test exists (S1); the tier table is planned |
 

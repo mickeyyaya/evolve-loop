@@ -144,11 +144,11 @@ func assertFloorFixLaneRefusedAtLocal(t *testing.T, released bool) {
 
 	_, err = New(Config{Runner: spy.run}).Run(context.Background(), core.PhaseRequest{ProjectRoot: h.unit, Workspace: ws, Cycle: 1})
 
-	if !errors.Is(err, ErrLanesNeedSliceS3) {
-		t.Errorf("err = %v, want ErrLanesNeedSliceS3", err)
+	if errors.Is(err, ErrLanesNeedSliceS3) {
+		t.Errorf("err = %v, the lane refusal is lifted at local", err)
 	}
-	if len(spy.calls) != 0 {
-		t.Errorf("the ship ran %v before the refusal", spy.calls)
+	if pushes := spy.pushes(); len(pushes) != 0 {
+		t.Errorf("the ship pushed at local: %v", pushes)
 	}
 	if after := h.refs(); after != before {
 		t.Errorf("refs moved:\nbefore %s\nafter  %s", before, after)

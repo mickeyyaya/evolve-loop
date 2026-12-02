@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -116,21 +117,29 @@ func TestShipManualAtGitHubSourceStillPushesTheBranch(t *testing.T) {
 	}
 }
 
-func TestShipNonManualClassAtLocalSourceRefusesBeforeCommitAndPush(t *testing.T) {
+func TestShipTrivialClassAtLocalSourceRefusesBeforeCommitAndPush(t *testing.T) {
 	t.Parallel()
-	for class, want := range map[Class]error{ClassCycle: ErrLanesNeedSliceS3, ClassTrivial: ErrTrivialAtLocalSource} {
-		opts, _, _ := pinOptions(t, class)
-		opts.source = policy.MainSourceLocal
-		r := newArgvRecorder(opts)
+	opts, _, _ := pinOptions(t, ClassTrivial)
+	opts.source = policy.MainSourceLocal
+	r := newArgvRecorder(opts)
 
-		err := atomicShip(context.Background(), opts, &RunResult{})
+	err := atomicShip(context.Background(), opts, &RunResult{})
 
-		if !errors.Is(err, want) {
-			t.Errorf("class %s: err = %v, want %v", class, err, want)
-		}
-		if got := r.argvs(); len(got) != 0 {
-			t.Errorf("class %s: git calls before the refusal: %v", class, got)
-		}
+	if !errors.Is(err, ErrTrivialAtLocalSource) {
+		t.Errorf("err = %v, want ErrTrivialAtLocalSource", err)
+	}
+	if got := r.argvs(); len(got) != 0 {
+		t.Errorf("git calls before the refusal: %v", got)
+	}
+}
+
+func TestShipCycleClassAtLocalSourceIsNotRefused(t *testing.T) {
+	t.Parallel()
+	opts, _, _ := pinOptions(t, ClassCycle)
+	opts.source = policy.MainSourceLocal
+
+	if err := opts.refusesLaneAtLocalSource(); err != nil {
+		t.Errorf("err = %v, want nil: a cycle lands through the hub target at local", err)
 	}
 }
 
@@ -195,11 +204,13 @@ func TestRunResolvesTheMainSourceOnceThroughTheInjectedPort(t *testing.T) {
 
 	_, err := Run(context.Background(), *opts)
 
-	if !errors.Is(err, ErrLanesNeedSliceS3) || len(roots) != 1 || roots[0] != opts.ProjectRoot {
-		t.Fatalf("err = %v, resolves = %v; want ErrLanesNeedSliceS3 from one resolve of %s", err, roots, opts.ProjectRoot)
+	if errors.Is(err, ErrLanesNeedSliceS3) || len(roots) != 1 || roots[0] != opts.ProjectRoot {
+		t.Fatalf("err = %v, resolves = %v; want one resolve of %s and no lane refusal", err, roots, opts.ProjectRoot)
 	}
-	if len(r.argvs()) != 0 {
-		t.Errorf("git calls before the refusal: %v", r.argvs())
+	for _, argv := range r.argvs() {
+		if slices.Contains(strings.Fields(argv), "push") {
+			t.Errorf("a push at local: %v", argv)
+		}
 	}
 }
 
@@ -250,17 +261,17 @@ func TestPhaseRunRefusesWhenTheCycleSourceDiffersFromTheHubSource(t *testing.T) 
 	}
 }
 
-func TestRunRefusesALaneClassAtLocalSourceBeforeAnyGitCall(t *testing.T) {
+func TestRunRefusesATrivialShipAtLocalSourceBeforeAnyGitCall(t *testing.T) {
 	t.Parallel()
-	opts, _, _ := pinOptions(t, ClassCycle)
+	opts, _, _ := pinOptions(t, ClassTrivial)
 	writeLocalPolicy(t, opts.ProjectRoot)
 	opts.MainSource = policy.MainSourceLocal
 	r := newArgvRecorder(opts)
 
 	_, err := Run(context.Background(), *opts)
 
-	if !errors.Is(err, ErrLanesNeedSliceS3) {
-		t.Fatalf("Run err = %v, want ErrLanesNeedSliceS3", err)
+	if !errors.Is(err, ErrTrivialAtLocalSource) {
+		t.Fatalf("Run err = %v, want ErrTrivialAtLocalSource", err)
 	}
 	if len(r.argvs()) != 0 {
 		t.Errorf("git calls before the refusal: %v", r.argvs())
@@ -279,12 +290,12 @@ func TestShipReleaseClassAtLocalSourceIsNotRefused(t *testing.T) {
 
 func TestShipNonManualClassAtGitHubSourceIsNotRefused(t *testing.T) {
 	t.Parallel()
-	for _, source := range []string{policy.MainSourceGitHub} {
-		opts, _, _ := pinOptions(t, ClassCycle)
-		opts.source = source
+	for _, class := range []Class{ClassCycle, ClassTrivial} {
+		opts, _, _ := pinOptions(t, class)
+		opts.source = policy.MainSourceGitHub
 
 		if err := opts.refusesLaneAtLocalSource(); err != nil {
-			t.Fatalf("source %q must not refuse the cycle class: %v", source, err)
+			t.Fatalf("the source github must not refuse the class %q: %v", class, err)
 		}
 	}
 }

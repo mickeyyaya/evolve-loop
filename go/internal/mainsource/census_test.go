@@ -131,6 +131,9 @@ func TestEveryWriterAndDoorHasADisposition(t *testing.T) {
 
 	checkCensus(t, "writer", scanGo(t, writerPattern), writerRows, writerDispositions)
 	for file, row := range writerRows {
+		if strings.HasPrefix(row.disposition, "S3") {
+			t.Errorf("writer census: %s still has the disposition %s; slice S3f leaves 0 (S3-G7)", file, row.disposition)
+		}
 		if row.disposition == "github-path" && !testFuncExists(t, row.proof) {
 			t.Errorf("writer census: %s is github-path and names the test %q, which does not exist", file, row.proof)
 		}

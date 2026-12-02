@@ -281,8 +281,8 @@ func TestTrivialShipAtLocalStaysRefused(t *testing.T) {
 	}
 	cycle, _, _ := pinOptions(t, ClassCycle)
 	cycle.source = policy.MainSourceLocal
-	if err := cycle.refusesLaneAtLocalSource(); !errors.Is(err, ErrLanesNeedSliceS3) || errors.Is(err, ErrTrivialAtLocalSource) {
-		t.Errorf("cycle err = %v, want ErrLanesNeedSliceS3 only", err)
+	if err := cycle.refusesLaneAtLocalSource(); err != nil {
+		t.Errorf("cycle err = %v, want nil", err)
 	}
 }
 

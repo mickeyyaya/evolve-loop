@@ -37,6 +37,7 @@ const (
 
 var reviewClasses = map[string]func(paths []string) bool{
 	"docs-review": docsOnlyData,
+	closeoutClass: onlyBookkeepingPaths,
 }
 
 type batchPorts struct {

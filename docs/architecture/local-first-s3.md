@@ -4,7 +4,7 @@
 >
 > This file is the spec of record for slice S3. S3 has four parts: the resolver in each reader, the lane landing at `local`, the closeout unit and the T2b shadow at `local`. The parent spec holds the integration main, the local landing, the local floor and the release push. Slice S4 holds the main state at `local`, and its design is in the worktree `cl-local-first-s4`. The T2b spec is `docs/architecture/throughput-t2b.md` in the worktree `cl-10x-t2b-batch-promote`, not yet on `main`.
 >
-> **Status:** slice S3a is built, 2026-12-01. It is the safety slice of section 9.1. It adds `internal/mainsource`, the verb `evolve integration main-source set` and the censuses. It also refuses each push-only run and each cycle door at `local`. Slice S3b is built, 2026-12-02, with `HubTarget` and the plane lock. Slice S3e is built, 2026-12-02, and slice S3f is not built.
+> **Status:** slice S3a is built, 2026-12-01. It is the safety slice of section 9.1. It adds `internal/mainsource`, the verb `evolve integration main-source set` and the censuses. It also refuses each push-only run and each cycle door at `local`. Slice S3b is built, 2026-12-02, with `HubTarget` and the plane lock. Slice S3e is built, 2026-12-02, and so is slice S3f.
 >
 > **Slice S3c:** built, 2026-12-02. At `local`, the sync readers, the recovery readers, the curate step and the branch sweep run no remote command. `Main.Refresh` has its first caller. S3-T9 covers the proof step only (`TestMovedMainAtLocalRunsNoProofAgainstOrigin`). Its ship half is still open: S3b landed without it.
 >
@@ -463,6 +463,27 @@ The refusal of S1 has two homes: `checkWaveMainSource` (`cmd_wave_next.go:227-23
 
 No door opens before slice S3f. So the main-red stop of the ship reads local verdict records (R-S4.1, R-S4.3) before the first lane lands at `local`. The push-only refusal of S3a (S3-D29) is not one of these homes, and no slice lifts it.
 
+**What S3f built (2026-12-02).** Each of the three homes changed in this way:
+
+- `refusesLaneAtLocalSource` in `gitops.go` refuses only the class `trivial` (`ErrTrivialAtLocalSource`). The class `cycle` lands through `HubTarget`. `ErrLanesNeedSliceS3` stays as an exported error, and nothing returns it.
+- `orchDeps.refusal` returns the wiring error only. `wireOrchestratorDeps` refuses the stage `enforce` at `local` with `integration.ErrEnforceAtLocal`. It reads the policy of the plane (`main.Plane`), because a lane worktree holds a tracked policy with no key (S3-E13).
+- `checkWaveMainSource` refuses at `local` in three cases only (S3-D22): the stage `enforce`, a `--merge` operand, and a head with no green strong verdict record. All three use the code `main_source_local` (exit 3). It resolves the source once, and `refuseEnforceAtLocal`, the one home of the stage read, uses the policy of `main.Plane`. The head check reads the same state as the check-in A6 (`mainCI`, `statusLocalMainCI`). One rule, `CIState.GreenLocalRecord`, decides green for the launch gate and for A6. A lane record never counts.
+- `Driver.admitStage` is not a second home of the read. It receives the stage that the loop driver read, and it refuses `enforce` when `Driver.Source` is `local`. The pool resolves the source once (S3-D30), so the stage and the source come from the same plane.
+- The `pr` verbs `merge`, `window` and `boundary` refuse at `local` (S3-D27): exit 1 with `ErrPRAtLocalSource`, or exit 2 when the source does not resolve. `pr refresh` runs no `gh` command and stays.
+- At `local`, `dossierDestination` gives `DossierPending` for each cycle (S3-D13). The class `bookkeeping` joins `reviewClasses` (S3-D15).
+
+**The rollback.** The operator re-engages the refusal with no GitHub write and no code change. The step is configuration data. Set `fleet.integration.stage` to `enforce` in `.evolve/policy.json` of the plane. That file is tracked policy, not a flag and not an environment variable. With that value at `local`:
+
+| Door | Result |
+|---|---|
+| `evolve wave next` | refuses with `main_source_local` and runs no step |
+| `evolve cycle run` and `evolve loop` | refuse with `integration.ErrEnforceAtLocal` at the cycle wiring, before any phase |
+| the loop driver | refuses the stage, as since S3e (`Driver.Source`) |
+
+A lane that is already running finishes its landing. To stop it, run `evolve loop-stop --wait`. Set the stage back to `shadow` to lift the refusal. The direct ship doors (`evolve ship`, `evolve phase ship`) are not a launch door and do not read the stage. Pins: `TestRollbackToTheStageEnforceReEngagesEachLaunchDoorAtLocal`, `TestWaveNextAtLocalRefusesTheStageEnforce` and `TestEvolveCycleRunAtLocalWithTheStageEnforceRefusesAtTheEntryBeforeAnyPhase`.
+
+**Limit of the journey S3-T18.** `TestWaveAtLocalLandsTwoLanesWithNoRemoteCall` lands two lanes through the real `Landing` and `HubTarget` with a spy on each git argument list. It does not run the gates of the ship phase, and it runs the boundary chain through fake verbs. The remote-free proof of each chain verb stays with `TestEachSyncReaderAtLocalRunsNoRemoteCommand` (S3-T10) and `TestRatchetAndCheckpointAtLocalWriteNothingToGitHub` (S3-T13).
+
 ### 5.9 The doors of the ship
 
 Each door ends in one of two entries of package `ship`: `Run` (`native.go:151`) or `(*Phase).Run` (`ship.go:93-107`). Both call `resumeFirst` first, and `resumeFirst` calls `resolveMainSource` before any git command (`native.go:159-182`). So `resumeFirst` is the one place where the ship resolves the source (S3-D6). The table lists each door on `2269acae41`.
@@ -538,7 +559,7 @@ Each `behavior` test must fail on the S1b commit `2269acae41` and pass after its
 | S3-T19 | TestWaveNextAtLocalLaunchNeedsAGreenStrongHeadRecord | `cmd/evolve` | S3f | behavior | No such check exists. |
 | S3-T20 | `TestEveryWriterAndDoorHasADisposition` | `mainsource`, `phases/ship` | S3a | behavior | No writer census, door census or entry table exists. The round-1 census gave the checkpoint push the disposition `not-main`. |
 | S3-T21 | `TestCycleWiringStopsOnAMainSourceResolveError` | `cmd/evolve` | S3a | behavior | The wiring reads only the policy of the project root, and it logs a WARN on an error (`cmd_cycle.go:554-557`). |
-| S3-T22 | `TestCycleRunAtLocalRefusesBeforeAnyPhase` | `cmd/evolve` | S3a | behavior | The wiring does not read the source, so a cycle at `local` runs its phases (S3-E15). |
+| S3-T22 | `TestCycleRunAtLocalRefusesOnlyForAWiringError` | `cmd/evolve` | S3a | behavior | The wiring does not read the source, so a cycle at `local` runs its phases (S3-E15). |
 | S3-T23 | `TestShipRefusesWhenTheMainSourceChangedSinceTheCycleStart` | `phases/ship` | S3a | behavior | `ship.Config` has no source (`ship.go:25-39`), so the ship cannot compare. |
 | S3-T24 | `TestIntegrationRerunOnADetachedLocalHubFailsClosed` | `cmd/evolve` | S3a | behavior | `rerunVerb` reads the policy of the unit through `hubRootOf` and prints the `github` advice (`cmd_integration_rerun.go:39-50`). |
 | S3-T25 | TestPrVerbsRefuseAtLocal | `landcmd` | S3f | behavior | The `pr` verbs call `gh` through `cmdutil.GHIn` at each source (`go/internal/cli/landcmd/cmd_pr.go:161`). |
@@ -640,7 +661,7 @@ Each changed function is at 100% coverage under `make cover-changed` (parent spe
 | S3c | The sync readers and the recovery readers of section 5.5, the curate step and the remote sweep (S3-D27) | S3-T9, S3-T10 | S3a | No reader of the lane path fetches, and the chain runs no `gh` command. Built 2026-12-02. `ship_recovery.go` is a protected file, so `originMainRef` in `landed_main.go` gives no proof ref at `local`, and the file stays as it is. `cmd_loop_wavesync.go` stays a `github-path` row: the stamp plan runs only after a fast-forward, and `mainsync.Run` returns `current` first at `local`. The gc sweep stops in `PlanBranchSweep`. |
 | S3d | The closeout unit, the class `bookkeeping`, the ratchet unit and the refusal of `checkpoint --push`. Built, 2026-12-02: the unit and the ratchet branch go through `RecordBranch`. Five census rows move to `github-path`. Not built: the entry `bookkeeping` in `reviewClasses` (protected file), and the destination `DossierPending` at `local` (no cycle runs at `local` before S3f). | S3-T11 to S3-T13 | S3a; the S1 verb `record --branch` | The publish and the ratchet stop moving main and stop writing to GitHub. |
 | S3e | The held base, the cut, `PlaneOf`, the refusal of `enforce`, the strong-only read and the lane record | S3-T14 to S3-T17 | S3b; R-S4.7 | The T2b shadow reads the integration main. Built 2026-12-02. The strong-only reader is `VerdictRecord.strong` in `localci.go`, and S4 uses it. The lane record has one tier, `ship-floor`, because the ship keeps no result for each tier of its floor. `Driver.Source` refuses `enforce` at `local`. The reader census leaves 0 rows with an S3 disposition. |
-| S3f | The lift of the three refusals (section 5.8), the refusal of the `pr` verbs and the journey | S3-T18, S3-T19, S3-T25 | S3b to S3e; R-S4.1 to R-S4.6; the hub declaration `local` (S3-D28) | Waves run at `local` with the stage `shadow`. |
+| S3f | The lift of the three refusals (section 5.8), the refusal of the `pr` verbs and the journey | S3-T18, S3-T19, S3-T25 | S3b to S3e; R-S4.1 to R-S4.6; the hub declaration `local` (S3-D28) | Waves run at `local` with the stage `shadow`. Built 2026-12-02, with the carry-ins S3-D13 (`DossierPending` at `local`) and S3-D15 (the class `bookkeeping` in `reviewClasses`), and with the rollback of section 5.8. The writer census leaves 0 rows with an S3 disposition (S3-G7). |
 
 S3c, S3d and S3e can run beside each other after S3a. S3e and S3f need S3b.
 

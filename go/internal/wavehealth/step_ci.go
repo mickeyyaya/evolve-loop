@@ -45,7 +45,7 @@ func localCIStep(ci CIState) Step {
 		st.Reading = "local floor record of the head is unreadable"
 	case ci.Status == LocalNoRecord:
 		st.Reading = "local floor record of the head: no record"
-	case ci.Status == "completed" && ci.Conclusion == "success":
+	case ci.GreenLocalRecord():
 		st.Reading, st.Result, st.Action = "local floor record of the head: completed success", ResultOK, ""
 	case ci.Status == "completed" && ci.Conclusion == "failure":
 		st.Reading = "local floor record of the head: completed failure"

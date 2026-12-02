@@ -13,7 +13,6 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
 	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
-	"github.com/mickeyyaya/evolve-loop/go/internal/phases/ship"
 )
 
 type s3aHub struct {
@@ -229,28 +228,23 @@ func TestMainSourceVerbReportsUsageAnAbsentRootAndADisagreementAfterTheWrite(t *
 	}
 }
 
-func TestCycleRunAtLocalRefusesBeforeAnyPhase(t *testing.T) {
+func TestCycleRunAtLocalRefusesOnlyForAWiringError(t *testing.T) {
 	t.Parallel()
-	local := orchDeps{Main: mainsource.Main{Source: "local"}}
+	routing := errors.New("routing")
 
 	for _, verb := range []string{"evolve cycle run", "evolve loop"} {
 		var stderr bytes.Buffer
 
-		rc, refused := refuseDeps(local, verb, &stderr)
+		rc, refused := refuseDeps(orchDeps{RoutingErr: routing, Main: mainsource.Main{Source: "local"}}, verb, &stderr)
 
 		if !refused || rc != exitRoutingRefused || !strings.HasPrefix(stderr.String(), verb+": ") {
 			t.Errorf("%s: rc = %d, refused = %v, stderr = %q; want exitRoutingRefused and a message with the verb", verb, rc, refused, stderr.String())
 		}
 	}
-	if err := local.refusal(); !errors.Is(err, ship.ErrLanesNeedSliceS3) {
-		t.Errorf("refusal at local = %v; want ErrLanesNeedSliceS3", err)
-	}
-	routing := errors.New("routing")
-	if err := (orchDeps{RoutingErr: routing, Main: mainsource.Main{Source: "local"}}).refusal(); !errors.Is(err, routing) {
-		t.Errorf("a routing error must come first; got %v", err)
-	}
-	var stderr bytes.Buffer
-	if rc, refused := refuseDeps(orchDeps{Main: mainsource.Main{Source: "github"}}, "evolve loop", &stderr); refused || rc != 0 || stderr.Len() != 0 {
-		t.Errorf("a github run was refused: rc = %d, stderr = %q", rc, stderr.String())
+	for _, source := range []string{"local", "github"} {
+		var stderr bytes.Buffer
+		if rc, refused := refuseDeps(orchDeps{Main: mainsource.Main{Source: source}}, "evolve loop", &stderr); refused || rc != 0 || stderr.Len() != 0 {
+			t.Errorf("a %s run with no wiring error was refused: rc = %d, stderr = %q", source, rc, stderr.String())
+		}
 	}
 }

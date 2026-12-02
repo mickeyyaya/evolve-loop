@@ -20,6 +20,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/lanebudget"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
 	"github.com/mickeyyaya/evolve-loop/go/internal/wave"
+	"github.com/mickeyyaya/evolve-loop/go/internal/wavehealth"
 )
 
 const (
@@ -130,6 +131,7 @@ type waveHarness struct {
 	refreshed []loopConfig
 	diskFree  func(string) (uint64, error)
 	seatDeps  *bridgeSessionsDeps
+	mainCI    func(root string) wavehealth.CIState
 	stdout    bytes.Buffer
 	stderr    bytes.Buffer
 }
@@ -178,6 +180,7 @@ func (h *waveHarness) env(root string) waveEnv {
 		openPRs:   func(string) (int, error) { return 0, nil },
 		loadGraph: h.graph,
 		seatDeps:  h.seatDeps,
+		mainCI:    h.mainCI,
 		refreshBinary: func(cfg loopConfig, w io.Writer) bootBinaryRefreshResult {
 			h.refreshed = append(h.refreshed, cfg)
 			if h.refresh != nil {

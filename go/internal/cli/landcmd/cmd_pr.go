@@ -94,6 +94,9 @@ func dispatchPR(args []string, stdout, stderr io.Writer, deps Deps) int {
 		fmt.Fprintf(stderr, "%s%v\n", prMergePrefix, err)
 		return exitIO
 	}
+	if rc, refused := refusePRAtLocalSource(prMergePrefix, root, stderr); refused {
+		return rc
+	}
 	m, err := newPRMerger(root, a, stdout, stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "%s%v\n", prMergePrefix, err)

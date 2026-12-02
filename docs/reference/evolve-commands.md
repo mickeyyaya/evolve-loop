@@ -334,7 +334,7 @@ evolve wave checkin [--json] [--project-root P]
 - **The noise reading:** `noise` reads the run dirs of the last N closed waves (default 10, newest first). Each acting-layer metric gets a line with n, the geometric mean and s_log. It has the MDE ratio of a wave split in two, then the n per arm for a 20% change and for a 2x change. A metric with n below 4 prints "n too small". `--json` adds the waves and the missing cycles. A bad flag or `--last` below 1 exits 10.
 - **Effect:** `next` LAUNCHES-LLM and STARTS-PROCESSES (it starts the loop, and writes git indirectly). `stop`, `note add` and `note clear` WRITES-LOCAL. The other sub-verbs are READ-ONLY.
 - **Safety:** `next --dry-run` plans without a launch. `next` refuses (exit 3) on a live loop and other guards. `stop` is a brake, not a kill. Agent class: `status`, `supply` and `watch` allowed. `note`, `stop` and `next` denied.
-- **At `local`:** `next` refuses (exit 3, code `main_source_local`) while `integration.main_source` is `local`. A lane pushes GitHub main, so a lane beside the local main diverges the two mains. Slice S3 of the local-first plan ends the refusal.
+- **At `local`:** `next` refuses (exit 3, code `main_source_local`) in three cases only. They are the stage `enforce` in `fleet.integration.stage`, a `--merge` operand, and a head of the local main with no green strong verdict record. Otherwise the wave runs and each lane lands on the local main with no push.
 - **Caution:** `wave next` starts the boundary chain: it can merge PRs, rebuild the binary and relaunch the loop. The name "next" does not show this.
 - **Output:** `--json` prints an envelope on every exit.
 - **Exit codes:** 0, 2 I/O, 3 refused (`next`) or BRAKE (`checkin`), 4 FIX-LOCAL (`checkin`), 10 usage.

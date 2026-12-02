@@ -6,6 +6,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/committedset"
 	"github.com/mickeyyaya/evolve-loop/go/internal/cyclestate"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
 
 func (cr *cycleRun) completeCycle() error {
@@ -116,6 +117,9 @@ func (cr *cycleRun) dossierParams(outcome string) cycleDossierParams {
 func (cr *cycleRun) dossierDestination() DossierDestination {
 	if cr.o.dossierDestination != DossierCommitted {
 		return cr.o.dossierDestination
+	}
+	if main, ok := cr.o.MainSourceProbe(); ok && main.Source == policy.MainSourceLocal {
+		return DossierPending
 	}
 	if fleetMode(cr.req.Env) {
 		return DossierPending

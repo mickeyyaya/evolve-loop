@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,7 +15,9 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/diskfloor"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gcpolicy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/goalhash"
+	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
 	"github.com/mickeyyaya/evolve-loop/go/internal/looppreflight"
+	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
@@ -199,7 +202,7 @@ func prepareWave(env waveEnv, a waveNextArgs, stderr io.Writer) (wavePlan, error
 	cfg, standing, err := loadWaveInputs(plane, a.raw)
 	var records []wave.Record
 	if err == nil {
-		err = checkWaveMainSource(plane)
+		err = checkWaveMainSource(env, plane, a.boundary.prs)
 	}
 	if err == nil {
 		records, err = plane.store.Records()
@@ -224,15 +227,35 @@ func prepareWave(env waveEnv, a waveNextArgs, stderr io.Writer) (wavePlan, error
 	return plan, nil
 }
 
-func checkWaveMainSource(plane wavePlaneDirs) error {
-	source, err := mainSourceOf(plane.root)
-	if err != nil {
+func checkWaveMainSource(env waveEnv, plane wavePlaneDirs, prs []string) error {
+	main, err := mainsource.Resolve(context.Background(), plane.root)
+	if err != nil || main.Source != policy.MainSourceLocal {
 		return err
 	}
-	if source == policy.MainSourceLocal {
-		return &waveRefusal{code: waveRefusedLocalSource, err: errors.New("integration.main_source is local, and lanes push GitHub main, so a lane beside a local main would diverge the two mains; the loop waits for slice S3 of docs/plans/local-first-integration-2026-12.md")}
+	err = refuseEnforceAtLocal(main)
+	switch {
+	case errors.Is(err, integration.ErrEnforceAtLocal):
+		return waveLocalRefusal("fleet.integration.stage is enforce, and the enforce merger pushes GitHub main; set the stage to shadow")
+	case err != nil:
+		return err
+	case len(prs) > 0:
+		return waveLocalRefusal("the chain would run pr merge, which writes GitHub; run the wave with no --merge operand")
+	case !headHasGreenStrongRecord(env, plane.root):
+		return waveLocalRefusal("the head of the local main has no green strong verdict record; run evolve integration verify")
 	}
 	return nil
+}
+
+func waveLocalRefusal(reason string) error {
+	return &waveRefusal{code: waveRefusedLocalSource, err: errors.New("integration.main_source is local: " + reason)}
+}
+
+func headHasGreenStrongRecord(env waveEnv, root string) bool {
+	if env.mainCI == nil {
+		return false
+	}
+	ci := env.mainCI(root)
+	return ci.GreenLocalRecord()
 }
 
 func checkWaveIdle(env waveEnv, plan *wavePlan) error {

@@ -11,14 +11,20 @@ import (
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
+	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
 	"github.com/mickeyyaya/evolve-loop/go/internal/looppreflight"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phases/ship"
 )
 
 func newLocalDeclaredHub(t *testing.T) s3aHub {
 	t.Helper()
+	return newLocalDeclaredHubWith(t, localPolicy)
+}
+
+func newLocalDeclaredHubWith(t *testing.T, policyBody string) s3aHub {
+	t.Helper()
 	h := newS3aHub(t)
-	writeShipPolicy(t, h.plane, localPolicy)
+	writeShipPolicy(t, h.plane, policyBody)
 	h.bare.Git("config", "--local", "evolve.mainSource", "local")
 	return h
 }
@@ -36,9 +42,9 @@ func assertNoCycleStateUnder(t *testing.T, h s3aHub) {
 	}
 }
 
-func TestEvolveCycleRunAtLocalRefusesAtTheEntryBeforeAnyPhase(t *testing.T) {
+func TestEvolveCycleRunAtLocalWithTheStageEnforceRefusesAtTheEntryBeforeAnyPhase(t *testing.T) {
 	noopCycleRunReapers(t)
-	h := newLocalDeclaredHub(t)
+	h := newLocalDeclaredHubWith(t, localEnforcePolicy)
 	before := h.snapshot()
 	var stdout, stderr bytes.Buffer
 
@@ -47,7 +53,7 @@ func TestEvolveCycleRunAtLocalRefusesAtTheEntryBeforeAnyPhase(t *testing.T) {
 	if rc != exitRoutingRefused {
 		t.Fatalf("runCycleRun rc = %d, stderr = %q; want %d", rc, stderr.String(), exitRoutingRefused)
 	}
-	if want := "evolve cycle run: " + ship.ErrLanesNeedSliceS3.Error(); !strings.Contains(stderr.String(), want) {
+	if want := "evolve cycle run: " + integration.ErrEnforceAtLocal.Error(); !strings.Contains(stderr.String(), want) {
 		t.Errorf("stderr = %q; want the refusal %q", stderr.String(), want)
 	}
 	if stdout.Len() != 0 {
@@ -59,9 +65,9 @@ func TestEvolveCycleRunAtLocalRefusesAtTheEntryBeforeAnyPhase(t *testing.T) {
 	assertNoCycleStateUnder(t, h)
 }
 
-func TestEvolveLoopAtLocalRefusesAtTheEntryBeforeAnyPhase(t *testing.T) {
+func TestEvolveLoopAtLocalWithTheStageEnforceRefusesAtTheEntryBeforeAnyPhase(t *testing.T) {
 	noopCycleRunReapers(t)
-	h := newLocalDeclaredHub(t)
+	h := newLocalDeclaredHubWith(t, localEnforcePolicy)
 	before := h.snapshot()
 	evolveDir := filepath.Join(h.unit, ".evolve")
 	prevPreflight := runLoopPreflightFn
@@ -83,7 +89,7 @@ func TestEvolveLoopAtLocalRefusesAtTheEntryBeforeAnyPhase(t *testing.T) {
 	if exit != exitRoutingRefused {
 		t.Fatalf("runLoopBatch exit = %d, stderr = %q; want %d", exit, stderr.String(), exitRoutingRefused)
 	}
-	if want := "evolve loop: " + ship.ErrLanesNeedSliceS3.Error(); !strings.Contains(stderr.String(), want) {
+	if want := "evolve loop: " + integration.ErrEnforceAtLocal.Error(); !strings.Contains(stderr.String(), want) {
 		t.Errorf("stderr = %q; want the refusal %q", stderr.String(), want)
 	}
 	if preflights != 0 {
@@ -104,8 +110,8 @@ func TestWireOrchestratorDepsCarriesTheResolvedMainIntoTheResultAndTheOrchestrat
 	if d.Main.Source != "local" || d.Main.Ref != "refs/heads/main" {
 		t.Fatalf("Main = %+v; want the local main the hub declares, so that the entry refusal can fire", d.Main)
 	}
-	if !errors.Is(d.refusal(), ship.ErrLanesNeedSliceS3) {
-		t.Errorf("refusal = %v; want ErrLanesNeedSliceS3 from the wired Main", d.refusal())
+	if d.refusal() != nil {
+		t.Errorf("refusal = %v; want none at the stage shadow", d.refusal())
 	}
 	if d.Orchestrator == nil {
 		t.Fatal("no orchestrator was wired")

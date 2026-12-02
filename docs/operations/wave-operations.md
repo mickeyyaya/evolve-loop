@@ -93,7 +93,7 @@ The heal does not check for a dirty plane tree. The build uses the working tree,
 | 3 | `refused: "loop_live"` | A loop is live. | Wait, or stop it with `evolve loop-stop --wait`. |
 | 3 | `refused: "number_taken"` | `--number` is not more than the last wave. | Remove `--number`. |
 | 3 | `refused: "host_disk_low"` | The free space under `.evolve` is below the floor `preflight.min_free_gib`. The error names the free MiB and the floor. No step ran. | Run `evolve gc`, then run step 2 again. |
-| 3 | `refused: "main_source_local"` | `integration.main_source` is `local`, and a lane pushes GitHub main. The error names slice S3 of [the plan](../plans/local-first-integration-2026-12.md). No step ran. | Land the queue with `evolve integration batch`. Set `integration.main_source` to `github` to run lanes before slice S3. |
+| 3 | `refused: "main_source_local"` | `integration.main_source` is `local`, and one of three things holds. Either `fleet.integration.stage` is `enforce`, or the run has a `--merge` operand, or the head of the local main has no green strong verdict record. The error names the case. No step ran. | Set the stage to `shadow`, drop the `--merge` operand, or run `evolve integration verify` and start the wave again. |
 | 2 | `launched: false`, `error` | A file read or write failed before the steps. A `main_source` word that is not `github` or `local` also gives this exit. | Fix the named file. |
 | 2 | `launched: true`, `recorded: false` | The loop runs, but the record save failed twice. The notes are consumed, and the old wave stays open. | Do not run `wave next` again. Fix `.evolve/waves/`; `wave status` shows no record for this wave. |
 | 10 | `error: "usage: …"` | A bad argument. | Fix the arguments. |

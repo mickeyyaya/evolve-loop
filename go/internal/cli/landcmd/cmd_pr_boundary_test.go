@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -81,6 +82,24 @@ func runPRBoundaryT(t *testing.T, plane func(string) boundaryPlane, args ...stri
 }
 
 const boundaryPolicy = `{"fleet":{"count":4},"pr":{"merge_window":{"early_boundary_after_s":3600}}}`
+
+func TestPRBoundary_ResolvesTheProjectRootOnce(t *testing.T) {
+	t.Parallel()
+	root := windowPlane(t, boundaryPolicy)
+	resolved := 0
+	deps := testDeps()
+	deps.ResolveRoot = func(projectRoot string, stderr io.Writer) (string, error) {
+		resolved++
+		return testResolveRoot(projectRoot, stderr)
+	}
+	var stdout, stderr bytes.Buffer
+
+	runPRBoundaryWith(boundaryPlaneOf(boundaryGH(), liveLoop, 2, true), []string{"--project-root", root}, &stdout, &stderr, deps)
+
+	if resolved != 1 {
+		t.Errorf("ResolveRoot ran %d times; want once, with the resolved root passed on", resolved)
+	}
+}
 
 func TestPRBoundary_TheLongestGreenWaitPastTheBoundWithAnUnderfilledPoolCallsAnEarlyBoundary(t *testing.T) {
 	t.Parallel()

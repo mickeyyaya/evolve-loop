@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
+	"github.com/mickeyyaya/evolve-loop/go/internal/wavehealth"
 )
 
 func anyChangeBinder(ev integration.Evidence) (integration.AuditBinding, error) {
@@ -60,7 +61,7 @@ func TestEveryMainSourceReaderRunFromAUnitWorktreeTakesTheLocalSourceOfTheHub(t 
 			},
 			"wave next": func(_ *testing.T, h unitOfLocalHub) bool {
 				var refusal *waveRefusal
-				err := checkWaveMainSource(wavePlaneDirs{root: h.unit})
+				err := checkWaveMainSource(waveEnv{mainCI: func(string) wavehealth.CIState { return noRecordCI }}, wavePlaneDirs{root: h.unit}, nil)
 				return errors.As(err, &refusal) && refusal.code == waveRefusedLocalSource
 			},
 		}
