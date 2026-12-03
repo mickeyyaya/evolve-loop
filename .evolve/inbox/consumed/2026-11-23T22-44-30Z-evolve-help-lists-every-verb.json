@@ -3,13 +3,18 @@
     "A test fails when a registered verb has no top-level help entry",
     "Every verb exits 0 and prints its subverbs on --help (table test over the registry)"
   ],
+  "consumed": {
+    "at": "2026-12-03T11:02:43Z",
+    "cycle": "",
+    "via": "ship"
+  },
   "continuation": {
-    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2735",
-    "branch": "cycle-cd3ae73e-2735",
-    "snapshot_sha": "fff3245feb6d3de5d47ba3f42f137703e148d874",
     "base_sha": "0843bdd9b5c15fbbdfd917344d0c6b212b9cd4fe",
+    "branch": "cycle-cd3ae73e-2735",
+    "cycle": 2735,
     "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2735/audit-fail-reason.json",
-    "cycle": 2735
+    "snapshot_sha": "fff3245feb6d3de5d47ba3f42f137703e148d874",
+    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2735"
   },
   "created_at": "2026-11-23T22:44:30Z",
   "deps": [],
@@ -22,6 +27,18 @@
   "kind": "feature",
   "origin": "console",
   "priority_class": "debuggability",
+  "released_continuations": [
+    {
+      "base_sha": "0843bdd9b5c15fbbdfd917344d0c6b212b9cd4fe",
+      "branch": "cycle-cd3ae73e-2735",
+      "cycle": 2735,
+      "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2735/audit-fail-reason.json",
+      "reason": "ship-consume-",
+      "released_at": "2026-12-03T11:02:43Z",
+      "snapshot_sha": "fff3245feb6d3de5d47ba3f42f137703e148d874",
+      "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2735"
+    }
+  ],
   "source": "console",
   "summary": "45 of 127 registered verbs have no entry in `evolve --help`, including agent, inbox, integration, events, signals, landing, auth, commit-gate, cli-routing, sync-main, tokens and stage. Six verbs answer --help with 'unknown subcommand', and 12 exit non-zero on --help. Policy rules CD-30 and related in docs/conventions/cli-design.md.",
   "title": "evolve --help lists every registered verb, grouped, and every verb answers --help",

@@ -13,14 +13,16 @@ import (
 )
 
 type subcommand struct {
-	Name    string
-	Aliases []string
-	Summary string
-	Group   string
-	Run     func(args []string, stdin io.Reader, stdout, stderr io.Writer) int
+	Name     string
+	Aliases  []string
+	Summary  string
+	Group    string
+	Subverbs []string
+	Help     string
+	Run      func(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 }
 
-var commands = []subcommand{
+var commands = withVerbHelp([]subcommand{
 	{Name: "version", Aliases: []string{"--version", "-v"}, Summary: "Print build version", Group: "setup", Run: runVersion},
 	{Name: "help", Aliases: []string{"--help", "-h"}, Summary: "Show usage", Group: "setup", Run: runHelp},
 	{Name: "rebuild", Summary: "Rebuild the plane binary from HEAD (rebuild [--project-root P] [--repin])", Group: "setup", Run: runRebuild},
@@ -30,10 +32,10 @@ var commands = []subcommand{
 	{Name: "setup", Summary: "Onboarding: detect CLIs, validate per-phase models, mark first-run", Group: "setup", Run: runSetup},
 	{Name: "install", Summary: "Manual install of agents + loop skill into ~/.claude (install [--ci])", Group: "setup", Run: runInstall},
 	{Name: "uninstall", Summary: "Remove manually-installed agents + loop skill from ~/.claude (uninstall [--ci])", Group: "setup", Run: runUninstall},
-	{Name: "guard", Summary: "Run a trust-kernel guard", Group: "check", Run: guardcmd.Run(guardDenialCenter)},
+	{Name: "guard", Summary: "Run a trust-kernel guard", Group: "check", Subverbs: guardcmd.Names, Run: guardcmd.Run(guardDenialCenter)},
 	{Name: "msg", Summary: "Agent messaging of one cycle: msg send | wait | reply (ADR-0129)", Group: "backlog", Run: runMsg},
-	{Name: "ledger", Summary: "Verify or tail the ledger", Group: "inspect", Run: runLedger},
-	{Name: "dossier", Summary: "Read and verify cycle dossiers (dossier verify)", Group: "inspect", Run: runDossier},
+	{Name: "ledger", Summary: "Verify or tail the ledger", Group: "inspect", Subverbs: []string{"verify", "tail"}, Run: runLedger},
+	{Name: "dossier", Summary: "Read and verify cycle dossiers (dossier verify)", Group: "inspect", Subverbs: []string{"verify", "show", "publish", "sweep"}, Run: runDossier},
 	{Name: "audit", Summary: "Analyze auditor calibration evidence (audit calibration)", Group: "inspect", Run: runAudit},
 	{Name: "salvage", Summary: "Report and list salvaged bad-verdict work (salvage report | list)", Group: "ship", Run: runSalvage},
 	{Name: "archive", Summary: "Restore a failed cycle from its archive leaf (archive restore)", Group: "ship", Run: runArchive},
@@ -42,9 +44,9 @@ var commands = []subcommand{
 	{Name: "names", Summary: "Guard naming after a rename: names check | names fix", Group: "check", Run: runNames},
 	{Name: "acs", Summary: "Run ACS predicates", Group: "check", Run: runACS},
 	{Name: "apicover", Summary: "Measure public-API coverage of Go packages", Group: "check", Run: runApicover},
-	{Name: "inbox", Summary: "Operate the backlog: inbox list|show|add|edit|verify|withdraw|consume", Group: "backlog", Run: runInbox},
+	{Name: "inbox", Summary: "Operate the backlog: inbox list|show|add|edit|verify|withdraw|consume", Group: "backlog", Subverbs: []string{"list", "show", "rank", "add", "edit", "verify", "withdraw", "consume"}, Run: runInbox},
 	{Name: "phase", Summary: "Run a single phase in-process", Group: "run", Run: runPhase},
-	{Name: "agent", Summary: "Run one phase agent with no cycle: agent run | list | capabilities", Group: "agents", Run: runAgentCommand},
+	{Name: "agent", Summary: "Run one phase agent with no cycle: agent run | list | capabilities", Group: "agents", Subverbs: []string{"run", "list", "capabilities"}, Run: runAgentCommand},
 	{Name: "logs", Summary: "Read the logs of one cycle: logs digest|events|failures|index|show", Group: "inspect", Run: runLogs},
 	{Name: "cloud", Summary: "List the cloud sessions of cloud seats (cloud list [--json])", Group: "agents", Run: runCloudCommand},
 	{Name: "phases", Summary: "List/validate/scaffold phase definitions (the phase catalog)", Group: "run", Run: phasecmd.RunPhases},
@@ -58,7 +60,7 @@ var commands = []subcommand{
 	{Name: "continuation", Summary: "Inspect, release or adopt continuation bindings", Group: "run", Run: runContinuation},
 	{Name: "carryover", Summary: "Apply reviewed decisions to carried-over todos (carryover apply-decisions)", Group: "backlog", Run: runCarryover},
 	{Name: "swarm", Summary: "Inspect/reap swarm worker sessions (ADR-0032)", Group: "run", Run: runSwarm},
-	{Name: "checkpoint", Summary: "Save uncommitted work as checkpoint refs: save|list|restore|prune", Group: "ship", Run: runCheckpoint},
+	{Name: "checkpoint", Summary: "Save uncommitted work as checkpoint refs: save|list|restore|prune", Group: "ship", Subverbs: []string{"save", "list", "restore", "prune"}, Run: runCheckpoint},
 	{Name: "treewalk", Summary: "Guard test tiers against leaked files: treewalk snapshot | check", Group: "check", Run: runTreewalk},
 	{Name: "kb", Summary: "Query the read-only knowledge-base graph and recall scorer", Group: "backlog", Run: runKB},
 	{Name: "issue", Summary: "Check, render and list incident records: issue evidence|check|render|list", Group: "backlog", Run: runIssue},
@@ -71,7 +73,7 @@ var commands = []subcommand{
 	{Name: "boundary", Summary: "Run the low-level wave boundary chain (boundary run); prefer wave next", Group: "run", Run: runBoundary},
 	{Name: "postmortem", Summary: "Attempt postmortem of a phase dispatch: postmortem collect | show", Group: "backlog", Run: runPostmortem},
 	{Name: "landing", Summary: "Decide on a held proposal: landing list | approve | reject", Group: "ship", Run: runLanding},
-	{Name: "wave", Summary: "Waves for the operator and LLM: wave next|status|supply|checkin|watch|note", Group: "run", Run: runWave},
+	{Name: "wave", Summary: "Waves for the operator and LLM: wave next|status|supply|checkin|watch|note", Group: "run", Subverbs: []string{"next", "status", "supply", "checkin", "watch", "note"}, Run: runWave},
 	{Name: "handoff", Summary: "Phase handoff exit check, read-only: handoff check | show", Group: "backlog", Run: runHandoff},
 	{Name: "integration", Summary: "Console PR train: integration watch | record-pr | batch", Group: "ship", Run: runIntegration},
 	{Name: "ci", Summary: "Classify red CI runs and watch a CI run: ci classify | watch | darwin-set", Group: "ship", Run: runCI},
@@ -94,7 +96,7 @@ var commands = []subcommand{
 	{Name: "phase-order", Summary: "List phases from registry", Group: "run", Run: phasecmd.RunPhaseOrder},
 	{Name: "routing", Summary: "Explain a recorded routing decision, or ask the advisor for a plan", Group: "agents", Run: runRouting},
 	{Name: "convergence", Summary: "The convergence policy (ADR-0126): convergence decide | metrics", Group: "run", Run: runConvergence},
-	{Name: "cli-routing", Summary: "CLI routing: show|check|explain; init|set|unset|migrate write policy.json", Group: "agents", Run: runCLIRouting},
+	{Name: "cli-routing", Summary: "CLI routing: show|check|explain; init|set|unset|migrate write policy.json", Group: "agents", Subverbs: []string{"show", "check", "explain", "set", "unset", "init", "migrate"}, Run: runCLIRouting},
 	{Name: "estimate-quota-reset", Summary: "Predict quota reset timestamp", Group: "agents", Run: runQuotaReset},
 	{Name: "build-invocation-context", Summary: "Emit subagent bedrock prefix", Group: "run", Run: runBedrock},
 	{Name: "resolve-llm", Summary: "Route phase role → cli + model", Group: "agents", Run: runResolveLLM},
@@ -128,7 +130,7 @@ var commands = []subcommand{
 	{Name: "signals", Summary: "Signal Center: signals codes generate | check (signal-codes.md)", Group: "inspect", Run: runSignals},
 	{Name: "phase-inventory", Summary: "Build phase inventory cache (the advisor's phase index)", Group: "run", Run: phasecmd.RunPhaseInventory},
 	{Name: "eval", Summary: "Eval-quality + verify subcommands", Group: "check", Run: guardcmd.RunEval},
-	{Name: "docs", Summary: "Documentation tools: docs ste-lint | docs index", Group: "check", Run: runDocs},
+	{Name: "docs", Summary: "Documentation tools: docs ste-lint | docs index", Group: "check", Subverbs: []string{"ste-lint", "index"}, Help: docsUsage, Run: runDocs},
 	{Name: "solution", Summary: "Document deliverable contract: solution check <solutions/slug>", Group: "check", Run: runSolution},
 	{Name: "cycle-health", Summary: "11-signal cycle integrity fingerprint", Group: "inspect", Run: runCycleHealth},
 	{Name: "selfcheck", Summary: "Build self-check of the deliverable contract and handoff floor", Group: "check", Run: runSelfcheck},
@@ -147,12 +149,12 @@ var commands = []subcommand{
 	{Name: "yaml", Summary: "YAML and workflow check of the working tree: yaml check [--root DIR]", Group: "check", Run: runYAML},
 	{Name: "test-scoped", Summary: "Run tests of changed packages and their importers (test-scoped)", Group: "check", Run: runTestScoped},
 	{Name: "cover", Summary: "Coverage gate over a change: cover changed | cover strict", Group: "check", Run: runCover},
-	{Name: "code", Summary: "Read-only code index: code callers | api | find | map | usage", Group: "inspect", Run: runCodeCommand},
+	{Name: "code", Summary: "Read-only code index: code callers | api | find | map | usage", Group: "inspect", Subverbs: []string{"callers", "api", "find", "map", "usage"}, Run: runCodeCommand},
 	{Name: "ladder", Summary: "Retry ladder telemetry: ladder report [--json] [--project-root P]", Group: "inspect", Run: runLadderCommand},
 	{Name: "context", Summary: "The cell context index of a phase agent: context index | open", Group: "agents", Run: contextcmd.New(contextcmd.Deps{Env: os.Getenv})},
 	{Name: "context-fill", Summary: "Context-window fill telemetry: correlate (peak fill band vs cycle final verdict)", Group: "inspect", Run: runContextFill},
 	{Name: "stage", Summary: "Shadow stage verification: stage verify | report", Group: "inspect", Run: runStage},
-}
+})
 
 func lookupCommand(name string) *subcommand {
 	for i := range commands {

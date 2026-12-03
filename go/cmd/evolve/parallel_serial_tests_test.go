@@ -958,4 +958,9 @@ var serialTests = map[string]string{
 	"main.TestLaneIdentity_ASequentialCheckpointAtEnforceStillResumesWithoutAPool":                                         "TDD-owned test calling resumeLaneIdentityCheckpoint which swaps wireOrchestratorDepsFn and sets PATH",
 	"main.TestLaneIdentity_AnEnforceLaneWiredWithAPoolAndAScopeBuildsItsOrchestrator":                                      "TDD-owned test calling wireOrchestratorDeps which sets SetModelCatalogDirFn and runner.DefaultRouter",
 	"main.TestLaneIdentity_AnEnforceLaneWiredWithAScopeAndNoPoolStopsBeforeAnyDispatch":                                    "TDD-owned test calling wireOrchestratorDeps which sets SetModelCatalogDirFn and runner.DefaultRouter",
+	"main.TestHelpVerbs_AnUnknownVerbStillFailsOnHelp":                                                                     "TDD-owned test sets HOME, PATH and the working directory through t.Setenv and os.Chdir",
+	"main.TestHelpVerbs_EveryRegisteredVerbExitsZeroOnHelpAndPrintsItsName":                                                "TDD-owned test sets HOME, PATH and the working directory through t.Setenv and os.Chdir",
+	"main.TestHelpVerbs_EveryVerbWithSubverbsPrintsThemOnHelp":                                                             "TDD-owned test sets HOME, PATH and the working directory through t.Setenv and os.Chdir",
+	"main.TestHelpVerbs_TheTopLevelHelpListsEveryRegisteredVerbOnceThroughTheDispatcher":                                   "TDD-owned test sets HOME, PATH and the working directory through t.Setenv and os.Chdir",
+	"main.TestHelpVerbs_VersionWithoutHelpStillPrintsTheVersion":                                                           "TDD-owned test sets HOME, PATH and the working directory through t.Setenv and os.Chdir",
 }

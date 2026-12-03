@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/cli/guardcmd"
@@ -53,4 +54,43 @@ func renderHelp(cmds []subcommand) string {
 	b.WriteString("\nGuards: " + strings.Join(guardcmd.Names, " | ") + "\n")
 	b.WriteString("Run evolve <command> --help for the flags of one command.\n")
 	return b.String()
+}
+
+func isHelpFlag(arg string) bool {
+	return arg == "--help" || arg == "-h"
+}
+
+func renderVerbHelp(c subcommand) string {
+	if c.Help != "" {
+		return c.Help
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "evolve %s — %s\n\nUsage: evolve %s", c.Name, c.Summary, c.Name)
+	if len(c.Subverbs) > 0 {
+		b.WriteString(" <subverb> [arguments]\n\nSubverbs:\n")
+		for _, s := range c.Subverbs {
+			fmt.Fprintf(&b, "  %s\n", s)
+		}
+	} else {
+		b.WriteString(" [arguments]\n")
+	}
+	if len(c.Aliases) > 0 {
+		fmt.Fprintf(&b, "\nAliases: %s\n", strings.Join(c.Aliases, ", "))
+	}
+	return b.String()
+}
+
+func withVerbHelp(cmds []subcommand) []subcommand {
+	for i := range cmds {
+		c := cmds[i]
+		run := c.Run
+		cmds[i].Run = func(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+			if len(args) > 0 && isHelpFlag(args[0]) {
+				fmt.Fprint(stdout, renderVerbHelp(c))
+				return 0
+			}
+			return run(args, stdin, stdout, stderr)
+		}
+	}
+	return cmds
 }
