@@ -1,0 +1,11 @@
+- id: "cycle-2757-recovery-latency-wave-breach-from-wave-167"
+  pattern: "recovery of latency-wave-breach-from-wave-167"
+  description: "The item `latency-wave-breach-from-wave-167` failed in 2 tries with the classes `gate-block`. Cycle 2757 shipped it. Before a new try of a similar item, read the difference above."
+  source: "docs/retrospectives/cycle-2757-recovery-latency-wave-breach-from-wave-167.md"
+  type: "recovery"
+  category: "retrospective"
+  preventiveAction: "Before a new try of a similar item, read the retrospective cycle-2757-recovery-latency-wave-breach-from-wave-167 in docs/retrospectives"
+  confidence: 0.8
+  failureContext:
+    failedStep: ""
+    errorCategory: "gate-block"
