@@ -16,7 +16,7 @@ func stallsStep(s Snapshot) Step {
 		return notGathered("A5", threshold)
 	}
 	inWave := stallsInWave(s)
-	lines := stillSilent(inWave)
+	lines := stillSilent(inWave, s.Now)
 	st := Step{ID: "A5", Threshold: threshold, Result: ResultOK, Reading: fmt.Sprintf("%d LOOP_ORCH_LANE_STALLED line(s) in the wave", len(inWave))}
 	if recovered := len(inWave) - len(lines); recovered > 0 {
 		st.Reading += fmt.Sprintf("; %d line(s) recovered", recovered)
@@ -43,10 +43,10 @@ func stallsInWave(s Snapshot) []StallLine {
 	return out
 }
 
-func stillSilent(lines []StallLine) []StallLine {
+func stillSilent(lines []StallLine, now time.Time) []StallLine {
 	var out []StallLine
 	for _, l := range lines {
-		if !l.Recovered() {
+		if l.SilentAt(now) {
 			out = append(out, l)
 		}
 	}

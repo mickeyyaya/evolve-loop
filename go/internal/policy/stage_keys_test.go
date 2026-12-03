@@ -48,6 +48,7 @@ var effectiveStageDefaults = map[string]string{
 	"fleet.budget.stage":                         "off",
 	"fleet.orchestrator.stage":                   "shadow",
 	"fleet.integration.stage":                    "shadow",
+	"failure_policy.in_wave_brake.stage":         "shadow",
 	"fleet.orchestrator.window.adaptive.stage":   "off",
 	"audit_cascade.stage":                        "off",
 	"isolation.i2.stage":                         "shadow",

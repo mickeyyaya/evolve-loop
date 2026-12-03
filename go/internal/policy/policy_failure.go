@@ -1,6 +1,9 @@
 package policy
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 const (
 	LevelSystem = "system"
@@ -47,11 +50,48 @@ type FailureThresholds struct {
 	NoWorkHandoffHaltCeiling        int `json:"no_work_handoff_halt_ceiling,omitempty"`
 	NoWorkHandoffWindow             int `json:"no_work_handoff_window,omitempty"`
 	BuildDeepEscalateAtFailures     int `json:"build_deep_escalate_at_failures,omitempty"`
+	InWaveSharedFaultLanes          int `json:"in_wave_shared_fault_lanes,omitempty"`
+	InWaveWindowMinutes             int `json:"in_wave_window_minutes,omitempty"`
+	InWaveStallLines                int `json:"in_wave_stall_lines,omitempty"`
+	InWaveNoShipMinutes             int `json:"in_wave_no_ship_minutes,omitempty"`
+	InWaveCheckIntervalSeconds      int `json:"in_wave_check_interval_seconds,omitempty"`
+	InWaveMinLiveLanes              int `json:"in_wave_min_live_lanes,omitempty"`
+}
+
+type InWaveBrakeStage string
+
+const (
+	InWaveBrakeShadow  InWaveBrakeStage = "shadow"
+	InWaveBrakeEnforce InWaveBrakeStage = "enforce"
+)
+
+var ErrInWaveBrakeStage = errors.New("policy: failure_policy.in_wave_brake.stage must be shadow or enforce")
+
+type InWaveBrakePolicy struct {
+	Stage InWaveBrakeStage `json:"stage,omitempty"`
+}
+
+func (p Policy) InWaveBrakeStage() (InWaveBrakeStage, error) {
+	if p.SystemFailurePolicy == nil || p.SystemFailurePolicy.InWaveBrake == nil || p.SystemFailurePolicy.InWaveBrake.Stage == "" {
+		return InWaveBrakeShadow, nil
+	}
+	switch stage := p.SystemFailurePolicy.InWaveBrake.Stage; stage {
+	case InWaveBrakeShadow, InWaveBrakeEnforce:
+		return stage, nil
+	default:
+		return "", fmt.Errorf("%w, got %q", ErrInWaveBrakeStage, stage)
+	}
+}
+
+func inWaveBrakeStageReader(p Policy) (string, error) {
+	stage, err := p.InWaveBrakeStage()
+	return string(stage), err
 }
 
 type SystemFailurePolicy struct {
 	Categories         map[string]FailureCategory `json:"categories,omitempty"`
 	Thresholds         FailureThresholds          `json:"thresholds,omitempty"`
+	InWaveBrake        *InWaveBrakePolicy         `json:"in_wave_brake,omitempty"`
 	OnTaskRetryCeiling string                     `json:"on_task_retry_ceiling,omitempty"`
 	OnSystemLevel      string                     `json:"on_system_level,omitempty"`
 }
@@ -72,7 +112,7 @@ func DefaultSystemFailurePolicy() SystemFailurePolicy {
 			CategoryIntentMalformed:       {Level: LevelTask, Action: ActionDeferOrQuarantine, FixType: FixTypeReintent},
 			CategoryExplanationCorrection: {Level: LevelTask, Action: ActionRetryWithFix, FixType: "explanation-correction", MaxRetries: 1},
 		},
-		Thresholds:         FailureThresholds{RepeatCeiling: 2, VerifiedNotLandedCeiling: 2, TaskRetryCeiling: 2, GuardClassHaltCeiling: 2, IdenticalFingerprintHaltCeiling: 3, UnexplainedFailuresHaltCeiling: 3, ConsecutiveFailuresHaltCeiling: 3, LaneDeferralHaltCeiling: 3, ZeroShipHalt: 2, NoWorkHandoffHaltCeiling: 4, NoWorkHandoffWindow: 12, BuildDeepEscalateAtFailures: 1},
+		Thresholds:         FailureThresholds{RepeatCeiling: 2, VerifiedNotLandedCeiling: 2, TaskRetryCeiling: 2, GuardClassHaltCeiling: 2, IdenticalFingerprintHaltCeiling: 3, UnexplainedFailuresHaltCeiling: 3, ConsecutiveFailuresHaltCeiling: 3, LaneDeferralHaltCeiling: 3, ZeroShipHalt: 2, NoWorkHandoffHaltCeiling: 4, NoWorkHandoffWindow: 12, BuildDeepEscalateAtFailures: 1, InWaveSharedFaultLanes: 3, InWaveWindowMinutes: 60, InWaveStallLines: 2, InWaveNoShipMinutes: 240, InWaveCheckIntervalSeconds: 120, InWaveMinLiveLanes: defaultCheckinStallMinLiveLanes},
 		OnTaskRetryCeiling: "quarantine",
 		OnSystemLevel:      "halt-loop-and-escalate",
 	}
@@ -118,6 +158,16 @@ func mergeThresholds(base, override FailureThresholds) FailureThresholds {
 	out.NoWorkHandoffHaltCeiling = positiveOr(override.NoWorkHandoffHaltCeiling, base.NoWorkHandoffHaltCeiling)
 	out.NoWorkHandoffWindow = positiveOr(override.NoWorkHandoffWindow, base.NoWorkHandoffWindow)
 	out.BuildDeepEscalateAtFailures = positiveOr(override.BuildDeepEscalateAtFailures, base.BuildDeepEscalateAtFailures)
+	return mergeInWaveThresholds(out, override)
+}
+
+func mergeInWaveThresholds(out, override FailureThresholds) FailureThresholds {
+	out.InWaveSharedFaultLanes = positiveOr(override.InWaveSharedFaultLanes, out.InWaveSharedFaultLanes)
+	out.InWaveWindowMinutes = positiveOr(override.InWaveWindowMinutes, out.InWaveWindowMinutes)
+	out.InWaveStallLines = positiveOr(override.InWaveStallLines, out.InWaveStallLines)
+	out.InWaveNoShipMinutes = positiveOr(override.InWaveNoShipMinutes, out.InWaveNoShipMinutes)
+	out.InWaveCheckIntervalSeconds = positiveOr(override.InWaveCheckIntervalSeconds, out.InWaveCheckIntervalSeconds)
+	out.InWaveMinLiveLanes = positiveOr(override.InWaveMinLiveLanes, out.InWaveMinLiveLanes)
 	return out
 }
 

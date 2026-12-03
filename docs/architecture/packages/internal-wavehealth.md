@@ -34,6 +34,40 @@ One cut sits in the gatherer. The verb cuts the pool signals at `Now` before `wa
 
 One cut sits in the gatherer for A5. `WaveRead.LaneLastEvent` gives `LastEvent` of a stall line: the latest signal of its lane at or before `Now`. The lease made the stall line, so a cycle of the lane counts through `orchestrator.CycleFreshest`, the rule of the lease. A lifecycle signal of the lane counts too, so a lane that exited after its stall is recovered. Wave 186 gave BRAKE at 23:39Z while every live cycle had a signal in the last 10 minutes. This rule removes that false positive.
 
+## In-wave brake verdict
+
+`InWaveVerdict(snapshot, thresholds)` is the detector of the in-wave brake. The brake is the actor that the console watch lacked. It reads the same `Snapshot` as `Evaluate`, so no second counter exists.
+
+| Rule | Condition | Bounds |
+|---|---|---|
+| `shared-fault` | One WARN or ERROR kind in `in_wave_shared_fault_lanes` cycles, with `in_wave_stall_lines` silent lane stalls. Both counts are minimums. All sit inside `in_wave_window_minutes`, and no ship exists in the wave. | `failure_policy.thresholds` |
+| `no-ship-age` | No ship, wave age at or over `in_wave_no_ship_minutes`, and live lanes at or over `in_wave_min_live_lanes`. | `failure_policy.thresholds` |
+
+All bounds of the brake sit in `failure_policy.thresholds`. They deliberately differ from the `wave.checkin` numbers that steps A2, A4 and A5 use. The replay justifies the difference: the check-in age of 120 minutes trips waves that shipped. The two live-lane floors start equal and then move on their own.
+
+`StallLine.SilentAt(now)` is the one rule for a silent lane. Step A5 and the brake both call it. A recovery after `now` is not a recovery yet.
+
+The window includes its boundary. An event or a stall line from before the wave start never counts. A stall line counts only while its lane is silent at `Now`: a lane that speaks only after `Now` is still silent. A missing reading gives no verdict. The rule `shared-fault` is checked first, so the verdict names the cause before the age.
+
+`TripEvent` builds the signal `LOOP_INWAVE_BRAKE_TRIP` and `AnnounceTrip` publishes it. At stage shadow the kind is `loop.warning` and `applied` is false. At stage enforce the kind is `loop.halt` and `applied` is true. The cycle is 0, so the event reaches the project stream. The stage is `failure_policy.in_wave_brake.stage` and its default is shadow.
+
+### Replay fixture
+
+The file `testdata/replay/waves.ndjson` holds one line for each of waves 173 to 194 that had a WARN event or a stall line. Waves 176, 177, 187, 190 and 191 had neither and are not in it. Each line keeps the wave start and the ship times. It also keeps the WARN and ERROR abnormal events. Each stall line has the time that the lane spoke next.
+
+- Source of the start: the `run_id` of `.evolve/waves/wave-N.json`.
+- Source of the ships: `.evolve/ship-journal.jsonl`, from the wave start to the start of the next wave.
+- Source of the events: `runs/cycle-N/abnormal-events.jsonl` for the cycles above `cycle_floor` of the wave.
+- Source of the stalls: `LOOP_ORCH_LANE_STALLED` lines of `.evolve/signals.ndjson`. The next lane lifecycle signal of the same lane gives the recovery time. A lane with no later signal keeps its `no event since` time.
+- Live lanes are 8 in every replay. This only makes a trip easier, so the no-trip result of the healthy waves holds for fewer lanes.
+- Stall lines exist from 2026-11-05. Waves 173 to 181 have few of them, so the replay has less power there than for waves 182 to 194.
+
+The replay cuts `LastEvent` at `Now`, as the gatherer of `evolve wave checkin` does.
+
+The item id is `in-wave-brake-<wave>-<rule>`. The latch lives in the loop process. After a loop restart in the same wave the latch is empty, so a second trip writes the same id and overwrites the first item. The signal is then emitted again.
+
+Replay result with the default bounds: wave 185 gives a first verdict at 09:31:37Z, 28 minutes before 10:00Z. Wave 182 gives a first verdict at 22:55:50Z on 2026-11-19. Wave 182 shipped 7 of 11 cycles later, so its verdict is a known false trip at shadow. The flip review reads it. No other recorded wave gives a verdict.
+
 ## Limits
 
 - The exit codes (0, 3 and 4) belong to the verb, in `cmd_wave_checkin.go`. This package has no process vocabulary.

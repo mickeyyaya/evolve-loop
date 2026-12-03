@@ -644,6 +644,44 @@
       }
     },
     {
+      "key": "failure_policy.in_wave_brake.stage",
+      "rules": [
+        "no-registry-entry",
+        "string-typed-stage",
+        "no-signal",
+        "signal-unregistered",
+        "no-emit-site",
+        "no-would-fields",
+        "would-field-missing"
+      ],
+      "signal": "LOOP_INWAVE_BRAKE_TRIP",
+      "fields": [
+        "rule",
+        "kind",
+        "lanes",
+        "cycles",
+        "evidence",
+        "stage",
+        "applied",
+        "wave",
+        "item"
+      ],
+      "emit_sites": [
+        {
+          "path": "internal/wavehealth/inwave_signal.go",
+          "func": "TripEvent",
+          "ref": "CodeInWaveBrakeTrip"
+        }
+      ],
+      "promotion": {
+        "max_escapes": 0,
+        "max_false_stops": 0,
+        "min_decisions": 0,
+        "window_cycles": 0,
+        "max_false_stop_pct": 0
+      }
+    },
+    {
       "key": "audit_cascade.stage",
       "rules": [
         "no-registry-entry",

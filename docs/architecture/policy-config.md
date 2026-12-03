@@ -430,6 +430,25 @@ The check reads three more numbers and keeps no copy of them. Step A3 uses the b
 
 Why: wave 185 shipped nothing for 5.7 hours, and the console read it as normal ([the plan](../plans/wave-checkin-verb-2026-11.md)). The defaults come from waves 184 and 185. Two waves are a small sample, so tune a number only with more waves.
 
+## In-wave brake (`failure_policy.in_wave_brake`)
+
+The loop reads these keys while a wave runs. The detector is `wavehealth.InWaveVerdict` ([the package note](packages/internal-wavehealth.md)). The stage key is `failure_policy.in_wave_brake.stage`. It has the type `InWaveBrakeStage`, the words are `shadow` and `enforce`, and the default is `shadow`. Another word is refused. The loop then warns and records at shadow.
+
+| Key under `failure_policy.thresholds` | Meaning | Default |
+|---|---|---|
+| `in_wave_shared_fault_lanes` | cycles that hold one WARN or ERROR abnormal-event kind | 3 |
+| `in_wave_window_minutes` | the window of the kind and of the stall lines | 60 |
+| `in_wave_stall_lines` | silent `LOOP_ORCH_LANE_STALLED` lines in the window | 2 |
+| `in_wave_no_ship_minutes` | wave age with live lanes and no ship | 240 |
+| `in_wave_check_interval_seconds` | time between two checks | 120 |
+| `in_wave_min_live_lanes` | live lanes that the `no-ship-age` rule needs | 4 |
+
+The brake keeps all of its bounds in this block. They deliberately differ from the `wave.checkin` numbers. The check-in `stall_min_age_minutes` of 120 trips six waves that went on to ship, and the check-in event count has no window. The replay of waves 173 to 194 justifies the in-wave numbers. The live-lane floor starts equal to `wave.checkin.stall_min_live_lanes`, and the two keys then move on their own.
+
+A key that is 0 or less keeps its default. At shadow a trip emits `LOOP_INWAVE_BRAKE_TRIP` with `applied=false` and changes nothing. At enforce a trip engages the loop-stop brake, files one inbox item, routes it to the console and emits the signal with `applied=true`. One trip happens for each wave and rule. The brake stays until the operator runs `evolve loop-stop --release`.
+
+Why: wave 185 ran 5.5 hours with 8 lanes and shipped nothing, and no breaker saw it. The same lock fault hit 8 lanes in wave 182, so the replay of wave 182 is a known false trip. The numbers come from a replay of waves 173 to 194. Raise `in_wave_stall_lines` to 3 for more safety. The margin before 10:00Z in wave 185 then falls from 28 to 17 minutes.
+
 ## Free disk floor (`gc.disk_floor_gb`, `gc.disk_warn_gb`)
 
 `evolve gc` states the free-disk floor on each run and warns before and after the floor is crossed (2026-11-14). It reads the free space of `os.TempDir()` and of the project root. A signal never replaces the sweep: the sweep runs in each case. The loader decodes both keys strictly.

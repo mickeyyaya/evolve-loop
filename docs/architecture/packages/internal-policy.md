@@ -197,3 +197,9 @@
 - **The key.** `resume.identity.stage` has the type `ResumeIdentityStage`. The words are `off`, `shadow` and `enforce`. The default is `shadow`. Another word is refused when the policy loads.
 - **The home.** The key is the `identity` block of `ResumeConfig`, next to `max_checkpoint_age_h`. `Policy.ResumeIdentityStage` reads it.
 - **The seed.** `internal/gateregistry` seeds the key with the signal `CYCLE_RESUME_IDENTITY_SHADOW`. `internal/core` emits the signal.
+
+## failure_policy.in_wave_brake
+
+- **The key.** `failure_policy.in_wave_brake.stage` has the type `InWaveBrakeStage`. The words are `shadow` and `enforce`. The default is `shadow`. `Policy.InWaveBrakeStage` reads it and refuses another word with `ErrInWaveBrakeStage`.
+- **The bounds.** Six keys sit in `failure_policy.thresholds`: `in_wave_shared_fault_lanes`, `in_wave_window_minutes`, `in_wave_stall_lines`, `in_wave_no_ship_minutes`, `in_wave_min_live_lanes` and `in_wave_check_interval_seconds`. A value of 0 or less keeps the compiled default. `mergeInWaveThresholds` applies them.
+- **The seed.** `internal/gateregistry` seeds the key with the signal `LOOP_INWAVE_BRAKE_TRIP`. `wavehealth.TripEvent` emits it. The ratchet file has one row for the key, as the package note of `gateregistry` requires. The row adds a locked rule set and no baseline violation.

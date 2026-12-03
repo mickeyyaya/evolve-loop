@@ -192,6 +192,7 @@ var stageReaders = map[string]stageReader{
 	"fleet.budget.stage":                         plainStage(fleetBudgetStage),
 	"fleet.orchestrator.stage":                   plainStage(func(p Policy) string { return p.FleetConfig().Orchestrator.Stage }),
 	"fleet.integration.stage":                    Policy.FleetIntegrationStage,
+	"failure_policy.in_wave_brake.stage":         inWaveBrakeStageReader,
 	"fleet.orchestrator.window.adaptive.stage":   plainStage(fleetAdaptiveStage),
 	"audit_cascade.stage":                        plainStage(func(p Policy) string { return p.AuditCascadeConfig().Stage }),
 	"isolation.i2.stage":                         isolationStage(Policy.IsolationEnvStage),

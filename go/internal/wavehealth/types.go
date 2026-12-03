@@ -70,6 +70,8 @@ type StallLine struct {
 
 func (l StallLine) Recovered() bool { return l.LastEvent.After(l.At) }
 
+func (l StallLine) SilentAt(now time.Time) bool { return !l.Recovered() || l.LastEvent.After(now) }
+
 type CIState struct {
 	Available  bool
 	Status     string
