@@ -280,3 +280,10 @@ The files are `consolepr.go`, `train.go` and `deliverable.go`.
   - `Driver.Clean` returns `Readiness`, and `Driver` caches it once per instance. At stage `enforce`, `Check` and each step return `*RolloutError` while clean pools are below `RolloutNeed`. `RolloutError` carries the fault and exclusion reasons and formats its header through `ReadyLine`. A driver with no `Clean` port also refuses.
   - `WaveRecord.Stage` holds the stage of the last write. `HeldBy` reads `firstEnforcePool` to check if a lower enforce pool has no `Ended`. At `enforce`, a later pool waits behind that pool with `*PoolHeldError`.
   - The adapter of `ChainPort` is `ledgerChain` in `cmd/evolve`. It records the digest under `integration.wave_record` (`wave-record/1`) in the pool scope, seals it with `SealStageEvidence` and keeps the highest sequence per pool in `SealedAll`.
+- **The enforce journey (card §11, §12).** `TestEnforceJourney_Section11` drives a fully wired `EnforceActor` on a real git repository and a bare origin. `Missing()` is empty. A fake CI gives the verdict. The subtests cover rows 2 to 5b.
+  - Row 2 to 4: a fast-forward and a requeue with a brief. Row 3: a red batch lands nothing. Row 5: a recompose after main moved. Row 5b: a stop at `MaxMoves`+1 moves.
+  - `Merger.land` wraps `ErrMainMoved` when main moves `MaxMoves`+1 times. The row 5b subtest runs through the driver. `EndWave` returns the error, the member stays pending and the record holds one `flush` failure.
+  - `TestEnforceJourney_FastForwardsCleanMemberAndRequeuesConflict` holds row 2 to 4. `TestEnforceJourney_Row9_TheDriverAloneWritesEndedAtEnforce` and `TestEnforceJourney_Row10g_AConsolePRRecordedTwiceKeepsTheSecondRecord` cover rows 9 and 10g.
+  - Row 10h is `TestWriteOnce_TheReplacePolicyStillReplacesAfterTheDefence`.
+  - Rows 1, 7, 10, 10b, 10d, 10e, 11 and H6.0 to H6.4 keep their own tests (`TestDeliveredState_EachReaderHandlesIt`, `TestLaneIdentity_*` in `cmd/evolve`, `TestWriteOnce_*`, `TestDriverAdmits_*`, `TestPromoter_Promote_*`, `TestDriverGate_*`, `TestRolloutCount_*`).
+  - The open rows are in the [delivery note of the card](../integration-driver-enforce.md).
