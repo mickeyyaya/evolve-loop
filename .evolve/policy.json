@@ -125,6 +125,9 @@
   "comment_floor": {
     "stage": "enforce"
   },
+  "cover_changed": {
+    "single_run": "enforce"
+  },
   "docs_floor": {
     "ste_stage": "enforce"
   },
