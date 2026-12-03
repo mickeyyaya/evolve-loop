@@ -106,16 +106,32 @@ func TestCommentFloorFailures_AnUnreadableDiffFailsOpen(t *testing.T) {
 	}
 }
 
-func TestCommentFloorStage_AnUnknownWordIsOff(t *testing.T) {
+func TestCommentFloorStage_AnUnknownWordFailsClosedToEnforce(t *testing.T) {
 	t.Parallel()
 
-	for word, want := range map[string]config.Stage{"enforce": config.StageEnforce, " enforce ": config.StageEnforce, "shadow": config.StageShadow, "enforced": config.StageOff, "Enforce": config.StageOff} {
+	for word, want := range map[string]config.Stage{"enforce": config.StageEnforce, " enforce ": config.StageEnforce, "shadow": config.StageShadow, "off": config.StageOff, "enforced": config.StageEnforce, "Enforce": config.StageEnforce} {
 		if got := commentFloorStage(floorRoot(t, `{"comment_floor":{"stage":"`+word+`"}}`), io.Discard); got != want {
 			t.Errorf("stage %q = %s, want %s", word, got, want)
 		}
 	}
 	if got := commentFloorStage("", io.Discard); got != config.StageShadow {
 		t.Errorf("no project root = %s, want the compiled default shadow", got)
+	}
+}
+
+func TestCommentFloorStages_ABadWordGivesBothKeysTheSameResult(t *testing.T) {
+	t.Parallel()
+
+	for _, word := range []string{"bogus", "enforced", "Enforce"} {
+		var commentWarn, historyWarn strings.Builder
+		comment := commentFloorStage(floorRoot(t, `{"comment_floor":{"stage":"`+word+`"}}`), &commentWarn)
+		history := historyFloorStage(floorRoot(t, `{"comment_floor":{"history_stage":"`+word+`"}}`), &historyWarn)
+		if comment != config.StageEnforce || history != comment {
+			t.Errorf("word %q: comment stage %s, history stage %s, want both enforce", word, comment, history)
+		}
+		if !strings.Contains(commentWarn.String(), "[policy] WARN") || !strings.Contains(historyWarn.String(), "[policy] WARN") {
+			t.Errorf("word %q: warnings %q and %q, want the policy refusal on both", word, commentWarn.String(), historyWarn.String())
+		}
 	}
 }
 

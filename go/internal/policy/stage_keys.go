@@ -183,7 +183,7 @@ var stageReaders = map[string]stageReader{
 	"catalog.refresh_stage":                      plainStage(func(p Policy) string { return p.CatalogConfig().RefreshStage }),
 	"docs_floor.stage":                           plainStage(func(p Policy) string { return p.DocsFloorConfig().Stage }),
 	"docs_floor.ste_stage":                       plainStage(func(p Policy) string { return p.DocsFloorConfig().SteStage }),
-	"comment_floor.stage":                        plainStage(func(p Policy) string { return p.CommentFloorConfig().Stage }),
+	"comment_floor.stage":                        plainStage(func(p Policy) string { return string(p.CommentFloorConfig().Stage) }),
 	"comment_floor.history_stage":                plainStage(func(p Policy) string { return string(p.CommentFloorConfig().HistoryStage) }),
 	"held_proposals.stage":                       plainStage(func(p Policy) string { return p.HeldProposalsStage().String() }),
 	"cover_changed.stage":                        plainStage(func(p Policy) string { return p.CoverChangedConfig().Stage }),

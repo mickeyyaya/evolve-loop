@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -73,9 +72,5 @@ func (in ReviewInput) emitHistoryShadow(unrecorded []commentaudit.HistoryEntry) 
 }
 
 func historyFloorStage(projectRoot string, warn io.Writer) config.Stage {
-	chosen := policy.Policy{}.CommentFloorConfig().HistoryStage
-	if projectRoot != "" {
-		chosen = policy.LoadOrDefaults(filepath.Join(projectRoot, ".evolve", "policy.json"), warn).CommentFloorConfig().HistoryStage
-	}
-	return chosen.Stage()
+	return commentFloorKeyStage(projectRoot, warn, func(c policy.CommentFloorPolicy) config.GateStageSetting { return c.HistoryStage })
 }

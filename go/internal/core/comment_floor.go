@@ -85,7 +85,15 @@ func commentFloorResult(stage config.Stage, added []commentaudit.Added) (failure
 }
 
 func commentFloorStage(projectRoot string, warn io.Writer) config.Stage {
-	return floorStage(projectRoot, "comment_floor", "comment floor", func(p policy.Policy) string { return p.CommentFloorConfig().Stage }, warn)
+	return commentFloorKeyStage(projectRoot, warn, func(c policy.CommentFloorPolicy) config.GateStageSetting { return c.Stage })
+}
+
+func commentFloorKeyStage(projectRoot string, warn io.Writer, pick func(policy.CommentFloorPolicy) config.GateStageSetting) config.Stage {
+	chosen := pick(policy.Policy{}.CommentFloorConfig())
+	if projectRoot != "" {
+		chosen = pick(policy.LoadOrDefaults(filepath.Join(projectRoot, ".evolve", "policy.json"), warn).CommentFloorConfig())
+	}
+	return chosen.Stage()
 }
 
 func floorStage(projectRoot, key, label string, word func(policy.Policy) string, warn io.Writer) config.Stage {

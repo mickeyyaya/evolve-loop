@@ -1,6 +1,6 @@
 {
   "genesis_required": false,
-  "baseline_ceiling": 87,
+  "baseline_ceiling": 86,
   "entries": [
     {
       "key": "inbox.curator.stage",
@@ -1256,10 +1256,6 @@
     {
       "key": "docs_floor.ste_stage",
       "rule": "no-signal"
-    },
-    {
-      "key": "comment_floor.stage",
-      "rule": "string-typed-stage"
     },
     {
       "key": "comment_floor.stage",
