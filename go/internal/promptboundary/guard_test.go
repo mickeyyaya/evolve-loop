@@ -98,8 +98,6 @@ var staticContextValues = map[string]string{
 	"previous_verdict": core.VerdictFAIL,
 }
 
-const exemptOperatorDirectives = "OperatorDirectives"
-
 var bridgeRequestFields = map[string]string{
 	"CLI": "set by dispatch chain after compose", "Profile": "derived: profile path per phase",
 	"Model": "derived: routing", "Effort": "derived: routing", "Prompt": "derived: composed prompt",
@@ -168,7 +166,7 @@ var (
 	signalKeyRE  = regexp.MustCompile(`Signals\["([a-z_A-Z.]+)"\]`)
 )
 
-func fillRequest(t *testing.T, root string, tag string, base int, operator string) core.PhaseRequest {
+func fillRequest(t *testing.T, root string, tag string, base int) core.PhaseRequest {
 	t.Helper()
 	var req core.PhaseRequest
 	v := reflect.ValueOf(&req).Elem()
@@ -208,7 +206,6 @@ func fillRequest(t *testing.T, root string, tag string, base int, operator strin
 	req.Attempt = 0
 	req.AuditRound = 0
 	req.RunID = ""
-	req.OperatorDirectives = operator
 	keys := append(sourceKeys(t, root, contextKeyRE), sourceKeys(t, root, constKeyRE)...)
 	for _, k := range keys {
 		req.Context[k] = tag + ":ctx:" + k
@@ -228,9 +225,6 @@ func sentinelsOf(req core.PhaseRequest, tag string) []string {
 	v := reflect.ValueOf(req)
 	for i := 0; i < v.NumField(); i++ {
 		name := v.Type().Field(i).Name
-		if name == exemptOperatorDirectives {
-			continue
-		}
 		fv := v.Field(i)
 		switch fv.Kind() {
 		case reflect.String:
@@ -301,11 +295,10 @@ func composeThroughRealPath(t *testing.T, s site, req core.PhaseRequest, loader 
 func TestSites_NoDynamicBytesAboveBoundary(t *testing.T) {
 	root := repoRoot(t)
 	loader := prompts.NewForProject(root)
-	const directives = "## Operator Directives\n\nFIXED-PER-CYCLE"
 	for _, s := range sites {
 		t.Run(s.name, func(t *testing.T) {
-			reqA := fillRequest(t, root, "A", 100000, directives)
-			reqB := fillRequest(t, root, "B", 200000, directives)
+			reqA := fillRequest(t, root, "A", 100000)
+			reqB := fillRequest(t, root, "B", 200000)
 			a := composeThroughRealPath(t, s, reqA, loader)
 			b := composeThroughRealPath(t, s, reqB, loader)
 			prefixA := promptboundary.StaticPrefix(a[0])
@@ -318,8 +311,8 @@ func TestSites_NoDynamicBytesAboveBoundary(t *testing.T) {
 					t.Errorf("dynamic value %q is above the boundary", tok)
 				}
 			}
-			if !strings.Contains(prefixA, "FIXED-PER-CYCLE") {
-				t.Errorf("named exemption broken: OperatorDirectives must stay above the boundary")
+			if reqA.OperatorDirectives == "" || !strings.Contains(a[0], reqA.OperatorDirectives) {
+				t.Errorf("OperatorDirectives sentinel is missing from the composed prompt; the guard proves nothing")
 			}
 		})
 	}
@@ -330,7 +323,7 @@ func TestSites_BoundaryExactlyOnce(t *testing.T) {
 	loader := prompts.NewForProject(root)
 	for _, s := range sites {
 		t.Run(s.name, func(t *testing.T) {
-			req := fillRequest(t, root, "A", 100000, "")
+			req := fillRequest(t, root, "A", 100000)
 			for _, p := range composeThroughRealPath(t, s, req, loader) {
 				if err := boundaryOnce(p); err != nil {
 					t.Error(err)
@@ -400,7 +393,7 @@ func TestRequestFields_AllClassified(t *testing.T) {
 		}
 	}
 	root := repoRoot(t)
-	fillRequest(t, root, "A", 1, "")
+	fillRequest(t, root, "A", 1)
 }
 
 func TestBoundaryLiteral_SingleSource(t *testing.T) {

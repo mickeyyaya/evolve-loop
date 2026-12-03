@@ -67,16 +67,16 @@ func render(global, perLoop Layer, lane string) string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString("## Operator Directives\n\n")
+	b.WriteString("### Operator Directives\n\n")
 	b.WriteString(safetyPreamble)
 	b.WriteString("\n")
 	if global.Body != "" {
-		b.WriteString("\n### Global (all loops)\n\n")
+		b.WriteString("\n#### Global (all loops)\n\n")
 		b.WriteString(global.Body)
 		b.WriteString("\n")
 	}
 	if perLoop.Body != "" {
-		b.WriteString("\n### This loop (" + lane + ")\n\n")
+		b.WriteString("\n#### This loop (" + lane + ")\n\n")
 		b.WriteString(perLoop.Body)
 		b.WriteString("\n")
 	}

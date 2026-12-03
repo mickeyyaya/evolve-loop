@@ -33,11 +33,11 @@ func TestLoad_Resolution(t *testing.T) {
 		{name: "both-absent", globalAbsent: true, perLoopAbsent: true, wantMerged: false},
 		{name: "empty-files-are-absent", global: "   \n\t ", perLoop: "", wantMerged: false},
 		{name: "global-only", global: "Always env-agnostic.", perLoopAbsent: true, wantMerged: true,
-			wantContains: []string{"## Operator Directives", "### Global (all loops)", "Always env-agnostic."}},
+			wantContains: []string{"### Operator Directives", "#### Global (all loops)", "Always env-agnostic."}},
 		{name: "per-loop-only", globalAbsent: true, perLoop: "Focus cluster-10.", wantMerged: true,
-			wantContains: []string{"### This loop (" + lane + ")", "Focus cluster-10."}},
+			wantContains: []string{"#### This loop (" + lane + ")", "Focus cluster-10."}},
 		{name: "both-present", global: "Global rule.", perLoop: "Loop rule.", wantMerged: true,
-			wantContains: []string{"### Global (all loops)", "Global rule.", "### This loop (" + lane + ")", "Loop rule."}},
+			wantContains: []string{"#### Global (all loops)", "Global rule.", "#### This loop (" + lane + ")", "Loop rule."}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -119,7 +119,7 @@ func TestLoad_LaneSanitizedInHeading(t *testing.T) {
 	if strings.Contains(set.Merged, "\n## Injected") {
 		t.Errorf("lane line breaks leaked a line-start heading into the block; got:\n%s", set.Merged)
 	}
-	if !strings.Contains(set.Merged, "### This loop (evil## Injectedlane)") {
+	if !strings.Contains(set.Merged, "#### This loop (evil## Injectedlane)") {
 		t.Errorf("expected sanitized single-line heading; got:\n%s", set.Merged)
 	}
 }

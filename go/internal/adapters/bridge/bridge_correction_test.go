@@ -99,11 +99,3 @@ func TestComposePrompt_EmptyCorrectionLeavesBytesUnchanged(t *testing.T) {
 		t.Errorf("empty directive must add nothing:\n%s", got)
 	}
 }
-
-func TestComposePrompt_OperatorDirectivesStayAboveBoundary(t *testing.T) {
-	body := "PERSONA" + promptboundary.Boundary + "- cycle: 1\n"
-	got := composeFor(t, core.BridgeRequest{Prompt: body, OperatorDirectives: "## Operator Directives\n\nDIR"})
-	if !strings.Contains(promptboundary.StaticPrefix(got), "## Operator Directives") {
-		t.Errorf("directives must stay in the static prefix:\n%s", got)
-	}
-}
