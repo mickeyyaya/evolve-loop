@@ -2,10 +2,14 @@ package subagent
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -15,6 +19,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/fakeclitest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/profiles"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treestate"
 )
 
 func TestDefaultGitState_RealRepo(t *testing.T) {
@@ -69,8 +74,8 @@ func TestDefaultGitState_HeadOKDiffFails(t *testing.T) {
 
 	head, treeSHA, err := defaultGitState(context.Background(), dir)
 
-	var exitErr *exec.ExitError
-	if !errors.As(err, &exitErr) || exitErr.ExitCode() != 3 {
+	var runErr *treestate.RunError
+	if !errors.As(err, &runErr) || runErr.ExitCode != 3 {
 		t.Fatalf("err = %v, want the git diff exit 3", err)
 	}
 	if len(head) != 40 || strings.ContainsAny(head, "\n ") || treeSHA != "unknown" {
@@ -441,5 +446,47 @@ func TestResolveArtifactPath_AbsoluteTemplate(t *testing.T) {
 	got := resolveArtifactPath("/abs/cycle-{cycle}/r.md", 5, "/root")
 	if got != "/abs/cycle-5/r.md" {
 		t.Errorf("got %q", got)
+	}
+}
+
+func TestSubagentGitState_UsesTreestateDigest(t *testing.T) {
+	t.Parallel()
+	repo := gittest.Fixture(t)
+	repo.Git("commit", "-q", "--allow-empty", "-m", "head")
+	var gotName, gotDir string
+	var gotArgs, gotEnv []string
+	run := func(_ context.Context, name, dir string, args, env []string, _ io.Reader, stdout, _ io.Writer) (int, error) {
+		gotName, gotDir, gotArgs, gotEnv = name, dir, args, env
+		_, _ = io.WriteString(stdout, "scripted diff\n")
+		return 1, nil
+	}
+
+	head, treeSHA, err := gitStateFrom(context.Background(), run, repo.Dir)
+
+	sum := sha256.Sum256([]byte("scripted diff\n"))
+	if err != nil || head != repo.Git("rev-parse", "HEAD") || treeSHA != hex.EncodeToString(sum[:]) {
+		t.Fatalf("head %q tree %q err %v, want the HEAD and the treestate digest of the untrimmed diff", head, treeSHA, err)
+	}
+	if gotName != "git" || gotDir != repo.Dir || !slices.Equal(gotArgs, []string{"diff", "HEAD"}) || gotEnv != nil {
+		t.Errorf("ran %s %q in %q env %q, want git diff HEAD with a nil env", gotName, gotArgs, gotDir, gotEnv)
+	}
+}
+
+func TestSubagentGitState_TreestateFaultKeepsHeadAndUnknownTree(t *testing.T) {
+	t.Parallel()
+	repo := gittest.Fixture(t)
+	repo.Git("commit", "-q", "--allow-empty", "-m", "head")
+	run := func(context.Context, string, string, []string, []string, io.Reader, io.Writer, io.Writer) (int, error) {
+		return 3, nil
+	}
+
+	head, treeSHA, err := gitStateFrom(context.Background(), run, repo.Dir)
+
+	var runErr *treestate.RunError
+	if !errors.As(err, &runErr) || runErr.ExitCode != 3 {
+		t.Fatalf("err = %v, want the treestate run error with exit 3", err)
+	}
+	if head != repo.Git("rev-parse", "HEAD") || treeSHA != "unknown" {
+		t.Fatalf("head %q tree %q, want the trimmed HEAD and an unknown tree", head, treeSHA)
 	}
 }

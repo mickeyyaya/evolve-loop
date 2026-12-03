@@ -18,6 +18,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/ledgertip"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phasecontract"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treestate"
 )
 
 const (
@@ -352,8 +353,11 @@ func gitTreeState(projectRoot string) (gitHEAD, treeStateSHA string) {
 	if gitHEAD == "" {
 		gitHEAD = "unknown"
 	}
-	treeStateDiff := runGit(projectRoot, "diff", "HEAD")
-	return gitHEAD, sha256Hex(treeStateDiff)
+	treeStateSHA, err := treestate.SHA(context.Background(), sysexec.DefaultRunner, projectRoot, nil)
+	if err != nil {
+		treeStateSHA = sha256Hex("")
+	}
+	return gitHEAD, treeStateSHA
 }
 
 func appendLedgerLine(ledgerPath, line string) error {

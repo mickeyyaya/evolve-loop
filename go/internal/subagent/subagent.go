@@ -6,7 +6,6 @@ package subagent
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -21,6 +20,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/profiles"
 	"github.com/mickeyyaya/evolve-loop/go/internal/subagent/subagentrun"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treestate"
 )
 
 type Request struct {
@@ -280,18 +280,19 @@ func composePrompt(body, token, artifactPath, agent string, cycle int) string {
 }
 
 func defaultGitState(ctx context.Context, projectRoot string) (string, string, error) {
+	return gitStateFrom(ctx, sysexec.DefaultRunner, projectRoot)
+}
+
+func gitStateFrom(ctx context.Context, run sysexec.RunFunc, projectRoot string) (string, string, error) {
 	head, err := runGit(ctx, projectRoot, "rev-parse", "HEAD")
 	if err != nil {
 		return "unknown", "unknown", err
 	}
-	cmd := sysexec.Command(ctx, "git", "diff", "HEAD")
-	cmd.Dir = projectRoot
-	out, err := cmd.Output()
+	tree, err := treestate.SHA(ctx, run, projectRoot, nil)
 	if err != nil {
 		return strings.TrimSpace(head), "unknown", err
 	}
-	sum := sha256.Sum256(out)
-	return strings.TrimSpace(head), hex.EncodeToString(sum[:]), nil
+	return strings.TrimSpace(head), tree, nil
 }
 
 func runGit(ctx context.Context, dir string, args ...string) (string, error) {
