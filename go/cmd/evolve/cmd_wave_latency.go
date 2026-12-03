@@ -83,11 +83,7 @@ func (r latencyRequest) scope(records []wave.Record) (latencyScope, error) {
 		return latencyScope{}, fmt.Errorf("wave %d is not recorded", r.wave)
 	}
 	bounds := wave.BoundsOf(records, idx)
-	s := latencyScope{wave: rec.Number, pid: rec.PID, floor: bounds.Floor, ceiling: bounds.Ceiling, from: rec.StartedAt}
-	if rec.EndedAt != nil {
-		s.to = *rec.EndedAt
-	}
-	return s, nil
+	return latencyScope{wave: rec.Number, pid: rec.PID, floor: bounds.Floor, ceiling: bounds.Ceiling, from: rec.StartedAt, to: rec.WindowEnd()}, nil
 }
 
 func (s latencyScope) holds(id int) bool {

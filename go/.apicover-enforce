@@ -63,6 +63,7 @@
 # Per-phase latency evidence: the single-source timing schema (Entry) + Read +
 # Rollup + HumanMS, consumed by core (writer), dossier, and `evolve cycle timing`.
 ./internal/phasetiming
+./internal/perfreadings
 ./internal/phasewatchdog
 ./internal/plane
 ./internal/verifylock

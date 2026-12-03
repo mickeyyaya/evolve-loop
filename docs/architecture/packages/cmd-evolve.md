@@ -40,6 +40,7 @@ The cycle's production composition root, `wireOrchestratorDeps` in `cmd_cycle.go
   - `runDossierShow` reads the file that `dossier.CloseoutPath` finds and parses it with `dossier.ParseJSON`.
   - `runCycleResume` refuses while a run lease is live, reads the paused cycle through the seam `cycleResumeLoad` (`core.LoadResumeState`) and then calls `runLoop` with `--resume`.
   - `runWaveStop` calls `engageLoopStop`, and with `--wait D` `waitForIdleLoop` with the clock and the sleep of `waveEnv`.
+  - `runWaveStop` then calls `writeWaveReadings`, which calls `perfreadings.Write` ([internal-perfreadings.md](internal-perfreadings.md)). A failure prints one warning line and emits `LATENCY_READINGS_FAILED`. The exit code of the stop does not change. Pinned by `TestWaveStop_WritesTheReadingsFileOfTheNewestWave` and `TestWaveStop_AFailedReadingsWriteWarnsEmitsASignalAndKeepsTheExitCode`.
   - `runQualityShow` and `quality report` share `collectQuality`. The report gives it `Center.Emit`; the show gives it a function that keeps each event in a list. Thus the show opens no Signal Center.
   - The class table of X17e gates `cycle resume`, `inbox claim` and `wave stop` as class `D`, with `loop-stop`.
   - Pinned by `TestCLIContract_DocMatchesTheRegistry`, `TestDispatchVerbs_RefuseWithoutTheDispatchCredential`, `TestInboxClaim_EachRefusalHasItsExitCode`, `TestDossierShow_EachFaultHasItsExitCode`, `TestCycleResume_EachRefusalHasItsExitCode`, `TestWaveStop_AWaitPastItsTimeKeepsTheBrakeAndFails` and `TestQualityShow_PrintsTheReadingsAndPublishesNothing`.

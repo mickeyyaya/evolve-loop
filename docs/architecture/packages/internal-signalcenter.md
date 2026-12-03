@@ -31,6 +31,7 @@ The quality indexes (ADR-0153, proposed) plan to publish through this package as
 - `RegisterCode` records a conflicting registration instead of panicking. A duplicate code is a review defect, not an availability event. `TestRegistryConflicts_RealRegistryIsClean` asserts that the list is empty.
 - `Summary` follows the current cycle. A newer cycle resets the view. An older event is ignored. Process-level events (cycle 0) count toward the current cycle. A loop process that runs many cycles therefore needs no external reset.
 - The recent window defaults to 256 events (`defaultRecentLimit`).
+- `LATENCY_READINGS_FAILED` (module `latency`) reports a failed read or write of the readings file at the wave stop. It is a WARN, and the wave stop keeps its exit code. Pinned by `TestWaveStop_AFailedReadingsWriteWarnsEmitsASignalAndKeepsTheExitCode`.
 
 ## Findings
 

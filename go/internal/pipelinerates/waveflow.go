@@ -75,11 +75,7 @@ func flowOf(records []waverec.Record, i int, cycles []lanetime.Cycle, samples []
 			in = append(in, c)
 		}
 	}
-	to := time.Time{}
-	if rec.EndedAt != nil {
-		to = *rec.EndedAt
-	}
-	own, from, to := lanetime.WaveSamples(samples, rec.PID, rec.StartedAt, to)
+	own, from, to := lanetime.WaveSamples(samples, rec.PID, rec.StartedAt, rec.WindowEnd())
 	return WaveFlow{Wave: rec.Number, Slots: lanetime.SlotUse(own, from, to), Phases: lanetime.Phases(in), IdleHours: lanetime.IdleUse(own, from, to)}
 }
 

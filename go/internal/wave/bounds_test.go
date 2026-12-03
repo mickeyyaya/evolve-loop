@@ -1,6 +1,20 @@
 package wave
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
+
+func TestRecord_WindowEndIsZeroForAnOpenWaveAndEndedAtForAClosedOne(t *testing.T) {
+	t.Parallel()
+	end := time.Date(2026, 11, 1, 2, 0, 0, 0, time.UTC)
+	if got := (Record{}).WindowEnd(); !got.IsZero() {
+		t.Errorf("open wave WindowEnd = %v, want the zero time", got)
+	}
+	if got := (Record{EndedAt: &end}).WindowEnd(); !got.Equal(end) {
+		t.Errorf("closed wave WindowEnd = %v, want %v", got, end)
+	}
+}
 
 func TestBoundsOf_ACeilingIsTheNextFloorWheneverTheNextRecordHasOne(t *testing.T) {
 	t.Parallel()

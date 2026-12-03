@@ -119,6 +119,13 @@ type Bounds struct {
 	Ceiling int
 }
 
+func (r Record) WindowEnd() time.Time {
+	if r.EndedAt == nil {
+		return time.Time{}
+	}
+	return *r.EndedAt
+}
+
 func BoundsOf(records []Record, i int) Bounds {
 	b := Bounds{Floor: records[i].CycleFloor}
 	if i+1 < len(records) && records[i+1].CycleFloor > 0 {
