@@ -136,6 +136,8 @@ type Options struct {
 	Integration *Integration
 
 	StageEvidence StageOpener
+
+	lockHolder func(ctx context.Context, path string) bool
 }
 
 type Now struct {

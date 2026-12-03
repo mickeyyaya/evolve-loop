@@ -102,6 +102,7 @@ func (s *worktreeShip) preflight() error {
 }
 
 func (s *worktreeShip) stageTrackedEdits() error {
+	s.clearStaleIndexLock()
 	var errTail strings.Builder
 	exit, err := s.opts.run(s.ctx, "git", []string{"-C", s.worktree, "add", "-u"}, io.Discard, &errTail)
 	if err != nil || exit != 0 {

@@ -615,6 +615,7 @@ the ship phase's own `ship-error.json` and ledger entries keep the unprefixed sp
 | `SHIP_SCAN_SHADOW_FAULT` | the scan shadow panicked and recovered; the ship scan and its verdict were not affected, and the shadow records for this scan are incomplete |
 | `SHIP_SELF_SHA_IO` | verify-self-sha: the SHA pin failed to read or write |
 | `SHIP_SELF_SHA_TAMPERED` | verify-self-sha: the ship binary's SHA does not match the pinned one (tamper or unpinned rebuild) |
+| `SHIP_STALE_INDEX_LOCK_CLEARED` | the ship stage removed a stale git index.lock of the cycle worktree before it staged. No process held the file, and it was older than the minimum age. fields.path, fields.size_bytes and fields.age_seconds name the removed lock. A killed git call leaves such a lock |
 | `SHIP_STATE_IO` | state file I/O failure |
 | `SHIP_TRIVIAL_CRITICAL_PATHS` | verify-class: a trivial-class ship touches critical paths |
 | `SHIP_TRIVIAL_NOT_TRIVIAL` | verify-class: a trivial-class ship exceeds the trivial diff bound |
