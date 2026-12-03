@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -53,19 +54,28 @@ func (f fakeTmux) server() *server {
 	return &server{dir: filepath.Join(f.root, "sock"), stdout: &bytes.Buffer{}, procs: listProcesses}
 }
 
+func await(t *testing.T, ready func() bool) bool {
+	t.Helper()
+	deadline, hasDeadline := t.Deadline()
+	for !ready() {
+		if hasDeadline && time.Now().After(deadline) {
+			return false
+		}
+		runtime.Gosched()
+	}
+	return true
+}
+
 func (f fakeTmux) awaitScreen(session, want string) string {
 	f.t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		screen := f.must("capture-pane", "-p", "-S", "-", "-t", "="+session+":")
-		if strings.Contains(screen, want) {
-			return screen
-		}
-		if time.Now().After(deadline) {
-			f.t.Fatalf("the screen of %s never showed %q:\n%s", session, want, screen)
-		}
-		time.Sleep(20 * time.Millisecond)
+	var screen string
+	if !await(f.t, func() bool {
+		screen = f.must("capture-pane", "-p", "-S", "-", "-t", "="+session+":")
+		return strings.Contains(screen, want)
+	}) {
+		f.t.Fatalf("the screen of %s never showed %q:\n%s", session, want, screen)
 	}
+	return screen
 }
 
 func TestRun_APaneRunsTheKeysItIsSentAndShowsTheirOutput(t *testing.T) {
@@ -130,12 +140,10 @@ func TestRun_KillSessionEndsThePaneAndTheSessionIsGone(t *testing.T) {
 
 func awaitGone(t *testing.T, pid int) {
 	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for syscall.Kill(pid, 0) == nil {
-		if time.Now().After(deadline) {
-			t.Fatalf("pane process %d still runs", pid)
-		}
-		time.Sleep(20 * time.Millisecond)
+	if !await(t, func() bool {
+		return syscall.Kill(pid, 0) != nil
+	}) {
+		t.Fatalf("pane process %d still runs", pid)
 	}
 }
 
@@ -143,15 +151,11 @@ func TestRun_APaneWhoseProgramExitedIsNoLongerASession(t *testing.T) {
 	t.Parallel()
 	f := newFakeTmux(t)
 	f.must("new-session", "-d", "-s", "e", "sleep 0.2")
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		if _, _, code := f.run("has-session", "-t", "=e:"); code != 0 {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("the session outlived its pane program")
-		}
-		time.Sleep(20 * time.Millisecond)
+	if !await(t, func() bool {
+		_, _, code := f.run("has-session", "-t", "=e:")
+		return code != 0
+	}) {
+		t.Fatal("the session outlived its pane program")
 	}
 
 	f.must("new-session", "-d", "-s", "e", "sleep 30")
@@ -182,12 +186,10 @@ func TestRun_DisplayMessageNamesTheForegroundProgramOfThePane(t *testing.T) {
 		t.Errorf("an idle pane runs %q, want the shell sh", got)
 	}
 	f.must("send-keys", "-t", "=d:", "-l", "exec sleep 30", ";", "send-keys", "-t", "=d:", "C-m")
-	deadline := time.Now().Add(10 * time.Second)
-	for f.must("display-message", "-p", "-t", "=d:", "#{pane_current_command}") != "sleep\n" {
-		if time.Now().After(deadline) {
-			t.Fatal("the pane never showed sleep as its foreground program")
-		}
-		time.Sleep(20 * time.Millisecond)
+	if !await(t, func() bool {
+		return f.must("display-message", "-p", "-t", "=d:", "#{pane_current_command}") == "sleep\n"
+	}) {
+		t.Fatal("the pane never showed sleep as its foreground program")
 	}
 	activity, err := strconv.ParseInt(strings.TrimSpace(f.must("list-sessions", "-F", "#{window_activity}")), 10, 64)
 	if err != nil || activity < time.Now().Add(-time.Hour).Unix() {
