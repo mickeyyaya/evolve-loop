@@ -1,0 +1,192 @@
+{
+  "waves": [
+    194,
+    193,
+    192,
+    191,
+    190,
+    189,
+    188,
+    187,
+    186,
+    185
+  ],
+  "rows": [
+    {
+      "metric": "api-contract-design call duration",
+      "n": 1,
+      "too_small": true
+    },
+    {
+      "metric": "audit call duration",
+      "n": 214,
+      "geo_mean": 181386444933,
+      "s_log": 0.6692194096687507,
+      "mde_ratio": 1.2953533680392642,
+      "per_arm_20pct": 216,
+      "per_arm_2x": 15
+    },
+    {
+      "metric": "behavior-baseline call duration",
+      "n": 6,
+      "geo_mean": 95232198307,
+      "s_log": 0.17583555452126015,
+      "mde_ratio": 1.500914845120644,
+      "per_arm_20pct": 15,
+      "per_arm_2x": 4
+    },
+    {
+      "metric": "behavior-compare call duration",
+      "n": 4,
+      "geo_mean": 96902736479,
+      "s_log": 0.1493836916643973,
+      "mde_ratio": 1.5258030864284549,
+      "per_arm_20pct": 11,
+      "per_arm_2x": 4
+    },
+    {
+      "metric": "bug-reproduction call duration",
+      "n": 9,
+      "geo_mean": 51117534655,
+      "s_log": 0.3409203316092133,
+      "mde_ratio": 1.901885080975149,
+      "per_arm_20pct": 56,
+      "per_arm_2x": 4
+    },
+    {
+      "metric": "build call duration",
+      "n": 187,
+      "geo_mean": 1623944370567,
+      "s_log": 0.8051389213301391,
+      "mde_ratio": 1.395233716520346,
+      "per_arm_20pct": 313,
+      "per_arm_2x": 22
+    },
+    {
+      "metric": "cleanup-sweep call duration",
+      "n": 1,
+      "too_small": true
+    },
+    {
+      "metric": "code-review call duration",
+      "n": 1,
+      "too_small": true
+    },
+    {
+      "metric": "debugger call duration",
+      "n": 2,
+      "too_small": true
+    },
+    {
+      "metric": "fault-localization call duration",
+      "n": 24,
+      "geo_mean": 46615815240,
+      "s_log": 0.6699519358285011,
+      "mde_ratio": 2.1675421177884346,
+      "per_arm_20pct": 217,
+      "per_arm_2x": 15
+    },
+    {
+      "metric": "memo call duration",
+      "n": 9,
+      "geo_mean": 22871534745,
+      "s_log": 0.07127038969601548,
+      "mde_ratio": 1.14383738354741,
+      "per_arm_20pct": 4,
+      "per_arm_2x": 4
+    },
+    {
+      "metric": "retro call duration",
+      "n": 7,
+      "geo_mean": 132167853695,
+      "s_log": 0.5938069453509162,
+      "mde_ratio": 3.5594735451962225,
+      "per_arm_20pct": 170,
+      "per_arm_2x": 12
+    },
+    {
+      "metric": "scout call duration",
+      "n": 130,
+      "geo_mean": 37521147157,
+      "s_log": 0.1734765757462196,
+      "mde_ratio": 1.0898809652887418,
+      "per_arm_20pct": 15,
+      "per_arm_2x": 4
+    },
+    {
+      "metric": "ship call duration",
+      "n": 0,
+      "too_small": true
+    },
+    {
+      "metric": "spec-verify call duration",
+      "n": 9,
+      "geo_mean": 50378924843,
+      "s_log": 0.555154845449007,
+      "mde_ratio": 2.848549779671652,
+      "per_arm_20pct": 149,
+      "per_arm_2x": 11
+    },
+    {
+      "metric": "tdd call duration",
+      "n": 147,
+      "geo_mean": 239632026405,
+      "s_log": 0.6760099186737532,
+      "mde_ratio": 1.3708151908889448,
+      "per_arm_20pct": 220,
+      "per_arm_2x": 16
+    },
+    {
+      "metric": "test-amplification call duration",
+      "n": 10,
+      "geo_mean": 41258642003,
+      "s_log": 0.19512336778682238,
+      "mde_ratio": 1.4177162346783327,
+      "per_arm_20pct": 19,
+      "per_arm_2x": 4
+    },
+    {
+      "metric": "triage call duration",
+      "n": 130,
+      "geo_mean": 29423858110,
+      "s_log": 0.15540395696076598,
+      "mde_ratio": 1.0801521968567969,
+      "per_arm_20pct": 12,
+      "per_arm_2x": 4
+    },
+    {
+      "metric": "lane time, shipped cycles",
+      "n": 82,
+      "geo_mean": 10814695242170,
+      "s_log": 0.8792581713192553,
+      "mde_ratio": 1.7319851308518883,
+      "per_arm_20pct": 373,
+      "per_arm_2x": 26
+    },
+    {
+      "metric": "lane time, all started cycles",
+      "n": 130,
+      "geo_mean": 5675635362585,
+      "s_log": 1.6547833278868869,
+      "mde_ratio": 2.2727770265413128,
+      "per_arm_20pct": 1319,
+      "per_arm_2x": 92
+    }
+  ],
+  "missing_cycles": [
+    2686,
+    2701,
+    2665,
+    2659,
+    2655,
+    2650,
+    2629,
+    2608,
+    2605,
+    2591,
+    2581
+  ],
+  "warnings": [
+    "88 phase outcome(s) had no dispatch signal (older run dirs) and were skipped"
+  ]
+}

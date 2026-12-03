@@ -1165,4 +1165,16 @@ approaches / decision / results / retro) — lives at
 | [architecture/adr/0179-the-loop-is-judged-by-an-eval-that-measures-each-change-at-the-layer-where-it-acts.md](architecture/adr/0179-the-loop-is-judged-by-an-eval-that-measures-each-change-at-the-layer-where-it-acts.md) | ADR-0179, Proposed. It records 27 numbered decisions and each element of the operator mandates of 2026-12-02. |
 | [architecture/loop-eval.md](architecture/loop-eval.md) | The spec of record for the acting layer, the throughput identity, the `experiments` table in `policy.json` and the designs. It also covers the A/A calibration, the four verdicts, the replay harness with a sealed holdout and the protected judge. The layers, the critical path, the Track M verdict and the ledger stay in [architecture/layered-latency.md](architecture/layered-latency.md). |
 
+## 2026-12-03 — Wave spend and the 10x gap: where the lane time of waves 195 and 196 went
+
+| Document | What it records |
+|---|---|
+| [research/wave-spend-10x-gap-2026-12.md](research/wave-spend-10x-gap-2026-12.md) | The lane time of waves 194 to 196 by phase and by segment, and the gap of each segment to its 10x share. The serial ship window caps wave 196 at 1.69 ships per hour, by the utilization law. It also gives the Kingman reading with its inputs, the levers with their code homes, the work in flight with its order, and the noise. The verbatim readings are under [research/sources/2026-12-03-wave-spend-10x-gap/](research/sources/2026-12-03-wave-spend-10x-gap/README.md). |
+
+## 2026-12-03 — Pipeline monitor agent: a deterministic engine ranks, and a fresh LLM call explains
+
+| Document | What it records |
+|---|---|
+| [research/pipeline-monitor-agent-2026-12.md](research/pipeline-monitor-agent-2026-12.md) | The facts of the research report "Pipeline monitor agent design" and its five notes, for the operator rule of 2026-12-03 that each wave gets a monitor agent. It covers AI SRE agents, critical paths and queues, merge queues that verify outside the lock, and the failure modes of LLM monitors. It also covers the path from a finding to a measured change, and the proposed design with its evaluation. The verbatim report is under [research/sources/2026-12-03-pipeline-monitor-agent/](research/sources/2026-12-03-pipeline-monitor-agent/report.md). |
+
 <!-- GENERATED:research-index END -->
