@@ -38,6 +38,7 @@
 - **A contended fetch is retried and announced; a persistent one still fails loudly.** One `cannot lock ref` attempt followed by a clean one costs two attempts, one backoff and one announcement; contention that outlasts the bound returns the final exit code with both the initial and the final failure in stderr. Pinned by `TestFetchOriginBranch_RetriesRefLockContentionThenSucceeds`, `TestFetchOriginBranch_PersistentContentionFailsAfterTheBound` and `TestFetchOriginBranch_ZeroAttemptsUsesDefaultFetchAttempts`.
 - **A fetch failure that is not contention costs one attempt and no sleep, and its stderr is returned untouched.** Pinned by `TestFetchOriginBranch_NonContentionFailureIsNotRetried`.
 - **The `worktree add` prefix is prepended inside the helper**, so no call site can drift into another subcommand while claiming this retry contract. Pinned by `TestAddWorktreeWithRetry_IssuesWorktreeAddArgv`.
+- **`RebaseInProgress` is the one home of the rebase-state check.** It resolves `rebase-merge` and `rebase-apply` with `rev-parse --git-path` and joins a relative result to the directory. The F12 flush in `integration` and the resume heal in `core` both call it. A failed git read is an error, not an answer. Pinned by `TestRebaseInProgress_ReadsEachRebaseStateDirectory` and `TestRebaseInProgress_AGitFailureIsAnErrorNotAnAnswer`.
 
 ## Findings
 

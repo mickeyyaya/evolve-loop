@@ -283,7 +283,7 @@ PR (c) also settles these facts.
 - **Verdict `Moved`.** `Verdict` has only green and red, and `test` reruns on any non-green result. An early `Watch` return needs a third verdict, `Moved`, that `test` returns at once. The tests of the console train stay unchanged.
 - **Sync outcomes.** `SyncOutcome` is `Current`, `Ahead`, `Diverged`, `Blocked` or `Moved`. Mid-wave, `Moved` and `Current` proceed. The other outcomes follow F11 and F12. None retracts `_MERGED`, because `main` did merge.
 - **Ejection receiver.** The lane has ended and `Oversight` stays asleep. `Requeue` returns the inbox item to the queue with the brief path through `inboxmover`. `Train.Brief` is for a PR author and is not used. A wake of `Oversight` is a separate inbox item.
-- **Bookkeeping.** `bookkeeping.go` holds two pure predicates and no flush. PR (c) builds the flush that D12 names. The plane sync refuses "ahead" only after that flush ran.
+- **Bookkeeping.** `bookkeeping.go` holds two pure predicates. The F12 flush is built (slice 3): `FlushingPlane` in `planeflush.go` rebases the local bookkeeping commits and pushes them through `ship --push-only`. The plane sync refuses "ahead" only after that flush ran.
 - **Journey.** The enforce journey uses a fake CI and a bare origin:
   - One member lands by fast-forward. One conflicts and is requeued with its brief.
   - A console merge during the watch recomposes and lands.
@@ -322,7 +322,7 @@ PR (c) also settles these facts.
 |---|---|
 | (a) | Names, the pool id through to the lane, the move of `landedByIdentity` to `RecordForCommit`, `IsAncestor` and the wave record type |
 | (b) | Records home, epoch on `loopConfig`, private ref, `Driver`, `ShadowActor`, goroutine, `runFork` and `settleFork`, I8 with the verdict. Enforce refuses to start |
-| (c) | `EnforceActor`, lane batcher, gate adapters, early `Watch` and cancel, `Requeue`, bookkeeping flush, `syncToOrigin`, window feed, zero-ship, soak and the removal of `PrefixCheck`. Split in four slices: slice 1 (built) holds the actor, the batcher, the plane sync, the feeds and the counter. Slice 2 holds F2, F3, finding 3 and the production ports. Slice 3 holds F11, F12, findings 4 and 5 and the `Moved` verdict. Slice 4 holds the gate adapters, the soak and the removal of `PrefixCheck` |
+| (c) | `EnforceActor`, lane batcher, gate adapters, early `Watch` and cancel, `Requeue`, bookkeeping flush, `syncToOrigin`, window feed, zero-ship, soak and the removal of `PrefixCheck`. Split in four slices: slice 1 (built) holds the actor, the batcher, the plane sync, the feeds and the counter. Slice 2 holds F2, F3, finding 3 and the production ports. Slice 3 holds F11, F12 (F12 built: the bookkeeping flush), findings 4 and 5 and the `Moved` verdict. Slice 4 holds the gate adapters, the soak and the removal of `PrefixCheck` |
 
 The shadow scope builds from this document with no further card round. The review ran three rounds on the card.
 

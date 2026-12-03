@@ -213,7 +213,7 @@ func refuseDirtBeyondInboxStamps(root string, stderr io.Writer) ([]inboxstamps.S
 		fmt.Fprintf(stderr, "evolve sync-main: refused — tracked files have uncommitted changes beyond the loop's inbox stamps; commit or stash first:\n  %s\n", strings.Join(partition.Other, "\n  "))
 		return nil, cliExitRefused
 	}
-	if err := inboxstamps.CommitMoves(context.Background(), g, partition.Moved); err != nil {
+	if err := inboxstamps.CommitMoves(context.Background(), g, planeWriteLock(root), partition.Moved); err != nil {
 		fmt.Fprintf(stderr, "evolve sync-main: recording the loop's quarantine moves failed: %v\n", err)
 		return nil, 1
 	}
@@ -244,7 +244,7 @@ func (l stampLanding) prepare(remoteRef string, stamps []inboxstamps.Stamp) (inb
 		err = plan.Prepare(ctx, g)
 	}
 	if err == nil {
-		err = plan.CommitKept(ctx, g)
+		err = plan.CommitKept(ctx, g, planeWriteLock(l.root))
 	}
 	if err != nil {
 		fmt.Fprintf(l.stderr, "evolve sync-main: landing the loop's inbox stamps failed: %v\n", err)
@@ -261,7 +261,7 @@ func (l stampLanding) replay(plan inboxstamps.Plan) int {
 	reportDroppedEdits(l.stdout, plan.Dropped)
 	err := plan.ApplyReplay(l.root)
 	if err == nil {
-		err = plan.CommitReplay(context.Background(), gitexec.Default(l.root))
+		err = plan.CommitReplay(context.Background(), gitexec.Default(l.root), planeWriteLock(l.root))
 	}
 	if err != nil {
 		fmt.Fprintf(l.stderr, "evolve sync-main: replaying the loop's inbox stamps onto origin's edits failed: %v — every stamp named above was not applied; the rest are in the tree, uncommitted\n", err)

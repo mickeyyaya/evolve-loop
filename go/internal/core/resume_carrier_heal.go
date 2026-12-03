@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
@@ -87,17 +88,7 @@ func pendOnForkPoint(ctx context.Context, worktree string, git gitFn) (string, e
 }
 
 func rebaseInProgress(ctx context.Context, worktree string, git gitFn) (bool, error) {
-	for _, state := range []string{"rebase-merge", "rebase-apply"} {
-		p, err := gitStdout(ctx, git, worktree, "rev-parse", "--git-path", state)
-		if err != nil {
-			return false, err
-		}
-		if !filepath.IsAbs(p) {
-			p = filepath.Join(worktree, p)
-		}
-		if _, err := os.Stat(p); err == nil {
-			return true, nil
-		}
-	}
-	return false, nil
+	return gitexec.RebaseInProgress(ctx, worktree, func(ctx context.Context, dir string, args ...string) (string, error) {
+		return gitStdout(ctx, git, dir, args...)
+	})
 }

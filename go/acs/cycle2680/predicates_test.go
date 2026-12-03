@@ -211,8 +211,8 @@ func TestC2680_010_SyncMainQuarantineTestFailsWhenAFailedMoveRecordDoesNotRefuse
 func TestC2680_011_SyncMainLandingTestFailsWhenAFailedStampCommitIsIgnored(t *testing.T) {
 	mutantFailsTheTests(t, mutant{
 		file:  "cmd/evolve/cmd_syncmain.go",
-		old:   "err = plan.CommitKept(ctx, g)",
-		new:   "_ = plan.CommitKept(ctx, g)",
+		old:   "err = plan.CommitKept(ctx, g, planeWriteLock(l.root))",
+		new:   "_ = plan.CommitKept(ctx, g, planeWriteLock(l.root))",
 		tests: []string{"TestSyncMain_RefusesToMergeWhenTheStampsCannotLand"},
 	})
 }

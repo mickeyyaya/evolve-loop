@@ -295,7 +295,7 @@ func TestC2627_005_AtShadowTheCloseoutCommitIsByteIdenticalToToday(t *testing.T)
 
 func TestC2627_006_AtShadowAnInboxStampStillCommitsToMainAsToday(t *testing.T) {
 	repo, plan := dirtyInboxStamp(t)
-	if err := plan.CommitKept(context.Background(), gitexec.Default(repo.Dir)); err != nil {
+	if err := plan.CommitKept(context.Background(), gitexec.Default(repo.Dir), func(context.Context) (func(), error) { return func() {}, nil }); err != nil {
 		t.Fatalf("CommitKept: %v", err)
 	}
 	if got := strings.TrimSpace(repo.Git("log", "-1", "--format=%s")); got != keptCommit {

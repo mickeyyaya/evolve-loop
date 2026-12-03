@@ -1,6 +1,7 @@
 package flock
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -132,6 +133,27 @@ func TestLockWithin_AnAbandonedCallReleasesTheLockWhenItArrives(t *testing.T) {
 	mustBeFree(t, path)
 }
 
+func TestLockWithinContext_ACancelledWaitReleasesTheLockWhenItArrives(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "loop.lock")
+	holder, err := Lock(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	swapAfter(t, silentTimer())
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	settled := make(chan struct{})
+
+	_, err = LockWithinContext(ctx, path, time.Hour, func() { close(settled) })
+
+	if !errors.Is(err, context.Canceled) || errors.Is(err, ErrLockDeadline) {
+		t.Fatalf("LockWithinContext = %v, want context.Canceled and not the deadline", err)
+	}
+	holder()
+	waitSettled(t, settled)
+	mustBeFree(t, path)
+}
+
 func TestLockWithin_ADeadlineAtTheGrantInstantHasExactlyOneOwner(t *testing.T) {
 	t.Run("the deadline after the grant swap waits for the hand-off", func(t *testing.T) {
 		h := newHandoff()
@@ -139,8 +161,8 @@ func TestLockWithin_ADeadlineAtTheGrantInstantHasExactlyOneOwner(t *testing.T) {
 		got := make(chan bool, 1)
 		expired := make(chan time.Time)
 		go func() {
-			_, owned := h.await(expired)
-			got <- owned
+			_, err := h.await(context.Background(), expired)
+			got <- err == nil
 		}()
 
 		expired <- time.Time{}
@@ -153,11 +175,11 @@ func TestLockWithin_ADeadlineAtTheGrantInstantHasExactlyOneOwner(t *testing.T) {
 	t.Run("a grant after the deadline swap is refused", func(t *testing.T) {
 		h := newHandoff()
 
-		_, owned := h.await(firedChan())
+		_, err := h.await(context.Background(), firedChan())
 		offered := h.offer(grant{release: func() {}}, func() {})
 
-		if owned || offered {
-			t.Fatalf("await owned %v, offer won %v, want both false: the caller abandoned first", owned, offered)
+		if !errors.Is(err, ErrLockDeadline) || offered {
+			t.Fatalf("await = %v, offer won %v, want the deadline and no offer: the caller abandoned first", err, offered)
 		}
 	})
 	t.Run("a race of both swaps has one winner", func(t *testing.T) {
@@ -168,7 +190,12 @@ func TestLockWithin_ADeadlineAtTheGrantInstantHasExactlyOneOwner(t *testing.T) {
 			var offered, owned bool
 			wg.Add(2)
 			go func() { defer wg.Done(); <-start; offered = h.offer(grant{release: func() {}}, func() {}) }()
-			go func() { defer wg.Done(); <-start; _, owned = h.await(firedChan()) }()
+			go func() {
+				defer wg.Done()
+				<-start
+				_, err := h.await(context.Background(), firedChan())
+				owned = err == nil
+			}()
 			close(start)
 			wg.Wait()
 			if offered != owned {
@@ -223,7 +250,7 @@ func TestLockWithin_AnAbandonedFlockErrorLeavesNothingToRelease(t *testing.T) {
 		return errors.New("lock refused")
 	}
 	h := newHandoff()
-	h.await(firedChan())
+	h.await(context.Background(), firedChan())
 	f, err := os.CreateTemp(t.TempDir(), "lock")
 	if err != nil {
 		t.Fatal(err)

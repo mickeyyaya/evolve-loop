@@ -122,10 +122,14 @@ func TestRemoteSideItemAt_ReadsTheRemoteCopyThenTheMergeBaseCopy(t *testing.T) {
 func TestPlanPrepareAndCommits_DoNothingAndCallNoGitWhenThereIsNothingToDo(t *testing.T) {
 	stamp := Stamp{Path: untouchedItem, Set: map[string]json.RawMessage{"route": rawF3(`"x"`)}}
 	cases := map[string]func(ctx context.Context, g Git) error{
-		"prepare with nothing prepared":   func(ctx context.Context, g Git) error { return Plan{Kept: []Stamp{stamp}}.Prepare(ctx, g) },
-		"commit kept with nothing kept":   func(ctx context.Context, g Git) error { return Plan{Replay: []Stamp{stamp}}.CommitKept(ctx, g) },
-		"commit replay with no replay":    func(ctx context.Context, g Git) error { return Plan{Kept: []Stamp{stamp}}.CommitReplay(ctx, g) },
-		"commit paths with an empty list": func(ctx context.Context, g Git) error { return commitPaths(ctx, g, "msg", nil) },
+		"prepare with nothing prepared": func(ctx context.Context, g Git) error { return Plan{Kept: []Stamp{stamp}}.Prepare(ctx, g) },
+		"commit kept with nothing kept": func(ctx context.Context, g Git) error {
+			return Plan{Replay: []Stamp{stamp}}.CommitKept(ctx, g, freeLock)
+		},
+		"commit replay with no replay": func(ctx context.Context, g Git) error {
+			return Plan{Kept: []Stamp{stamp}}.CommitReplay(ctx, g, freeLock)
+		},
+		"commit paths with an empty list": func(ctx context.Context, g Git) error { return commitPaths(ctx, g, freeLock, "msg", nil) },
 	}
 	for name, call := range cases {
 		t.Run(name, func(t *testing.T) {

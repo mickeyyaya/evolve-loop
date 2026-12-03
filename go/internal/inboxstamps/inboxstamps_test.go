@@ -190,10 +190,10 @@ func TestPlan_LandsEveryStampAndOriginsEditsTogether(t *testing.T) {
 
 	for _, step := range []func() error{
 		func() error { return plan.Prepare(ctx, g) },
-		func() error { return plan.CommitKept(ctx, g) },
+		func() error { return plan.CommitKept(ctx, g, freeLock) },
 		func() error { _, _, _, err := g.Capture(ctx, "merge", "-q", "--no-edit", "origin/main"); return err },
 		func() error { return plan.ApplyReplay(w.plane.Dir) },
-		func() error { return plan.CommitReplay(ctx, g) },
+		func() error { return plan.CommitReplay(ctx, g, freeLock) },
 	} {
 		if err := step(); err != nil {
 			t.Fatal(err)
@@ -277,7 +277,7 @@ func TestClassifyAndPlan_NameTheGitCommandThatFailed(t *testing.T) {
 		"status":     func(g Git) error { _, err := Classify(ctx, g); return err },
 		"merge-base": func(g Git) error { _, err := PlanAgainst(ctx, g, []Stamp{stamp}, "origin/main"); return err },
 		"restore":    func(g Git) error { return Plan{Retired: []Stamp{stamp}, prepared: []Stamp{stamp}}.Prepare(ctx, g) },
-		"commit":     func(g Git) error { return Plan{Kept: []Stamp{stamp}}.CommitKept(ctx, g) },
+		"commit":     func(g Git) error { return Plan{Kept: []Stamp{stamp}}.CommitKept(ctx, g, freeLock) },
 		"diff":       func(g Git) error { _, err := ChangedOnRemote(ctx, g, "origin/main"); return err },
 	} {
 		err := call(scriptedGit{failsOn: failing})
