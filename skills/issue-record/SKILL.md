@@ -50,6 +50,18 @@ The session log has one table:
 
 The rows of the session log are frequency data for the wave retrospective. [issue-retro](../issue-retro/SKILL.md) counts them by cause, beside the records. Write the cause of a row with the same words each time, so that the count finds a repeat.
 
+## Record statuses
+
+Each record carries one status in its frontmatter. Run `evolve issue render <id>` after each status change.
+
+| Status | Meaning | Requirement |
+|---|---|---|
+| `open` | The issue is open, and its fix has not landed yet. | The record holds the first facts and timeline. |
+| `fixed` | Every action is done, and the fix landed on main. | The frontmatter names a PR or commit (`prs`, `commits` or `actions`). |
+| `verified` | The fix proved effective across its check window. | `effectiveness.results` holds at least `effectiveness.checks` entries, with an `effective` verdict. |
+| `reopened` | The fix failed its check, or the incident fired again after verification. | A check gave `not-effective`, or the incident fired after `verified_at`. |
+| `unverifiable` | The check window hit its extension limit, or the signal code retired. | The record states the reason why verification cannot finish. |
+
 ## The procedure
 
 | Step | Action | Exit criterion |

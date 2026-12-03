@@ -24,13 +24,14 @@ var RequiredSections = []string{
 var generatedParts = []string{"status", "actions", "effectiveness"}
 
 type Action struct {
-	ID    string `json:"id"`
-	Type  string `json:"type"`
-	Owner string `json:"owner"`
-	Item  string `json:"item"`
-	PR    int    `json:"pr"`
-	Done  string `json:"done"`
-	State string `json:"state"`
+	ID     string `json:"id"`
+	Type   string `json:"type"`
+	Owner  string `json:"owner"`
+	Item   string `json:"item"`
+	PR     int    `json:"pr"`
+	Commit string `json:"commit"`
+	Done   string `json:"done"`
+	State  string `json:"state"`
 }
 
 type Filter struct {
@@ -76,6 +77,7 @@ type Record struct {
 	Fingerprint   string        `json:"fingerprint"`
 	Signals       []string      `json:"signals"`
 	PRs           []int         `json:"prs"`
+	Commits       []string      `json:"commits"`
 	Items         []string      `json:"items"`
 	Actions       []Action      `json:"actions"`
 	Effectiveness Effectiveness `json:"effectiveness"`

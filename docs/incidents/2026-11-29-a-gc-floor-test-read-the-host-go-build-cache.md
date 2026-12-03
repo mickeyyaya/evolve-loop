@@ -7,7 +7,7 @@ status: fixed
 selfheal: ""
 fingerprint: ""
 signals: [SHIP_REPO_CONTRACT_GATE, BUILD_FLOOR_RETAKE_RED, AUDIT_CIPARITY_GATE_FAILED]
-prs: []
+prs: [1929]
 items: []
 actions: []
 effectiveness:

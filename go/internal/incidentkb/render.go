@@ -110,6 +110,8 @@ func renderActions(actions []Action) string {
 		pr := "-"
 		if a.PR > 0 {
 			pr = fmt.Sprintf("#%d", a.PR)
+		} else if c := strings.TrimSpace(a.Commit); c != "" {
+			pr = escapeCell(c)
 		}
 		fmt.Fprintf(&b, "\n| %s | %s | %s | %s | %s | %s | %s |",
 			escapeCell(a.ID),

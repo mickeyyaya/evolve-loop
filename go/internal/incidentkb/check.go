@@ -56,6 +56,7 @@ func CheckBytes(id string, raw []byte) []string {
 		return []string{err.Error()}
 	}
 	problems := validateFrontmatter(rec, id)
+	problems = append(problems, validateStatusEvidence(rec)...)
 	problems = append(problems, validateSections(rec.Body)...)
 	problems = append(problems, validateRenderedParts(string(raw), rec)...)
 	return problems
@@ -179,6 +180,36 @@ func validateFrontmatter(rec Record, expectedID string) []string {
 	}
 	problems = append(problems, validateEffectiveness(rec.Effectiveness)...)
 	return problems
+}
+
+func validateStatusEvidence(rec Record) []string {
+	var problems []string
+	if rec.Status == "fixed" && !hasLandedChange(rec) {
+		problems = append(problems, `status "fixed" requires a PR or commit`)
+	}
+	if rec.Status == "verified" && len(rec.Effectiveness.Results) < rec.Effectiveness.Checks {
+		problems = append(problems, fmt.Sprintf(`status "verified" requires at least %d effectiveness.results, got %d`, rec.Effectiveness.Checks, len(rec.Effectiveness.Results)))
+	}
+	return problems
+}
+
+func hasLandedChange(rec Record) bool {
+	for _, pr := range rec.PRs {
+		if pr > 0 {
+			return true
+		}
+	}
+	for _, c := range rec.Commits {
+		if strings.TrimSpace(c) != "" {
+			return true
+		}
+	}
+	for _, a := range rec.Actions {
+		if a.PR > 0 || strings.TrimSpace(a.Commit) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func validStatus(s string) bool {

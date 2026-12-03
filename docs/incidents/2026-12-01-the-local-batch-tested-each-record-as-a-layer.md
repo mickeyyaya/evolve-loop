@@ -8,6 +8,7 @@ selfheal: ""
 fingerprint: ""
 signals: []
 prs: []
+commits: [9b5a74829c]
 items: [local-batch-runs-affected-package-tests-serially]
 actions: []
 effectiveness:

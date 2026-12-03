@@ -100,7 +100,7 @@ effectiveness:
     value: 5
     units: 1
   target: 0
-  checks: 2
+  checks: 1
   results:
     - {check: 1, observed: 0, verdict: pass, at: 'it''s ok'}
 verified_at: "2026-11-19T01:00:00Z"
@@ -206,6 +206,8 @@ func TestParse_ErrorsAndEdgeCases(t *testing.T) {
 		{"results non-map item", "---\neffectiveness:\n  results: [x]\n---\n", "mapping"},
 		{"prs non-seq", "---\nprs: x\n---\n", "sequence"},
 		{"prs non-int elem", "---\nprs: [[]]\n---\n", "string"},
+		{"commits non-str elem", "---\ncommits: [[]]\n---\n", "string"},
+		{"bad action commit", "---\nactions: [{commit: []}]\n---\n", "string"},
 		{"signals non-str elem", "---\nsignals: [[]]\n---\n", "string"},
 	}
 	for _, c := range cases {
@@ -393,5 +395,36 @@ effectiveness:
 	}
 	if _, err := incidentkb.List(fileAsDir, "", ""); err == nil {
 		t.Errorf("List accepted non-dir")
+	}
+}
+
+func TestCheckAndRender_CommitEvidence(t *testing.T) {
+	t.Parallel()
+	withTopCommit := strings.Replace(strings.Replace(sampleRecordDoc(), "prs: [101]", "prs: []\ncommits: [abc1234]", 1), "pr: 101,", "pr: 0,", 1)
+	renderedTop, err := incidentkb.Render([]byte(withTopCommit))
+	if err != nil {
+		t.Fatalf("Render top commit: %v", err)
+	}
+	if probs := incidentkb.CheckBytes("2026-11-19-sample", renderedTop); len(probs) != 0 {
+		t.Errorf("CheckBytes with commits failed: %v", probs)
+	}
+	withActionCommit := strings.Replace(strings.Replace(sampleRecordDoc(), "prs: [101]", "prs: []", 1), "pr: 101,", "pr: 0, commit: def5678,", 1)
+	renderedAction, err := incidentkb.Render([]byte(withActionCommit))
+	if err != nil {
+		t.Fatalf("Render action commit: %v", err)
+	}
+	if !strings.Contains(string(renderedAction), "| def5678 |") {
+		t.Errorf("rendered action missing commit cell:\n%s", renderedAction)
+	}
+	if probs := incidentkb.CheckBytes("2026-11-19-sample", renderedAction); len(probs) != 0 {
+		t.Errorf("CheckBytes with action commit failed: %v", probs)
+	}
+	blankCommit := strings.Replace(strings.Replace(sampleRecordDoc(), "prs: [101]", "prs: []\ncommits: [\"   \"]", 1), "pr: 101,", "pr: 0,", 1)
+	renderedBlank, err := incidentkb.Render([]byte(blankCommit))
+	if err != nil {
+		t.Fatalf("Render blank commit: %v", err)
+	}
+	if probs := incidentkb.CheckBytes("2026-11-19-sample", renderedBlank); len(probs) == 0 {
+		t.Errorf("CheckBytes accepted blank commit on fixed record")
 	}
 }

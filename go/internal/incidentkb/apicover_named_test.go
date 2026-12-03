@@ -48,6 +48,9 @@ func TestAPICover_NamesEveryExportedSymbol(t *testing.T) {
 		_ incidentkb.ListEntry
 		_ incidentkb.CheckReport
 	)
+	if recWithCommit := (incidentkb.Record{Commits: []string{"abc1234"}, Actions: []incidentkb.Action{{Commit: "abc1234"}}}); len(recWithCommit.Commits) != 1 || recWithCommit.Actions[0].Commit != "abc1234" {
+		t.Fatal("commit fields must bind")
+	}
 
 	doc := sampleRecordDoc()
 	rec, err := incidentkb.Parse([]byte(doc))

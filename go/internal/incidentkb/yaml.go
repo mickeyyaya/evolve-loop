@@ -320,6 +320,8 @@ func decodeRecord(m map[string]any) (Record, error) {
 			rec.Items, err = asStringSlice(k, v)
 		case "prs":
 			rec.PRs, err = asIntSlice(k, v)
+		case "commits":
+			rec.Commits, err = asStringSlice(k, v)
 		case "actions":
 			rec.Actions, err = decodeActions(v)
 		case "effectiveness":
@@ -362,6 +364,8 @@ func decodeActions(v any) ([]Action, error) {
 				a.State, err = asString("actions.state", fv)
 			case "pr":
 				a.PR, err = asInt("actions.pr", fv)
+			case "commit":
+				a.Commit, err = asString("actions.commit", fv)
 			default:
 				return nil, fmt.Errorf("frontmatter: actions: unknown field %q", k)
 			}

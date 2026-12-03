@@ -8,6 +8,7 @@ selfheal: ""
 fingerprint: ""
 signals: []
 prs: []
+commits: [f522773689]
 items: [patch-rebuild-runs-no-generator-for-derived-files]
 actions: []
 effectiveness:
