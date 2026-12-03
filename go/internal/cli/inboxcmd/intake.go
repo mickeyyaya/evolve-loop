@@ -71,7 +71,7 @@ func intakeItem(ctx context.Context, in intakeInput) (inboxmover.FileResult, err
 	}
 	opts := inboxmover.Options{ProjectRoot: in.root, Stderr: in.stderr, IsProtectedPath: in.isProtected, Signals: in.signals,
 		PriorityClasses: in.pol.InboxPriorityConfig().ClassOrder, Origin: in.req.origin, Source: in.source}
-	if err := admitInboxItem(in.raw, in.req, in.pol.InboxCuratorConfig(), &opts, in.stderr); err != nil {
+	if err := admitInboxItem(in.raw, in.req, in.pol, &opts, in.stderr); err != nil {
 		return inboxmover.FileResult{}, err
 	}
 	res, err := inboxmover.File(opts, in.raw)
@@ -103,7 +103,8 @@ func NewFiler(deps Deps, stderr io.Writer) agentrequest.FileFunc {
 	}
 }
 
-func admitInboxItem(raw []byte, req inboxAddRequest, cfg policy.InboxCuratorConfig, opts *inboxmover.Options, stderr io.Writer) error {
+func admitInboxItem(raw []byte, req inboxAddRequest, pol policy.Policy, opts *inboxmover.Options, stderr io.Writer) error {
+	cfg := pol.InboxCuratorConfig()
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(raw, &fields) != nil || fields == nil {
 		return nil
@@ -139,7 +140,9 @@ func admitInboxItem(raw []byte, req inboxAddRequest, cfg policy.InboxCuratorConf
 	if err != nil {
 		return refusalOf(item.ID, err)
 	}
-	inboxmover.WarnUnnamedHubFiles(item, opts.Signals)
+	if err := inboxmover.CheckUnnamedHubFiles(item, pol.InboxHubFilesStage(), opts.Signals); err != nil {
+		return refuse(err)
+	}
 	if adm.Record != nil {
 		opts.IntakeRecord, _ = json.Marshal(adm.Record)
 	}

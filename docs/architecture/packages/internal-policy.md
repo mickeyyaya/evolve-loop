@@ -197,3 +197,11 @@
 - **The key.** `resume.identity.stage` has the type `ResumeIdentityStage`. The words are `off`, `shadow` and `enforce`. The default is `shadow`. Another word is refused when the policy loads.
 - **The home.** The key is the `identity` block of `ResumeConfig`, next to `max_checkpoint_age_h`. `Policy.ResumeIdentityStage` reads it.
 - **The seed.** `internal/gateregistry` seeds the key with the signal `CYCLE_RESUME_IDENTITY_SHADOW`. `internal/core` emits the signal.
+
+## inbox.curator.hub_files (AC 1b of hub-items-name-their-files-at-intake)
+
+- **The key.** `inbox.curator.hub_files.stage` has the type `InboxHubFilesStage`. The words are `off`, `shadow` and `enforce`. The default is `shadow`. Another word or an unknown key fails `policy.Load`.
+- **The home.** The key is the `hub_files` block of `InboxCuratorPolicy`, next to `trailer`. `Policy.InboxHubFilesStage` reads it. The curator stage does not move it.
+- **The name.** The prefix `inbox.curator.` matches the sibling key `inbox.curator.trailer.stage`. The block is a sibling of `trailer`, because both gate one intake check.
+- **The flip.** The operator sets `enforce` in policy data. No real policy file sets the key. Pinned by `inbox_hub_files_test.go`.
+- **The seed.** `internal/gateregistry` seeds the key with the signal `INBOX_HUB_FILES_UNNAMED`.

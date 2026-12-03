@@ -24,3 +24,4 @@
 - The exit codes and the output of each verb are the same as before the move (`TestC2503_003_TheInboxVerbBehavesTheSameThroughTheProductionBinary`).
 - Only the shim stays among the non-test `cmd_inbox*.go` files of `main` (`TestC2503_002_OnlyTheShimRemainsAmongTheNonTestInboxFilesOfMain`).
 - The package tests use `testDeps` in `host_test.go`. The tests that need the real queue gate stay in `main` and go through the shim (`cmd_inbox_live_lane_test.go`).
+- `admitInboxItem` takes the whole `policy.Policy`. It passes `Policy.InboxHubFilesStage` to `inboxmover.CheckUnnamedHubFiles`. At `enforce` an item with a whole hub directory in `files` is refused with `exitRefused` (3), and nothing is filed. The message names `INBOX_HUB_FILES_UNNAMED`, the hub and the rule. At `shadow` the item is filed and the signal stays a warning (`TestCmd_InboxAdd_HubFilesEnforceRefusesAndFilesNothing`).

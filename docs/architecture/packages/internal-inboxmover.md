@@ -180,3 +180,11 @@
 - **`releaseCycleProcessing` stays unexported.** `ApplyCycleOutcome` stays the one door into the failure drain. A second entry point lets PASS and FAIL drift.
 - **The failure drain claims first.** It bumps only what sits in `processing/cycle-N/`.
 - **`IsLandedFn` fails open.** `shaLandedOnMain` answers exit 0 as landed and exit 1 as unlanded. Any other answer is landed, with the error. A missing git never blocks a promotion.
+
+## Hub files at intake
+
+- **The check.** `CheckUnnamedHubFiles` takes an item, the stage `inbox.curator.hub_files.stage` and a signal center. The hubs are `go/cmd/evolve` and `go/internal/core`.
+- **`off`.** The check emits nothing and refuses nothing.
+- **`shadow`.** The check emits `INBOX_HUB_FILES_UNNAMED` with `stage=shadow` and returns nil.
+- **`enforce`.** The check emits the signal with `stage=enforce` and returns `*HubFilesUnnamedError`. The error wraps `ErrHubFilesUnnamed`. Its message names the code, the hubs and the rule.
+- **The caller.** `inboxcmd` reads the stage from policy data and files nothing when the check refuses. The emit site is `emitUnnamedHubFiles`.

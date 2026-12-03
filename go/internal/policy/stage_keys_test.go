@@ -19,6 +19,7 @@ var gateFieldsOutsideTheStageList = []string{
 var effectiveStageDefaults = map[string]string{
 	"inbox.curator.stage":                        "shadow",
 	"inbox.curator.trailer.stage":                "shadow",
+	"inbox.curator.hub_files.stage":              "shadow",
 	"gc.remote_sweep.stage":                      "shadow",
 	"gc.sentinel.hold.stage":                     "shadow",
 	"gc.sentinel.release.stage":                  "shadow",
