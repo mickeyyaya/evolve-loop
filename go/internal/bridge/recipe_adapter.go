@@ -84,7 +84,7 @@ func (d *recipeSessionDriver) EnsureSession(ctx context.Context) error {
 				continue
 			}
 		}
-		if d.marker != "" && strings.Contains(pane, d.marker) {
+		if d.marker != "" && strings.Contains(pane, d.marker) && !d.ar.dialogOnScreen(pane) {
 			fmt.Fprintf(d.deps.Stderr, "[recipe] REPL prompt (%s) detected\n", d.marker)
 			d.ar.endBoot()
 			return nil

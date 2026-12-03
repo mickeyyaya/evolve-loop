@@ -103,7 +103,7 @@ func bootTmuxREPL(
 				continue
 			}
 		}
-		if !strings.Contains(pane, lp.promptMarker) {
+		if !strings.Contains(pane, lp.promptMarker) || ar.dialogOnScreen(pane) {
 			continue
 		}
 		if lp.markerOverDeadShell(ctx, deps, prep.prefix) {

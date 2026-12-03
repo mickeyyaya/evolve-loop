@@ -179,6 +179,7 @@
       "send": "/exit"
     }
   },
+  "dialog_footers": ["to choose · Esc to close", "Enter to confirm"],
   "interactive_prompts": [
     {
       "name": "cli_feedback_rating",
@@ -212,6 +213,30 @@
       "policy": "auto_respond",
       "once": true,
       "note": "claude v2.1.193 folder-trust dialog (numbered options, Yes pre-highlighted): one Enter confirms Yes, verified live 2026-06-26. Kept for older builds; v2.1.252+'s unnumbered No-default dialog is trust_prompt_cursor_on_no / trust_prompt_cursor_on_yes above — on every frame the dialogs render, the three regexes are disjoint (this one requires the numbered ❯ 1. Yes line; those require the unnumbered ❯ No, exit, or an uncursored No, exit line directly above an unnumbered ❯ Yes). Order still matters as the tiebreak for text no build renders: the navigation rule comes first, so ambiguity sends Down, never Enter. BOTTOM-ANCHORED on the Enter-to-confirm footer + tail_lines per the plan_approval discipline (2026-09-02: the unanchored form self-matched this repo's own tracked files when rendered by an agent — see the self-match guard test). LINE-ANCHORED (2026-10-05): the cursor line and the footer must each begin a line, because the self-match guard now slides the pane bottom over every line of the tracked files and found two test source lines that quote this dialog flattened with \\n escapes; a source line is not the dialog. The ❯ cursor collides with the REPL marker, so tickDuringBoot dismisses it before prompt delivery. once:true — lingering-scrollback discipline. Source: docs/incidents/2026-09-01-claude-2252-trust-default-flip.md"
+    },
+    {
+      "name": "autocompact_notice_cursor_on_apply_all",
+      "regex": "(?sm)^[ \\t]*❯ Apply \\(all models\\)[ \\t]*\\n[ \\t]*Apply \\([^)\\n]{1,40}\\)[ \\t]*\\n[ \\t]*Keep 1M.{0,200}(?:to choose|Enter to confirm) · Esc to close[^\\n]{0,40}\\s*\\z",
+      "response_keys": "Down",
+      "tail_lines": 10,
+      "policy": "auto_respond",
+      "note": "claude 2.1.334 'Autocompact now defaults to 400k tokens' notice, cursor on its first option '❯ Apply (all models)'. NAVIGATION ONLY: one Down per tick, never Enter, so a lost keystroke costs a repeat. The three autocompact rules steer the cursor to 'Keep 1M' and confirm it there, because waves 194-196 ran with the 1M compaction and keeping it leaves the seat behavior of the measured waves unchanged. No rule sends Esc: it is not known whether Esc marks the notice as seen. BOTTOM-ANCHORED on either footer of the notice ('↑/↓ to choose · Esc to close' when a prompt is already pasted; 'Enter to confirm · Esc to close · Closes in 2s' on a fresh boot) + \\z + tail_lines like the trust rules, so tracked files quoting the dialog cannot self-match. Disjoint from its siblings on every frame the dialog renders (one cursor line each). Source: docs/incidents/2026-12-03-claude-2-1-334-autocompact-notice.md"
+    },
+    {
+      "name": "autocompact_notice_cursor_on_apply_model",
+      "regex": "(?sm)^[ \\t]*Apply \\(all models\\)[ \\t]*\\n[ \\t]*❯ Apply \\([^)\\n]{1,40}\\)[ \\t]*\\n[ \\t]*Keep 1M.{0,200}(?:to choose|Enter to confirm) · Esc to close[^\\n]{0,40}\\s*\\z",
+      "response_keys": "Down",
+      "tail_lines": 10,
+      "policy": "auto_respond",
+      "note": "claude 2.1.334 autocompact notice, cursor on the model-only option '❯ Apply (<model> only)' (any model name). One Down moves it to 'Keep 1M'. Navigation only, never Enter. See autocompact_notice_cursor_on_apply_all."
+    },
+    {
+      "name": "autocompact_notice_cursor_on_keep_1m",
+      "regex": "(?sm)^[ \\t]*Apply \\(all models\\)[ \\t]*\\n[ \\t]*Apply \\([^)\\n]{1,40}\\)[ \\t]*\\n[ \\t]*❯ Keep 1M.{0,200}(?:to choose|Enter to confirm) · Esc to close[^\\n]{0,40}\\s*\\z",
+      "response_keys": "Enter",
+      "tail_lines": 10,
+      "policy": "auto_respond",
+      "note": "claude 2.1.334 autocompact notice, cursor verifiably on '❯ Keep 1M'. The only autocompact rule that confirms, so an Enter can only ever keep the 1M compaction of waves 194-196; repeating it on a lost Enter is safe (the loop guard bounds it). See autocompact_notice_cursor_on_apply_all."
     },
     {
       "name": "askuserquestion_multiselect",

@@ -27,6 +27,7 @@
   "params": null,
   "controls": null,
   "interactive_prompts": [],
+  "dialog_footers": null,
   "_notes_on_removed_patterns": null,
   "note": "A cloud seat: claude --cloud starts a Claude Code session in the cloud and exits. The session clones the GitHub remote at the pushed branch and delivers a pull request later. It draws on the cloud-session credit of the account. It has no usage probe, no model choice and no local transcript.",
   "cloud_launch": {

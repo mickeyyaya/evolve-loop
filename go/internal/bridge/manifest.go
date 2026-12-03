@@ -80,6 +80,7 @@ type Manifest struct {
 	InstallRoots            []string                 `json:"install_roots,omitempty"`
 	MCPConfigFiles          []string                 `json:"mcp_config_files,omitempty"`
 	InteractivePrompts      []ManifestPrompt         `json:"interactive_prompts"`
+	DialogFooters           []string                 `json:"dialog_footers,omitempty"`
 	TransientRegex          string                   `json:"transient_regex,omitempty"`
 	BusyLineRegex           string                   `json:"busy_line_regex,omitempty"`
 	TokenLineRegex          string                   `json:"token_line_regex,omitempty"`

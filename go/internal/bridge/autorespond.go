@@ -138,6 +138,7 @@ func allDigits(s string) bool {
 
 type autoResponder struct {
 	prompts               []ManifestPrompt
+	dialogFooters         []string
 	transientRegex        string
 	transientPattern      *regexp.Regexp
 	transientGate         *exhaustionGate
@@ -189,11 +190,13 @@ type pendingAutoRespond struct {
 
 func newAutoResponder(cli, workspace string, deps Deps, human bool, scrollback int) *autoResponder {
 	var prompts []ManifestPrompt
+	var dialogFooters []string
 	var exhaustedRegex string
 	var transientRegex string
 	var transientPattern *regexp.Regexp
 	if m, err := LoadManifest(cli); err == nil {
 		prompts = m.InteractivePrompts
+		dialogFooters = m.DialogFooters
 		exhaustedRegex = manifestExhaustedPattern(m)
 		transientRegex = m.TransientRegex
 		if transientRegex != "" {
@@ -203,7 +206,7 @@ func newAutoResponder(cli, workspace string, deps Deps, human bool, scrollback i
 			}
 		}
 	}
-	return &autoResponder{paneProfile: cliPaneProfile(cli), prompts: prompts, transientRegex: transientRegex, transientPattern: transientPattern, transientGate: &exhaustionGate{threshold: transientDwellObservations}, exhaustedRegex: exhaustedRegex, exhaustGate: newExhaustionGate(), workspace: workspace, cli: cli, counts: map[string]int{}, deps: deps, human: human, scrollback: scrollback, suppressLogged: map[string]bool{}, shadowFired: map[string]bool{}}
+	return &autoResponder{paneProfile: cliPaneProfile(cli), prompts: prompts, dialogFooters: dialogFooters, transientRegex: transientRegex, transientPattern: transientPattern, transientGate: &exhaustionGate{threshold: transientDwellObservations}, exhaustedRegex: exhaustedRegex, exhaustGate: newExhaustionGate(), workspace: workspace, cli: cli, counts: map[string]int{}, deps: deps, human: human, scrollback: scrollback, suppressLogged: map[string]bool{}, shadowFired: map[string]bool{}}
 }
 
 func (ar *autoResponder) tick(ctx context.Context, session string) (string, int) {
@@ -221,6 +224,19 @@ func (ar *autoResponder) bootTick(ctx context.Context, session, capturedPane str
 		return false, fmt.Errorf("auto-respond loop guard: rule %s matched more than %d times", rule, autoRespondLoopGuardLimit)
 	}
 	return false, nil
+}
+
+func (ar *autoResponder) dialogOnScreen(pane string) bool {
+	if ar == nil {
+		return false
+	}
+	last := lastLines(strings.TrimRight(pane, " \t\n"), 1)
+	for _, footer := range ar.dialogFooters {
+		if strings.Contains(last, footer) {
+			return true
+		}
+	}
+	return false
 }
 
 func (ar *autoResponder) endBoot() {
