@@ -40,11 +40,11 @@ func TestFillWarnWithContributors_SilentBelowThresholdOrSentinel(t *testing.T) {
 	}
 }
 
-func TestFillWarnWithContributors_OverHundredPercentStaysLegible(t *testing.T) {
+func TestFillWarnWithContributors_OverHundredPercentClampsTheShownPercent(t *testing.T) {
 	contributors := cyclestate.TokenUsage{Input: 40_000, CacheRead: 200_000}
 	got := FillWarnWithContributors("build", 120.0, 60, contributors)
-	if !strings.Contains(got, "120.0") {
-		t.Errorf("warn %q does not carry the real 120.0%% reading — a contributor breakdown must not clamp or round away an honest overrun", got)
+	if !strings.Contains(got, "context fill 100.0%") || strings.Contains(got, "120.0") {
+		t.Errorf("warn %q must show a fill of 100.0%%, because a window cannot hold more than 100%%", got)
 	}
 	if !strings.Contains(got, "input=40000") || !strings.Contains(got, "cache_read=200000") {
 		t.Errorf("warn %q does not carry the given contributor basis on an over-100%% reading", got)

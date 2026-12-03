@@ -48,7 +48,7 @@ func TestDefaultBuildFloorChecks_AGreenRetakeDoesNotClearATestTheCycleAdded(t *t
 		t.Fatalf("signals = %+v, want one BUILD_FLOOR_FLAKY_NEW_TEST", events)
 	}
 	e := events[0]
-	if e.Kind != signalcenter.KindGateRejected || e.Module != signalcenter.ModuleBuild || e.Fields["pkg"] != "./q" || e.Fields["tests"] != "TestFlaky" || e.Fields["retake"] != "green" || e.Fields["class"] != "flaky_new_test" {
+	if e.Kind != signalcenter.KindGateRejected || e.Module != signalcenter.ModuleBuild || e.Fields["pkg"] != "./q" || e.Fields["tests"] != "TestFlaky" || e.Fields["retake"] != "green" || e.Fields["class"] != "flaky_new_test" || e.Severity != signalcenter.SeverityWarn {
 		t.Errorf("event = %+v", e)
 	}
 	if len(retakeEvents(signals)) != 0 {

@@ -136,7 +136,7 @@ The default channels:
 |---|---|---|
 | `loop` | `module=loop` (the loop and wave lifecycle, halts) | lossless |
 | `cycle` | `kind=phase.dispatched,phase.outcome,phase.aborted,cycle.sealed,ship.landed,system.failure` | lossless |
-| `errors` | `severity>=WARN` | lossless |
+| `errors` | `severity>=WARN kind!=isolation.violation` (an isolation violation has its own channel) | lossless |
 | `ship` | `kind=ship.*` | lossless |
 | `inbox` | `module=inbox` | lossless |
 | `ci` | `kind=ci.*` | lossless |

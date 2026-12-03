@@ -132,20 +132,21 @@ func floorRetakeLock(root string) (func(), error) {
 }
 
 type floorRetakeShape struct {
-	code    signalcenter.Code
-	verdict string
-	kind    signalcenter.Kind
-	class   string
-	advice  string
+	code     signalcenter.Code
+	verdict  string
+	kind     signalcenter.Kind
+	severity signalcenter.Severity
+	class    string
+	advice   string
 }
 
 var (
-	floorRetakeGreenShape = floorRetakeShape{CodeBuildFloorRetakeGreen, "green", signalcenter.KindGatePassed, "", ""}
-	floorRetakeRedShape   = floorRetakeShape{CodeBuildFloorRetakeRed, "red", signalcenter.KindGateRejected, "", ""}
+	floorRetakeGreenShape = floorRetakeShape{CodeBuildFloorRetakeGreen, "green", signalcenter.KindGatePassed, signalcenter.SeverityInfo, "", ""}
+	floorRetakeRedShape   = floorRetakeShape{CodeBuildFloorRetakeRed, "red", signalcenter.KindGateRejected, signalcenter.SeverityWarn, "", ""}
 )
 
 var floorRetakeNewTestShape = floorRetakeShape{
-	CodeBuildFloorFlakyNewTest, "green", signalcenter.KindGateRejected, "flaky_new_test",
+	CodeBuildFloorFlakyNewTest, "green", signalcenter.KindGateRejected, signalcenter.SeverityWarn, "flaky_new_test",
 	"A test that this cycle added gets no retake: the ship added-test backstop (phases/ship/repocontract.go) runs its package once and refuses a red. Make the test deterministic.",
 }
 
@@ -177,7 +178,7 @@ func (in ReviewInput) emitFloorRetake(label string, tests []string, shape floorR
 	in.Signals.Emit(signalcenter.Event{
 		Cycle: in.Cycle, RunID: in.RunID, Phase: string(PhaseBuild),
 		Module: signalcenter.ModuleBuild, Origin: "ReviewInput.emitFloorRetake", Kind: shape.kind,
-		Severity: signalcenter.SeverityWarn, Code: shape.code, Reason: reason, Fields: fields,
+		Severity: shape.severity, Code: shape.code, Reason: reason, Fields: fields,
 	})
 }
 

@@ -94,8 +94,8 @@ func TestFillWarn_OverHundredPercent_StaysLegible(t *testing.T) {
 	if warn == "" {
 		t.Fatalf("FillWarn on a genuine 120%% overrun is silent — the one launch that really is past the window must warn")
 	}
-	if !strings.Contains(warn, "120.0") {
-		t.Errorf("warn %q does not carry the real reading (120.0%%) — a clamped or rounded-away percentage tells the operator nothing about how far past the window the launch is", warn)
+	if !strings.Contains(warn, "context fill 100.0%") || strings.Contains(warn, "120.0") {
+		t.Errorf("warn %q must show a fill of 100.0%% while Result.FillPct keeps the real 120", warn)
 	}
 	if !strings.Contains(warn, "build") {
 		t.Errorf("warn %q does not name the phase — an unattributed fill WARN is unactionable", warn)

@@ -19,7 +19,7 @@ func (o *Orchestrator) emitRegistryGatedPhases(cycle int, cs CycleState, dec rou
 		}
 		o.signals.Emit(signalcenter.Event{
 			Cycle: cycle, RunID: cs.RunID, Phase: c.Phase, Module: signalcenter.ModuleOrchestrator,
-			Origin: "Orchestrator.recordRoutingDecision", Kind: signalcenter.KindAdvisorWarning, Severity: signalcenter.SeverityWarn,
+			Origin: "Orchestrator.recordRoutingDecision", Kind: signalcenter.KindAdvisorWarning, Severity: signalcenter.SeverityInfo,
 			Code:   CodePlanPhaseGated,
 			Reason: "the phase registry removed planned phase " + c.Phase + " (" + c.Rule + "); next is " + dec.NextPhase,
 			Fields: map[string]string{"phase": c.Phase, "rule": c.Rule, "next_phase": dec.NextPhase},

@@ -437,3 +437,25 @@ func TestReportReadViolations_ADeniedSecretReadIsAnI5ViolationRefused(t *testing
 		t.Fatalf("a denied secret read at shadow must be an I5 violation with action=refused: %+v", got)
 	}
 }
+
+func TestReadIsolation_OneEventPerLaunchWithTheCount(t *testing.T) {
+	t.Parallel()
+	center := signalcenter.New()
+	var b strings.Builder
+	for _, target := range []string{"a", "b", "c"} {
+		b.WriteString(`{"eventMessage":"Sandbox: cat(1) allow file-read-data \/repo\/.evolve\/runs\/cycle-9\/` + target + `.md\nevolve-cell=d42 rule=read.runs.unrelated inv=I5"}` + "\n")
+	}
+	b.WriteString(`{"eventMessage":"Sandbox: cat(1) deny(1) file-read-data \/repo\/.evolve\/runs\/cycle-9\/d.md\nevolve-cell=d42 rule=read.runs.unrelated inv=I5"}` + "\n")
+	b.WriteString(`{"eventMessage":"Sandbox: cat(1) deny(1) file-read-data \/repo\/.evolve\/runs\/cycle-9\/e.md\nevolve-cell=d42 rule=read.runs.unrelated inv=I5"}` + "\n")
+	deps := Deps{Signals: center, ReadStage: "shadow", hostOS: "darwin",
+		SandboxReports: func(context.Context, string, time.Time) ([]byte, error) { return []byte(b.String()), nil }}
+	deps.reportReadViolations(context.Background(), &Config{CLI: "agy", Agent: "build", Workspace: "/ws", Worktree: "/wt", DispatchID: "d42"}, time.Now())
+	got := readViolations(center)
+	if len(got) != 1 {
+		t.Fatalf("events = %+v; want exactly one event for the launch", got)
+	}
+	f := got[0].Fields
+	if f["action"] != "refused" || f["count"] != "5" || f["refused_count"] != "2" || f["target"] != "/repo/.evolve/runs/cycle-9/d.md" {
+		t.Fatalf("the launch must be one refused event with count=5, refused_count=2 and the FIRST refused target: %+v", f)
+	}
+}

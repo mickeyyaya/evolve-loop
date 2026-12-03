@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -13,17 +14,25 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/events/filter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/events/reader"
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/shiperr"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
 var oversightChannels = []string{"loop", "cycle", "errors", "ship"}
 
-var channelRoutes = map[string]string{
-	"loop":   "module=loop",
-	"cycle":  "kind=phase.dispatched,phase.outcome,phase.aborted,cycle.sealed,ship.landed",
-	"errors": "severity>=WARN",
-	"ship":   "kind=ship.*",
+const oversightCycleRoute = "kind=phase.dispatched,phase.outcome,phase.aborted,cycle.sealed,ship.landed"
+
+var channelRoutes = oversightRoutes()
+
+func oversightRoutes() map[string]string {
+	routes := map[string]string{"cycle": oversightCycleRoute}
+	for _, c := range policy.EventsDefaults().Channels {
+		if c.Name != "cycle" && slices.Contains(oversightChannels, c.Name) {
+			routes[c.Name] = c.Route
+		}
+	}
+	return routes
 }
 
 var quotaSignals = map[signalcenter.Code]bool{CodeUsageEvidence: true, CodePaneExhausted: true}

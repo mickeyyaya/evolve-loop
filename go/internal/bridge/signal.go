@@ -36,7 +36,7 @@ func init() {
 	signalcenter.RegisterCode(signalcenter.ModuleBridge, CodeTokenResolverMissing, "the engine was built without a token resolver; lifecycle and outcome records continue without token counts (fail-open)")
 	signalcenter.RegisterCode(signalcenter.ModuleBridge, CodeTokenResolverFailed, "the token resolver returned an error for a completed try; usage recorded as resolver-error")
 	signalcenter.RegisterCode(signalcenter.ModuleBridge, CodeTokenUsageWarning, "the token resolver measured the try with a caveat (invalid counters, partial measurement); the caveat is the reason")
-	signalcenter.RegisterCode(signalcenter.ModuleBridge, CodeContextFillHigh, "a try's context fill crossed the configured warn threshold; the reason names the fill and the threshold")
+	signalcenter.RegisterCode(signalcenter.ModuleBridge, CodeContextFillHigh, "a try's context fill crossed the configured warn threshold; the reason names the fill, shown at most 100%, and the threshold")
 	signalcenter.RegisterCode(signalcenter.ModuleBridge, CodeTelemetryAppendFailed, "the per-try telemetry record failed to append to the workspace ledger; fields name the path")
 	signalcenter.RegisterCode(signalcenter.ModuleBridge, CodeTelemetryTripwire, "a successful try ran past the tripwire threshold with no measurable token usage — telemetry blind spot, not a phase failure")
 	signalcenter.RegisterCode(signalcenter.ModuleBridge, CodeTurnSumMismatch, "the per-turn token counts of a call do not sum to the llm-calls row. The row is unchanged and the turn sidecar stays for diagnosis. Fields: call_id, cli, agent")
