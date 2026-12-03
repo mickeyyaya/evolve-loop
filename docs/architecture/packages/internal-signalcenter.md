@@ -13,6 +13,7 @@ The quality indexes (ADR-0153, proposed) plan to publish through this package as
 - `Center` is the process-scoped fan-out. A nil `*Center` is a Null Object. Every method is safe and does nothing.
 - The sinks are listeners. `NDJSONSink` is the durable record, one file per cycle. `StderrSink` is the one module-tagged line renderer. `ConsoleSink` is the stderr half at WARN and above. The composition roots share that threshold.
 - `Summary` is one listener's per-cycle view. It follows the current cycle by itself.
+- The allocation counter of block BB9 runs through the clock seam `WithClock` and a no-op listener. It uses `counterbudget.Check` against a recorded count.
 - `ExpectedSignals` tracks start/end pairs. Its `SIGNAL_EXPECTED_ABSENT` warning names the open start in reason and fields: cycle, phase, run_id and start time.
 
 ## Invariants
@@ -31,6 +32,7 @@ The quality indexes (ADR-0153, proposed) plan to publish through this package as
 - `RegisterCode` records a conflicting registration instead of panicking. A duplicate code is a review defect, not an availability event. `TestRegistryConflicts_RealRegistryIsClean` asserts that the list is empty.
 - `Summary` follows the current cycle. A newer cycle resets the view. An older event is ignored. Process-level events (cycle 0) count toward the current cycle. A loop process that runs many cycles therefore needs no external reset.
 - The recent window defaults to 256 events (`defaultRecentLimit`).
+- Block BB9 counts allocations for each emit. The record `testdata/bb9-counter.json` holds the count of one `Emit` and one `Flush` today. It keeps the higher count of the two Go versions that CI runs. The counter test skips under the race detector, which adds allocations. Pinned by `TestBB9_EmitAllocationsStayWithinTheRecord`.
 
 ## Findings
 

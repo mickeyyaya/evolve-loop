@@ -17,6 +17,8 @@
 
 The package reports and never prints. Each caller turns a `Result` into its own log lines, with its own prefix.
 
+The process starts of one sync have a recorded count (block BB4). The test counts the runner calls of `Run` over a real fixture. A record file in `testdata` holds each count: `bb4-counter-current.json` and `bb4-counter-fastforward.json`. `counterbudget.Check` fails above the record and when the record is absent.
+
 | Id | Decision | Because | Rejected options and why |
 |---|---|---|---|
 | D1 | The policy differences are two hooks, `Gate` and `Around`, and not a flag. The wave boundary sets both. The ship window sets neither. | The wave boundary checks main CI and replays the inbox stamps of the loop around the merge. The ship window must not do either (see [internal-phases-ship.md](internal-phases-ship.md)). | A boolean per step: each new caller adds a flag, and the skeleton has two paths. |
@@ -24,3 +26,7 @@ The package reports and never prints. Each caller turns a `Result` into its own 
 | D3 | The package assumes no more than the ship-window lease gives. The caller holds the lease for the whole run. The caller bounds the run with a context (60 seconds in both callers). The package does not heartbeat, test or renew the lease. | The lease is broken at 15 minutes (`shipwindow.DefaultTTL`) while ship sections run 14 to 38 minutes. A separate item builds the heartbeat. The sync is short and bounded, so a broken lease can at worst let a sibling move main during the sync. `merge --ff-only` then still refuses any move that is not a fast-forward. | Renew the lease inside the sync: this changes `internal/shipwindow`, and that change belongs to the heartbeat item. |
 
 Pinned by (TestRun_ABehindMainIsFastForwardedAndSettledAsAdvanced, TestRun_AFetchConfigThatOmitsMainStillRefreshesOriginMain, TestRun_CurrentAheadAndDivergedMoveNothing, TestRun_AFailedFetchIsReportedAndNothingIsTrusted, TestRun_AnUnreadableRelationIsReported, TestRun_ATrackedChangeBlocksTheFastForwardAndIsSettledAsBlocked, TestRun_AGateErrorStopsTheSyncBeforeAnyFastForwardAndSkipsADivergedMain, TestSyncMainAtWaveBoundary_AFetchConfigThatOmitsMainStillRefreshesOriginMain).
+
+## Invariants
+
+- A sync of a current main and a fast-forward each start no more processes than their record holds. A new start fails the test. Pinned by `TestBB4Counter_ProcessStartsPerSyncStayWithinTheRecord`.

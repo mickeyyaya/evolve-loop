@@ -2,7 +2,6 @@
 package gitstarts
 
 import (
-	"encoding/json"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -13,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/counterbudget"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 )
 
@@ -210,28 +210,12 @@ func intraPackageTargets(call *ast.CallExpr) []string {
 }
 
 func Verify(dir, recordedPath string) error {
-	body, err := os.ReadFile(recordedPath)
-	if err != nil {
-		return fmt.Errorf("gitstarts: read recorded count %s: %w", recordedPath, err)
-	}
-	var doc struct {
-		Recorded *int `json:"recorded"`
-	}
-	if err := json.Unmarshal(body, &doc); err != nil {
-		return fmt.Errorf("gitstarts: parse recorded count %s: %w", recordedPath, err)
-	}
-	if doc.Recorded == nil {
-		return fmt.Errorf("gitstarts: %s missing recorded field", recordedPath)
-	}
-	if *doc.Recorded < 0 {
-		return fmt.Errorf("gitstarts: %s recorded count %d is negative", recordedPath, *doc.Recorded)
+	if _, err := counterbudget.Read(recordedPath); err != nil {
+		return err
 	}
 	got, err := Count(dir)
 	if err != nil {
 		return err
 	}
-	if got > *doc.Recorded {
-		return fmt.Errorf("gitstarts: %s has %d git starts, exceeding recorded %d", dir, got, *doc.Recorded)
-	}
-	return nil
+	return counterbudget.Check(recordedPath, got)
 }

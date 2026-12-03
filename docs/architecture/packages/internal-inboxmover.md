@@ -8,6 +8,7 @@
 
 ## Design
 
+- **A claim is counted, not timed.** The counter test puts a `git` shim first on `PATH` and counts its starts. It diffs the inbox tree before and after, and it counts ledger appends through a fake appender. The package has no filesystem seam, so a read is not counted. The test is serial because it sets `PATH`.
 - **A seam over a leaf.** `Options` is a value copied at every entry point, so there is no host object to cache a `Mover` on. `(Options).reader()` resolves the defaults and builds one per call. It is the only non-test construction site (`TestOptionsMover_OneConstructionSite`). `(Options).mover()` calls `(Options).resolved()` (see Defaults) and returns the `Mover` or the refusal. Each exported mover is a short facade, so the cmd layer, the ship phase and the ACS predicates keep their spellings (`TestFacades_KeepEverySpelling`).
 - **No `inboxmover` verb moves the inbox copy of a cycle worktree.** `.evolve/inbox` is tracked, so each cycle worktree has a stale copy of the queue. Provisioning (`core.linkGuardDeps`) makes the worktree's `.evolve/state.json` a symlink to the plane's file. `cycleWorktreeRefusal` reads that symlink beside the resolved `InboxDir`. If it is a symlink, every facade that calls `resolved()` refuses with `errCycleWorktreeInbox`. The message names the plane root and `--project-root <plane>`.
   - A command that resolves its root from a worktree cwd thus fails loudly and moves nothing. In batch cycle 1631 (2026-09-12), such a claim moved the worktree copy and reported success.
@@ -97,6 +98,7 @@
 
 ## Invariants
 
+- **One claim has a recorded cost.** The cost is the git process starts, the changes to the inbox tree and the ledger appends of one `ClaimDispatchable`. Each unit has its own record, so a rise in one unit cannot hide behind a fall in another. The records are `testdata/bb10-counter-starts.json`, `testdata/bb10-counter-changes.json` and `testdata/bb10-counter-appends.json`, and each holds the count of today. A rise in any unit fails the test. Pinned by `TestBB10ClaimCounterStaysWithinRecord`.
 - **Every lifecycle move is one `os.Rename` on one filesystem,** so an item is never in two states at once. The leaf pins the movers.
 - **Lifecycle ledger lines are chain participants.** They go through the chained `FileLedger` append (flock, `prev_hash`, `entry_seq`, atomic tip update), never a raw append. Pinned by `TestLedgerWrites_AreChainValid` and `TestLedgerAppender_SatisfiedByFileLedger`. Ledger writes are best-effort: a failed append never blocks a move.
 - **A drain never clobbers a root copy.** An item whose basename already sits at the root (a concurrent release got there first) is warned about, skipped and not counted as recovered. Pinned by `TestInboxRelease_DoubleClaimRaceIsWarn`, `TestReleaseCycleProcessing_DoubleMove_NotCountedAsRecovered` and `TestReleaseCycleProcessing_NilStderrNoPanicOnDoubleMove`. `RecoverOrphans` deliberately has no such guard, a preserved quirk pinned by `TestRecoverOrphans_ClobbersExistingRootCopy`.

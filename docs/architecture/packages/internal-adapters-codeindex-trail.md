@@ -23,6 +23,7 @@
 - **Parsers read the text that the binary prints.** One function for each verb in `parse.go` reads `calls ←` and `calls →` lines, skeleton lines, ranked answers and directory lines. A `callers` hit has the caller as its symbol, the start line of the caller and the first call site as its text. `map` lists the directory clusters of the index. A directory argument keeps the entries below it, which is why the call asks for all directories then.
 - **The strip filter keeps the agent free of foreign instructions.** `cleanLines` removes each line that starts with `[trail]` and each line that holds a phrase from the rule list in `strip.go`, such as `tell the user`. The match rules are two lists, so a new rule is one row. The known case is the header that asks the agent to report "tokens saved".
 - **Errors map to the typed errors.** A missing binary (a not-exist error from the runner) is `ErrAbsent`. The text `no graph found` or `node: No such file` is `ErrAbsent`. The text `no symbol` and an answer with no hit are `ErrNotFound`. An absent error names the binary and the index directory. Any other failure is a plain error that carries the exit code and the first line of the message.
+- **One start for each index build.** `Refresh` runs the binary once. A counting function in the `Config.Run` seam counts the real process starts. The record `testdata/bb15-counter.json` holds the count of today. A count above the record fails.
 
 ## Limits
 
@@ -34,6 +35,7 @@
 
 - No instruction line reaches a hit. Pinned by `TestTrailBackend_NoOutputLineThatInstructsTheAgentReachesAnyHit` and `TestTrailBackend_ARealFixtureHeaderNeverReachesAHit`.
 - The environment keeps the tracking and the refresh off. Pinned by `TestTrailBackend_RunsTheBinaryWithTheTrackingAndRefreshOffInTheEnvironmentAndTheBaseEnvironmentKept`.
+- One index build starts no more processes than the record. Pinned by `TestBB15Counter_OneIndexBuildStartsNoMoreProcessesThanRecorded`.
 - The adapter passes the shared conformance suite. Pinned by `TestTrailBackend_PassesTheConformanceSuite`.
 - No other package runs the binary. Pinned by `TestOnlyTheTrailAdapterRunsTheTrailBinary` in `go/test/structure`.
 - Every export is named by a test. The package is enrolled in `go/.apicover-enforce` and held at 100% statement coverage in `go/.cover-strict`.
