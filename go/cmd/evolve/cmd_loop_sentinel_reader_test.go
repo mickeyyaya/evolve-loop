@@ -39,7 +39,7 @@ func newTestReader(t *testing.T) (*sentinelReader, *[]error) {
 func TestSentinelReader_FreeDiskIsTheMinimumOverTheThreeVolumes(t *testing.T) {
 	t.Parallel()
 	r, _ := newTestReader(t)
-	s, err := r.read(context.Background(), true)
+	s, err := r.read(context.Background(), readFull)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestSentinelReader_ALightTickReadsOnlyFreeDisk(t *testing.T) {
 	}
 	r.servers = func(context.Context) (int, error) { t.Fatal("a light tick listed servers"); return 0, nil }
 	r.orphans = func(context.Context) (int, error) { t.Fatal("a light tick listed processes"); return 0, nil }
-	s, err := r.read(context.Background(), false)
+	s, err := r.read(context.Background(), readLight)
 	if err != nil || s.CacheRead || s.CountsRead {
 		t.Fatalf("sample %+v err %v, want only the free disk", s, err)
 	}
@@ -66,7 +66,7 @@ func TestSentinelReader_ALightTickReadsOnlyFreeDisk(t *testing.T) {
 func TestSentinelReader_AFullTickReadsTheCacheAndBothCounts(t *testing.T) {
 	t.Parallel()
 	r, _ := newTestReader(t)
-	s, err := r.read(context.Background(), true)
+	s, err := r.read(context.Background(), readFull)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,15 +84,15 @@ func TestSentinelReader_TheCacheDirJoinsTheVolumesOnlyOnceKnown(t *testing.T) {
 		}
 		return 50e9, nil
 	}
-	light, _ := r.read(context.Background(), false)
+	light, _ := r.read(context.Background(), readLight)
 	if light.FreeBytes != 50e9 {
 		t.Fatalf("a volume that is not known yet counted: %+v", light)
 	}
-	full, _ := r.read(context.Background(), true)
+	full, _ := r.read(context.Background(), readFull)
 	if full.FreeBytes != 5e9 || full.Path != "/cache" {
 		t.Fatalf("full tick = %+v, want the cache volume", full)
 	}
-	again, _ := r.read(context.Background(), true)
+	again, _ := r.read(context.Background(), readFull)
 	if again.FreeBytes != 5e9 || again.Path != "/cache" {
 		t.Fatalf("the cache dir was forgotten: %+v", again)
 	}
@@ -103,7 +103,7 @@ func TestSentinelReader_AFailedOptionalReadingIsWarnedAndLeftUnread(t *testing.T
 	r, warned := newTestReader(t)
 	r.measure = func(context.Context, string) (int64, error) { return 0, errors.New("walk failed") }
 	r.servers = func(context.Context) (int, error) { return 0, errors.New("no tmux") }
-	s, err := r.read(context.Background(), true)
+	s, err := r.read(context.Background(), readFull)
 	if err != nil || s.CacheRead || s.CountsRead {
 		t.Fatalf("sample %+v err %v, want the failed parts unread and no error", s, err)
 	}
@@ -112,7 +112,7 @@ func TestSentinelReader_AFailedOptionalReadingIsWarnedAndLeftUnread(t *testing.T
 	}
 	r.cacheDir = func(context.Context) (string, error) { return "", errors.New("no go toolchain") }
 	r.dir = ""
-	if _, err := r.read(context.Background(), true); err != nil || len(*warned) != 3 {
+	if _, err := r.read(context.Background(), readFull); err != nil || len(*warned) != 3 {
 		t.Fatalf("a missing cache dir: err %v warnings %v", err, *warned)
 	}
 }
@@ -121,7 +121,7 @@ func TestSentinelReader_AFailedOrphanListIsWarnedAndTheCountsStayUnread(t *testi
 	t.Parallel()
 	r, warned := newTestReader(t)
 	r.orphans = func(context.Context) (int, error) { return 0, errors.New("lsof failed") }
-	s, _ := r.read(context.Background(), true)
+	s, _ := r.read(context.Background(), readFull)
 	if s.CountsRead || len(*warned) != 1 {
 		t.Fatalf("sample %+v warnings %v", s, *warned)
 	}
@@ -137,7 +137,7 @@ func TestSentinelReader_ANoVolumeReadableIsAnErrorAndAPartialFailureWarnsOnce(t 
 		return 0, errors.New("statfs failed")
 	}
 	for i := 0; i < 3; i++ {
-		if s, err := r.read(context.Background(), false); err != nil || s.FreeBytes != 50e9 {
+		if s, err := r.read(context.Background(), readLight); err != nil || s.FreeBytes != 50e9 {
 			t.Fatalf("partial read: %+v %v", s, err)
 		}
 	}
@@ -145,7 +145,7 @@ func TestSentinelReader_ANoVolumeReadableIsAnErrorAndAPartialFailureWarnsOnce(t 
 		t.Fatalf("warnings = %v, want one for the failing volume", *warned)
 	}
 	r.freeBytes = func(string) (uint64, error) { return 0, errors.New("statfs failed") }
-	if _, err := r.read(context.Background(), false); err == nil {
+	if _, err := r.read(context.Background(), readLight); err == nil {
 		t.Fatal("no readable volume gave no error")
 	}
 }
@@ -220,11 +220,11 @@ func TestSentinelPortsFor_FillsEachMissingPortFromProductionAndKeepsTheInjectedO
 	if empty.read == nil || empty.release == nil || empty.ticker == nil || empty.record == nil {
 		t.Fatalf("a missing port stayed nil: %+v", empty)
 	}
-	b.sentinel.read = func(context.Context, bool) (hostsentinel.Sample, error) {
+	b.sentinel.read = func(context.Context, readScope) (hostsentinel.Sample, error) {
 		return hostsentinel.Sample{FreeBytes: 7}, nil
 	}
 	kept := b.sentinelPortsFor(gcpolicy.Policy{})
-	if s, err := kept.read(context.Background(), false); err != nil || s.FreeBytes != 7 {
+	if s, err := kept.read(context.Background(), readLight); err != nil || s.FreeBytes != 7 {
 		t.Fatalf("the injected read was replaced: %+v %v", s, err)
 	}
 }

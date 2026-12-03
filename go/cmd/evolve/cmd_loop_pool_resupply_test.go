@@ -87,7 +87,7 @@ func TestRollingPool_KeepsTheFixedBacklogAndNeverAsksForResupply(t *testing.T) {
 		t.Fatal("the rolling pool asked for a resupply; it has no launch cap, so its backlog stays fixed")
 		return nil, nil
 	}
-	if res := rollingPool(fc, launch, "", poolControl{})(context.Background(), []fleet.Todo{{ID: "A"}}, resupply); len(res) != 1 {
+	if res := rollingPool(fc, rollingPoolOpts{launch: launch})(context.Background(), []fleet.Todo{{ID: "A"}}, resupply); len(res) != 1 {
 		t.Errorf("results = %d, want 1", len(res))
 	}
 }
@@ -101,7 +101,7 @@ func TestRollingPool_TellsEachLaneWhereTheLiveWidthLives(t *testing.T) {
 		env = spec.Env
 		return 0, nil
 	}
-	rollingPool(fc, launch, path, poolControl{})(context.Background(), []fleet.Todo{{ID: "A"}}, nil)
+	rollingPool(fc, rollingPoolOpts{launch: launch, widthFile: path})(context.Background(), []fleet.Todo{{ID: "A"}}, nil)
 	if env[ipcenv.FleetLiveWidthKey] != path || env[ipcenv.FleetWidthKey] != "2" {
 		t.Errorf("lane env = %v, want %s=%s beside the spawn width", env, ipcenv.FleetLiveWidthKey, path)
 	}

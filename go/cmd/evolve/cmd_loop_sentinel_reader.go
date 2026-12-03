@@ -55,7 +55,8 @@ func errorsOf(messages []string) []error {
 	return out
 }
 
-func (r *sentinelReader) read(ctx context.Context, full bool) (hostsentinel.Sample, error) {
+func (r *sentinelReader) read(ctx context.Context, scope readScope) (hostsentinel.Sample, error) {
+	full := scope == readFull
 	if full {
 		r.resolveCacheDir(ctx)
 	}

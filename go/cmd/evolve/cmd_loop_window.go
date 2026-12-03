@@ -179,7 +179,7 @@ func (b *loopBatchCoordinator) poolRunner(fleetConfig policy.FleetConfig, poolLa
 	if fleetConfig.Orchestrator.Stage == orchestrator.StageEnforce {
 		return b.orchestratedRun(fleetConfig, poolLaunch, iteration), "orchestrator"
 	}
-	return rollingPool(fleetConfig, poolLaunch, liveWidthFile(b.cfg.EvolveDir), poolControl{hold: b.floorHold, halted: b.poolHalted}), "rolling"
+	return rollingPool(fleetConfig, rollingPoolOpts{launch: poolLaunch, widthFile: liveWidthFile(b.cfg.EvolveDir), ctl: poolControl{hold: b.floorHold, halted: b.poolHalted}}), "rolling"
 }
 
 func (b *loopBatchCoordinator) dispatchPool(iteration int, fleetConfig policy.FleetConfig, launch cycleLaunch) forkOutcome {
