@@ -147,6 +147,7 @@ The `shadow` record of PR 3 gives the second measure: the count of lane ships th
 | H2 Landing check of the ship | done, at `shadow` | [`930749c`](https://github.com/mickeyyaya/evolve-loop/commit/930749c3089a847078cf563dfb2b6366a46772c5), [#1168](https://github.com/mickeyyaya/evolve-loop/pull/1168) | none |
 | H3 Operator verb, list and wave status line | partial | [`930749c`](https://github.com/mickeyyaya/evolve-loop/commit/930749c3089a847078cf563dfb2b6366a46772c5), [#1168](https://github.com/mickeyyaya/evolve-loop/pull/1168) adds `evolve landing` (`go/cmd/evolve/cmd_landing.go`). The status line of a held item is not built. | `held-proposal-inbox-show-line` |
 | H4 Extra adversarial audit dispatch | not started | No change on main. | `held-proposal-adversarial-audit-dispatch` |
+| H4b Retry of a held audit that waited | done | `go/internal/heldaudit/retry.go` and `evolve landing audit --waiting`, run as an advisory boundary step; tests in `go/internal/heldaudit/retry_test.go` and `go/cmd/evolve/cmd_landing_waiting_test.go` | none |
 | H5 Admission of a held item to a lane | not started | No change on main. | `held-proposal-lane-admission` |
 
 H3 is partial, H4 and H5 are not built, and each has an open inbox item. The stage of `held_proposals.stage` is `shadow` in the commit. A move to `enforce` is unverified. Every unfinished component has an open item.

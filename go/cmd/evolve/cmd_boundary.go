@@ -73,7 +73,7 @@ var planeBinaryVerbs = []string{"inbox", "selfheal", "gc", "code"}
 
 func dispatchPlaneVerbs(run sysexec.RunFunc) boundaryDispatch {
 	handlers := map[string]func([]string, io.Reader, io.Writer, io.Writer) int{
-		"loop-stop": runLoopStop, "pr": runPR, "sync-main": runSyncMain, "quality": runQuality, "ci": runCI, "wave": runWave, "loop": gatedLoop(defaultDispatchGate),
+		"loop-stop": runLoopStop, "pr": runPR, "sync-main": runSyncMain, "quality": runQuality, "landing": runLanding, "ci": runCI, "wave": runWave, "loop": gatedLoop(defaultDispatchGate),
 		boundaryLogVerb: runBoundaryLog, boundaryRatchetVerb: runBoundaryRatchetTighten, queueApplyVerb: runQueueApply,
 		waveBuildVerb: func(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 			return runWaveBuild(run, args, stdout, stderr)
@@ -236,6 +236,7 @@ func boundaryHaltSteps(a boundaryArgs, root string) []boundaryStep {
 		boundaryStep{verb: "inbox", args: append([]string{"curate", "--apply"}, at...)},
 		boundaryStep{verb: "selfheal", args: append([]string{"incidents"}, at...)},
 		boundaryStep{verb: "selfheal", args: append([]string{"propose"}, at...)},
+		boundaryStep{verb: "landing", args: append([]string{"audit", "--waiting"}, at...), advisory: true},
 		boundaryStep{verb: "quality", args: append([]string{"report", "--scope", "wave"}, at...)},
 		boundaryStep{verb: "wave", args: append([]string{"latency", "--check"}, at...), advisory: true},
 		boundaryStep{verb: "gc", args: append([]string{"--lease-wait", boundaryGCLeaseWait}, at...)})

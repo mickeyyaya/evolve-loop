@@ -10,13 +10,16 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/flock"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/dispatchcred"
+	"github.com/mickeyyaya/evolve-loop/go/internal/heldaudit"
 	"github.com/mickeyyaya/evolve-loop/go/internal/heldproposal"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
+	"github.com/mickeyyaya/evolve-loop/go/internal/shipwindow"
 )
 
-const landingUsage = "usage: evolve landing list [--project-root P] | evolve landing approve --cycle N --tree SHA [--audit-report PATH] --operator [--project-root P] | evolve landing audit --cycle N [--project-root P] | evolve landing reject --cycle N --tree SHA --operator [--project-root P]"
+const landingUsage = "usage: evolve landing list [--project-root P] | evolve landing approve --cycle N --tree SHA [--audit-report PATH] --operator [--project-root P] | evolve landing audit (--cycle N | --waiting) [--project-root P] | evolve landing reject --cycle N --tree SHA --operator [--project-root P]"
 
 var landingCredential = dispatchcred.Default
 
@@ -39,7 +42,7 @@ func runLanding(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 	case "approve":
 		return runLandingDecide(heldproposal.DecisionApprove, args[1:], stdout, stderr)
 	case "audit":
-		return runLandingAudit(args[1:], stderr)
+		return runLandingAudit(args[1:], stdout, stderr)
 	case "reject":
 		return runLandingDecide(heldproposal.DecisionReject, args[1:], stdout, stderr)
 	}
@@ -158,12 +161,44 @@ func samePath(a, b string) bool {
 	return errA == nil && errB == nil && absA == absB
 }
 
-func runLandingAudit(args []string, stderr io.Writer) int {
+func landingBusy(root string) func() (bool, error) {
+	return func() (bool, error) {
+		busy, err := shipwindow.Busy(paths.EvolveDirOf(root), shipwindow.Options{})
+		if busy || err != nil {
+			return busy, err
+		}
+		release, held, err := flock.TryLock(flock.ShipLockPath(root))
+		if held || err != nil {
+			return held, err
+		}
+		release()
+		return false, nil
+	}
+}
+
+func runLandingAuditWaiting(root string, stdout, stderr io.Writer) int {
+	evolveDir := paths.EvolveDirOf(root)
+	sweep := heldaudit.Sweep{
+		Dispatcher: heldaudit.Dispatcher{Deps: heldAuditDeps(root, stderr), EvolveDir: evolveDir},
+		Workspace:  func(cycle int) string { return core.RunWorkspacePath(root, cycle) },
+		Busy:       landingBusy(root),
+	}
+	sum, err := sweep.Run(context.Background())
+	fmt.Fprintf(stdout, "evolve landing audit --waiting: retried %d, skipped %d, failed %d\n", sum.Retried, sum.Skipped, sum.Failed)
+	if err != nil {
+		fmt.Fprintf(stderr, "evolve landing audit: %v\n", err)
+		return 2
+	}
+	return 0
+}
+
+func runLandingAudit(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("landing audit", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	cycle := fs.Int("cycle", 0, "the held cycle")
+	waiting := fs.Bool("waiting", false, "retry every held cycle whose audit waited on the ship window or an unwired port")
 	rootFlag := fs.String("project-root", "", "project root")
-	if err := fs.Parse(args); err != nil || *cycle < 1 || fs.NArg() > 0 {
+	if err := fs.Parse(args); err != nil || (*cycle >= 1) == *waiting || fs.NArg() > 0 {
 		fmt.Fprintln(stderr, "evolve landing: "+landingUsage)
 		return 10
 	}
@@ -172,6 +207,9 @@ func runLandingAudit(args []string, stderr io.Writer) int {
 	if v := dispatchcred.Admit(landingCredential); !v.Held {
 		fmt.Fprintf(stderr, "evolve landing audit: refused: %v (%v)\n", errLandingNoCredential, v.Cause)
 		return 1
+	}
+	if *waiting {
+		return runLandingAuditWaiting(filepath.Dir(evolveDir), stdout, stderr)
 	}
 	rec, found, err := heldproposal.ReadRecord(evolveDir, d.cycle)
 	if err != nil || !found || rec.Status != heldproposal.StatusHeld {
