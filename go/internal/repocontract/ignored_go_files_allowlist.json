@@ -1,0 +1,18 @@
+[
+  {
+    "path": "cmd/evolve/cmd_loop_detach_sid_linux_test.go",
+    "reason": "Linux-only detachSessionID helper reading /proc/<pid>/stat, paired with cmd_loop_detach_sid_darwin_test.go via Go's _linux filename suffix."
+  },
+  {
+    "path": "cmd/evolve/cmd_loop_detach_sid_darwin_test.go",
+    "reason": "Darwin-only detachSessionID helper calling syscall.Getsid, paired with cmd_loop_detach_sid_linux_test.go via Go's _darwin filename suffix."
+  },
+  {
+    "path": "internal/term/term_linux.go",
+    "reason": "Linux-only syscall.TCGETS ioctl constant, paired with term_darwin.go via Go's _linux filename suffix."
+  },
+  {
+    "path": "internal/term/term_darwin.go",
+    "reason": "Darwin-only syscall.TIOCGETA ioctl constant, paired with term_linux.go via Go's _darwin filename suffix."
+  }
+]
