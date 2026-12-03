@@ -237,7 +237,7 @@ func (l *FileLedger) VerifyScope(_ context.Context) (VerifiedScope, error) {
 	var live [][]byte
 	var seed []byte
 	var tip tipRead
-	var segErr error
+	var segErr, bytesErr error
 	err := l.readSnapshot(func() error {
 		raw, err := hooks.readF(l.ledgerPath)
 		tip = l.readTipFile()
@@ -245,7 +245,9 @@ func (l *FileLedger) VerifyScope(_ context.Context) (VerifiedScope, error) {
 			return err
 		}
 		live = splitLines(raw)
-		seed, segErr = l.sealedPredecessor(live)
+		if bytesErr = l.verifySealedBytes(live); bytesErr == nil {
+			seed, segErr = l.sealedPredecessor(live)
+		}
 		return nil
 	})
 	if err != nil {
@@ -253,6 +255,9 @@ func (l *FileLedger) VerifyScope(_ context.Context) (VerifiedScope, error) {
 			return VerifiedScope{}, nil
 		}
 		return VerifiedScope{}, fmt.Errorf("ledger read: %w", err)
+	}
+	if bytesErr != nil {
+		return VerifiedScope{}, bytesErr
 	}
 	if segErr != nil {
 		return VerifiedScope{}, segErr

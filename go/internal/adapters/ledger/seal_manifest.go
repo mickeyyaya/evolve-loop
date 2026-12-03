@@ -191,6 +191,10 @@ func segmentRels(evolveDir string, paths []string) ([]string, error) {
 	return rels, nil
 }
 
+func (l *FileLedger) segmentAbs(rel string) string {
+	return filepath.Join(filepath.Dir(l.ledgerPath), filepath.FromSlash(rel))
+}
+
 func (l *FileLedger) manifestPath() string {
 	return filepath.Join(filepath.Dir(l.ledgerPath), segmentsDirName, manifestFileName)
 }
@@ -201,7 +205,7 @@ func (l *FileLedger) writeManifestAndSealRecord(anchor *core.LedgerEntry) (*seal
 	if err != nil {
 		return nil, err
 	}
-	segPath := filepath.Join(evolveDir, filepath.FromSlash(anchor.ArtifactPath))
+	segPath := l.segmentAbs(anchor.ArtifactPath)
 	lines, rawSHA, err := readSegment(segPath)
 	if err != nil {
 		return nil, err
@@ -270,14 +274,83 @@ func (l *FileLedger) rebuildLines(upto int) ([]manifestLine, error) {
 	if err != nil {
 		return nil, err
 	}
+	return l.manifestFromChain(segs, live, upto)
+}
+
+func (l *FileLedger) verifySealedBytes(live [][]byte) error {
+	var bound sealRecord
+	for _, s := range decodeSeals(live) {
+		if s.ManifestSHA256 != "" {
+			bound = s
+		}
+	}
+	if bound.ManifestSHA256 == "" {
+		return nil
+	}
+	file := readManifest(l.manifestPath())
+	end := manifestIndex(file, bound.ArtifactPath)
+	if end < 0 {
+		return fmt.Errorf("%w: %w: manifest line missing or unreadable for %s", core.ErrLedgerChainBroken, errManifestMismatch, bound.ArtifactPath)
+	}
+	if got := sha256Hex(manifestBytes(file[:end+1])); got != bound.ManifestSHA256 {
+		return fmt.Errorf("%w: %w: manifest sha256 %s, the seal of %s binds %s", core.ErrLedgerChainBroken, errManifestMismatch, got, bound.ArtifactPath, bound.ManifestSHA256)
+	}
+	for _, ml := range file[:end+1] {
+		if err := l.checkSegmentBytes(ml); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func manifestIndex(lines []manifestLine, segment string) int {
+	for i, ml := range lines {
+		if ml.segment == segment {
+			return i
+		}
+	}
+	return -1
+}
+
+func (l *FileLedger) checkSegmentBytes(ml manifestLine) error {
+	var w manifestWire
+	var sum segmentSummary
+	if json.Unmarshal(ml.raw, &w) != nil || json.Unmarshal(w.Summary, &sum) != nil {
+		return fmt.Errorf("%w: %w: summary of %s does not decode", core.ErrLedgerChainBroken, errManifestMismatch, ml.segment)
+	}
+	got, err := segmentGzSHA(l.segmentAbs(ml.segment))
+	if err != nil {
+		return err
+	}
+	if got != sum.GzSHA256 {
+		return fmt.Errorf("%w: segment %s bytes hash to %s, the manifest records %s", core.ErrLedgerChainBroken, ml.segment, got, sum.GzSHA256)
+	}
+	return nil
+}
+
+func (l *FileLedger) verifyManifestRecompute(segs []sealedSegment, live [][]byte) error {
+	file := readManifest(l.manifestPath())
+	if len(file) == 0 {
+		return nil
+	}
+	rebuilt, err := l.manifestFromChain(segs, live, len(segs))
+	if err != nil {
+		return err
+	}
+	if len(file) > len(rebuilt) || !bytes.Equal(manifestBytes(file), manifestBytes(rebuilt[:len(file)])) {
+		return fmt.Errorf("%w: %w: the file differs from the manifest recomputed from the segments", core.ErrLedgerChainBroken, errManifestMismatch)
+	}
+	return nil
+}
+
+func (l *FileLedger) manifestFromChain(segs []sealedSegment, live [][]byte, upto int) ([]manifestLine, error) {
 	seals := map[string]sealRecord{}
 	for _, s := range decodeSeals(chainOrder(segs, live)) {
 		seals[s.ArtifactPath] = s
 	}
-	evolveDir := filepath.Dir(l.ledgerPath)
 	out := make([]manifestLine, 0, upto)
 	for _, seg := range segs[:upto] {
-		gzSHA, err := segmentGzSHA(filepath.Join(evolveDir, filepath.FromSlash(seg.rel)))
+		gzSHA, err := segmentGzSHA(l.segmentAbs(seg.rel))
 		if err != nil {
 			return nil, err
 		}

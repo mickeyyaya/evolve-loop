@@ -271,6 +271,10 @@ func (l *FileLedger) verifyChain(segs []sealedSegment, live [][]byte, checkTip f
 		}
 	}
 
+	if err := l.verifyManifestRecompute(segs, live); err != nil {
+		return VerifiedScope{}, err
+	}
+
 	scope := VerifiedScope{AnchorLineSHA: anchorSHA, AnchorSeq: anchorSeq}
 	if !sawV837 {
 		return scope, nil
