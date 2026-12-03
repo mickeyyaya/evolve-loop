@@ -115,6 +115,25 @@ func TestSBPL_MessagingRulesUseNoLiteralAndNoTrailingSlash(t *testing.T) {
 	}
 }
 
+func TestBwrap_MaskGroupOrderIsProtectedThenMessagingThenFilesThenExec(t *testing.T) {
+	t.Parallel()
+	protected := t.TempDir()
+	cfg := fullFixtureConfig()
+	cfg.Messaging = messagingFixture()
+	cfg.ProtectedWriteSubpaths = []string{protected}
+	got := BwrapPrefix(cfg)
+	protectedAt := slices.Index(got, protected)
+	messagingAt := slices.Index(got, "/nonexistent/repo/.evolve/msg")
+	fileAt := slices.Index(got, "/nonexistent/mask")
+	execAt := slices.Index(got, "/nonexistent/bin/x")
+	if protectedAt < 0 || messagingAt < 0 || fileAt < 0 || execAt < 0 {
+		t.Fatalf("every mask group must be present: protected=%d messaging=%d file=%d exec=%d in %q", protectedAt, messagingAt, fileAt, execAt, got)
+	}
+	if !(protectedAt < messagingAt && messagingAt < fileAt && fileAt < execAt) {
+		t.Fatalf("later bwrap mounts win, so the group order is a contract: protected=%d messaging=%d file=%d exec=%d", protectedAt, messagingAt, fileAt, execAt)
+	}
+}
+
 func TestBwrap_MessagingMasksTheTreeAndTheStoreAndBindsOnlyTheOwnDispatch(t *testing.T) {
 	t.Parallel()
 	base := BwrapPrefix(fullFixtureConfig())

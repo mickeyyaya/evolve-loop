@@ -326,6 +326,66 @@ func TestDefaultSandboxWrap_UnknownMode_NormalizesToAuto_WarnsAndWrapsWhenNotNes
 	if !strings.Contains(stderr.String(), "sandbox mode") || !strings.Contains(stderr.String(), "unrecognized") {
 		t.Errorf("expected an unrecognized-value WARN; got %q", stderr.String())
 	}
+	if n := strings.Count(stderr.String(), "WARN"); n != 1 {
+		t.Errorf("expected exactly one WARN; got %d in %q", n, stderr.String())
+	}
+}
+
+func TestEffectiveSandboxMode_UnknownFallsBackToAutoWithOneWarn(t *testing.T) {
+	t.Parallel()
+	var buf strings.Builder
+	got := effectiveSandboxMode(Deps{SandboxMode: "bogus", Stderr: &buf})
+	if got != config.SandboxModeAuto {
+		t.Errorf("unknown mode must fall back to %q; got %q", config.SandboxModeAuto, got)
+	}
+	if n := strings.Count(buf.String(), "WARN"); n != 1 {
+		t.Errorf("expected exactly one WARN; got %d in %q", n, buf.String())
+	}
+	if !strings.Contains(buf.String(), "[bridge] WARN: sandbox mode") {
+		t.Errorf("expected the bridge sandbox mode WARN; got %q", buf.String())
+	}
+}
+
+func TestEffectiveSandboxMode_UnknownWithNilStderrStillFallsBackToAuto(t *testing.T) {
+	t.Parallel()
+	if got := effectiveSandboxMode(Deps{SandboxMode: "bogus"}); got != config.SandboxModeAuto {
+		t.Errorf("unknown mode with no stderr must fall back to %q; got %q", config.SandboxModeAuto, got)
+	}
+}
+
+func TestEffectiveSandboxMode_KnownValuesReturnThemselvesSilently(t *testing.T) {
+	t.Parallel()
+	cases := map[string]string{
+		"":                               config.SandboxModeAuto,
+		"  ":                             config.SandboxModeAuto,
+		config.SandboxModeOn:             config.SandboxModeOn,
+		config.SandboxModeOff:            config.SandboxModeOff,
+		config.SandboxModeAuto:           config.SandboxModeAuto,
+		" " + config.SandboxModeOn + " ": config.SandboxModeOn,
+	}
+	for in, want := range cases {
+		var buf strings.Builder
+		if got := effectiveSandboxMode(Deps{SandboxMode: in, Stderr: &buf}); got != want {
+			t.Errorf("mode %q: got %q, want %q", in, got, want)
+		}
+		if buf.Len() != 0 {
+			t.Errorf("mode %q must be silent; got %q", in, buf.String())
+		}
+	}
+}
+
+func TestDefaultSandboxWrap_UnknownMode_UnavailableProbe_WarnsOnceAndNotUnconfined(t *testing.T) {
+	t.Parallel()
+	var stderr strings.Builder
+	deps := Deps{SandboxMode: "bogus", Stderr: &stderr}
+	wrap := defaultSandboxWrapWithProbe(deps, fakeProbe("linux", false))
+	_, _ = wrap(SandboxWrapRequest{Phase: "build", Worktree: "/wt", Workspace: "/ws", RepoRoot: "/r"})
+	if n := strings.Count(stderr.String(), "WARN"); n != 1 {
+		t.Errorf("unknown mode behaves as auto: one WARN only; got %d in %q", n, stderr.String())
+	}
+	if strings.Contains(stderr.String(), "UNCONFINED") {
+		t.Errorf("auto degrade must not claim UNCONFINED; got %q", stderr.String())
+	}
 }
 
 func TestDefaultSandboxWrap_OnMode_NestedClaude_DoesNotWrap(t *testing.T) {
