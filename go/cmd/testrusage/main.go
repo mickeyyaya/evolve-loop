@@ -16,10 +16,12 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/testtelemetry"
 )
 
 const (
 	outEnv            = "TESTRUSAGE_OUT"
+	pkgEnv            = testtelemetry.PackageEnv
 	exitStartFailure  = 127
 	exitWaitFailure   = 1
 	usageNote         = "rusage: unavailable"
@@ -72,6 +74,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, sig <-chan os
 	}
 	cmd := sysexec.Command(context.Background(), args[0], args[1:]...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
+	cmd.Env = childEnv()
 	start := time.Now()
 	if err := cmd.Start(); err != nil {
 		fmt.Fprintf(stderr, "testrusage: %v\n", err)
@@ -117,8 +120,7 @@ func exitCodeOf(ps *os.ProcessState) int {
 }
 
 func buildRecord(ps *os.ProcessState, wall time.Duration, code int) Record {
-	cwd, _ := os.Getwd()
-	r := Record{Package: packageName(cwd), WallS: wall.Seconds(), ExitCode: code}
+	r := Record{Package: currentPackage(), WallS: wall.Seconds(), ExitCode: code}
 	u, ok := usageOf(ps, runtime.GOOS)
 	if !ok {
 		r.Note = usageNote
@@ -127,6 +129,15 @@ func buildRecord(ps *os.ProcessState, wall time.Duration, code int) Record {
 	r.UserS, r.SystemS, r.PeakRSSMB = u.UserS, u.SystemS, u.PeakRSSMB
 	r.BlockIn, r.BlockOut, r.CtxVoluntary, r.CtxInvoluntary = u.BlockIn, u.BlockOut, u.CtxVoluntary, u.CtxInvoluntary
 	return r
+}
+
+func currentPackage() string {
+	cwd, _ := os.Getwd()
+	return packageName(cwd)
+}
+
+func childEnv() []string {
+	return append(os.Environ(), pkgEnv+"="+currentPackage())
 }
 
 func peakRSSMB(raw int64, goos string) float64 {
