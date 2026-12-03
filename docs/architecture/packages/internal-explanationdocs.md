@@ -6,6 +6,7 @@
 
 ## Design
 
+- The refresh and the verify of a rebound snapshot ignore ship's whole inbox consumption pairs, as the rebind does. `diffSHA256WithoutShipConsumption` gives the digest of the diff without those pairs. `sealedDiffHolds` accepts this digest only for a rebound seal. `SealResult`, `RefreshResult` and `Verify` all call `sealedDiffHolds` with one `boundTree` (the root and the base SHA), so they cannot disagree about one snapshot. A stray, a partial pair or an edited consumed copy still changes the digest.
 - A cycle's host marker (`Activate`, `RequireActivation`) records the contract version that the cycle runs under. `CrossCheckActivation` is the one activation belt. Every host consult goes through it: the ship gate, the audit gate, retro's handoff refresh and the resume identity check.
 - The Build contract moves through sealed states. `SealBuild` binds the final worktree and base. `SealResult` preserves the reviewed handoff outside the mutable phase workspace. `RefreshResult` advances the snapshot after a non-material post-Build change. `Verify` re-checks the handoff against the base, the current diff, the permanent document and the sealed snapshot. `VerifyLanded` re-checks a shipped snapshot after the worktree is gone.
 - `RebaseBuild`, `RebaseBuildAndPersist` and `RecoverRebaseSplit` handle a moved base. `RebindIdenticalRebase` moves an approved contract to a new base without a new Build. It does so only when the change is provably byte-identical there (ADR-0105).

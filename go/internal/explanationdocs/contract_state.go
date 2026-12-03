@@ -89,11 +89,11 @@ func reboundUnchanged(ctx context.Context, binding CycleBinding) (bool, error) {
 	if err != nil || prior.View.AuthoredBaseSHA == "" {
 		return false, nil
 	}
-	current, err := diffSHA256(ctx, binding.Worktree, binding.BaseSHA)
+	holds, err := sealedDiffHolds(ctx, boundTree{root: binding.Worktree, base: binding.BaseSHA}, &prior.View)
 	if err != nil {
 		return false, fmt.Errorf("derive post-rebind diff: %w", err)
 	}
-	return current == prior.View.DiffSHA256, nil
+	return holds, nil
 }
 
 func RefreshResult(ctx context.Context, binding CycleBinding) (requiresBuild bool, err error) {
@@ -106,11 +106,11 @@ func RefreshResult(ctx context.Context, binding CycleBinding) (requiresBuild boo
 		return false, err
 	}
 	if prior.View.AuthoredBaseSHA != "" {
-		current, err := diffSHA256(ctx, binding.Worktree, binding.BaseSHA)
+		holds, err := sealedDiffHolds(ctx, boundTree{root: binding.Worktree, base: binding.BaseSHA}, &prior.View)
 		if err != nil {
 			return false, fmt.Errorf("derive post-rebind diff: %w", err)
 		}
-		return current != prior.View.DiffSHA256, nil
+		return !holds, nil
 	}
 	paths, err := changedSince(ctx, binding.Worktree, binding.BaseSHA)
 	if err != nil {

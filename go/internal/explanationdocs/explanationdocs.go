@@ -272,12 +272,8 @@ func verifyResolvedV1(ctx context.Context, binding CycleBinding, verificationRoo
 	if !samePaths(view.MaterialPaths, material) {
 		return nil, true, fmt.Errorf("%s material_paths does not match the base-bound diff", manifestFilename)
 	}
-	diffSHA, err := pathStateSHA256(ctx, verificationRoot, diffDomain(binding.BaseSHA), paths)
-	if err != nil {
-		return nil, true, fmt.Errorf("hash base-bound diff: %w", err)
-	}
-	if view.DiffSHA256 == "" || view.DiffSHA256 != diffSHA {
-		return nil, true, fmt.Errorf("%s diff SHA256 does not match the base-bound Build content", manifestFilename)
+	if err := verifyDiffSeal(ctx, boundTree{root: verificationRoot, base: binding.BaseSHA}, view); err != nil {
+		return nil, true, err
 	}
 	report, err := readBuildReport(binding.Workspace)
 	if err != nil {
@@ -305,6 +301,17 @@ func verifyResolvedV1(ctx context.Context, binding CycleBinding, verificationRoo
 		return nil, true, errors.New(strings.Join(failures, "; "))
 	}
 	return view, true, nil
+}
+
+func verifyDiffSeal(ctx context.Context, tree boundTree, view *phaseio.ExplanationView) error {
+	sealed, err := sealedDiffHolds(ctx, tree, view)
+	if err != nil {
+		return err
+	}
+	if !sealed {
+		return fmt.Errorf("%s diff SHA256 does not match the base-bound Build content", manifestFilename)
+	}
+	return nil
 }
 
 func checkNotApplicable(binding CycleBinding, declaration reportDeclaration, material []string, diffSHA string) ([]string, error) {
