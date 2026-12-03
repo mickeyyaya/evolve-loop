@@ -151,3 +151,130 @@ C2 ties C1 on the total. It is the only design with both a gain and a risk score
 | W5 shared verdict store | built at stage shadow | [#998](https://github.com/mickeyyaya/evolve-loop/pull/998) ([`b44bb1b`](https://github.com/mickeyyaya/evolve-loop/commit/b44bb1bdb4a164436c4112619b27e190fc46a604)); `go/internal/phases/ship/scanshadow.go` | none: the move to enforce has no item |
 
 The W5 ship still runs at stage `shadow` as far as the code shows. No `.evolve/policy.json` key for the store stage was found, so the stage is unverified. The move of the ship to `enforce` after one wave with 0 mismatches has no open inbox item. A follow-up draft is written. The wave-level goal (above 2.1 live lanes, above 1.4 ships per hour) has no recorded measure: unverified.
+
+## Addendum 2026-11-29: the breach of waves 173 to 192
+
+- **Inbox item:** `latency-wave-breach-from-wave-173` (route `console-manual`, cycle 2705 ended `code-audit-fail`). It says: "find where the live lanes or the host gate time went, and fix the cause at its source."
+- **Status:** design. No code is built. This addendum does not change §1 to §7 above.
+- **Scope:** the cause of the breach run, and the components that name and fix it. The alert that files one item for each run, and not for each wave, is the separate draft `wave-latency-breach-alerts-once-with-an-owner` (decision D8 of [wave-stall-detection-and-verification-capacity-2026-11](wave-stall-detection-and-verification-capacity-2026-11.md)). This addendum reuses it and does not repeat it.
+
+### Terms used in this addendum
+
+- **Free slot-hours:** capacity slot-hours minus used slot-hours of a wave (`go/internal/lanetime/slots.go`).
+- **Idle cause:** the typed `cause` field on `LOOP_ORCH_POOL_IDLE` and `LOOP_ORCH_POOL_UNDERFILLED` (`go/internal/orchestrator/idle_cause.go:53`).
+- **Host share:** host time minus lock wait, over the span time of all phases. The check names it "gate share" (`go/internal/lanetime/check.go:139`).
+
+### A1. What the measurement shows
+
+I ran `evolve wave latency --wave N --json --project-root runtime` for waves 173 to 192 on 2026-11-29. I did not run `--check`, because `--check` files an inbox item. The idle hours come from `LOOP_ORCH_*` signals of each wave pid in `.evolve/signals.ndjson`, summed by the `cause` field with the rule of `go/internal/lanetime/idle.go:11`.
+
+**F-A1.1** Wave 192 (cycles 2660 to 2664, 10h41m) had 1.43 live lanes of 5. It used 15.30 of 53.39 slot-hours, which is 28.7%. The host gate share was 46.5% and the lock wait 4.5%. These are the figures of the item.
+
+*Implication:* the item reports wave 192 correctly. The check is not wrong about this wave.
+
+**F-A1.2** In wave 192 the free slot-hours are 38.1. The idle cause `bench` holds 38.0 of them. The pool fell from 4 live lanes to 1 live lane between 05:56Z and 08:11Z, and stayed at 1 until 13:40Z. Every `LOOP_ORCH_POOL_UNDERFILLED` event of the wave carries `ready=3`. The supply signal at the start says "31 admissible of 304 item(s), window 5".
+
+*Implication:* the live-lane breach of wave 192 has one cause, and the pool had ready work. Quota pause, brake and supply shortage do not explain it.
+
+**F-A1.3** Free slot-hours by cause, waves 173 to 192 (the table lists the 8 waves where one cause is above 40 slot-hours, plus wave 192):
+
+| Wave | Live share | Largest idle cause | Slot-hours |
+|---|---|---|---|
+| 173 | 28.8% | `family_held` | 63.6 |
+| 174 | 38.8% | `bench` | 66.7 |
+| 177 | 14.5% | `bench` | 70.9 |
+| 178 | 26.8% | `bench` | 41.5 |
+| 180 | 28.5% | `family_held` | 67.8 |
+| 181 | 26.0% | `bench` | 68.0 |
+| 190 | 20.0% | `supply_empty` | 20.1 |
+| 192 | 28.7% | `bench` | 38.0 |
+
+`bench` or `family_held` is the largest cause in 12 of 20 waves. Waves 185, 188 and 189 had 88% to 93% live share and still breached, on the host share only.
+
+*Implication:* one cause does not explain the run. Two lanes of work exist: the live-lane floor and the host share.
+
+**F-A1.4** The label `bench` is a result of elimination, not a measurement. `idleCause` returns `CauseBench` when no earlier case matches and `p.benched()` is true (`go/internal/orchestrator/idle_cause.go:71`). `dispatchBenched` is true when any active `clihealth` entry blocks dispatch (`go/cmd/evolve/cmd_loop_orchestrator.go:75`, `go/internal/clihealth/clihealth.go:120`). The `Benched` function is used for the label only (`go/internal/orchestrator/pool.go:52`; `grep Benched` finds no other use in `pool.go`). The event does not name the entry.
+
+*Implication:* no reader can say from the signal which family blocked a lane, or if a benched family is the true reason. The cli-health file today shows `agy` and `agy-claude` benched with reason `usage_probe` ("week window 100% used"). That is the state of 2026-11-29, not of 2026-11-27, so it only suggests a quota cause. Unverified for wave 192.
+
+**F-A1.5** The host share was above 25% in all 20 measurable waves. The range is 32.7% (wave 177) to 68.6% (wave 175). The ship phase alone is 3.6% to 46.2% of span time. The ship phase has no model time, so all of it counts as host time (`go/internal/lanetime/phases.go:118`). In wave 192 the host time is 4h18m in build, 1h49m in audit and 1h32m in ship.
+
+*Implication:* the "gate share" is the share of all time that is not a model call. It includes the ship push, the rebase and the lease wait. It is not the share of gates.
+
+**F-A1.6** The ceiling of 25% was set below the baseline that it came from. The research measured host time at 28% of lane time for cycles 1930 to 1983 ([wave-latency-2026-10 F3.2](../research/wave-latency-2026-10.md)). The policy default is 0.25 (`go/internal/policy/wave_latency.go:17`). The measured range today is 32.7% to 68.6%, so the metric has never passed in the 20 waves that have dispatch signals.
+
+*Implication:* the alarm cannot clear. A measured baseline of 28% against a 25% ceiling means the bound was a target for a later cut, not a calibrated limit. Waves before 173 report no phase data (the `warning: 97 phase outcome(s)` of the tool), so I cannot say if any earlier wave passed.
+
+**F-A1.7** The check has no cause. A breach reason holds two percentages (`go/internal/lanetime/check.go:133`, `check.go:139`). `IdleUse` exists and `pipelinerates` already reads it (`go/internal/pipelinerates/waveflow.go:83`), but `Check` and the item text do not (`go/cmd/evolve/cmd_wave_latency_check.go:92`). The item says "find where the live lanes went", so each console reader must run the same analysis by hand.
+
+*Implication:* this is the defect at the source of the item. The check finds a symptom and does not name the cause, so the 17-wave run files an item that no builder can act on. Cycle 2705 ended `code-audit-fail` on this item.
+
+### A2. Outside practice
+
+- **P1** The OEE method splits lost time into typed losses: availability, performance and quality, with six named losses. A plant improves the largest named loss, and it does not tune the OEE target to the measured value. [Six big losses](https://oee.com/oee-six-big-losses), searched 2026-11-29. I read the search summary only.
+- **P2** The Google SRE Workbook chapter on alerting on SLOs derives a threshold from the budget that a burn rate consumes in a window. It does not set a threshold from the measured baseline. [Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/), searched 2026-11-29. I did not open the chapter; the summary came from secondary sources.
+- *Implication (synthesis):* P1 supports a typed cause on each free slot-hour, which F-A1.7 lacks. P2 says a bound must come from a stated objective. The 25% ceiling has none (F-A1.6), so it is an operator decision after the cause data exists.
+
+### A3. Candidate designs
+
+Each criterion scores 1 (poor) to 5 (good). The criteria are fit to the acceptance of the item, risk of weakening a gate, and change size.
+
+| Design | Fit | Gate risk | Change | Total |
+|---|---|---|---|---|
+| X1. Tune the two bounds to the measured values | 2 | 1 | 5 | 8 |
+| X2. Fix each source blind (bench, ship, build gates), no new measure | 2 | 4 | 2 | 8 |
+| X3. Attribute first: the verdict names the idle cause and the host time by phase, with no change to any bound. Then fix the largest named cause. | 5 | 5 | 3 | **13, chosen** |
+| X4. Exempt the causes `bench`, `operator_stop` and `supply_empty` from the live-lane floor | 3 | 1 | 4 | 8 |
+
+### A4. Decisions
+
+| Id | Decision | Because | Rejected options and why |
+|---|---|---|---|
+| D8 | Change no bound and no exemption in this design. The verdict gets additive fields: `idle_hours` by cause, `top_idle_cause`, and `host_by_phase`. The breach reason names the top cause and its slot-hours. | F-A1.1 to F-A1.3, F-A1.7, P1 | X1: it hides a real loss and it is a gate-config change that needs the operator. X4: a quota bench is a pipeline loss, and F-A1.4 says that the label is unverified. |
+| D9 | The pool event names the benched entries. `LOOP_ORCH_POOL_IDLE` and `LOOP_ORCH_POOL_UNDERFILLED` with cause `bench` carry a `benched` field with each blocking entry as `family(reason)`. | F-A1.4 | Keep the label: the next run still needs a manual search. |
+| D10 | A red test first decides if `bench` is a real blocker. A pool with `ready=3`, one benched family and a free family must launch. If it launches, the label is wrong and `idleCause` gets a new cause. If it does not launch, the pool has a defect that D11 fixes. | F-A1.2, F-A1.4 | Assume a quota cause: unverified. |
+| D11 | The component of the largest named cause gets its own item and red test. This addendum does not name the fix, because the cause is not yet proven. | F-A1.2 | A fix now: cycle 2705 shows a blind build fails the audit. |
+| D12 | The 25% host share ceiling and the 80% floor stay as they are until D8 gives three waves of cause data. Then the operator decides: keep, split the host share into gates and ship, or move the bound. This is an open decision for the operator, and no builder edits `policy.json`. | F-A1.5, F-A1.6, P2 | Move the bound in a build: classifier and the rule never to weaken a gate. |
+
+### Consequences
+
+- Good: the next breach item says which cause holds the idle hours, so a builder can act.
+- Good: no bound moves, so the check cannot hide a loss.
+- Bad: wave 192 stays in breach until a wave with fewer free slot-hours passes. The acceptance "the newest wave is ok or left out" cannot hold by a code change alone.
+- Bad: D12 waits for data, so the alarm stays on for about three more waves.
+
+### What changes our mind
+
+- D10 shows that the pool launches with a benched family. Then `bench` is a wrong label, and the live-lane breach has a different cause. Re-read F-A1.2 with the new cause.
+- The host share split shows that the ship phase is above 60% of the host time. Then the ceiling applies to the wrong quantity, and D12 recommends a gates-only share.
+
+### A5. Components
+
+| # | Component | Home | Route | Depends on |
+|---|---|---|---|---|
+| L1 | Idle attribution in the verdict (D8) | `go/internal/lanetime/check.go`, `idle.go` | lane | none |
+| L2 | Host time by phase in the verdict (D8) | `go/internal/lanetime/check.go`, `phases.go` | lane | none |
+| L3 | The item text names the top cause (D8) | `go/cmd/evolve/cmd_wave_latency_check.go` | console | L1, L2; the in-flight change that claims this file |
+| L4 | The `benched` field on the idle events (D9) | `go/internal/orchestrator/idle_cause.go` | lane | none |
+| L5 | The launch test with a benched family (D10) | `go/internal/orchestrator/pool_test.go` | lane | L4 |
+| L6 | The fix of the named cause (D11) | decided after L1 and L5 | console | L1 to L5 |
+| L7 | The operator decision on the bounds (D12) | `.evolve/policy.json` | operator | three waves with L1 and L2 |
+
+### A6. Red tests and acceptance
+
+| # | Red test (must fail before the build) | Acceptance |
+|---|---|---|
+| L1 | `TestCheck_ABreachNamesTheTopIdleCauseWithItsSlotHours`: a wave with samples that carry `cause=bench` for 38 of 38.1 free slot-hours gives `Verdict.TopIdleCause == "bench"` and a reason that holds `bench`. `TestCheck_IdleHoursSumToFreeSlotHours`: the sum of `IdleHours` equals capacity minus used within 0.1. | A replay of wave 192 prints `bench 38.0`. The status, `LiveShare` and `GateShare` of all 20 waves are the same as before (a table test over the figures of F-A1.3). |
+| L2 | `TestCheck_HostByPhaseSumsToTheHostTime`: build, audit and ship host times of a fixture sum to `host`. `TestCheck_GateShareValueIsUnchanged`: the old `GateShare` number does not move. | Wave 192 prints build 4h18m, audit 1h49m and ship 1h32m of host time. |
+| L3 | `TestLatencyBreachItem_SummaryNamesTheTopCauseAndTheLargestHostPhase`. | The summary of a new item names the cause. `evolve wave latency --check --json` has the new fields, and the old fields are unchanged. |
+| L4 | `TestPoolIdle_BenchCauseNamesTheBlockingEntries`: the event has `benched=agy(usage_probe)`. | The signal of a replayed wave names each entry. A pool with no benched entry adds no field. |
+| L5 | `TestPool_LaunchesAReadyTodoWhileOneFamilyIsBenched`. | The test fails or passes, and the result decides D10. Name the result in the commit body. |
+
+Each lane build also runs the whole-tree ratchets and the CI floor of the standing rules. L1, L2 and L4 touch no file that another lane claims. L3 waits for the claimed file.
+
+### A7. Limits
+
+- The idle hours of A1 are my sums over the signal file, not the output of a verb. L1 turns them into a verb output. The wave 192 sum (38.0 of 38.1) matches `evolve wave latency` (53.39 minus 15.30).
+- F-A1.4 shows a label, not a cause. The family that blocked wave 192 is unverified.
+- Waves before 173 have no phase data, so no earlier wave can show that the check ever passed.
+- The item `latency-wave-breach-from-wave-173-ac-1-console` points at `go/internal/acssuite/golane.go`, which no part of this design needs. The console must confirm that this path is not the cause of the audit failure of cycle 2705. Unverified.
