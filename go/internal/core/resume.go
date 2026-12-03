@@ -43,6 +43,7 @@ type ResumeOptions struct {
 	MaxAge         time.Duration
 	Now            func() time.Time
 	PathExists     func(path string) bool
+	HasLeaf        func(cycle int) bool
 	Log            io.Writer
 }
 
@@ -312,8 +313,11 @@ func loadResumeStateFrom(statePath, projectRoot string, opts ResumeOptions) (*Re
 	warnMainMoved(projectRoot, checkpointBase(rp.GitHead, blob), opts)
 
 	if rp.WorktreePath != "" && !opts.PathExists(rp.WorktreePath) {
-		return nil, fmt.Errorf("%w: worktree %s no longer exists",
-			ErrStaleCheckpoint, rp.WorktreePath)
+		if opts.HasLeaf == nil || !opts.HasLeaf(rp.CycleID) {
+			return nil, fmt.Errorf("%w: worktree %s no longer exists",
+				ErrStaleCheckpoint, rp.WorktreePath)
+		}
+		fmt.Fprintf(opts.Log, "[resume] worktree %s is gone; the archive leaf of cycle %d rebuilds it\n", rp.WorktreePath, rp.CycleID)
 	}
 
 	return rp, nil

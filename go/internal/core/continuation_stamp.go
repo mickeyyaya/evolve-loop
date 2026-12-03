@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/continuation"
+	"github.com/mickeyyaya/evolve-loop/go/internal/cyclefacts"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 )
 
@@ -72,7 +73,7 @@ func (o *Orchestrator) stampContinuationManifest(ctx context.Context, cs CycleSt
 		Branch:       strings.TrimSpace(branch),
 		SnapshotSHA:  sha,
 		BaseSHA:      cs.WorktreeBaseSHA,
-		FindingsPath: filepath.Join(cs.WorkspacePath, "audit-fail-reason.json"),
+		FindingsPath: filepath.Join(cs.WorkspacePath, cyclefacts.FailReasonFile),
 		Cycle:        cycle,
 	}
 	if err := continuation.WriteManifest(cs.WorkspacePath, m); err != nil {
@@ -275,7 +276,8 @@ func (cr *cycleRun) settleBinding() {
 		return
 	}
 	SeedDispositionSkeleton(cr.cs.WorkspacePath, cr.req.ProjectRoot, c.Cycle)
-	cr.serveInheritedFindings(c)
+	restored := cr.inheritFindings(*c)
+	cr.serveInheritedFindings(&restored)
 }
 
 func (cr *cycleRun) serveInheritedFindings(c *continuation.Continuation) {
@@ -285,6 +287,8 @@ func (cr *cycleRun) serveInheritedFindings(c *continuation.Continuation) {
 }
 
 func (cr *cycleRun) serveContinuationContext(c *continuation.Continuation, wt string) {
+	restored := cr.inheritFindings(*c)
+	c = &restored
 	cr.serveInheritedFindings(c)
 	if first := continuationRepairFirst(c, wt, cr.o.errOut()); first != "" {
 		cr.ctxSnap[CtxKeyContinuationRepairFirst] = first

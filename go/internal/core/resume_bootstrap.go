@@ -51,6 +51,9 @@ func (o *Orchestrator) loadResumeBootstrap(
 	if identity.fleet {
 		resumeCycle = identity.cycle
 	}
+	if err := rebuildMissingWorktree(o.leaf, cs.ActiveWorktree, resumePoint.CycleID); err != nil {
+		return boot, fmt.Errorf("resume cycle %d: %w", resumePoint.CycleID, err)
+	}
 	applyResumeWitness(req.ProjectRoot, resumeCycle, &cs)
 
 	recoveryBinding := cs
@@ -78,18 +81,22 @@ func (o *Orchestrator) loadResumeBootstrap(
 		return boot, err
 	}
 	cs.GoalHash, cs.GoalText = req.GoalHash, req.Context["goal"]
-	if cs.CycleID == 0 {
-		cs.CycleID = resumePoint.CycleID
-	}
-	if cs.RunID == "" {
-		cs.RunID = MintRunID(o.now())
-	}
+	o.defaultResumeIdentity(&cs, resumePoint)
 
 	boot.request = req
 	boot.state = state
 	boot.cycleState = cs
 	boot.cycle = cs.CycleID
 	return boot, nil
+}
+
+func (o *Orchestrator) defaultResumeIdentity(cs *CycleState, resumePoint *ResumePoint) {
+	if cs.CycleID == 0 {
+		cs.CycleID = resumePoint.CycleID
+	}
+	if cs.RunID == "" {
+		cs.RunID = MintRunID(o.now())
+	}
 }
 
 func (o *Orchestrator) verifyResumeIdentityAndHealCarrier(ctx context.Context, projectRoot string, resumePoint *ResumePoint, cs CycleState) error {

@@ -53,7 +53,13 @@ func (o WorktreeOptions) salvageWorktree(path, branch string) error {
 	if err := writeSalvageLeaf(o.git, o.EvolveDir, path, branch); err != nil {
 		return err
 	}
-	return writeLeafManifest(filepath.Join(OperatorSalvageDir(o.EvolveDir), filepath.Base(path)))
+	dir := filepath.Join(OperatorSalvageDir(o.EvolveDir), filepath.Base(path))
+	if cycle, ok := LeafCycleNumber(filepath.Base(path)); ok {
+		if err := o.copyRunFiles(dir, cycle); err != nil {
+			return err
+		}
+	}
+	return writeLeafManifest(dir)
 }
 
 func writeSalvageLeaf(git gitRun, evolveDir, path, branch string) error {
