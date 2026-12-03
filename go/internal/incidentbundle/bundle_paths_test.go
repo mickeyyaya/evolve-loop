@@ -23,7 +23,7 @@ func writeManifest(t *testing.T, root, body string) {
 
 func TestAdd_FailsOnAMissingSource(t *testing.T) {
 	t.Parallel()
-	_, err := incidentbundle.Add(t.TempDir(), bundleID, filepath.Join(t.TempDir(), "absent.log"), 1000, fixedNow)
+	_, err := incidentbundle.Add(t.TempDir(), bundleID, filepath.Join(t.TempDir(), "absent.log"), testLimits(1000), fixedNow)
 	if err == nil || !strings.Contains(err.Error(), "read source") {
 		t.Fatalf("want a read source error, got %v", err)
 	}
@@ -33,7 +33,7 @@ func TestAdd_FailsOnACorruptManifest(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	writeManifest(t, root, "{not json")
-	_, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "x\n"), 1000, fixedNow)
+	_, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "x\n"), testLimits(1000), fixedNow)
 	if err == nil || !strings.Contains(err.Error(), "manifest.json") {
 		t.Fatalf("want a manifest error, got %v", err)
 	}
@@ -45,7 +45,7 @@ func TestAdd_FailsWhenTheCopyPathIsADirectory(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(bundleDir(root), "src-01-a.log"), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "x\n"), 1000, fixedNow); err == nil {
+	if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "x\n"), testLimits(1000), fixedNow); err == nil {
 		t.Fatal("want an error when the copy cannot be written")
 	}
 }
@@ -53,7 +53,8 @@ func TestAdd_FailsWhenTheCopyPathIsADirectory(t *testing.T) {
 func TestAdd_FailsWhenAnEvictedCopyCannotBeRemoved(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "ERROR same 1\n"), 1000, fixedNow); err != nil {
+	extractLimits := incidentbundle.Limits{BudgetBytes: 1000, SourceCapBytes: 30, ArchiveCapBytes: 1 << 30}
+	if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "ERROR same 1\n"+strings.Repeat("x\n", 20)), extractLimits, fixedNow); err != nil {
 		t.Fatal(err)
 	}
 	stuck := filepath.Join(bundleDir(root), "src-01-a.log")
@@ -63,7 +64,8 @@ func TestAdd_FailsWhenAnEvictedCopyCannotBeRemoved(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(stuck, "keep"), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "b.log", "ERROR same 2\n"), 1, fixedNow); err == nil || !strings.Contains(err.Error(), "drop") {
+	evictLimits := incidentbundle.Limits{BudgetBytes: 1, SourceCapBytes: 30, ArchiveCapBytes: 1 << 30}
+	if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "b.log", "ERROR same 2\n"), evictLimits, fixedNow); err == nil || !strings.Contains(err.Error(), "drop") {
 		t.Fatalf("want a drop error, got %v", err)
 	}
 }
@@ -71,13 +73,15 @@ func TestAdd_FailsWhenAnEvictedCopyCannotBeRemoved(t *testing.T) {
 func TestAdd_ToleratesAnEvictedCopyThatIsAlreadyGone(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "ERROR same 1\n"), 1000, fixedNow); err != nil {
+	extractLimits := incidentbundle.Limits{BudgetBytes: 1000, SourceCapBytes: 5, ArchiveCapBytes: 1 << 30}
+	if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "ERROR same 1\n"), extractLimits, fixedNow); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Remove(filepath.Join(bundleDir(root), "src-01-a.log")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "b.log", "ERROR same 2\n"), 1, fixedNow); err != nil {
+	evictLimits := incidentbundle.Limits{BudgetBytes: 1, SourceCapBytes: 5, ArchiveCapBytes: 1 << 30}
+	if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "b.log", "ERROR same 2\n"), evictLimits, fixedNow); err != nil {
 		t.Fatalf("a copy already gone must not fail the eviction: %v", err)
 	}
 }
@@ -85,13 +89,83 @@ func TestAdd_ToleratesAnEvictedCopyThatIsAlreadyGone(t *testing.T) {
 func TestAdd_LeadingNumberIsDroppedFromTheErrorTemplate(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	entry, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "12:00:01 ERROR job 7 failed\n"), 1000, fixedNow)
+	res, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "12:00:01 ERROR job 7 failed\n"), testLimits(1000), fixedNow)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entry.Templates) != 1 || entry.Templates[0] != "ERROR job # failed" {
-		t.Fatalf("templates = %v", entry.Templates)
+	if len(res.Entry.Templates) != 1 || res.Entry.Templates[0] != "ERROR job # failed" {
+		t.Fatalf("templates = %v", res.Entry.Templates)
 	}
+}
+
+func TestAdd_DemotionErrorPaths(t *testing.T) {
+	t.Parallel()
+	t.Run("non-positive source cap fails entry extract", func(t *testing.T) {
+		t.Parallel()
+		_, err := incidentbundle.Add(t.TempDir(), bundleID, writeSource(t, "a.log", "x\n"), incidentbundle.Limits{BudgetBytes: 100, SourceCapBytes: 0, ArchiveCapBytes: 1 << 20}, fixedNow)
+		if err == nil {
+			t.Fatal("want error for non-positive SourceCapBytes")
+		}
+	})
+	t.Run("non-positive source cap fails demoteToExtract", func(t *testing.T) {
+		t.Parallel()
+		_, err := incidentbundle.Add(t.TempDir(), bundleID, writeSource(t, "empty.log", ""), incidentbundle.Limits{BudgetBytes: -1, SourceCapBytes: 0, ArchiveCapBytes: 1 << 20}, fixedNow)
+		if err == nil {
+			t.Fatal("want error when demoteToExtract receives SourceCapBytes=0")
+		}
+	})
+	t.Run("missing archived object fails demoteToExtract", func(t *testing.T) {
+		t.Parallel()
+		root := t.TempDir()
+		if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "ERROR one\n"), testLimits(1000), fixedNow); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.RemoveAll(incidentbundle.ArchiveDir(root)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "b.log", "ERROR two\n"), testLimits(1), fixedNow); err == nil {
+			t.Fatal("want error when archive object is missing during demoteToExtract")
+		}
+	})
+	t.Run("unwritable copy path fails demoteToExtract", func(t *testing.T) {
+		t.Parallel()
+		root := t.TempDir()
+		if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "ERROR one\n"), testLimits(1000), fixedNow); err != nil {
+			t.Fatal(err)
+		}
+		stuck := filepath.Join(bundleDir(root), "src-01-a.log")
+		if err := os.Remove(stuck); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(stuck, "keep"), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "b.log", "ERROR two\n"), testLimits(1), fixedNow); err == nil {
+			t.Fatal("want error when demoteToExtract cannot overwrite copy")
+		}
+	})
+	t.Run("unwritable archive dir fails archive.Put", func(t *testing.T) {
+		t.Parallel()
+		root := t.TempDir()
+		archiveDir := incidentbundle.ArchiveDir(root)
+		if err := os.MkdirAll(archiveDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(archiveDir, 0o555); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(archiveDir, 0o755) })
+		if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "x\n"), testLimits(1000), fixedNow); err == nil {
+			t.Fatal("want error when archive directory is read-only")
+		}
+	})
+	t.Run("archive cap error formats non-empty message", func(t *testing.T) {
+		t.Parallel()
+		_, err := incidentbundle.Add(t.TempDir(), bundleID, writeSource(t, "a.log", "over cap\n"), incidentbundle.Limits{BudgetBytes: 1000, SourceCapBytes: 1000, ArchiveCapBytes: 1}, fixedNow)
+		if err == nil || len(err.Error()) == 0 {
+			t.Fatal("want non-empty ArchiveCapError message")
+		}
+	})
 }
 
 func TestCheck_FailsOnAMissingBundleAndACorruptManifest(t *testing.T) {
@@ -109,7 +183,7 @@ func TestCheck_FailsOnAMissingBundleAndACorruptManifest(t *testing.T) {
 func TestCheck_ReportsAnUnreadableCopy(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "ok\n"), 1000, fixedNow); err != nil {
+	if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "ok\n"), testLimits(1000), fixedNow); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Remove(filepath.Join(bundleDir(root), "src-01-a.log")); err != nil {

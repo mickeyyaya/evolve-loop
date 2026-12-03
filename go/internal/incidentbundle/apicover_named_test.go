@@ -24,14 +24,19 @@ func writeSource(t *testing.T, name, body string) string {
 	return path
 }
 
+func testLimits(budget int) incidentbundle.Limits {
+	return incidentbundle.Limits{BudgetBytes: budget, SourceCapBytes: 1 << 30, ArchiveCapBytes: 1 << 30}
+}
+
 func TestAdd_RedactsTheCopyAndKeepsTheRawDigest(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	raw := "ok line\napi_key=hunter2hunter2 loaded\n"
-	entry, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", raw), 1<<20, fixedNow)
+	res, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", raw), testLimits(1<<20), fixedNow)
 	if err != nil {
 		t.Fatalf("Add: %v", err)
 	}
+	entry := res.Entry
 	copied, err := os.ReadFile(filepath.Join(incidentbundle.Dir(root, bundleID), entry.Path))
 	if err != nil {
 		t.Fatal(err)
@@ -48,10 +53,10 @@ func TestAdd_SameSourceTwiceStagesOnce(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	src := writeSource(t, "a.log", "same\n")
-	first, _ := incidentbundle.Add(root, bundleID, src, 1<<20, fixedNow)
-	second, err := incidentbundle.Add(root, bundleID, src, 1<<20, fixedNow)
-	if err != nil || second.ID != first.ID {
-		t.Fatalf("second Add = %+v, %v; want the first entry %s", second, err, first.ID)
+	first, _ := incidentbundle.Add(root, bundleID, src, testLimits(1<<20), fixedNow)
+	second, err := incidentbundle.Add(root, bundleID, src, testLimits(1<<20), fixedNow)
+	if err != nil || second.Entry.ID != first.Entry.ID {
+		t.Fatalf("second Add = %+v, %v; want the first entry %s", second, err, first.Entry.ID)
 	}
 	files, _ := os.ReadDir(incidentbundle.Dir(root, bundleID))
 	if len(files) != 2 {
@@ -64,7 +69,7 @@ func TestAdd_RejectsAnInvalidID(t *testing.T) {
 	if incidentbundle.ValidID("../escape") || !incidentbundle.ValidID(bundleID) {
 		t.Errorf("ValidID must refuse a path and accept yyyy-mm-dd-slug")
 	}
-	if _, err := incidentbundle.Add(t.TempDir(), "../escape", writeSource(t, "a.log", "x"), 1<<20, fixedNow); err == nil {
+	if _, err := incidentbundle.Add(t.TempDir(), "../escape", writeSource(t, "a.log", "x"), testLimits(1<<20), fixedNow); err == nil {
 		t.Errorf("Add must refuse an id that escapes the bundle root")
 	}
 	if _, err := incidentbundle.Check(t.TempDir(), "../escape"); err == nil {
@@ -80,18 +85,25 @@ func TestAdd_OverBudgetPointersTheOldestRepeatAndKeepsTemplates(t *testing.T) {
 	s2 := "ERROR disk full on node 2\nERROR lock held\n" + pad
 	s3 := "ERROR quota hit\n" + pad
 	budget := len(s2) + len(s3) + 50
+	var last incidentbundle.Result
 	for i, body := range []string{s1, s2, s3} {
-		if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "s.log", body), budget, fixedNow); err != nil {
+		res, err := incidentbundle.Add(root, bundleID, writeSource(t, "s.log", body), testLimits(budget), fixedNow)
+		if err != nil {
 			t.Fatalf("Add %d: %v", i, err)
 		}
+		last = res
+	}
+	var demotions []incidentbundle.Demotion = last.Demotions
+	if len(demotions) != 2 || demotions[0].To != incidentbundle.StateExtract {
+		t.Errorf("demotions = %+v, want two demotions to extract", demotions)
 	}
 	manifest := readManifest(t, root)
 	states := []string{manifest.Entries[0].State, manifest.Entries[1].State, manifest.Entries[2].State}
-	if strings.Join(states, ",") != "pointer,full,full" {
-		t.Errorf("states = %v, want the oldest repeat as a pointer and the rest full", states)
+	if strings.Join(states, ",") != "extract,extract,full" {
+		t.Errorf("states = %v, want the two largest full entries as extracts and the smallest full", states)
 	}
-	if manifest.Entries[0].SourceSHA256 == "" || manifest.Entries[0].Path != "" {
-		t.Errorf("pointer entry %+v must keep the digest and drop the path", manifest.Entries[0])
+	if manifest.Entries[1].SourceSHA256 == "" || manifest.Entries[1].Path == "" {
+		t.Errorf("extract entry %+v must keep the digest and copy path", manifest.Entries[1])
 	}
 }
 
@@ -99,13 +111,13 @@ func TestAdd_OverBudgetWithNoRepeatKeepsEverySource(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	for i, body := range []string{"ERROR one\n", "ERROR two\n"} {
-		if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "s.log", body), 1, fixedNow); err != nil {
+		if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "s.log", body), testLimits(1), fixedNow); err != nil {
 			t.Fatalf("Add %d: %v", i, err)
 		}
 	}
 	for _, e := range readManifest(t, root).Entries {
-		if e.State != incidentbundle.StateFull {
-			t.Errorf("entry %s became %s though its template is held nowhere else", e.ID, e.State)
+		if e.State != incidentbundle.StatePointer {
+			t.Errorf("entry %s stayed %s though the budget is 1 byte", e.ID, e.State)
 		}
 	}
 }
@@ -113,12 +125,12 @@ func TestAdd_OverBudgetWithNoRepeatKeepsEverySource(t *testing.T) {
 func TestCheck_FailsOnChangedUnlistedSecretAndEntropy(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	entry, _ := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "fine\n"), 1<<20, fixedNow)
+	res, _ := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "fine\n"), testLimits(1<<20), fixedNow)
 	if problems, err := incidentbundle.Check(root, bundleID); err != nil || len(problems) != 0 {
 		t.Fatalf("fresh bundle: %v %v", problems, err)
 	}
 	dir := incidentbundle.Dir(root, bundleID)
-	appendTo(t, filepath.Join(dir, entry.Path), "handle Zq8Xv3Lp0Rt7Ym2Kc9Wd4Hs6Jb1Nf5Ga8Ue3OiPx\npassword: letmein\n")
+	appendTo(t, filepath.Join(dir, res.Entry.Path), "handle Zq8Xv3Lp0Rt7Ym2Kc9Wd4Hs6Jb1Nf5Ga8Ue3OiPx\npassword: letmein\n")
 	if err := os.WriteFile(filepath.Join(dir, "stray.txt"), []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -137,8 +149,8 @@ func TestCheckAll_ReportsEachBundleAndNothingWhenAbsent(t *testing.T) {
 	if got, err := incidentbundle.CheckAll(root); err != nil || len(got) != 0 {
 		t.Fatalf("absent root: %v %v", got, err)
 	}
-	entry, _ := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "fine\n"), 1<<20, fixedNow)
-	appendTo(t, filepath.Join(incidentbundle.Dir(root, bundleID), entry.Path), "more\n")
+	res, _ := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "fine\n"), testLimits(1<<20), fixedNow)
+	appendTo(t, filepath.Join(incidentbundle.Dir(root, bundleID), res.Entry.Path), "more\n")
 	got, err := incidentbundle.CheckAll(root)
 	if err != nil || len(got[bundleID]) == 0 {
 		t.Errorf("CheckAll = %v, %v; want the changed bundle reported", got, err)
@@ -148,7 +160,7 @@ func TestCheckAll_ReportsEachBundleAndNothingWhenAbsent(t *testing.T) {
 func TestSchemaAndLayoutConstants(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "x\n"), 1<<20, fixedNow); err != nil {
+	if _, err := incidentbundle.Add(root, bundleID, writeSource(t, "a.log", "x\n"), testLimits(1<<20), fixedNow); err != nil {
 		t.Fatal(err)
 	}
 	manifest := readManifest(t, root)
@@ -162,7 +174,7 @@ func TestSchemaAndLayoutConstants(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, incidentbundle.RootDir, bundleID, incidentbundle.ManifestName)); err != nil {
 		t.Errorf("manifest is not at RootDir/<id>/ManifestName: %v", err)
 	}
-	if incidentbundle.StatePointer == incidentbundle.StateFull {
+	if incidentbundle.StatePointer == incidentbundle.StateFull || incidentbundle.StateExtract == incidentbundle.StateFull {
 		t.Errorf("states must differ")
 	}
 }

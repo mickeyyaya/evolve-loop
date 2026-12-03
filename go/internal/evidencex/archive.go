@@ -11,6 +11,8 @@ import (
 	"strings"
 )
 
+const ArchiveDirName = "evidence-archive"
+
 var (
 	ErrArchiveTooLarge = errors.New("evidencex: archive write exceeds size cap")
 	ErrArchiveNotFound = errors.New("evidencex: archived source not found")
@@ -118,7 +120,44 @@ func (a *localArchive) Put(sourceSHA256 string, data []byte) error {
 	if err != nil {
 		return err
 	}
+	used, err := dirSizeBytes(a.dir)
+	if err != nil {
+		return err
+	}
+	if used+int64(len(encoded)) > a.maxBytes {
+		return fmt.Errorf("%w: %d > %d", ErrArchiveTooLarge, used+int64(len(encoded)), a.maxBytes)
+	}
 	return writeAtomic(a.dir, sourceSHA256, dst, encoded, a.createTemp)
+}
+
+func ArchiveContains(dir, sourceSHA256 string) bool {
+	if !validSourceSHA256(sourceSHA256) {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(filepath.Clean(dir), sourceSHA256+gzipCodec{}.ext()))
+	return err == nil
+}
+
+func dirSizeBytes(dir string) (int64, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return 0, err
+	}
+	return sumDirEntries(entries)
+}
+
+func sumDirEntries(entries []os.DirEntry) (int64, error) {
+	var total int64
+	for _, entry := range entries {
+		info, err := entry.Info()
+		if err != nil {
+			return 0, err
+		}
+		if info.Mode().IsRegular() {
+			total += info.Size()
+		}
+	}
+	return total, nil
 }
 
 func (a *localArchive) Get(sourceSHA256 string) ([]byte, error) {

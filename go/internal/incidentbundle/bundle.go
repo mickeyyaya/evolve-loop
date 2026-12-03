@@ -16,17 +16,46 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/atomicwrite"
+	"github.com/mickeyyaya/evolve-loop/go/internal/evidencex"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inputindex"
 	"github.com/mickeyyaya/evolve-loop/go/internal/redact"
 )
 
 const (
-	Schema       = "incident-bundle/1"
-	StateFull    = "full"
-	StatePointer = "pointer"
-	ManifestName = "manifest.json"
-	RootDir      = "knowledge-base/incidents"
+	Schema              = "incident-bundle/1"
+	StateFull           = "full"
+	StateExtract        = "extract"
+	StatePointer        = "pointer"
+	ManifestName        = "manifest.json"
+	RootDir             = "knowledge-base/incidents"
+	archiveCapPolicyKey = "incident.evidence.archive_cap_bytes"
 )
+
+type Limits struct {
+	BudgetBytes     int
+	SourceCapBytes  int
+	ArchiveCapBytes int
+}
+
+type Demotion struct {
+	ID   string `json:"id"`
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+type Result struct {
+	Entry     Entry
+	Demotions []Demotion
+}
+
+type ArchiveCapError struct {
+	PolicyKey string
+	Err       error
+}
+
+func (e *ArchiveCapError) Error() string {
+	return fmt.Sprintf("evidence archive exceeds %s: %v", e.PolicyKey, e.Err)
+}
 
 var idRE = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*$`)
 
@@ -58,40 +87,75 @@ type Manifest struct {
 
 func Dir(root, id string) string { return filepath.Join(root, filepath.FromSlash(RootDir), id) }
 
+func ArchiveDir(root string) string {
+	return filepath.Join(root, ".evolve", evidencex.ArchiveDirName)
+}
+
 func ValidID(id string) bool { return idRE.MatchString(id) }
 
-func Add(root, id, source string, budgetBytes int, now time.Time) (Entry, error) {
+func Add(root, id, source string, lim Limits, now time.Time) (Result, error) {
 	if !ValidID(id) {
-		return Entry{}, fmt.Errorf("incident id %q must look like yyyy-mm-dd-slug", id)
+		return Result{}, fmt.Errorf("incident id %q must look like yyyy-mm-dd-slug", id)
 	}
 	raw, err := os.ReadFile(source)
 	if err != nil {
-		return Entry{}, fmt.Errorf("read source: %w", err)
+		return Result{}, fmt.Errorf("read source: %w", err)
 	}
 	dir := Dir(root, id)
 	manifest, err := loadOrNew(dir, id)
 	if err != nil {
-		return Entry{}, err
+		return Result{}, err
 	}
 	sum := digest(raw)
 	for _, held := range manifest.Entries {
 		if held.SourceSHA256 == sum {
-			return held, nil
+			return Result{Entry: held}, nil
 		}
 	}
-	entry, body := newEntry(len(manifest.Entries)+1, source, raw, sum, now)
+	archive, err := archiveSource(root, sum, raw, lim.ArchiveCapBytes)
+	if err != nil {
+		return Result{}, err
+	}
+	entry, body, err := newEntry(len(manifest.Entries)+1, source, raw, sum, lim.SourceCapBytes, now)
+	if err != nil {
+		return Result{}, err
+	}
 	manifest.Entries = append(manifest.Entries, entry)
+	initialStates := make([]string, len(manifest.Entries))
+	for i, e := range manifest.Entries {
+		initialStates[i] = e.State
+	}
 	steps := []func() error{
 		func() error { return atomicwrite.Bytes(filepath.Join(dir, entry.Path), body) },
-		func() error { return evictOverBudget(dir, manifest.Entries, budgetBytes) },
+		func() error { return evictOverBudget(dir, manifest.Entries, lim, archive) },
 		func() error { return atomicwrite.JSON(filepath.Join(dir, ManifestName), manifest) },
 	}
 	for _, step := range steps {
 		if err := step(); err != nil {
-			return Entry{}, err
+			return Result{}, err
 		}
 	}
-	return manifest.Entries[len(manifest.Entries)-1], nil
+	var demotions []Demotion
+	for i, e := range manifest.Entries {
+		if e.State != initialStates[i] {
+			demotions = append(demotions, Demotion{ID: e.ID, From: initialStates[i], To: e.State})
+		}
+	}
+	return Result{Entry: manifest.Entries[len(manifest.Entries)-1], Demotions: demotions}, nil
+}
+
+func archiveSource(root, sum string, raw []byte, capBytes int) (evidencex.EvidenceArchive, error) {
+	archive, err := evidencex.NewLocalArchive(ArchiveDir(root), int64(capBytes))
+	if err != nil {
+		return nil, err
+	}
+	if err := archive.Put(sum, raw); err != nil {
+		if errors.Is(err, evidencex.ErrArchiveTooLarge) {
+			return nil, &ArchiveCapError{PolicyKey: archiveCapPolicyKey, Err: err}
+		}
+		return nil, err
+	}
+	return archive, nil
 }
 
 func Check(root, id string) ([]string, error) {
@@ -110,9 +174,14 @@ func Check(root, id string) ([]string, error) {
 	var problems []string
 	listed := map[string]bool{ManifestName: true}
 	for _, entry := range manifest.Entries {
-		if entry.State == StateFull {
+		switch entry.State {
+		case StateFull, StateExtract:
 			listed[entry.Path] = true
 			problems = append(problems, checkCopy(dir, entry)...)
+		case StatePointer:
+			if !evidencex.ArchiveContains(ArchiveDir(root), entry.SourceSHA256) {
+				problems = append(problems, fmt.Sprintf("%s: pointer source is not in archive (%s)", entry.ID, entry.SourceSHA256))
+			}
 		}
 	}
 	problems = append(problems, unlistedFiles(files, listed)...)
@@ -141,10 +210,19 @@ func CheckAll(root string) (map[string][]string, error) {
 	return out, nil
 }
 
-func newEntry(seq int, source string, raw []byte, sum string, now time.Time) (Entry, []byte) {
+func newEntry(seq int, source string, raw []byte, sum string, sourceCapBytes int, now time.Time) (Entry, []byte, error) {
 	redacted, findings := redact.Scan(string(raw))
 	address, _ := redact.Scan(source)
 	body := []byte(redacted)
+	state := StateFull
+	if len(raw) > sourceCapBytes {
+		ext, err := extractRedacted(redacted, sourceCapBytes)
+		if err != nil {
+			return Entry{}, nil, err
+		}
+		body = ext
+		state = StateExtract
+	}
 	id := fmt.Sprintf("src-%02d", seq)
 	copySum := digest(body)
 	return Entry{
@@ -161,9 +239,17 @@ func newEntry(seq int, source string, raw []byte, sum string, now time.Time) (En
 		SourceAddress: address,
 		SourceSHA256:  sum,
 		Redactions:    len(findings),
-		State:         StateFull,
+		State:         state,
 		Templates:     errorTemplates(redacted),
-	}, body
+	}, body, nil
+}
+
+func extractRedacted(redacted string, budget int) ([]byte, error) {
+	res, err := evidencex.Extract([]byte(redacted), evidencex.Options{Mode: evidencex.ModeExtract, Budget: budget})
+	if err != nil {
+		return nil, err
+	}
+	return []byte(res.Text), nil
 }
 
 func errorTemplates(text string) []string {
@@ -196,57 +282,78 @@ func templateOf(line string) (string, bool) {
 	return digitRunRE.ReplaceAllString(strings.Join(fields, " "), "#"), len(fields) > 0
 }
 
-func evictOverBudget(dir string, entries []Entry, budgetBytes int) error {
-	for fullBytes(entries) > int64(budgetBytes) {
-		idx := oldestRepeat(entries)
+func evictOverBudget(dir string, entries []Entry, lim Limits, archive evidencex.EvidenceArchive) error {
+	if err := demotePhase(entries, StateFull, lim.BudgetBytes, func(e *Entry) error {
+		return demoteToExtract(dir, e, lim.SourceCapBytes, archive)
+	}); err != nil {
+		return err
+	}
+	return demotePhase(entries, StateExtract, lim.BudgetBytes, func(e *Entry) error {
+		return demoteToPointer(dir, e)
+	})
+}
+
+func demotePhase(entries []Entry, state string, budgetBytes int, demote func(*Entry) error) error {
+	for keptBytes(entries) > int64(budgetBytes) {
+		idx := largestWithState(entries, state)
 		if idx < 0 {
 			return nil
 		}
-		if err := os.Remove(filepath.Join(dir, entries[idx].Path)); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return fmt.Errorf("drop %s: %w", entries[idx].Path, err)
+		if err := demote(&entries[idx]); err != nil {
+			return err
 		}
-		entries[idx].State = StatePointer
-		entries[idx].Path = ""
-		entries[idx].SHA256 = ""
 	}
 	return nil
 }
 
-func fullBytes(entries []Entry) int64 {
+func demoteToExtract(dir string, entry *Entry, sourceCapBytes int, archive evidencex.EvidenceArchive) error {
+	raw, err := archive.Get(entry.SourceSHA256)
+	if err != nil {
+		return err
+	}
+	redacted, _ := redact.Scan(string(raw))
+	body, err := extractRedacted(redacted, sourceCapBytes)
+	if err != nil {
+		return err
+	}
+	if err := atomicwrite.Bytes(filepath.Join(dir, entry.Path), body); err != nil {
+		return err
+	}
+	entry.State = StateExtract
+	entry.Bytes = int64(len(body))
+	entry.SHA256 = digest(body)
+	entry.Summary = fmt.Sprintf("copy of %s, %d bytes", filepath.Base(entry.Path), len(body))
+	return nil
+}
+
+func demoteToPointer(dir string, entry *Entry) error {
+	if err := os.Remove(filepath.Join(dir, entry.Path)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("drop %s: %w", entry.Path, err)
+	}
+	entry.State = StatePointer
+	entry.Path = ""
+	entry.SHA256 = ""
+	return nil
+}
+
+func keptBytes(entries []Entry) int64 {
 	var total int64
 	for _, e := range entries {
-		if e.State == StateFull {
+		if e.State != StatePointer {
 			total += e.Bytes
 		}
 	}
 	return total
 }
 
-func oldestRepeat(entries []Entry) int {
+func largestWithState(entries []Entry, state string) int {
+	best := -1
 	for i, e := range entries {
-		if e.State == StateFull && templatesHeldElsewhere(entries, i) {
-			return i
+		if e.State == state && (best < 0 || e.Bytes > entries[best].Bytes) {
+			best = i
 		}
 	}
-	return -1
-}
-
-func templatesHeldElsewhere(entries []Entry, skip int) bool {
-	held := map[string]bool{}
-	for i, e := range entries {
-		if i == skip || e.State != StateFull {
-			continue
-		}
-		for _, t := range e.Templates {
-			held[t] = true
-		}
-	}
-	for _, t := range entries[skip].Templates {
-		if !held[t] {
-			return false
-		}
-	}
-	return true
+	return best
 }
 
 func checkCopy(dir string, entry Entry) []string {

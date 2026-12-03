@@ -59,6 +59,24 @@ func (f *stubTempFile) Name() string {
 	return f.name
 }
 
+type failingDirEntry struct{}
+
+func (failingDirEntry) Name() string {
+	return "broken"
+}
+
+func (failingDirEntry) IsDir() bool {
+	return false
+}
+
+func (failingDirEntry) Type() os.FileMode {
+	return 0
+}
+
+func (failingDirEntry) Info() (os.FileInfo, error) {
+	return nil, errors.New("stat failed")
+}
+
 func TestWriteGzip_ErrorPaths(t *testing.T) {
 	t.Parallel()
 	if err := writeGzip(&failingWriter{failAt: 1}, []byte("hello")); err == nil {
@@ -96,6 +114,18 @@ func TestLocalArchive_InternalErrorPaths(t *testing.T) {
 	}
 	if err := statErrArchive.Put(key, []byte("ok")); err == nil {
 		t.Fatalf("expected stat error when dir is a file")
+	}
+	missingDirArchive := &localArchive{
+		dir:        filepath.Join(dir, "missing"),
+		maxBytes:   64,
+		codec:      gzipCodec{},
+		createTemp: osCreateTemp,
+	}
+	if err := missingDirArchive.Put(key, []byte("ok")); err == nil {
+		t.Fatalf("expected dirSizeBytes error when dir is missing")
+	}
+	if _, err := sumDirEntries([]os.DirEntry{failingDirEntry{}}); err == nil {
+		t.Fatalf("expected entry.Info error")
 	}
 	if _, err := osCreateTemp(fileAsDir, "tmp"); err == nil {
 		t.Fatalf("expected osCreateTemp error when dir is a file")

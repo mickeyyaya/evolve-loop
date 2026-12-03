@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/continuation"
+	"github.com/mickeyyaya/evolve-loop/go/internal/evidencex"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gcpolicy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/ledgerartifacts"
 )
@@ -308,7 +309,7 @@ func protected(evolveDir, path string) bool {
 	}
 	first := strings.Split(filepath.ToSlash(rel), "/")[0]
 	switch first {
-	case "quarantine", "ledger.jsonl", "ledger.tip", "ledger-segments", ledgerartifacts.DirName, "ledger.lock", "archive":
+	case "quarantine", "ledger.jsonl", "ledger.tip", "ledger-segments", ledgerartifacts.DirName, "ledger.lock", "archive", evidencex.ArchiveDirName:
 		return true
 	}
 	return false

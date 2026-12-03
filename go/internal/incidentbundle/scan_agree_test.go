@@ -22,8 +22,9 @@ const (
 	randomTokenFloor = 9990
 	linesPerSource   = 250
 	testNameFloor    = 30000
-	unlimitedBudget  = 1 << 40
 )
+
+var unlimitedLimits = incidentbundle.Limits{BudgetBytes: 1 << 40, SourceCapBytes: 1 << 40, ArchiveCapBytes: 1 << 40}
 
 var testFuncRE = regexp.MustCompile(`(?m)^func (Test\w+)\(`)
 
@@ -100,7 +101,7 @@ func addBatches(t *testing.T, root string, lines []string) {
 	for i := 0; i < len(lines); i += linesPerSource {
 		end := min(i+linesPerSource, len(lines))
 		src := writeSource(t, "batch.log", strings.Join(lines[i:end], "\n")+"\n")
-		if _, err := incidentbundle.Add(root, bundleID, src, unlimitedBudget, fixedNow); err != nil {
+		if _, err := incidentbundle.Add(root, bundleID, src, unlimitedLimits, fixedNow); err != nil {
 			t.Fatalf("Add batch at line %d: %v", i, err)
 		}
 	}
@@ -145,11 +146,11 @@ func TestScan_RandomTokensAreCaughtAtAddAndAtCheck(t *testing.T) {
 		for j, token := range batch {
 			lines[j] = "session " + token
 		}
-		entry, err := incidentbundle.Add(addRoot, bundleID, writeSource(t, "tokens.log", strings.Join(lines, "\n")+"\n"), unlimitedBudget, fixedNow)
+		res, err := incidentbundle.Add(addRoot, bundleID, writeSource(t, "tokens.log", strings.Join(lines, "\n")+"\n"), unlimitedLimits, fixedNow)
 		if err != nil {
 			t.Fatalf("Add: %v", err)
 		}
-		copied, err := os.ReadFile(filepath.Join(incidentbundle.Dir(addRoot, bundleID), entry.Path))
+		copied, err := os.ReadFile(filepath.Join(incidentbundle.Dir(addRoot, bundleID), res.Entry.Path))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -164,7 +165,7 @@ func TestScan_RandomTokensAreCaughtAtAddAndAtCheck(t *testing.T) {
 	}
 
 	checkRoot := t.TempDir()
-	entry, err := incidentbundle.Add(checkRoot, bundleID, writeSource(t, "clean.log", "clean\n"), unlimitedBudget, fixedNow)
+	res, err := incidentbundle.Add(checkRoot, bundleID, writeSource(t, "clean.log", "clean\n"), unlimitedLimits, fixedNow)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +173,7 @@ func TestScan_RandomTokensAreCaughtAtAddAndAtCheck(t *testing.T) {
 	caughtAtCheck := 0
 	for _, token := range tokens {
 		body := []byte("session " + token + "\n")
-		plantCopy(t, dir, entry, body)
+		plantCopy(t, dir, res.Entry, body)
 		problems, err := incidentbundle.Check(checkRoot, bundleID)
 		if err != nil {
 			t.Fatalf("Check: %v", err)
@@ -224,10 +225,11 @@ func TestScan_RedactsTheAccountName(t *testing.T) {
 			t.Fatal(err)
 		}
 		root := t.TempDir()
-		entry, err := incidentbundle.Add(root, bundleID, src, unlimitedBudget, fixedNow)
+		res, err := incidentbundle.Add(root, bundleID, src, unlimitedLimits, fixedNow)
 		if err != nil {
 			t.Fatalf("%s: Add: %v", tc.name, err)
 		}
+		entry := res.Entry
 		copied, err := os.ReadFile(filepath.Join(incidentbundle.Dir(root, bundleID), entry.Path))
 		if err != nil {
 			t.Fatal(err)
@@ -255,10 +257,11 @@ func TestScan_KeepsTheContentOfACleanSource(t *testing.T) {
 	raw := "TestRunGCCheck_CLIModesAndErrors passed\ngo/internal/incidentbundle/bundle.go changed\nERROR step 12 failed\n" +
 		"/usr/local/bin/evolve ran\n" + strings.Repeat("a", 40) + "\n"
 	root := t.TempDir()
-	entry, err := incidentbundle.Add(root, bundleID, writeSource(t, "clean.log", raw), unlimitedBudget, fixedNow)
+	res, err := incidentbundle.Add(root, bundleID, writeSource(t, "clean.log", raw), unlimitedLimits, fixedNow)
 	if err != nil {
 		t.Fatal(err)
 	}
+	entry := res.Entry
 	copied, err := os.ReadFile(filepath.Join(incidentbundle.Dir(root, bundleID), entry.Path))
 	if err != nil {
 		t.Fatal(err)

@@ -88,12 +88,20 @@ func runIssueEvidenceAdd(args []string, stdout, stderr io.Writer) int {
 		return 10
 	}
 	pol := policy.LoadOrDefaults(filepath.Join(root, ".evolve", "policy.json"), stderr)
-	entry, err := incidentbundle.Add(root, rest[0], rest[1], pol.IncidentEvidenceBudgetBytes(), time.Now())
+	lim := incidentbundle.Limits{
+		BudgetBytes:     pol.IncidentEvidenceBudgetBytes(),
+		SourceCapBytes:  pol.IncidentEvidenceSourceCapBytes(),
+		ArchiveCapBytes: pol.IncidentEvidenceArchiveCapBytes(),
+	}
+	res, err := incidentbundle.Add(root, rest[0], rest[1], lim, time.Now())
 	if err != nil {
 		fmt.Fprintf(stderr, "evolve issue evidence add: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "evidence %s %s state=%s redactions=%d\n", rest[0], entry.ID, entry.State, entry.Redactions)
+	fmt.Fprintf(stdout, "evidence %s %s state=%s redactions=%d\n", rest[0], res.Entry.ID, res.Entry.State, res.Entry.Redactions)
+	for _, d := range res.Demotions {
+		fmt.Fprintf(stdout, "demote %s %s from=%s to=%s\n", rest[0], d.ID, d.From, d.To)
+	}
 	return 0
 }
 
