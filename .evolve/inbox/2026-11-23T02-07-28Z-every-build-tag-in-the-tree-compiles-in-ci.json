@@ -4,6 +4,14 @@
     "A CI step vets every build tag set found in the module's test files, and a test proves that a new tag-gated file with a compile error makes that step fail.",
     "The list of tags is derived from the source files, not written by hand."
   ],
+  "continuation": {
+    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2730",
+    "branch": "cycle-cd3ae73e-2730",
+    "snapshot_sha": "968e77835af4fec5bcfdb0ad58dc4620a0bfe8b2",
+    "base_sha": "7b8f4384f065b29705fbe77360fee1d64b0d98dd",
+    "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2730/audit-fail-reason.json",
+    "cycle": 2730
+  },
   "created_at": "2026-11-23T02:07:28Z",
   "files": [
     "go/cmd/evolve/spike_advisor_live_test.go",

@@ -29,7 +29,15 @@
   "last_failure_rung": "R3",
   "origin": "console",
   "priority_class": "correctness",
+  "protected_files": [
+    "go/internal/core/resume_execution.go"
+  ],
   "retry_plan": "fresh-deep-plan",
+  "route": "console-manual",
+  "routed_at": "2026-11-30T07:09:12Z",
+  "routed_by": "loop",
+  "routed_cycle": 2733,
+  "routed_reason": "lane triage (cycle 2733) dropped: protected-surface: go/internal/core/resume_execution.go",
   "source": "console 2026-11-23: accepted risk of item build-floor-finding-in-a-tdd-file-routes-to-tdd (design section 7)",
   "summary": "The fix for build-floor-finding-in-a-tdd-file-routes-to-tdd reroutes a test-audit finding in this cycle's acs/cycle<N> package to TDD at the first rejection, but only in the fresh correction loop (cyclerun_correction.go). The resume path (resume.go:438-474) has no reroute, so a resumed Build that meets the same finding still gives the Builder a correction it may not apply, and the cycle fails as cycles 2599 and 2606 did.",
   "title": "A resumed Build reroutes a TDD-owned floor finding to TDD, as a fresh Build does",
