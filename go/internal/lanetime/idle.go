@@ -6,6 +6,8 @@ const (
 	unknownCause = "unknown"
 )
 
+var excusedIdleCauses = map[string]bool{"supply_empty": true, "family_held": true}
+
 var idleCodes = map[string]bool{"LOOP_ORCH_POOL_IDLE": true, "LOOP_ORCH_POOL_UNDERFILLED": true}
 
 func IdleUse(samples []Sample, from, to time.Time) map[string]float64 {
@@ -22,4 +24,14 @@ func IdleUse(samples []Sample, from, to time.Time) map[string]float64 {
 		}
 	}
 	return out
+}
+
+func excusedIdleSlotHours(samples []Sample, from, to time.Time) float64 {
+	var total float64
+	for cause, hours := range IdleUse(samples, from, to) {
+		if excusedIdleCauses[cause] {
+			total += hours
+		}
+	}
+	return total
 }
