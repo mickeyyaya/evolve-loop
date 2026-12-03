@@ -94,17 +94,13 @@ func (p *mainCIPoll) open(red core.MainCIRed, signals *signalcenter.Center, warn
 
 func (p *mainCIPoll) closeOnGreen(sha string, now time.Time, signals *signalcenter.Center, warn io.Writer) {
 	evolveDir := filepath.Join(p.projectRoot, ".evolve")
-	stop, holds := selfheal.ReadStop(evolveDir, warn)
-	if !holds {
-		return
-	}
 	mover := inboxmover.Options{ProjectRoot: p.projectRoot, Stderr: warn, Signals: signals}
 	release := selfheal.StopRelease{
 		EvolveDir: evolveDir, Now: now, Emit: signals.Emit,
 		Event:   signalcenter.Event{Origin: "mainCIPoll.closeOnGreen"},
 		Consume: func(id string) error { return inboxmover.ConsumeFixItem(mover, id, inboxmover.PromoteOpts{}) },
 	}
-	if err := release.Keys(core.StopCIKeys(stop), "origin/main CI green at "+sha); err != nil {
+	if err := release.OnMainGreen(sha); err != nil {
 		fmt.Fprintf(warn, "[loop] WARN: main CI poll: release the stop: %v\n", err)
 	}
 }

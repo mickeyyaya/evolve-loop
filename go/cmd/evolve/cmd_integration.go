@@ -39,6 +39,7 @@ type integrationEnv struct {
 	Settle func(ctx context.Context) error
 	Emit   stopEmit
 	KeyRun stopKeyRun
+	MainCI mainCIReader
 }
 
 type integrationVerb func(env integrationEnv, args []string, stdout, stderr io.Writer) int
@@ -83,6 +84,7 @@ func productionIntegrationEnv(root string, now time.Time) integrationEnv {
 		Settle:         pauseFor(registrationWait),
 		Emit:           emitIntegrationSignal,
 		KeyRun:         attributedKeyRun(baseattr.GoTestRunner(ipcenv.GoTestEnv())),
+		MainCI:         mainCIRedForSHA,
 	}
 }
 
