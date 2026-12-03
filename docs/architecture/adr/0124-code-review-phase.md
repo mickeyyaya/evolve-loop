@@ -14,7 +14,7 @@
   - The Review Plan covers the dimensions the expectations mark required.
   - Divergence excludes review rounds after an audit-repair re-entry.
 - **Amended by:** [ADR-0126](0126-every-iterative-loop-converges-or-escalates.md) (Proposed, 2026-10-07).
-  - The landing-2 loop calls the convergence policy with `max_fix_rounds` 3, equal to `max_rounds` 4, so the budget is unchanged.
+  - The landing-2 loop calls the convergence policy with `max_fix_rounds` 3, equal to four reviews. That is three fix rounds and the first review, so the budget is unchanged. The policy key `max_rounds` of `workflow.findings_repair.code-review` counts fix rounds, not reviews. It defaults to the resolved `max_fix_rounds`.
   - A row the policy DEFERS at rung 2 (MEDIUM/LOW, with a filed follow-up) no longer counts as strict OPEN in §6.2.
   - Accept-with-limits rows go to the audit's adjudication, as DISPUTED rows do.
 - **Amends:**
