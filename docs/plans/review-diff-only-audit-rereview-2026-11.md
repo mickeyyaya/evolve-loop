@@ -219,3 +219,7 @@ T12 and T12b are regression guards. The other tests are red before the build.
 
 - **Q1 (answered):** the audit rounds use a separate round-disposition file with the shape of the defect-ledger entry and the same `Resolver`. DEFERRED counts as open (D4). The builder reads the exports first.
 - **Q2:** which existing writer files the follow-up of D9: the inbox writer or the ADR-0158 hand-off path? The builder lists both exports and picks the one that deduplicates.
+
+## 13. Addendum 2026-11-29
+
+The falsification run of section 11 has a design: [review-finding-verifier-vote-2026-11](review-finding-verifier-vote-2026-11.md). Its vote outcome sets `Falsification`, so a refuted late HIGH can be filed.
