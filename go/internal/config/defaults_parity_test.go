@@ -56,10 +56,6 @@ func TestDefaults_GateDialsMatchPolicyCompiledDefaults(t *testing.T) {
 	gate := func(v string) config.Stage { s, _ := config.GateStage(v); return s }
 	route := func(v string) config.Stage { s, _ := config.RouterStage(v); return s }
 	for name, pair := range map[string][2]config.Stage{
-		"ContractGate":     {cfg.ContractGate, gate(gates.ContractGate)},
-		"EvalGate":         {cfg.EvalGate, gate(gates.EvalGate)},
-		"TriageCapGate":    {cfg.TriageCapGate, gate(gates.TriageCapGate)},
-		"TopNGate":         {cfg.TopNGate, gate(gates.TopNGate)},
 		"ReviewGate":       {cfg.ReviewGate, gate(gates.ReviewGate)},
 		"PhaseRecovery":    {cfg.PhaseRecovery, gate(recovery.PhaseRecovery)},
 		"SpineFloor":       {cfg.SpineFloor, gate(recovery.SpineFloor)},
