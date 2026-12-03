@@ -1,0 +1,65 @@
+package signalcenter
+
+import (
+	"strconv"
+	"time"
+)
+
+type LockOutcome string
+
+const (
+	LockAcquired     LockOutcome = "acquired"
+	LockAbandoned    LockOutcome = "abandoned"
+	LockUnserialized LockOutcome = "unserialized"
+)
+
+func (o LockOutcome) Severity() Severity {
+	if o == LockAcquired {
+		return SeverityInfo
+	}
+	return SeverityWarn
+}
+
+type LockQueue struct {
+	Position int
+	QueueLen int
+}
+
+type LockWait struct {
+	Cycle   int
+	RunID   string
+	Phase   string
+	Origin  string
+	Source  string
+	Gate    string
+	Waited  time.Duration
+	Outcome LockOutcome
+	Queue   *LockQueue
+	Tokens  int
+}
+
+func (w LockWait) Event() Event {
+	return Event{
+		Cycle: w.Cycle, RunID: w.RunID, Phase: w.Phase, Module: ModuleHost, Origin: w.Origin, Kind: KindLoopWarning,
+		Code: CodeHostVerifyLockWait, Severity: w.Outcome.Severity(),
+		Reason: w.Source + " waited " + w.Waited.Round(time.Millisecond).String() + " at the host verification lock: " + string(w.Outcome),
+		Fields: w.fields(),
+	}
+}
+
+func (w LockWait) fields() map[string]string {
+	fields := map[string]string{
+		"source": w.Source, "wait_ms": strconv.FormatInt(w.Waited.Milliseconds(), 10), "outcome": string(w.Outcome),
+	}
+	if w.Queue != nil {
+		fields["position"] = strconv.Itoa(w.Queue.Position)
+		fields["queue_len"] = strconv.Itoa(w.Queue.QueueLen)
+	}
+	if w.Gate != "" {
+		fields["gate"] = w.Gate
+	}
+	if w.Tokens > 0 {
+		fields["tokens"] = strconv.Itoa(w.Tokens)
+	}
+	return fields
+}

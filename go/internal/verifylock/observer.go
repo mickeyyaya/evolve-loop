@@ -13,6 +13,8 @@ import (
 
 var now = time.Now
 
+const observerOrigin = "verifylock.Observer"
+
 type Observer struct {
 	Signals       *signalcenter.Center
 	Cycle         int
@@ -64,24 +66,25 @@ func (o Observer) heldEvent(held time.Duration) signalcenter.Event {
 }
 
 func (o Observer) waitEvent(waited time.Duration, entry Standing, err error) signalcenter.Event {
-	outcome, severity := "acquired", signalcenter.SeverityInfo
+	return signalcenter.LockWait{
+		Cycle: o.Cycle, RunID: o.RunID, Origin: observerOrigin, Source: o.Source, Waited: waited, Outcome: lockOutcome(err),
+		Queue: &signalcenter.LockQueue{Position: entry.Position, QueueLen: entry.QueueLen}, Tokens: o.Tokens,
+	}.Event()
+}
+
+func lockOutcome(err error) signalcenter.LockOutcome {
 	switch {
 	case errors.Is(err, ErrAbandoned):
-		outcome, severity = "abandoned", signalcenter.SeverityWarn
+		return signalcenter.LockAbandoned
 	case err != nil:
-		outcome, severity = "unserialized", signalcenter.SeverityWarn
+		return signalcenter.LockUnserialized
 	}
-	return o.event(signalcenter.CodeHostVerifyLockWait, severity,
-		o.Source+" waited "+waited.Round(time.Millisecond).String()+" at the host verification lock: "+outcome,
-		map[string]string{
-			"source": o.Source, "wait_ms": strconv.FormatInt(waited.Milliseconds(), 10), "outcome": outcome,
-			"position": strconv.Itoa(entry.Position), "queue_len": strconv.Itoa(entry.QueueLen),
-		})
+	return signalcenter.LockAcquired
 }
 
 func (o Observer) event(code signalcenter.Code, severity signalcenter.Severity, reason string, fields map[string]string) signalcenter.Event {
 	return signalcenter.Event{
-		Cycle: o.Cycle, RunID: o.RunID, Module: signalcenter.ModuleHost, Origin: "verifylock.Observer",
+		Cycle: o.Cycle, RunID: o.RunID, Module: signalcenter.ModuleHost, Origin: observerOrigin,
 		Kind: signalcenter.KindLoopWarning, Code: code, Severity: severity, Reason: reason, Fields: o.withTokens(fields),
 	}
 }

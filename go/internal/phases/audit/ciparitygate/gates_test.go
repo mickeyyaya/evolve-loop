@@ -169,6 +169,13 @@ func TestSignals_NullObjectLiveAccessorAndStreamGolden(t *testing.T) {
 	}
 	var got []string
 	for _, e := range *events {
+		if e.Code == signalcenter.CodeHostVerifyLockWait {
+			if e.Module != signalcenter.ModuleHost || e.Kind != signalcenter.KindLoopWarning || e.Phase != string(cyclestate.PhaseAudit) || e.Cycle != 5 || e.Fields["outcome"] != "unserialized" {
+				t.Errorf("lock wait stamp: %+v", e)
+			}
+			got = append(got, streamLine(e))
+			continue
+		}
 		if e.Module != signalcenter.ModuleAudit || e.Kind != signalcenter.KindAuditWarning || e.Severity != signalcenter.SeverityWarn ||
 			e.Origin != "Gates.IntegrationTier" || e.Phase != string(cyclestate.PhaseAudit) || e.Cycle != 5 || e.Fields["gate"] != "integration_tier" {
 			t.Errorf("event stamp: %+v", e)
