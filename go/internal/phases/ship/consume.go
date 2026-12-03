@@ -80,6 +80,8 @@ func consumeCommittedItems(ctx context.Context, opts *Options, res *RunResult, d
 const (
 	inboxRel    = ".evolve/inbox"
 	consumedRel = inboxRel + "/consumed"
+
+	consumedViaShip = "ship"
 )
 
 func consumptionPair(name string) (src, dst string) {
@@ -211,7 +213,7 @@ func (c *itemConsumer) stage(id string) (consumedMove, moveOutcome) {
 	}
 	doc[inboxbatch.ConsumedField] = map[string]any{
 		"at":    c.consumedAt(),
-		"via":   "ship",
+		"via":   consumedViaShip,
 		"cycle": c.cid,
 	}
 	m := consumedMove{id: id, src: src, raw: raw}
