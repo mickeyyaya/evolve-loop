@@ -384,3 +384,121 @@ The limits of record are in the spec: [agent-messaging.md](../architecture/agent
 | M8 live wave check | not started | none | none |
 
 Four components are left: M5, M6, M7 and M8. M5 to M7 have open inbox items. M8 has no inbox item at all, although §16 names one. A follow-up draft exists: `agent-messaging-m8-live-wave-check`. No code of `internal/core` or the sandbox adapter references `agentmsg` yet, so nothing is wired into a cycle.
+
+## 17. Addendum 2026-11-29: the design of M5, the deliverers
+
+This addendum adds to sections 10 and 11. It does not change an earlier decision. Inbox item: `agent-messaging-m5-deliverers`. Triage marked the item design-first, because M5 has four deliverers and some have no seam yet. This section gives the seams, the slices and the red tests.
+
+### 17.1 Facts (checked on origin/main at `ade365123`)
+
+| Id | Fact | Evidence |
+|---|---|---|
+| F17.1 | `delivery.Frame`, `delivery.Section` and the `Deliverer` port exist. `Section.Deliver` collects frames in memory. Nothing calls them outside their tests. | `go/internal/agentmsg/delivery/delivery.go:19`, `:23`, `:49`, `:53` |
+| F17.2 | The name `cycleContextBoundary` does not exist in code. The boundary is `promptboundary.Boundary`, and `BaseCycleContext` writes it. | `go/internal/phases/runner/runner.go:250` |
+| F17.3 | Six phases call `BaseCycleContext` from their own `ComposePrompt`. The runner calls `ComposePrompt` once, and it then appends the log digest after the whole prompt. | `go/internal/phases/audit/audit.go:72`; `go/internal/phases/runner/preparation.go:91`; `go/internal/phases/runner/logdigest.go:10` |
+| F17.4 | The verbs of `evolve msg` are `send`, `wait` and `reply`. No `read` verb exists, although the spec names it. `wait` prints the mailbox. | `go/cmd/evolve/cmd_msg.go:33`, `:130`, `:381` |
+| F17.5 | The mailbox is the file `messages.ndjson` in the box directory of the dispatch. `msgReadMailbox` reads it. The caller comes from `EVOLVE_DISPATCH_ID` and `EVOLVE_MSG_TOKEN`. | `go/cmd/evolve/cmd_msg.go:42`, `:99`, `:361`; `go/internal/ipcenv/ipcenv.go:26` |
+| F17.6 | The Claude cell reads only project settings. The project file already holds a `PostToolUse` hook for `Edit\|Write`, so this file fires its hooks in every Claude session of the project. This includes a session outside a cycle. | `go/internal/bridge/manifests/claude-tmux.json:96`; `.claude/settings.json:46` |
+| F17.7 | A nudge that carries no message text has two routes today. The wait loop sends keys to the pane. The bridge inbox appends a `nudge` envelope that the wait loop drains. | `go/internal/bridge/driver_tmux_wait_disposition.go:99`; `go/internal/bridge/inbox/inbox.go:12`; `go/internal/bridge/inbox/writer.go:14`; `go/internal/bridge/driver_tmux_wait.go:31` |
+| F17.8 | `Service.Read` returns the mailbox from a cursor, and `Service.Ack` clears it. Both need a credential. | `go/internal/agentmsg/broker/service.go:208`, `:280` |
+| F17.9 | Outside practice: stable content goes first and volatile content goes last, because a cache matches an exact prefix. A study of agent tasks found the best result with dynamic content at the end. [Cloudflare, accessed 2026-11-29](https://developers.cloudflare.com/workers-ai/features/prompt-caching); [arXiv 2601.06007, January 2026](https://arxiv.org/pdf/2601.06007). | external |
+| F17.10 | Outside practice: the public sources disagree on what exit code 2 does for a `PostToolUse` hook and for `asyncRewake`. The official page is [code.claude.com/docs/en/hooks.md, accessed 2026-11-29](https://code.claude.com/docs/en/hooks.md). One third-party guide says a hook can return `additionalContext` as JSON. | external; synthesis |
+
+*Implication of F17.2 and F17.3:* the runner is the one place that sees the finished prompt. A section appended there lands after the boundary for all six phases, with no edit to a phase file.
+
+*Implication of F17.4:* the fixed text of the agy nudge in the spec ("run evolve msg read") names a verb that does not exist. The text must say `evolve msg wait`.
+*Implication of F17.6:* each hook verb must do nothing and exit 0 when the dispatch id or the token is absent.
+
+*Implication of F17.10:* the rewake rung depends on a behavior that this plan cannot prove from the public text. A probe on the installed Claude version must settle it before M5b merges (Q6).
+
+### 17.2 Candidate designs
+
+| Force (1 to 5, 5 is best) | A: four slices, each with an injected port, unwired | B: one pull request for all four deliverers | C: the runner reads the mailbox in `BaseCycleContext` |
+|---|---|---|---|
+| Cache safety (the section sits after the boundary) | 5 | 4 | 3 |
+| Blast radius on protected files | 5 | 2 | 1 |
+| Testability with fakes and no sleeps | 5 | 3 | 2 |
+| Reviewability | 5 | 1 | 3 |
+| Safe while unwired (the nil port changes nothing) | 5 | 3 | 1 |
+| **Total (max 25)** | **25** | **13** | **10** |
+
+- **A** gives the runner a port. M7 later gives the port a source. A fake source proves the code now.
+- **B** puts a protected file, a hook file, a bridge change and an audit change in one review. A defect in one blocks the other three.
+- **C** puts the section inside the compose step of six phases. It reads the file system in a pure function, and it cannot stay unwired.
+
+**Decision D16: pick A.** Because the runner is the only seam that sees the finished prompt (F17.3), and the slices share only `delivery`, which exists (F17.1). *Consequence:* four pull requests instead of one. *We change this if* the runner port needs a second consumer, and then the port moves to `core`.
+
+### 17.3 The slices
+
+Each slice ships unwired and at 100% coverage on its new and changed functions. The order is M5a, then M5b, M5c and M5d. M5b to M5d do not depend on each other.
+
+**M5a, the runner section.** The console builds it, because `runner.go` is in the protected fence (the item notes).
+
+- Add a port in `go/internal/phases/runner`: `MessageSource` with one method, `Messages(ctx, req core.PhaseRequest) (identity.Principal, []envelope.Envelope, error)`. Add the field `Messages MessageSource` to `Options`. A nil value gives the exact old prompt.
+- Add `withMessages(prompt, req, source)` beside `withLogDigest`. Call it at `preparation.go:91`. It builds a `delivery.Section`, calls `Deliver`, and appends `Text()`.
+- Name the boundary `promptboundary.Boundary` in the plan and the spec. Replace `cycleContextBoundary` in §10, §11 and the spec §8 row 1 when the slice lands.
+- A source error fails the phase before dispatch with the error text. It never drops a message in silence (rule 12).
+
+| Red test | Acceptance |
+|---|---|
+| `TestRunner_PutsTheMessagesAfterTheCycleContextBoundary` | With a fake source of two messages, the prompt holds the frame after `promptboundary.Boundary`. |
+| `TestRunner_NilMessageSourceLeavesThePromptUnchanged` | A nil port gives a prompt equal to the one of the old code. |
+| `TestRunner_MessagesKeepTheStaticPrefix` | `promptboundary.StaticPrefix` of the prompt equals the prefix of the same prompt with no messages. |
+| `TestRunner_AMessageSourceErrorFailsThePhaseBeforeDispatch` | The phase fails, and the bridge gets no call. |
+
+**M5b, the Claude hooks.** Add two verbs under `evolve msg`, in the `verbs` map at `cmd_msg.go:130`: `hook post-tool-use` and `hook rewake`.
+
+- Both verbs exit 0 with no output when `EVOLVE_DISPATCH_ID` or `EVOLVE_MSG_TOKEN` is absent (F17.6).
+- `post-tool-use` reads the mailbox with `msgReadMailbox`. It skips ids that it printed before. It prints one JSON object whose `hookSpecificOutput.additionalContext` holds `delivery.Frame`. It prints nothing when no new message exists.
+- `rewake` arms the kernel wake on the box directory with `msgOpenWaker` and `msgBlock` (`cmd_msg.go:307`, `:321`). It prints the frame to stderr and exits 2 when a new message arrives. No timer, no poll.
+- The set of printed ids lives in a file under the own outbox directory of the dispatch. Q7 asks if the outbox watcher ignores that file name.
+- Add the two hook entries to `.claude/settings.json`. Add a wiring test beside `TestHookWiring_EveryGuardHookFailsClosed` (`go/internal/cli/guardcmd/hook_wiring_test.go:22`).
+- The hook verbs have their own exit table, because exit 2 means a wake here and an I/O error in the `send` table (`cmd_msg.go:33`). Write the table in the usage text.
+
+| Red test | Acceptance |
+|---|---|
+| `TestHookPostToolUse_PrintsAdditionalContext` | A mailbox of one message gives JSON with the frame in `additionalContext`. A second run prints nothing. |
+| `TestHookPostToolUse_IsInertWithoutTheTokenOrTheDispatch` | Both variables absent give exit 0 and empty output. |
+| `TestHookRewake_ExitsTwoWithTheFrame` | A fake waker fires after the arm. The verb prints the frame and exits 2. |
+| `TestHookRewake_BlocksOnTheWakerAndNeverSleeps` | The fake waker records one `Wait`. The no-poll guard stays green. |
+| `TestHookWiring_MessageHooksAreRegistered` | `.claude/settings.json` holds both entries, and neither blocks on failure. |
+
+**M5c, the agy nudge.** Add `delivery.NudgeText(count int) string` and a small adapter `delivery.Nudger` that implements `Deliverer`. The adapter calls `inbox.Append` with `KindNudge` and the fixed text (`writer.go:14`). The text is "N messages wait: run evolve msg wait". It holds no message text (spec §8).
+
+| Red test | Acceptance |
+|---|---|
+| `TestAgyNudge_IsFixedTextWithTheCount` | For 3 messages whose bodies are hostile, the envelope body equals the fixed text with 3, and no body byte appears. |
+| `TestAgyNudge_NamesAVerbThatExists` | The verb in the text is a key of the `verbs` map of `evolve msg`. |
+| `TestAgyNudge_ZeroMessagesAppendsNothing` | Count 0 writes no envelope. |
+
+**M5d, the audit evidence.** The audit runner writes the `evidence` messages to the file `msg-evidence.md` in the workspace, quoted and escaped by `delivery.Frame`. The audit prompt names the path and holds no evidence text (OD1). The build record has no definition on origin/main (Q8), so this slice stays last.
+
+| Red test | Acceptance |
+|---|---|
+| `TestAuditRunner_AttachesEvidenceToTheBuildRecord` | An `evidence` message from build gives a `msg-evidence.md` that holds it. |
+| `TestAuditRunner_ANoteFromBuildIsNeverAttached` | A `note` message gives no file entry. |
+| `TestAuditRunner_TheInstructionContextHoldsNoEvidenceText` | The prompt holds the path and none of the evidence bytes. |
+
+### 17.4 Verification of the slice set
+
+- **Static:** each slice runs `go test -count=1 -race` on its package, the apicover check and the no-poll guard. Each new package function reaches 100%.
+- **Authentic:** each red test fails first on its named assertion, with the output kept in the scratchpad. A mutant that moves the section before the boundary must fail `TestRunner_MessagesKeepTheStaticPrefix`.
+- **Wiring proof:** none in M5. M7 owns the proof that a real `RunCycle` feeds the port.
+
+### 17.5 Risks and limits
+
+- The hooks fire for every Claude session of the project. The inert check is the only guard, so its test is mandatory.
+- A hook prints message text to the model. The frame escapes it and states that it has no authority (spec §8), and the text stays untrusted.
+- M5 cannot prove the live behavior of `asyncRewake`. M8 proves it in a real wave.
+
+### 17.6 Open questions
+
+| # | Question | Recommendation |
+|---|---|---|
+| Q6 | Does `asyncRewake` with exit 2 wake an idle Claude on the installed version (F17.10)? | Run one probe pane before M5b merges. If it fails, ship `post-tool-use` only, and the idle Claude uses `evolve msg wait`. |
+| Q7 | Does the outbox watcher ignore a hook state file in the outbox directory? | The first red test of M5b pins it. If the watcher reads it, use a dot-prefixed name that the watcher skips. |
+| Q8 | What is "the build record" in the spec §8 last row? No type of that name exists on origin/main. | Use the workspace file `msg-evidence.md` of M5d. The operator confirms the name at the M5d review. |
+
+### 17.7 Status
+
+M5a to M5d are designed and not started. The item `agent-messaging-m5-deliverers` stays open, and the slices are its children. The builder files one item for each slice, and the console builds M5a.
