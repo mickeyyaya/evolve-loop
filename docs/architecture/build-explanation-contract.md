@@ -249,6 +249,17 @@ change the retry verdict. A resumed landing never verifies again; its intent car
   later change routes to Build, whose re-authored seal replaces it. Otherwise
   the rebase invalidates the old snapshot and requires Build to regenerate the
   explanation before Audit.
+- **Addendum, 2026-11-29 (proposed, not built).**
+  - After a rebase that is not identical, the marker holds the new base. The
+    snapshot keeps the old base until Build seals again. This state is legal.
+    A refresh that finds it must not abort the cycle.
+  - `readResultSnapshot` returns `ErrAwaitingSeal` when only the view base
+    differs. `RefreshResult` maps that error to `requiresBuild`. The next phase
+    is then Build, and the round is free.
+  - A mismatch of any other identity field still aborts. Its message names the
+    field.
+  - The code `ORCHESTRATOR_EXPLANATION_RESEAL_ROUTED` counts each such route.
+  - Source: [plan](../plans/explanation-refresh-after-rebase-2026-11.md), cycle 2700.
 - Resume reconciles the checkpoint with the exact host activation and cannot
   downgrade a sealed contract through mutable cycle state.
 - Continuation adoption archives unpublished ancestor cycle records under
