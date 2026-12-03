@@ -352,7 +352,7 @@ Wave 194 ran on 2026-11-28 and 2026-11-29. The causes below are hypotheses. The 
 The wave 194 values below are console captures, and the repository does not hold them. The plan gives the source of each one (sections 2.1, 2.3 and 8). The wave 194 retrospective record (to be written under `docs/incidents/`) holds the evidence.
 
 1. **Trigger.** Check-in step A4 read "verify-single-flight-unavailable: 53 event(s) in 14 cycle(s); SHARED FAULT". The brake held, so the trigger `brake` fires.
-2. **The share.** `evolve wave latency --wave 194 --json` gives 34 cycles. 14 of 34 cycles is 41%, above `incident.retro.share_trigger`, so the trigger `share` fires. Check-in step A2 read "ships 19 of 40", so the retrospective must name its denominator.
+2. **The share.** `evolve wave latency --wave 194 --json` gives 34 cycles. 10 of these 34 cycles have the A4 event, 29%. That is above `incident.retro.share_trigger`, so the trigger `share` fires. The other 4 cycles of the A4 count are resumed cycles of earlier waves, with events from before the wave. Check-in step A2 read "ships 19 of 40", so the retrospective must name its numerator and its denominator.
 3. **Capture.** Some wave 194 sources are `pointer` entries with no kept content (plan F2.5). The state `timeline-frozen` waits until each pointer has its content kept under its sha256 (ADR-0175 decision 3).
 
 | Id | Proposed cause | The proof that confirms it | Status |
