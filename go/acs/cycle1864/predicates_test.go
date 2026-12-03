@@ -169,14 +169,14 @@ func TestC1864_004_NoFunctionReturnsAnAlwaysNilError(t *testing.T) {
 }
 
 func TestC1864_005_AlwaysNilDetectorFlagsAnInvariantNilError(t *testing.T) {
-	src := "package p\nfunc bad() (int, error) { return 1, nil }\nfunc good() (int, error) { if true { return 0, nil }; return 0, io.EOF }\nfunc noerr() int { return 1 }\n"
-	f, err := parser.ParseFile(token.NewFileSet(), "p.go", src, 0)
+	src := "package p\nfunc bad() (int, error) { return 1, nil }\nfunc good() (int, error) { if true { return 0, nil }; return 0, io.EOF }\nfunc noerr() int { return 1 }\nfunc withLit() (int, error) { _ = func() error { return io.EOF }; return 0, nil }\nfunc noReturn() error { panic(1) }\nfunc ptr() *int { return nil }\nfunc anyNil() any { return nil }\nfunc named() (err error) { return nil }\nfunc viaVar() (int, error) { e := io.EOF; return 0, e }\n"
+	f, err := parser.ParseFile(token.NewFileSet(), "fixture", src, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := alwaysNilErrorFuncs(map[string]*ast.File{"p.go": f})
-	if len(got) != 1 || got[0] != "p.go:bad" {
-		t.Errorf("detector flagged %v, want exactly [p.go:bad]", got)
+	got := alwaysNilErrorFuncs(map[string]*ast.File{"fixture": f})
+	if len(got) != 2 || got[0] != "fixture:bad" || got[1] != "fixture:withLit" {
+		t.Errorf("detector flagged %v, want exactly [fixture:bad fixture:withLit]", got)
 	}
 }
 
