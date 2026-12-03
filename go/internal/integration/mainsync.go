@@ -68,3 +68,5 @@ func (LocalSync) Unheld(rec DeliverableRecord, err error) error {
 }
 
 func (LocalSync) Base() string { return localBaseName }
+
+func (LocalSync) landsByContent() {}

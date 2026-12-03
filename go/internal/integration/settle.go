@@ -94,7 +94,7 @@ func (t Train) landedOnMain(ctx context.Context, rec DeliverableRecord) (bool, e
 	if err != nil || moved != nil {
 		return false, err
 	}
-	return t.Composer.Repo.CheckLanded(ctx, rec, refMain)
+	return t.landedOn(ctx, rec, refMain)
 }
 
 func removeRecord(root string, rec DeliverableRecord) error {
