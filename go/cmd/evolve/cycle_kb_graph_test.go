@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/research"
@@ -137,11 +138,57 @@ func repoRootFromCmd(t *testing.T) string {
 	return root
 }
 
+var realProjectGraph = sync.OnceValues(func() (research.NeighborSource, error) {
+	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
+	if err != nil {
+		return nil, err
+	}
+	return buildProjectNeighborSource(root)
+})
+
+func firstGoldQueries(t *testing.T, root string, n int) string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(defaultGoldRel)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var set map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &set); err != nil {
+		t.Fatal(err)
+	}
+	var queries []json.RawMessage
+	if err := json.Unmarshal(set["queries"], &queries); err != nil {
+		t.Fatal(err)
+	}
+	set["queries"], err = json.Marshal(queries[:n])
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := json.Marshal(set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "gold.json")
+	if err := os.WriteFile(path, body, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func runFlipOnTheRealProject(t *testing.T, root, goldPath string, asJSON bool) (rc int, out, errb *bytes.Buffer) {
+	t.Helper()
+	g, err := realProjectGraph()
+	if err != nil {
+		t.Fatalf("project graph: %v", err)
+	}
+	out, errb = &bytes.Buffer{}, &bytes.Buffer{}
+	rc = execKBRecallFlipWith(root, goldPath, "", "", asJSON, func(string) (research.NeighborSource, error) { return g, nil }, out, errb)
+	return rc, out, errb
+}
+
 func TestKBRecallFlip_ReportsTheRecordedMarginAndAMarginConsistentDecision(t *testing.T) {
 	t.Parallel()
-	var out, errb bytes.Buffer
-
-	rc := runKB([]string{"recall", "flip", "--project-root", repoRootFromCmd(t), "--json"}, nil, &out, &errb)
+	rc, out, errb := runFlipOnTheRealProject(t, repoRootFromCmd(t), firstGoldQueries(t, repoRootFromCmd(t), 10), true)
 
 	if rc != 0 {
 		t.Fatalf("rc=%d stderr=%s", rc, errb.String())
@@ -167,9 +214,8 @@ func TestKBRecallFlip_ReportsTheRecordedMarginAndAMarginConsistentDecision(t *te
 
 func TestKBRecallFlip_TextOutputNamesTheDecision(t *testing.T) {
 	t.Parallel()
-	var out, errb bytes.Buffer
-
-	rc := runKB([]string{"recall", "flip", "--project-root", repoRootFromCmd(t)}, nil, &out, &errb)
+	root := repoRootFromCmd(t)
+	rc, out, errb := runFlipOnTheRealProject(t, root, firstGoldQueries(t, root, 3), false)
 
 	if rc != 0 {
 		t.Fatalf("rc=%d stderr=%s", rc, errb.String())

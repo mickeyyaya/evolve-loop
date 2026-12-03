@@ -38,10 +38,10 @@ func TestLegacyAdvisorDispatch_MatchesTheGolden(t *testing.T) {
 	for _, v := range cliroutetest.Variants() {
 		env := mapToEnv(v.EnvFor())
 		root := v.ProjectRoot(t, nil)
-		pol := v.Policy(t, root)
+		router := routerOverEvolveDir(t, filepath.Dir(profileDir), v.Policy(t, root))
 		for _, bench := range advisorBenchSets {
 			for _, d := range advisorDecisions {
-				cli, model, ok := legacyAdvisorDispatch(t, filepath.Dir(profileDir), root, pol, d.dt, bench.families, env)
+				cli, model, ok := legacyAdvisorDispatch(t, router, root, d.dt, bench.families, env)
 				records = append(records, cliroutetest.Record{
 					Resolver: "advisor", Variant: v.Name + "/" + bench.name, Agent: "router", Phase: d.name,
 					Candidates: []string{cli}, Model: model, Healthy: &ok,

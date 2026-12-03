@@ -46,9 +46,9 @@ func mapToEnv(m map[string]string) []string {
 	return out
 }
 
-func legacyAdvisorDispatch(t *testing.T, evolveDir, root string, pol policy.Policy, dt routerDecisionType, benched map[string]bool, env []string) (string, string, bool) {
+func legacyAdvisorDispatch(t *testing.T, router *cliroute.Router, root string, dt routerDecisionType, benched map[string]bool, env []string) (string, string, bool) {
 	t.Helper()
-	rd, err := resolveRouterDispatchHealthyWithEnv(routerOverEvolveDir(t, evolveDir, pol), root, dt, benched, env)
+	rd, err := resolveRouterDispatchHealthyWithEnv(router, root, dt, benched, env)
 	if err != nil {
 		t.Fatalf("resolveRouterDispatchHealthyWithEnv: %v", err)
 	}

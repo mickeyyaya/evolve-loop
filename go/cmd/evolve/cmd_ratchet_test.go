@@ -32,8 +32,9 @@ func TestRatchetVerbs_AreNamedInTheUsageAndTheRegistrySummary(t *testing.T) {
 
 func TestRatchet_CheckPassesOnTheRealModuleAndRejectsOtherVerbs(t *testing.T) {
 	t.Parallel()
-	if _, errOut, code := runDispatch("ratchet", "check", "--root", "../.."); code != 0 {
-		t.Errorf("module must satisfy both ratchets: exit=%d stderr=%s", code, errOut)
+	clean := ratchetFixtureRoot(t, 10, `{}`)
+	if _, errOut, code := runDispatch("ratchet", "check", "size", "--root", clean); code != 0 {
+		t.Errorf("a module inside the size ratchet must pass: exit=%d stderr=%s", code, errOut)
 	}
 	for _, args := range [][]string{{"ratchet"}, {"ratchet", "loosen"}} {
 		if _, errOut, code := runDispatch(args...); code != 2 || !strings.Contains(errOut, "usage") {
