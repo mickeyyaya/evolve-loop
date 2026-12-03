@@ -8,8 +8,12 @@ func HasToolUse(cli string) bool {
 }
 
 func LacksToolUse(cli string) bool {
+	return LacksCapability(cli, CapabilityTools)
+}
+
+func LacksCapability(cli, capability string) bool {
 	m, err := LoadManifest(cli)
-	return err == nil && !m.HasCapability(CapabilityTools)
+	return err == nil && !m.HasCapability(capability)
 }
 
 func InstructionFile(cli string) (string, error) {

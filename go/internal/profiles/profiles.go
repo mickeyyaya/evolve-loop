@@ -21,6 +21,7 @@ type Profile struct {
 	CLIPinned          bool               `json:"cli_pinned,omitempty"`
 	CLIFallback        []string           `json:"cli_fallback,omitempty"`
 	CLIFallbackOnExit  []int              `json:"cli_fallback_on_exit,omitempty"`
+	Needs              []string           `json:"needs,omitempty"`
 	ModelTierDefault   string             `json:"model_tier_default"`
 	ModelTierEnvelope  *ModelTierEnvelope `json:"model_tier_envelope,omitempty"`
 	ModelTierOverrides map[string]string  `json:"model_tier_overrides,omitempty"`

@@ -52,7 +52,7 @@ func (v resolver) legacyDispatch(req Request) (Decision, error) {
 		plan = v.legacyUnlocked(req, prof, plan)
 	}
 	rule := legacyRule(req, plan, pin)
-	toolPlan, notes, err := v.requireToolUse(req, rule, plan)
+	toolPlan, notes, err := v.requireNeeds(req, prof, rule, plan)
 	if err != nil {
 		return Decision{}, refused(req.Agent, err)
 	}

@@ -97,6 +97,7 @@ func routingHost(logw io.Writer, now func() time.Time) cliroute.Host {
 		},
 		Logf:       logf,
 		Toolless:   gobridge.LacksToolUse,
+		Lacks:      gobridge.LacksCapability,
 		CloudHosts: gobridge.CloudRemoteHosts,
 		WeekUsed:   projectWeekUsed(now),
 		LaneTimes:  projectLaneTimes,
