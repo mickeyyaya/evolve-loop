@@ -23,4 +23,5 @@
 ./internal/proctree
 ./internal/reportdoc
 ./internal/term
+./internal/term/termtest
 ./internal/testhost

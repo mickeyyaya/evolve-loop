@@ -16,6 +16,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phasespec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
+	"github.com/mickeyyaya/evolve-loop/go/internal/term"
 )
 
 const (
@@ -73,10 +74,8 @@ func stdinCarriesRequest(stdin io.Reader) (bool, error) {
 	if stdin == nil {
 		return false, nil
 	}
-	if f, ok := stdin.(*os.File); ok {
-		if info, err := f.Stat(); err == nil && info.Mode()&os.ModeCharDevice != 0 {
-			return false, nil
-		}
+	if term.IsTerminal(stdin) {
+		return false, nil
 	}
 	body, err := io.ReadAll(stdin)
 	if err != nil {

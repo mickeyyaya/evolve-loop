@@ -18,6 +18,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phases/registry"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
+	"github.com/mickeyyaya/evolve-loop/go/internal/term/termtest"
 )
 
 type errWriter struct{}
@@ -288,12 +289,13 @@ func TestStdinCarriesRequest(t *testing.T) {
 		t.Cleanup(func() { _ = f.Close() })
 		return f
 	}
+	_, terminal := termtest.OpenPTY(t)
 	cases := []struct {
 		name  string
 		stdin func() io.Reader
 		want  bool
 	}{
-		{"character device is a terminal", func() io.Reader { return open(os.DevNull) }, false},
+		{"terminal is not a request", func() io.Reader { return terminal }, false},
 		{"regular file with a request", func() io.Reader { return open(regular) }, true},
 		{"regular file with only whitespace", func() io.Reader { return open(blank) }, false},
 		{"unicode body", func() io.Reader { return strings.NewReader("é") }, true},
@@ -305,6 +307,20 @@ func TestStdinCarriesRequest(t *testing.T) {
 				t.Errorf("stdinCarriesRequest = (%v, %v), want (%v, nil)", got, err, tc.want)
 			}
 		})
+	}
+}
+
+func TestRequestForCycle_TerminalStdinIsNotARequest(t *testing.T) {
+	root, _ := writeRerunFixture(t, 9)
+	_, terminal := termtest.OpenPTY(t)
+
+	req, err := RequestForCycle(root, 9, terminal)
+
+	if err != nil {
+		t.Fatalf("RequestForCycle on terminal stdin: %v", err)
+	}
+	if req.ProjectRoot != root {
+		t.Errorf("req.ProjectRoot = %q, want %q", req.ProjectRoot, root)
 	}
 }
 

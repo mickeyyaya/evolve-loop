@@ -6,3 +6,4 @@
 # Read by internal/coversplit (make test-integration, the build floor) and
 # pinned by TestEverySplitTestPackageHasItsCoverEntry.
 ./internal/phases/ship/shiptest ./internal/phases/ship
+./internal/term/termtest ./internal/term

@@ -58,33 +58,6 @@ func TestIntegrityError_Unwrap_NilWrapped(t *testing.T) {
 	}
 }
 
-func TestIsTerminal_ClosedFile_ReturnsFalse(t *testing.T) {
-	t.Parallel()
-	f, err := os.Open(os.DevNull)
-	if err != nil {
-		t.Fatalf("open /dev/null: %v", err)
-	}
-	_ = f.Close()
-
-	if isTerminal(f) {
-		t.Error("a closed *os.File must not be reported as a terminal")
-	}
-}
-
-func TestIsTerminal_RegularFile_ReturnsFalse(t *testing.T) {
-	t.Parallel()
-	p := filepath.Join(t.TempDir(), "plain.txt")
-	mustWrite(t, p, "data\n")
-	f, err := os.Open(p)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	defer f.Close()
-	if isTerminal(f) {
-		t.Error("a regular file must not be reported as a terminal")
-	}
-}
-
 func commitGateOpts(t *testing.T, repo string) *Options {
 	t.Helper()
 	return &Options{

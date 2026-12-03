@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/term/termtest"
 )
 
 func TestAgentRun_Refusals(t *testing.T) {
@@ -118,11 +120,7 @@ func TestAgentRun_InputSources(t *testing.T) {
 
 func TestAgentRun_InputErrors(t *testing.T) {
 	root := project(t)
-	devNull, err := os.Open(os.DevNull)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer devNull.Close()
+	_, terminal := termtest.OpenPTY(t)
 	cases := []struct {
 		name   string
 		extra  []string
@@ -134,7 +132,7 @@ func TestAgentRun_InputErrors(t *testing.T) {
 		{"empty stdin", nil, nil, "  \n", 11, "empty"},
 		{"missing input file", []string{"--input", filepath.Join(root, "absent.diff")}, nil, "", 11, "absent.diff"},
 		{"missing attached file", []string{"--file", filepath.Join(root, "absent.txt")}, nil, diff, 11, "absent.txt"},
-		{"terminal stdin and no input flag", nil, func() *os.File { return devNull }, "", 10, "--input"},
+		{"terminal stdin and no input flag", nil, func() *os.File { return terminal }, "", 10, "--input"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -162,15 +160,11 @@ func TestAgentRun_TerminalStdinWithAnAttachedFileRuns(t *testing.T) {
 	if err := os.WriteFile(attached, []byte("PLAN"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	devNull, err := os.Open(os.DevNull)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer devNull.Close()
+	_, terminal := termtest.OpenPTY(t)
 	fb := &fakeBridge{artifact: passReport}
 	var stdout, stderr bytes.Buffer
 
-	code := New(depsWith(fb))(runArgs(root, "--file", attached), devNull, &stdout, &stderr)
+	code := New(depsWith(fb))(runArgs(root, "--file", attached), terminal, &stdout, &stderr)
 
 	if code != 0 || len(fb.prompts) != 1 || !strings.Contains(fb.prompts[0], "PLAN") {
 		t.Errorf("exit %d (stderr=%s), want a run on the attached file alone", code, stderr.String())

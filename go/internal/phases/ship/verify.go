@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
+	"github.com/mickeyyaya/evolve-loop/go/internal/term"
 )
 
 func sha256File(path string) (string, error) {
@@ -211,7 +212,7 @@ func verifyManualConfirm(ctx context.Context, opts *Options, res *RunResult) err
 	fmt.Fprintln(opts.Stderr, strings.Join(lines, "\n"))
 	fmt.Fprintln(opts.Stderr)
 
-	stdinCannotAnswerPrompt := !isTerminal(opts.Stdin)
+	stdinCannotAnswerPrompt := !term.IsTerminal(opts.Stdin)
 	if stdinCannotAnswerPrompt {
 		return shipErr(core.CodeManualNotTTY, core.ShipClassConfig, core.StageVerifyClass,
 			"--class manual requires interactive stdin (not a tty). Pass --auto-confirm=<reason> for non-interactive use (CI), or run from a real terminal.")
@@ -237,18 +238,6 @@ var errEmptyDiff = &cleanExitError{}
 type cleanExitError struct{}
 
 func (*cleanExitError) Error() string { return "no staged changes (clean exit)" }
-
-func isTerminal(r io.Reader) bool {
-	f, ok := r.(*os.File)
-	if !ok {
-		return false
-	}
-	fi, err := f.Stat()
-	if err != nil {
-		return false
-	}
-	return (fi.Mode() & os.ModeCharDevice) != 0
-}
 
 func verifyTrivial(ctx context.Context, opts *Options, res *RunResult) error {
 	csPath := filepath.Join(opts.ProjectRoot, ".evolve", "cycle-state.json")

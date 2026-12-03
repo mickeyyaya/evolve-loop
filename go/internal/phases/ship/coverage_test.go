@@ -1,7 +1,6 @@
 package ship
 
 import (
-	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -49,26 +48,6 @@ func TestExtractIDs(t *testing.T) {
 			t.Errorf("unexpected id: %q", id)
 		}
 		delete(wantSet, id)
-	}
-}
-
-func TestIsTerminal_NonFile(t *testing.T) {
-	t.Parallel()
-	if isTerminal(&bytes.Buffer{}) {
-		t.Errorf("bytes.Buffer should not be terminal")
-	}
-}
-
-func TestIsTerminal_TempFile(t *testing.T) {
-	t.Parallel()
-	f, err := os.CreateTemp("", "isterminal-*")
-	if err != nil {
-		t.Fatalf("CreateTemp: %v", err)
-	}
-	defer os.Remove(f.Name())
-	defer f.Close()
-	if isTerminal(f) {
-		t.Errorf("temp file should not be terminal")
 	}
 }
 

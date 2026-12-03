@@ -5,6 +5,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/term"
 )
 
 type fileList []string
@@ -14,15 +16,6 @@ func (f *fileList) String() string { return strings.Join(*f, ",") }
 func (f *fileList) Set(v string) error {
 	*f = append(*f, v)
 	return nil
-}
-
-func isTerminal(r io.Reader) bool {
-	f, ok := r.(*os.File)
-	if !ok {
-		return false
-	}
-	info, err := f.Stat()
-	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
 const maxInputBytes = 8 << 20
@@ -55,7 +48,7 @@ func primaryInput(input string, hasFiles bool, stdin io.Reader) (string, error) 
 	if input != "" && input != "-" {
 		return readFile(input, "--input "+input)
 	}
-	if isTerminal(stdin) {
+	if term.IsTerminal(stdin) {
 		if hasFiles && input == "" {
 			return "", nil
 		}
