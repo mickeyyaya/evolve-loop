@@ -10,9 +10,24 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	evolog "github.com/mickeyyaya/evolve-loop/go/internal/log"
 )
+
+func AppendEvent(path string, e Event) error {
+	e, _ = Normalize(e)
+	e.SchemaVersion, e.PID = SchemaVersion, os.Getpid()
+	e.TS = time.Now().UTC().Format(time.RFC3339Nano)
+	f, err := openAppend(path)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	line, _ := json.Marshal(e)
+	_, err = f.Write(append(line, '\n'))
+	return err
+}
 
 func (c *Center) NDJSONSink(pathFor func(cycle int) string) Listener {
 	if c == nil {

@@ -47,6 +47,7 @@ func (r gcRun) cacheScope(projectRoot string) int {
 	if !ok {
 		return 1
 	}
+	r.projectRoot = projectRoot
 	r.diskSignals(projectRoot, pol)
 	gcPol := Block(pol)
 	if r.diskFreeAboveTrim(projectRoot, gcPol) {
@@ -88,6 +89,7 @@ func (r gcRun) salvageScope(projectRoot string) int {
 	if !ok {
 		return 1
 	}
+	r.projectRoot = projectRoot
 	gcPol := Block(pol)
 	opts := r.deps.worktreeGCOptions(projectRoot, filepath.Join(projectRoot, ".evolve"), gcPol.Worktrees, r.stdout)
 	opts.Exec = r.exec

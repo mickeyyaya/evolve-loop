@@ -245,3 +245,24 @@ func TestNDJSONSink_DropReportIsEmittedOutsideTheSinkLock(t *testing.T) {
 		t.Errorf("the written line, then the drop report: %+v", lines)
 	}
 }
+
+func TestAppendEvent_NormalizesAndAppendsOneLineAndReportsOpenError(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	path := filepath.Join(dir, StreamFileName)
+	in := Event{
+		Module: ModuleHost, Origin: "gcRun.goCache", Kind: KindHostSentinel,
+		Severity: SeverityInfo, Code: CodeHostGoCacheTrimmed, Reason: "trimmed",
+		Fields: map[string]string{"reason": "ttl", "bytes_removed": "13"},
+	}
+	if err := AppendEvent(path, in); err != nil {
+		t.Fatalf("AppendEvent: %v", err)
+	}
+	lines := readLines(t, path)
+	if len(lines) != 1 || lines[0].Code != CodeHostGoCacheTrimmed || lines[0].Fields["bytes_removed"] != "13" || lines[0].SchemaVersion != SchemaVersion {
+		t.Errorf("lines = %+v", lines)
+	}
+	if err := AppendEvent(dir, in); err == nil {
+		t.Error("AppendEvent onto a directory must return an error")
+	}
+}

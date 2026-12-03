@@ -223,6 +223,7 @@ const CodeCLIRatchetMergeDecision Code = "CLI_RATCHET_MERGE_DECISION"
 const CodeLatencyBudgetExceeded Code = "LATENCY_BUDGET_EXCEEDED"
 
 const CodeHostDiskLow Code = "HOST_DISK_LOW"
+const CodeHostGoCacheTrimmed Code = "HOST_GOCACHE_TRIMMED"
 
 const CodeLogAccessShadow Code = "LOG_ACCESS_SHADOW"
 const CodeHostVerifyLockWait Code = "HOST_VERIFY_LOCK_WAIT"

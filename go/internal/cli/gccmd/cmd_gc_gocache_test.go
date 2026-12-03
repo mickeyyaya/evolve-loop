@@ -12,6 +12,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gctest"
+	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
 func TestRunGC_TrimsGoBuildCacheEntriesUnusedPastThePolicyTTL(t *testing.T) {
@@ -225,5 +226,53 @@ func TestGCGoCache_TrimsExecutableDirsWithRemoveAllAndNeverStartsLsof(t *testing
 	}
 	if len(removedDirs) != 2 || len(removedFiles) != 1 || removedFiles[0] != staleFile {
 		t.Errorf("removedDirs=%v removedFiles=%v", removedDirs, removedFiles)
+	}
+}
+
+func TestGCGoCache_EmitsHostGoCacheTrimmedPerReason(t *testing.T) {
+	projectRoot, _, _ := gctest.WorktreeEnv(t, "", os.Getenv("PATH"), isolateGCHost)
+	cache := t.TempDir()
+	t.Setenv("GOCACHE", cache)
+	gcSparseCacheEntry(t, cache, "0a/0a01-d", 1e9, 30*time.Hour)
+	gcSparseCacheEntry(t, cache, "0b/0b01-d", 1e9, 10*time.Hour)
+	gcSparseCacheEntry(t, cache, "0c/0c01-a", 1e9, 5*time.Hour)
+	gctest.WritePolicy(t, projectRoot, `{"go_cache_ttl_hours":24,"go_cache_max_gb":1}`)
+
+	var out, errb bytes.Buffer
+	runGCWith([]string{"--only", "cache", "--project-root", projectRoot}, nil, &out, &errb)
+
+	chunk, err := signalcenter.ReadStream(filepath.Join(projectRoot, ".evolve", signalcenter.StreamFileName), 0)
+	if err != nil {
+		t.Fatalf("read signals: %v", err)
+	}
+	got := map[string]string{}
+	for _, e := range chunk.Events {
+		if e.Code == signalcenter.CodeHostGoCacheTrimmed {
+			got[e.Fields["reason"]] = e.Fields["bytes_removed"]
+		}
+	}
+	if len(got) != 2 || got["ttl"] != "1000000000" || got["cap"] != "1000000000" {
+		t.Errorf("HOST_GOCACHE_TRIMMED reasons = %v, events = %+v", got, chunk.Events)
+	}
+}
+
+func TestGCGoCache_WarnsWhenTrimSignalCannotBeAppendedAndKeepsTrimming(t *testing.T) {
+	projectRoot, _, _ := gctest.WorktreeEnv(t, "", os.Getenv("PATH"), isolateGCHost)
+	stale, _ := gctest.FakeGoCache(t)
+	gctest.WritePolicy(t, projectRoot, `{"go_cache_ttl_hours":24}`)
+	if err := os.MkdirAll(filepath.Join(projectRoot, ".evolve", signalcenter.StreamFileName), 0o755); err != nil {
+		t.Fatalf("mkdir signals.ndjson: %v", err)
+	}
+
+	var out, errb bytes.Buffer
+	code := runGCWith([]string{"--only", "cache", "--project-root", projectRoot}, nil, &out, &errb)
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0; stderr=%s", code, errb.String())
+	}
+	if _, err := os.Stat(stale); !os.IsNotExist(err) {
+		t.Errorf("stale entry survived when signal append failed: %v", err)
+	}
+	if !strings.Contains(errb.String(), "WARN: emit go cache trim signal:") {
+		t.Errorf("stderr missing signal emit warning:\n%s", errb.String())
 	}
 }

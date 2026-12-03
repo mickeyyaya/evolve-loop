@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -20,6 +21,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
+	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/swarm"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/verifylock"
@@ -163,6 +165,7 @@ type gcRun struct {
 	removeAll      func(string) error
 	abs            func(string) (string, error)
 	exec           sysexec.RunFunc
+	projectRoot    string
 	liveRuns       []string
 	cancellable    bool
 }
@@ -249,6 +252,7 @@ func (r gcRun) project(projectRoot string) int {
 	if !ok {
 		return 1
 	}
+	r.projectRoot = projectRoot
 	pol.PrintEventsDiagnostics(r.stderr)
 	gcPol := Block(pol)
 	evolveDir := filepath.Join(projectRoot, ".evolve")
@@ -433,6 +437,7 @@ func (r gcRun) goCache(pol gc.Policy) bool {
 		return r.remove(p)
 	}
 	rep := gc.TrimGoCache(dir, gc.GoCacheBounds{Now: time.Now(), UnusedFor: time.Duration(pol.GoCacheTTLHours) * time.Hour, MaxBytes: capBytes}, remove)
+	r.emitGoCacheTrims(rep)
 	if pol.GoCacheTTLHours > 0 {
 		r.summary("%d go build cache file(s) would be trimmed (%s unused > %dh in %s)", "trimmed %d go build cache file(s) (%s unused > %dh in %s)", rep.Files, gcSize(rep.Bytes), pol.GoCacheTTLHours, dir)
 	} else {
@@ -446,6 +451,37 @@ func (r gcRun) goCache(pol gc.Policy) bool {
 		fmt.Fprintf(r.stderr, "evolve gc: go build cache error: %s\n", e)
 	}
 	return len(rep.Errors) > 0
+}
+
+func (r gcRun) emitGoCacheTrims(rep gc.CacheTrimReport) {
+	if r.dryRun || r.projectRoot == "" {
+		return
+	}
+	stream := filepath.Join(paths.EvolveDirOf(r.projectRoot), signalcenter.StreamFileName)
+	for _, pass := range []struct {
+		reason string
+		files  int
+		bytes  int64
+	}{
+		{"ttl", rep.Files, rep.Bytes},
+		{"cap", rep.CapFiles, rep.CapBytes},
+	} {
+		if pass.files <= 0 {
+			continue
+		}
+		ev := signalcenter.Event{
+			Module:   signalcenter.ModuleHost,
+			Origin:   "gcRun.goCache",
+			Kind:     signalcenter.KindHostSentinel,
+			Severity: signalcenter.SeverityInfo,
+			Code:     signalcenter.CodeHostGoCacheTrimmed,
+			Reason:   fmt.Sprintf("trimmed %d go build cache entry(s) by %s (%d bytes)", pass.files, pass.reason, pass.bytes),
+			Fields:   map[string]string{"reason": pass.reason, "bytes_removed": strconv.FormatInt(pass.bytes, 10)},
+		}
+		if err := signalcenter.AppendEvent(stream, ev); err != nil {
+			fmt.Fprintf(r.stderr, "evolve gc: WARN: emit go cache trim signal: %v\n", err)
+		}
+	}
 }
 
 func (r gcRun) pipelineTemp(ttlHours int) bool {

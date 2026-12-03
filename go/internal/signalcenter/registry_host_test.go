@@ -34,3 +34,11 @@ func TestRegistry_HostVerifyLockWaitBelongsToTheHostModule(t *testing.T) {
 		t.Fatalf("owner = %q, registered = %v, want %s registered by %s", owner, registered, CodeHostVerifyLockWait, ModuleHost)
 	}
 }
+
+func TestRegistry_HostGoCacheTrimmedBelongsToTheHostModule(t *testing.T) {
+	t.Parallel()
+	owner, registered := IsRegistered(CodeHostGoCacheTrimmed)
+	if !registered || owner != ModuleHost || !CodeHostGoCacheTrimmed.BelongsTo(ModuleHost) {
+		t.Fatalf("owner = %q, registered = %v, want %s registered by %s", owner, registered, CodeHostGoCacheTrimmed, ModuleHost)
+	}
+}

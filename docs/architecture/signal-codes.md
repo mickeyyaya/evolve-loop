@@ -262,6 +262,7 @@ the ship phase's own `ship-error.json` and ledger entries keep the unprefixed sp
 |---|---|
 | `HOST_DISK_LOW` | free disk space on the host volume is below the pause line, so the cycle start waits before it dispatches. fields.free_pct, pause_pct and path give the reading, and fields.outcome is paused (the first wait) or gave_up (the maximum pause from preflight.disk_guard.max_pause_s passed and the cycle start stopped) |
 | `HOST_GOCACHE_OVER` | the host sentinel measured the go build cache over gc.go_cache_max_gb; WARN. Fields: fields.cache_bytes, limit_bytes |
+| `HOST_GOCACHE_TRIMMED` | the go build cache trim removed at least one entry. fields.bytes_removed gives the removed byte count, and fields.reason is ttl or cap |
 | `HOST_LANE_HOLD` | the host sentinel holds new lane starts because free disk is under disk.floor_gb; running lanes continue; WARN. Fields: fields.free_bytes, floor_bytes |
 | `HOST_LANE_HOLD_STUCK` | the hold on new lanes lasted longer than gc.sentinel.hold_max_s and stays on; INCIDENT. Fields: fields.held_s, free_bytes |
 | `HOST_ORPHANS_HIGH` | the host sentinel counted more orphan processes of finished cycles than gc.sentinel.orphan_processes_max; WARN. Fields: fields.count, limit |
