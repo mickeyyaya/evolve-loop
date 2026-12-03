@@ -1,29 +1,28 @@
 # Operator Entry Points
 
-Thin wrappers exposing read-only observability scripts via short, discoverable names. Each wrapper exec's into `scripts/observability/<name>` after resolving the repo root (so they work from any cwd).
+Thin wrappers that give short, discoverable names to read-only `evolve` verbs. Each wrapper resolves the repo root, picks `go/bin/evolve` (or the tracked `go/evolve`) and runs `exec` into the verb. They work from any cwd.
 
 | Command | Wraps | Purpose |
 |---|---|---|
-| `./bin/status` | `scripts/observability/evolve-status.py` | Current cycle + recent ledger summary |
-| `./bin/cost <cycle>` | `scripts/observability/show-cycle-cost.sh` | Per-cycle token + cost breakdown |
-| `./bin/health <cycle> <workspace>` | `scripts/observability/cycle-health-check.sh` | Anomaly fingerprint for any cycle (read-only) |
-| `./bin/verify-chain` | `scripts/observability/verify-ledger-chain.sh` | Tamper-evident ledger chain check |
-| `./bin/preflight` (v8.50+) | `scripts/release/full-dry-run.sh` | Full pipeline dry-run: regression + cycle simulate + release-pipeline --dry-run |
-| `./bin/check-caps` (v8.51+) | `scripts/cli_adapters/_capability-check.sh` | Resolved capability tier for an adapter (auto-detects CLI if no arg) |
+| `./bin/status` | `evolve status` | Loop, cycles, ship streak, open PRs and failing CI jobs |
+| `./bin/health <cycle> <workspace>` | `evolve cycle-health` | Anomaly fingerprint for any cycle (read-only) |
+| `./bin/verify-chain` | `evolve ledger verify` | Tamper-evident ledger chain check |
+| `./bin/preflight <version>` | `evolve release-preflight` | Pre-publish gate: clean tree, branch, semver, audit PASS and gate tests |
+| `./bin/cost` | none | Retired. No `evolve` verb gives a per-cycle cost. The file waits for removal. |
+| `./bin/check-caps [--cli=NAME]` | `evolve bridge probe` | Detect the available CLIs and the capability tier of each |
 
-All wrappers are read-only. None mutate state, commit, or push. They are safe to run at any time, including mid-cycle.
+The live wrappers are read-only. None mutate state, commit, or push. Run them at any time, including mid-cycle. The `preflight` wrapper accepts `--dry-run`.
 
 ## Why a separate `bin/` directory
 
-- **Discoverability**: `ls bin/` lists everything an operator can run; nothing more, nothing less.
-- **Convention**: Unix `bin/` semantics — user-runnable tools, not library code.
-- **Stability**: the wrapper paths are part of the operator API; the underlying `scripts/observability/` paths can move without breaking operator workflows.
+- **Discoverability**: `ls bin/` lists everything an operator can run.
+- **Convention**: Unix `bin/` semantics. These are user-runnable tools, not library code.
+- **Stability**: the wrapper names are part of the operator API. The `evolve` verb behind a name can change without a break.
 
 ## What's NOT here
 
-- `evolve install` / `evolve uninstall` — manual install/uninstall of the agents + loop skill into `~/.claude` (native subcommands; ported from the former top-level `install.sh`/`uninstall.sh` in Wave D). `evolve install --ci` validates plugin structure.
-- `scripts/release-pipeline.sh` — operator-runnable but heavyweight; kept distinct.
-- `scripts/utility/probe-tool.sh`, `scripts/utility/calibrate.sh`, etc. — ad-hoc helpers, not part of the curated operator surface.
+- `evolve install` and `evolve uninstall` install and remove the agents and the loop skill in `~/.claude`. `evolve install --ci` validates the plugin structure.
+- `evolve release` runs the full release pipeline. It is heavyweight, so it has no wrapper.
 
 ## Adding a new wrapper
 
@@ -35,6 +34,9 @@ All wrappers are read-only. None mutate state, commit, or push. They are safe to
    set -uo pipefail
    _self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
    _repo_root="$(cd "$_self_dir/.." && pwd)"
-   exec <runtime> "$_repo_root/scripts/<subdir>/<target>" "$@"
+   _bin="$_repo_root/go/bin/evolve"
+   [ -x "$_bin" ] || _bin="$_repo_root/go/evolve"
+   exec "$_bin" <verb> "$@"
    ```
-4. Add a row to the table above.
+4. Check the verb with `evolve <verb> --help`.
+5. Add a row to the table above.
