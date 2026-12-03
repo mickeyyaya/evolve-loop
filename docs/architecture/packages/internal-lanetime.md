@@ -118,7 +118,7 @@ A value with no data is `null`, never 0.
 | The wave has no end. | `WaveInput.End` | Left out: the wave is still open. |
 | A quota pause. | The signal `ORCHESTRATOR_QUOTA_PAUSED` in the project stream (`ReadStream`) or in a run dir (`Cycle.Paused`). | Left out. |
 | A loop stop. | A `loop.halt` signal with a `stop_reason`. The brake carries `loop_operator_brake`. | Left out, with a reason that names the stop or the brake. |
-| Live lanes. | `SlotUse` utilization below `Bounds.MinLiveShare`. A `LOOP_ORCH_SUPPLY_SHORT` signal of the wave skips the rule. Idle slot-hours with cause `supply_empty` or `family_held` leave the capacity. When the share of the rest is at the floor or above, or no capacity is left, the wave is left out with a reason. | Breach. |
+| Live lanes. | `SlotUse` utilization below `Bounds.MinLiveShare`. A `LOOP_ORCH_SUPPLY_SHORT` signal of the wave skips the rule. Idle slot-hours with cause `supply_empty`, `family_held`, `operator_stop`, `system_halt` or `run_cap` leave the capacity. When the share of the rest is at the floor or above, or no capacity is left, the wave is left out with a reason. | Breach. |
 | Host gate share. | Host time minus lock wait, over the span time of `Phases`, above `Bounds.MaxGateShare`. A share equal to the bound passes. | Breach. The verdict carries `lock_wait_share`, and the breach reason names it. |
 
 A signal belongs to a wave when its pid is the pid of the wave or its time lies in the wave window. A wave with no sample and no span is left out.

@@ -152,7 +152,7 @@ func Check(w WaveInput, b Bounds) Verdict {
 		if !supplyShort(marks) && v.LiveShare < b.MinLiveShare {
 			judged := slots.CapacitySlotHours - excusedIdleSlotHours(samples, from, to)
 			if judged <= 0 || ratio(slots.UsedSlotHours, judged) >= b.MinLiveShare {
-				excused = append(excused, fmt.Sprintf("live lanes %.1f%% of the target, idle only from supply_empty or family_held", v.LiveShare*100))
+				excused = append(excused, fmt.Sprintf("live lanes %.1f%% of the target, idle only from supply_empty, family_held, operator_stop, system_halt or run_cap", v.LiveShare*100))
 			} else {
 				breaches = append(breaches, fmt.Sprintf("live lanes %.1f%% of the target, below the floor of %.1f%%", v.LiveShare*100, b.MinLiveShare*100))
 			}

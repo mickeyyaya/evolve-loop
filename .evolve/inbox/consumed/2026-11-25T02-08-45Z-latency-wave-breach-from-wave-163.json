@@ -3,6 +3,11 @@
     "evolve wave latency --check reports the newest wave ok or left out",
     "The cause has a regression test that fails before the fix and passes after it"
   ],
+  "consumed": {
+    "at": "2026-12-03T12:25:26Z",
+    "cycle": "",
+    "via": "ship"
+  },
   "created_at": "2026-11-25T02:08:45Z",
   "files": [
     "go/internal/lanetime/check.go",

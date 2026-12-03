@@ -6,7 +6,13 @@ const (
 	unknownCause = "unknown"
 )
 
-var excusedIdleCauses = map[string]bool{"supply_empty": true, "family_held": true}
+var excusedIdleCauses = map[string]bool{
+	"supply_empty":  true,
+	"family_held":   true,
+	"operator_stop": true,
+	"system_halt":   true,
+	"run_cap":       true,
+}
 
 var idleCodes = map[string]bool{"LOOP_ORCH_POOL_IDLE": true, "LOOP_ORCH_POOL_UNDERFILLED": true}
 
