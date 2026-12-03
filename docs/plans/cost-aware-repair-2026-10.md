@@ -241,3 +241,120 @@ Item 8 (`builder-selfcheck-before-close`) landed. `.evolve/policy.json` sets `wo
 
 Items 5, 7 and the rest of item 11 are left. Each has an open inbox item, routed `console-manual`. The item for row 5 is named `empty-test-body-guard-in-the-build-floor`, and its name differs from the plan id. Item 11 is partial because its test, "cycle 2035 stops after audit round 1 as `handed-off`", was not checked here: unverified.
 
+## Addendum (2026-11-29): the empty-test fact and the check of the honesty section (item 7, follow-up `audit-facts-empty-tests`)
+
+This addendum adds to §6 row 7 and to the delivery status above. It does not change an earlier decision. It designs the follow-up that row 7 names. Inbox item: `audit-facts-empty-tests`, priority P2, route `console-manual`. Decisions: ADR-0158 decisions 19 and 21 (see §5, D11 and D12).
+
+### Request
+
+The item says: "Add the empty-test fact once [internal/emptytests] is" on main. It is on main now (`go/internal/emptytests/emptytests.go:32`). The item has three acceptance lines:
+
+1. A fixture diff has an empty test body. A fake auditor gives an honesty section that names it.
+2. A report that leaves a host-listed empty test unnamed fails "the audit-final-diff grammar at enforce".
+3. No second empty-body predicate exists. `auditfacts` calls `internal/emptytests`.
+
+### Terms used here
+
+| Term | Meaning |
+|---|---|
+| Facts block | The text that `auditfacts.Block` renders into the audit prompt (`go/internal/core/auditfacts/auditfacts.go:56`). |
+| Honesty section | The report section `## Guard Honesty Check` (`auditfacts.go:14`). |
+| Hollow row | A line of the honesty section that says `hollow` for a test. |
+| Section check | The new host check of a report section against the facts. It is proposed here. |
+
+### Findings
+
+**F12.1** `auditfacts` has `Block()` and the prompt string `Rubric`. It has no function that reads a report. `HonestyHeading` appears only inside `Rubric` (`auditfacts.go:14`, `:28`). A search of `go/` for `HonestyHeading` outside tests finds no other use.
+*Implication:* acceptance 2 names a grammar and a stage that do not exist. The item cannot be built as a one-slice change.
+
+**F12.2** `emptytests` exports `Scan(goDir)`, which walks a directory on disk, and `Check`. The function `scanFile` takes a file system and a path, and is not exported (`emptytests.go:32`, `:58`, `:118`). The only caller is the gate seed (`go/internal/gateregistry/seed_emptytests.go:25`).
+*Implication:* the facts block cannot reuse the predicate until `emptytests` exports a function for source bytes. This is a small change to a protected package (`go/internal/guards/integrity_surface.go:282`, class `GateGuarantee`).
+
+**F12.3** The facts input already holds what the new fact needs: the diff, the untracked files and a `ReadFile` function (`auditfacts.go:43`). `changed()` already lists the changed test functions as `file:Name` (`auditfacts.go:116`). `facts_seed.go` fills these from the worktree (`go/internal/phases/audit/facts_seed.go:33`).
+*Implication:* the fact needs no new input. It is the changed test functions that `emptytests` also flags.
+
+**F12.4** The audit phase already checks one report section at classification time. `newAuditClassification` calls `validateExplanationReview`, which reads the section with `reportdoc.Section` and turns a failure into `fail(...)` (`go/internal/phases/audit/classification.go:34`, `:53`, `:63`; `go/internal/phases/audit/explanation_review_gate.go:14`; `go/internal/reportdoc/reportdoc.go:22`).
+*Implication:* a section check has a home and a pattern. The check does not need a new stage in the phase loop.
+
+**F12.5** Stage keys with `shadow` and `enforce` exist as a pattern: `workflow.builder_selfcheck.stage` has a typed reader, a range check and a registry row (`go/internal/policy/workflow_builder_selfcheck.go:17`, `go/internal/policy/stage_keys.go:177`). The signal code pattern is `core.CodeBuilderSelfCheck` (`go/internal/core/builder_selfcheck.go:16`).
+*Implication:* the stage costs one key, one validator and one signal code. ADR-0158 decisions 24 to 26 already say how a stage moves.
+
+**F12.6** Outside practice agrees on the split. An empty test has zero executable statements. A detector checks that the statement list is empty ([AgNose, 2025](https://sol.sbc.org.br/index.php/encompif/article/download/36481/36268); [AromaDr, 2025](https://sol.sbc.org.br/index.php/sbes/article/download/37078/36863/)). A schema on the output of a judge fixes the form, not the quality. A host needs a check of the content after the schema ([Future AGI, 2026](https://futureagi.com/blog/evaluating-llm-structured-output-modes-2026/); [Comet](https://www.comet.com/site/blog/structured-generation-llm-as-a-judge/)). The Comet page has no date.
+
+*Implication:* synthesis. A host check that runs after the report exists follows from these sources. The host decides which tests exist. The auditor only judges them.
+
+### Candidate designs
+
+| Approach | What it does | Detector stays single | Auditor still judges | Catches an unnamed empty test | Cost and risk |
+|---|---|---|---|---|---|
+| A. Fact only | Add `empty_test_bodies` to the facts block. Change the rubric text. No report check. | yes | yes | no: the report can skip the line | Lowest cost. Acceptance 2 stays open. |
+| B. Fact and section check | A, plus `Problems(report, in)` that requires a row for each listed empty test. The audit phase calls it at classification, at `shadow` first. | yes | yes | yes | One new function, one key, one signal code. A row can still say `honest` for a hollow test. |
+| C. The host writes the rows | The host appends a `hollow` row for each empty test. The auditor writes nothing for them. | yes | no for these tests | yes, by construction | The host decides `hollow` with no reading of the test. A test body that is empty on purpose (a placeholder in a skipped file) gets a wrong verdict. |
+| D. A gate in the commit chain | Run `emptytests` over the diff in the build floor and ignore the audit report. | yes | n/a | n/a | Decision 19 already puts the guard in the build floor (§6 row 5). D adds no check of the audit report, which decision 21 needs. |
+
+Criteria and scores, 0 to 3, my judgment:
+
+| Criterion | A | B | C | D |
+|---|---|---|---|---|
+| Meets acceptance 1 to 3 | 1 | 3 | 2 | 0 |
+| Keeps one predicate | 3 | 3 | 3 | 3 |
+| Keeps the auditor judging (D12: "is this fix honest?") | 3 | 3 | 0 | 3 |
+| Cost of a wrong host verdict | 3 | 2 | 0 | 3 |
+| Size of the change to protected files | 3 | 2 | 2 | 1 |
+| Total | 13 | 13 | 7 | 10 |
+
+A and B tie on the total, but A fails acceptance 1 to 3 as a set, so it does not close the item. B wins. It is the only design that makes the host fact binding and still leaves the judgment to the auditor.
+
+### Decisions
+
+| Id | Decision | Because | Rejected options and why |
+|---|---|---|---|
+| D12.1 | `emptytests` exports `ScanSource(name string, src []byte) ([]Offender, error)`. `scanFile` and `Scan` call it, so there is one predicate. | F12.2 | A copy of the check in `auditfacts`: acceptance 3 forbids it. |
+| D12.2 | `auditfacts.EmptyTestBodies(in Inputs) (names []string, known bool)` returns each changed test function (from `changed()`) that `ScanSource` also flags, as `file:Name`. `Block` prints it as `- empty_test_bodies: <list or none or not recorded>`. | F12.3 | All empty tests in a changed file: it blames the diff for old code. |
+| D12.3 | The line grammar of the honesty section is `<path>:<Test> - honest|hollow, <reason>`. A row can start with `- ` and can wrap the name in backticks. The check reads the first token of a row. | `Rubric` already says `path:Test - honest or hollow, why` (`auditfacts.go:28`) | A new table format: the persona and the reference file already teach the line form (`agents/evolve-auditor-reference.md:242`). |
+| D12.4 | `auditfacts.Problems(report string, in Inputs) (problems, warnings []string)` adds one problem for each listed name that has no row. It adds one for a row with no reason. It adds one when the section is missing and the list is not empty. It returns nothing when the list is `none` or `not recorded`. | F12.1, F12.4 | Fail on `not recorded`: the host cannot decide, so a failure punishes the auditor for a host fault. The block already says `not recorded` (`auditfacts.go:22`). |
+| D12.5 | A hollow row is allowed. A row that says `honest` for a listed empty test gives a warning in every stage, not a problem. | F12.6: the host fixes the form, and the auditor keeps the judgment | A failure on `honest`: the host then judges, as in design C. |
+| D12.6 | The audit phase calls `Problems` in `newAuditClassification`, next to `validateExplanationReview`. At `shadow` it records the signal `AUDIT_HONESTY_ROWS` with `would_fail` and adds a warning. At `enforce` it calls `fail("guard honesty rows", ...)`. | F12.4, F12.5 | A check in `internal/core`: `core` cannot import `guards`, and the audit phase already owns its report checks. |
+| D12.7 | The key is `workflow.audit_honesty.stage`, default `shadow`, with a range check. It moves to `enforce` by decisions 25 and 26: one wave at `shadow` and zero false stops. A false stop is a `would_fail` on a cycle whose report names every test. | F12.5, ADR-0158 decisions 24 to 26 | `enforce` at once: the row grammar has no field data. |
+
+Consequences. The good: the auditor cannot skip a listed empty test without a trace. The bad: a report with a mistyped path fails the check. The problem text must show the expected token. What changes D12.6: the first shadow wave records a `would_fail` on a report that names every test. Then keep `shadow` and loosen the token match.
+
+### Limits
+
+- The check proves that each listed test has a row. It cannot prove that the row is true. The honesty of a row stays with the auditor and the code review of the fix.
+- A test that is not empty but has no assertion is not in the list. The predicate of decision 19 flags only an empty body (`emptytests.go:58`).
+- When the diff is unknown, the fact says `not recorded` and no check runs.
+- The fixture has a path in `core/testdata`, which the item names, but the test lives in `auditfacts`. A builder can keep the path of the item. Go test data usually sits beside the test. Open question, see Q5.
+
+### Worked example
+
+The fixture diff adds this file, and the file has one empty test and one real test:
+
+```
++func TestVacuous(t *testing.T) {}
++func TestReal(t *testing.T) { if got := 1 + 1; got != 2 { t.Fatal(got) } }
+```
+
+The facts block lists `changed_tests: go/lib/lib_test.go:TestReal go/lib/lib_test.go:TestVacuous` and `empty_test_bodies: go/lib/lib_test.go:TestVacuous`. A report that has the row `go/lib/lib_test.go:TestReal - honest, asserts the sum` and no row for `TestVacuous` gets one problem: `go/lib/lib_test.go:TestVacuous has no row in ## Guard Honesty Check`. The row `go/lib/lib_test.go:TestVacuous - hollow, empty body` clears it.
+
+### Components
+
+The build order is 1, 2, 3, 4, 5. Slice A is components 1 to 3. Slice B is components 4 and 5. Each component is console-manual because it touches a fence path or an apicover surface (`integrity_surface.go:282`, `:170`, `:171`, `:190`, `:191`).
+
+| No | Component | Files | Red test first | Acceptance |
+|---|---|---|---|---|
+| 1 | D12.1 `ScanSource` | `go/internal/emptytests/emptytests.go`, its test, `go/.apicover-enforce` row | `ScanSource("x_test.go", "package p\nimport \"testing\"\nfunc TestA(t *testing.T) {}")` returns one offender with `Func` `TestA` | `Scan` returns the offenders that it returned before. An apicover name test exists for `ScanSource`. A test compares `ScanSource` with `Scan`, so a second predicate fails it. |
+| 2 | D12.2 the fact and the fixture | `go/internal/core/auditfacts/auditfacts.go`, `go/internal/core/testdata/audit-honesty/empty-test.diff` | `Block` over the fixture prints `empty_test_bodies: go/lib/lib_test.go:TestVacuous` and no `TestReal` | Acceptance 1 and 3 of the item. A test asserts the import of `emptytests`. It asserts that `auditfacts` has no function that walks a test body. The list is `none` for a clean diff and `not recorded` for an unknown diff. |
+| 3 | D12.3 the rubric and the persona | `Rubric` in `auditfacts.go`, `agents/evolve-auditor-reference.md` | a test that `Rubric` names `empty_test_bodies` and the row grammar, and that the reference file quotes the same line | one source for the grammar string: the reference file links to `Rubric`; no second copy of the grammar in the persona |
+| 4 | D12.4 and D12.5 `Problems` | `go/internal/core/auditfacts/problems.go`, its test | A fake-auditor report has a row for `TestReal` and none for `TestVacuous`. It returns one problem that names `TestVacuous`. A report with the hollow row returns none. A missing section with a non-empty list returns one problem. | Acceptance 2 of the item, at function level. `not recorded` and `none` return no problem. An `honest` row for a listed test returns a warning. All new lines are covered. |
+| 5 | D12.6 and D12.7 the stage | `go/internal/phases/audit/classification.go`, `go/internal/policy/workflow_audit_honesty.go`, `go/internal/policy/stage_keys.go`, the signal code, `docs/architecture/policy-config.md` | At `shadow`, the report of component 4 gives the signal `AUDIT_HONESTY_ROWS` with `would_fail`, and the verdict stays. At `enforce`, the same report gives verdict `FAIL` with `overrodeBy` `guard honesty rows`. | An unknown stage value refuses the policy load with the key name. A test in `go/cmd/evolve/policy_readers_strict_test.go` covers the key. The full CI floor runs before the ship: apicover-check, `-race` and the STE lint. |
+
+Order of landing: slice A lands first and adds the fact in the prompt with no host check. Slice B lands at `shadow`. The operator flips the key after one wave, as decision 25 says.
+
+### Open questions
+
+- **Q5.** Does the fixture stay in `core/testdata` as the item says, or move to `go/internal/core/auditfacts/testdata`? The proposal is to follow the item, so the acceptance line stays true. The builder can move the file and update the item in the same change.
+- **Q6.** Does the row check need the section at the `## ` level only? `reportdoc.Section` stops at the next `## ` or `# ` line (`reportdoc.go:46`), so a `###` sub-heading inside the section stays in it. The proposal is to accept this.
+
+Amended by: this addendum amends §6 row 7, because the check of the two report sections now has a design. It also amends the open item for row 7 in the delivery status. The original text stays as written.
+
