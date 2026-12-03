@@ -283,3 +283,28 @@ func TestRetakeFloorRun_WaitsOnTheLockFileOfTheAuditRetake(t *testing.T) {
 		t.Errorf("without a project root the lock must live under the worktree: %v", err)
 	}
 }
+
+func TestEmitFloorRetakeLockWait_RecordsAcquiredAndUnserializedOutcomes(t *testing.T) {
+	t.Parallel()
+	signals := signalcenter.New()
+	in := ReviewInput{Cycle: 2752, RunID: "r1", Signals: signals}
+
+	in.emitFloorRetakeLockWait(35*time.Millisecond, nil)
+	in.emitFloorRetakeLockWait(50*time.Millisecond, flock.ErrLockDeadline)
+
+	var waits []signalcenter.Event
+	for _, e := range signals.Recent() {
+		if e.Code == signalcenter.CodeHostVerifyLockWait {
+			waits = append(waits, e)
+		}
+	}
+	if len(waits) != 2 {
+		t.Fatalf("got %d events, want 2", len(waits))
+	}
+	if waits[0].Severity != signalcenter.SeverityInfo || waits[0].Fields["outcome"] != "acquired" || waits[0].Fields["wait_ms"] != "35" || waits[0].Fields["source"] != "build-floor-retake" || waits[0].Module != signalcenter.ModuleHost {
+		t.Errorf("acquired event = %+v", waits[0])
+	}
+	if waits[1].Severity != signalcenter.SeverityWarn || waits[1].Fields["outcome"] != "unserialized" || waits[1].Fields["wait_ms"] != "50" || waits[1].Fields["source"] != "build-floor-retake" || waits[1].Module != signalcenter.ModuleHost {
+		t.Errorf("unserialized event = %+v", waits[1])
+	}
+}

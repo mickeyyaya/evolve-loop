@@ -211,6 +211,8 @@ var serialRequiredTests = map[string]string{
 	"core.TestChangedPackageFloorChecks_ASecondRedFailsTheFloorAndNamesTheTest":                                   swapsBuildSelfCheckRunner,
 	"core.TestChangedPackageFloorChecks_TheFloorKeepsTheAuditTierScope":                                           swapsBuildSelfCheckRunner,
 	"core.TestRetakeFloorRun_WaitsOnTheLockFileOfTheAuditRetake":                                                  swapsFloorRetakeLockWait,
+	"core.TestRetakeFloorRun_AWaitOnTheIntegrationTierLockIsSignalledAsHostLockWaitTime":                          swapsFloorRetakeLockWait,
+	"core.TestAcquireFloorRetakeLock_AWaitThatEndsWithTheLockHandedOverIsSignalledAsAcquired":                     swapsFloorRetakeLockWait,
 	"core.TestFloorRetake_RepeatedFailureAtOneTreeGetsNoThirdRun":                                                 swapsBuildSelfCheckRunner,
 	"core.TestFloorRetake_RepeatedFailureAfterATreeChangeIsRetakenAgain":                                          swapsBuildSelfCheckRunner,
 	"core.TestFloorRetake_RepeatedFailureWithDifferentLinesIsNotDeterministic":                                    swapsBuildSelfCheckRunner,

@@ -2,10 +2,11 @@ package core
 
 import (
 	"cmp"
-	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/flock"
 	"github.com/mickeyyaya/evolve-loop/go/internal/baseattr"
@@ -113,8 +114,26 @@ func (in ReviewInput) retakeSelfCheckFailures(fails []selfCheckFailure, rerun fu
 	return still
 }
 
+const floorRetakeLockSource = "build-floor-retake"
+
 func (in ReviewInput) acquireFloorRetakeLock() func() {
-	release, err := floorRetakeLock(cmp.Or(in.ProjectRoot, in.Worktree))
+	root := cmp.Or(in.ProjectRoot, in.Worktree)
+	if root == "" {
+		fmt.Fprintf(in.errOut(), "[build-floor] WARN: the integration-tier lock is unavailable (no project root), so the retake runs unserialized\n")
+		return func() {}
+	}
+	path := ciparity.TierLockPath(root)
+	release, held, err := flock.TryLock(path)
+	if err == nil && !held {
+		return release
+	}
+	if err != nil {
+		fmt.Fprintf(in.errOut(), "[build-floor] WARN: the integration-tier lock is unavailable (%v), so the retake runs unserialized\n", err)
+		return func() {}
+	}
+	start := time.Now()
+	release, err = flock.LockWithin(path, floorRetakeLockWait, func() {})
+	in.emitFloorRetakeLockWait(time.Since(start), err)
 	if err == nil {
 		return release
 	}
@@ -122,14 +141,30 @@ func (in ReviewInput) acquireFloorRetakeLock() func() {
 	return func() {}
 }
 
-var floorRetakeLockWait = ciparity.TierLockWait
-
-func floorRetakeLock(root string) (func(), error) {
-	if root == "" {
-		return nil, errors.New("no project root")
+func (in ReviewInput) emitFloorRetakeLockWait(waited time.Duration, err error) {
+	outcome, severity := "acquired", signalcenter.SeverityInfo
+	if err != nil {
+		outcome, severity = "unserialized", signalcenter.SeverityWarn
 	}
-	return flock.LockWithin(ciparity.TierLockPath(root), floorRetakeLockWait, func() {})
+	in.Signals.Emit(signalcenter.Event{
+		Cycle:    in.Cycle,
+		RunID:    in.RunID,
+		Phase:    string(PhaseBuild),
+		Module:   signalcenter.ModuleHost,
+		Origin:   "ReviewInput.acquireFloorRetakeLock",
+		Kind:     signalcenter.KindLoopWarning,
+		Code:     signalcenter.CodeHostVerifyLockWait,
+		Severity: severity,
+		Reason:   fmt.Sprintf("%s waited %s at the host verification lock: %s", floorRetakeLockSource, waited.Round(time.Millisecond), outcome),
+		Fields: map[string]string{
+			"source":  floorRetakeLockSource,
+			"wait_ms": strconv.FormatInt(waited.Milliseconds(), 10),
+			"outcome": outcome,
+		},
+	})
 }
+
+var floorRetakeLockWait = ciparity.TierLockWait
 
 type floorRetakeShape struct {
 	code    signalcenter.Code
