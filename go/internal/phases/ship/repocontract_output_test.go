@@ -104,7 +104,7 @@ func TestOpenScanLog_CreatesTheFileThatTheCyclePassSealDeletes(t *testing.T) {
 	if err != nil || len(entries) != 1 {
 		t.Fatalf("workspace entries = %v (err %v), want the one scan log", entries, err)
 	}
-	if got, want := entries[0].Name(), gcpolicy.ToolOutputFiles()[0]; got != want {
+	if got, want := entries[0].Name(), gcpolicy.ShipRepoContractScanLog; got != want {
 		t.Errorf("scan log file = %q, want the gcpolicy name %q", got, want)
 	}
 }

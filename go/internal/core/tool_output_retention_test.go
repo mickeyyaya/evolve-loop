@@ -96,7 +96,7 @@ func TestPruneToolOutputOnPass_ARemoveFailureIsReturnedWithThePath(t *testing.T)
 	t.Parallel()
 
 	ws := t.TempDir()
-	busy := filepath.Join(ws, gcpolicy.ToolOutputFiles()[0])
+	busy := filepath.Join(ws, gcpolicy.ShipRepoContractScanLog)
 	if err := os.MkdirAll(filepath.Join(busy, "child"), 0o755); err != nil {
 		t.Fatal(err)
 	}
