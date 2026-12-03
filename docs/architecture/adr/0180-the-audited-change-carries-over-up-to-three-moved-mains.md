@@ -1,4 +1,4 @@
-# ADR-0172: The audited change carries over up to three moved mains
+# ADR-0180: The audited change carries over up to three moved mains
 
 - **Status:** Accepted (2026-11-28, cycle 2677).
 - **Relates to:** [ADR-0105](0105-identity-preserving-fleet-rebase.md) B3 is the carry. This record extends it from one moved main to three.

@@ -526,7 +526,7 @@ The file is `main_red_stop.go`. The design is in [gate-contract-g4-base-red-attr
 - Run: macOS arm64 (Darwin), `-race -count=200` of `^TestCancelKillsTheProcessGroup_` with the `integration` tag, under parallel load (four busy `yes` processes, and the two tests in parallel). The test binary came from `go test -c -race` and ran with `-test.count=200`.
 - Result: 200/200 PASS, 7.7 s wall time, 2026-11-13. The flake did not reproduce in this run, so the 200 runs do not prove the cause.
 
-## The hop rule of the carry (ADR-0172)
+## The hop rule of the carry (ADR-0180)
 
 - Ship reads the latest identical-rebase record of the bound audit. A second moved main adds a second record, so the latest record names the latest main.
 - `carryReboundHead` accepts a record only when `GitHead` is the current HEAD. The record of an earlier hop names the earlier main, so ship refuses it.
