@@ -105,12 +105,14 @@ type failingCheck struct {
 }
 
 func (f failingCheck) Name() string                                            { return f.name }
+func (failingCheck) Scope() CheckScope                                         { return ScopeHost }
 func (f failingCheck) Scan(context.Context, CheckContext) ([]CheckItem, error) { return nil, f.err }
 func (f failingCheck) Apply(context.Context, CheckContext) error               { return f.err }
 
 type emptyCheck struct{}
 
 func (emptyCheck) Name() string                                            { return "empty" }
+func (emptyCheck) Scope() CheckScope                                       { return ScopeHost }
 func (emptyCheck) Scan(context.Context, CheckContext) ([]CheckItem, error) { return nil, nil }
 func (emptyCheck) Apply(context.Context, CheckContext) error               { return nil }
 

@@ -570,7 +570,7 @@ The table "Delivery status (2026-11-21)" is on main. The console adds these rows
 | X11 | Merged and closed branches deleted from an allow-list | X1a | lane | B |
 | X12 | Console dev worktrees: closed state, dirty report, protected by data | X1a | lane | B |
 | X13 | Wave-end review: one verdict from every check | X1a, X1b, X1c, X1d, X1e, X2, X11, X12 | lane | C |
-| X4b | Scope of each check and the cycle-end subset (cache, temp, processes) | X1a, X1c, X1d, X1e, X2, X7 | lane, with a console call in X4 | D |
+| X4b | Scope of each check and the cycle-end subset (cache, temp, processes). Built in this change: the registry half. X4 adds the call and the run dir size. | X1a, X1c, X1d, X1e, X2, X7 | lane, with a console call in X4 | D |
 | X4 (change) | X4 calls `RunCycleChecks`, so X4 also depends on X4b | X4b | console | E |
 
 ### 13.10 Verification

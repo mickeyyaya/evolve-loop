@@ -15,6 +15,8 @@ type runDirCheck struct {
 
 func (runDirCheck) Name() string { return "rundirs" }
 
+func (runDirCheck) Scope() CheckScope { return ScopeHost }
+
 func (r runDirCheck) nowFunc() func() time.Time {
 	if r.now != nil {
 		return r.now

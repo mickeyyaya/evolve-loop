@@ -13,11 +13,23 @@ type GoCacheSource struct {
 	Dir  string
 	Now  func() time.Time
 	Held func(path string) (bool, error)
+
+	DiskFree func(path string) (uint64, error)
 }
 
 type gocacheCheck struct{}
 
 func (gocacheCheck) Name() string { return "gocache" }
+
+func (gocacheCheck) Scope() CheckScope { return ScopeCycle }
+
+func (src GoCacheSource) cycleTrimSkipped(cc CheckContext) bool {
+	if cc.CycleID == "" || src.DiskFree == nil {
+		return false
+	}
+	free, err := src.DiskFree(src.Dir)
+	return cc.Policy.CacheTrimSkipped(free, err)
+}
 
 func (src GoCacheSource) bounds(pol Policy) GoCacheBounds {
 	now := time.Now
@@ -37,7 +49,7 @@ func goCacheItem(d goCacheDecision, rule string, now time.Time) CheckItem {
 
 func (gocacheCheck) Scan(_ context.Context, cc CheckContext) ([]CheckItem, error) {
 	src := cc.GoCache
-	if src.Dir == "" {
+	if src.Dir == "" || src.cycleTrimSkipped(cc) {
 		return []CheckItem{}, nil
 	}
 	if _, err := os.Stat(src.Dir); err != nil {
@@ -63,7 +75,7 @@ func (gocacheCheck) Scan(_ context.Context, cc CheckContext) ([]CheckItem, error
 
 func (gocacheCheck) Apply(_ context.Context, cc CheckContext) error {
 	src := cc.GoCache
-	if src.Dir == "" {
+	if src.Dir == "" || src.cycleTrimSkipped(cc) {
 		return nil
 	}
 	if _, err := os.Stat(src.Dir); err != nil {

@@ -101,6 +101,11 @@ func (p Policy) CacheTrimFreeBytes() uint64 {
 	return uint64(p.CacheTrimFreeGB) * uint64(bytesPerGB)
 }
 
+func (p Policy) CacheTrimSkipped(free uint64, probeErr error) bool {
+	floor := p.CacheTrimFreeBytes()
+	return floor != 0 && probeErr == nil && free >= floor
+}
+
 func (p Policy) SalvageMaxBytes() int64 {
 	if p.SalvageMaxMB <= 0 {
 		return 0

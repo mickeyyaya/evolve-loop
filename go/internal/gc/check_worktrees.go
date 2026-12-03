@@ -11,6 +11,8 @@ type worktreeCheck struct{}
 
 func (worktreeCheck) Name() string { return "worktrees" }
 
+func (worktreeCheck) Scope() CheckScope { return ScopeCycle }
+
 func (worktreeCheck) options(cc CheckContext) WorktreeOptions {
 	opts := cc.Worktrees
 	if opts.ProjectRoot == "" {
