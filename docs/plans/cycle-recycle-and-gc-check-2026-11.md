@@ -330,7 +330,7 @@ The patch check `agent-adversarial-review-20261120T004321Z-0bc6` verified the fi
 | X1d check registry: temp | not started | none | `recycle-x1d-check-registry-temp` |
 | X1e check registry: processes | not started | none | `recycle-x1e-check-registry-processes` |
 | X2 trim counts executable dirs | not started | none | `recycle-x2-gocache-counts-executable-dirs` |
-| X3 leaf writer and `evolve archive restore` | not started | none; no `archive restore` verb in `go/cmd/evolve` | `recycle-x3-archive-leaf-writer` |
+| X3 leaf writer and `evolve archive restore` | done: `gc.RestoreArchive` (`go/internal/gc/archive.go:185`) and the `archive` verb (`go/cmd/evolve/registry.go:38`). Test: `TestRestoreArchive_RoundTripsTheBranchTheUncommittedPatchAndTheUntrackedFiles` (`go/internal/gc/archive_test.go:146`) | merge `e854f84dd` (`go/internal/gc/archive.go`) | `recycle-x3-archive-leaf-writer` |
 | X4 mandatory recycle step | not started | none | `recycle-x4-mandatory-recycle-step` |
 | X5 continuation reads the leaf | not started | none | `recycle-x5-continuation-reads-the-leaf` |
 | X6 size cap, migration, retention | not started | none | `recycle-x6-salvage-retention-and-migration` |

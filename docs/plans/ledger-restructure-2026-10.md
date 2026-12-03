@@ -157,7 +157,7 @@ Status values: ☐ not started · ◐ in progress · ☑ landed (with PR).
 | C5 | done | [#788](https://github.com/mickeyyaya/evolve-loop/pull/788), [`21d76b9`](https://github.com/mickeyyaya/evolve-loop/commit/21d76b914) | none |
 | C6 | not started | none on main. `skipped_phases` exists only in `go/internal/dossier/dossier.go`, not in the ledger writer. | none (withdrawn 2026-11-13); follow-up draft `ledger-restructure-c6-collapse-phase-skipped` |
 | C7 | not started | none on main | none (withdrawn 2026-11-13); follow-up draft `ledger-restructure-c7-store-artifacts-at-append` |
-| C8 | not started | none on main. `go/internal/ledgerscan/` does not exist. | `ledger-restructure-c8-ledgerscan-one-reader` |
+| C8 | partial: `go/internal/ledgerscan/scan.go` exists (`Reverse` at :37, `ContainsValue` at :30, `Filter`). `auditledger` and `go/internal/adapters/ledger/composition.go` use it. Other readers still scan the whole file | none on main for the rest | `ledger-restructure-c8-ledgerscan-one-reader` |
 | C9 | not started | none on main. `evolve ledger query` does not exist. | `ledger-restructure-c9-agent-query-verbs` |
 | C10 | not started | none on main | `ledger-restructure-c10-segment-aware-scan` |
 | C11 | in review | The console has a build in review. A seal line exists in `go/internal/adapters/ledger/seal.go` with no manifest. | `ledger-restructure-c11-seal-manifest` |

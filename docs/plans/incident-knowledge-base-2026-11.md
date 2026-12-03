@@ -250,7 +250,7 @@ The review of the sweep and the storage modes then found six gaps of specificati
 
 | Component | Status | Change lists | Open item |
 |---|---|---|---|
-| I1 template and procedure | built on a branch, in review | the ten-section template in docs-write, the `issue render` verb and the date in `incidentkb.LegacyCutoff` | `incident-kb-i1-template-and-skill` |
+| I1 template and procedure | done | the ten-section template (`skills/docs-write/references/templates.md:127`), the procedure `skills/issue-record/SKILL.md`, the `issue render` verb (test: `go/cmd/evolve/cmd_issue_test.go:295`) and the date in `incidentkb.LegacyCutoff` (`go/internal/incidentkb/check.go:42`) | `incident-kb-i1-template-and-skill` |
 | I2 `internal/incidentkb`, `issue check`, `list` | done | cycle 2530, [`2343835`](https://github.com/mickeyyaya/evolve-loop/commit/234383500cc7a7a113a70a9889b950ed247c6a6b); `go/internal/incidentkb/check.go` | none |
 | I3 redact, bundle, `issue evidence add` | done | cycle 2496, [`883c2ed`](https://github.com/mickeyyaya/evolve-loop/commit/883c2ed5a6a661652c43b5d7e858d6dbd5d688bd); `go/internal/redact/redact.go` | none |
 | I12 `internal/evidencex` extract | done | cycle 2502, [`4468539`](https://github.com/mickeyyaya/evolve-loop/commit/446853962f50df71bef18ab0115adf0958a98798) | none |
