@@ -19,6 +19,9 @@
 - The host functions come from `intakeInput`, so the filer works in the cycle process without CLI dispatch state.
 - `NewFiler(deps, stderr)` returns an `agentrequest.FileFunc`, and `cmd/evolve` wires it into the channel. The filer files an item with the origin `cycle` and a `source`. A `*RefusedError` is a fault of the item. Its cause has no advice for the flags of the verb.
 
+- `inbox list` names the project root that it resolved. A caller in a linked worktree can read a populated list from a root that it did not mean. The text form prints `root: <path>` before the count.
+- The `--json` form keeps stdout as a bare array, so a consumer of the array does not break. The line `root: <path>` goes to stderr.
+
 ## Invariants
 
 - The exit codes and the output of each verb are the same as before the move (`TestC2503_003_TheInboxVerbBehavesTheSameThroughTheProductionBinary`).

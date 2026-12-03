@@ -47,9 +47,10 @@ func runInboxList(root string, args []string, stdout, stderr io.Writer, deps Dep
 		}
 	}
 	if asJSON {
+		fmt.Fprintf(stderr, "root: %s\n", root)
 		return encodeInboxJSON("list", listed, stdout, stderr)
 	}
-	fmt.Fprintf(stdout, "%d item(s)\n", len(listed))
+	fmt.Fprintf(stdout, "root: %s\n%d item(s)\n", root, len(listed))
 	for _, e := range listed {
 		fmt.Fprintf(stdout, "  %s  %s  [%s]  w=%g  %s\n", e.Item.ID, statusLine(e.Status, e.Reason), e.Item.Kind, e.Item.Weight, e.Item.Title)
 	}
