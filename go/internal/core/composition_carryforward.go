@@ -47,6 +47,12 @@ func (o *Orchestrator) declineComposedGates(ctx context.Context, projectRoot str
 		if tail := outcomes[gate].Tail; tail != "" {
 			fields["tail_"+gate] = boundedTail(tail, signalcenter.MaxLineBytes/2/len(missing))
 		}
+		if logPath := outcomes[gate].LogPath; logPath != "" {
+			fields["log_"+gate] = logPath
+		}
+	}
+	if pkgs := redPackageList(outcomes); pkgs != "" {
+		fields["red_package"] = pkgs
 	}
 	o.signals.Emit(signalcenter.Event{
 		Cycle: cycle, RunID: cs.RunID, Module: signalcenter.ModuleOrchestrator,

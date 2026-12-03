@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -61,6 +62,7 @@ func (c identicalRebaseCase) fields(outcomes map[string]ciparity.GateOutcome, st
 		"resolution":    treeidentity.ResolutionNone,
 		"gates":         gateStatusList(statuses),
 		"red_keys":      redKeyList(outcomes),
+		"red_package":   redPackageList(outcomes),
 	}
 	if !green {
 		fields["outcome"] = treeidentity.OutcomeRed
@@ -84,6 +86,18 @@ func gateStatusList(statuses map[string]string) string {
 		parts = append(parts, gate+"="+statuses[gate])
 	}
 	return strings.Join(parts, ",")
+}
+
+func redPackageList(outcomes map[string]ciparity.GateOutcome) string {
+	var pkgs []string
+	for _, gate := range ciparity.RequiredComposedGates {
+		for _, p := range outcomes[gate].Reds.Packages {
+			if !slices.Contains(pkgs, p) {
+				pkgs = append(pkgs, p)
+			}
+		}
+	}
+	return boundedTail(strings.Join(pkgs, ","), signalcenter.MaxLineBytes/4)
 }
 
 func redKeyList(outcomes map[string]ciparity.GateOutcome) string {

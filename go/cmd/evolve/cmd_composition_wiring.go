@@ -114,7 +114,7 @@ func composedGatesShadowed(log io.Writer, shadow selectionShadow) func(ctx conte
 
 func composedGatesWith(log io.Writer, shadow selectionShadow, record selectionRecorder) func(ctx context.Context, worktree string) map[string]ciparity.GateOutcome {
 	return func(ctx context.Context, worktree string) map[string]ciparity.GateOutcome {
-		run := composedGateRun{log: log, worktree: worktree, tailCuts: map[string]bool{}}
+		run := composedGateRun{log: log, worktree: worktree, tailCuts: map[string]bool{}, openLog: openComposedGateLog}
 		const base = "main"
 		scope := changedpkgs.GateScope(worktree, base)
 		results := make(map[string]ciparity.GateOutcome, len(ciparity.RequiredComposedGates))
@@ -133,6 +133,13 @@ type composedGateRun struct {
 	log      io.Writer
 	worktree string
 	tailCuts map[string]bool
+	openLog  func(context.Context, io.Writer, string) *composedGateLog
+}
+
+type composedGateSpec struct {
+	name     string
+	target   string
+	override string
 }
 
 func (r composedGateRun) scoped(ctx context.Context, gate, target string, scope changedpkgs.Scope) ciparity.GateOutcome {
@@ -141,30 +148,40 @@ func (r composedGateRun) scoped(ctx context.Context, gate, target string, scope 
 		fmt.Fprintf(r.log, "[orchestrator] composed-tree gate %s skipped: no package of the change needs it\n", gate)
 		return ciparity.GateOutcome{Status: "pass"}
 	}
-	return r.gate(ctx, gate, target, override)
+	return r.gate(ctx, composedGateSpec{name: gate, target: target, override: override})
 }
 
-func (r composedGateRun) gate(ctx context.Context, gate, target, override string) ciparity.GateOutcome {
+func (r composedGateRun) gate(ctx context.Context, spec composedGateSpec) ciparity.GateOutcome {
 	tail := newTailWriter(64 * 1024)
-	args := []string{"-C", "go", target}
-	if override != "" {
-		args = append(args, override)
+	args := []string{"-C", "go", spec.target}
+	if spec.override != "" {
+		args = append(args, spec.override)
 	}
 	cmd := sysexec.Command(ctx, "make", args...)
 	cmd.Dir = r.worktree
 	cmd.Env = lanebudget.Env(ciparity.CIEnv(os.Environ()))
-	cmd.Stdout, cmd.Stderr = tail, tail
+	var sink io.Writer = tail
+	gateLog := r.openLog(ctx, r.log, spec.name)
+	logPath := ""
+	if gateLog != nil {
+		logPath = gateLog.path
+		sink = io.MultiWriter(tail, gateLog)
+	}
+	cmd.Stdout, cmd.Stderr = sink, sink
 	started := time.Now()
 	err := cmd.Run()
 	elapsed := time.Since(started)
-	r.tailCuts[gate] = tail.dropped > 0
-	if err == nil {
-		return ciparity.GateOutcome{Status: "pass", Elapsed: elapsed}
+	if gateLog != nil {
+		gateLog.close()
 	}
-	fmt.Fprintf(r.log, "[orchestrator] composed-tree gate %s (make %s) failed in %s: %v; its output tail rides in the %s event\n", gate, target, r.worktree, err, core.CodeComposedGateDeclined)
-	reds := baseattr.ParseGoTest(tail.String())
-	reds.Flags = composedGateFlags[gate]
-	return ciparity.GateOutcome{Status: "fail", Tail: tail.lastLines(20), Reds: reds, Elapsed: elapsed}
+	r.tailCuts[spec.name] = tail.dropped > 0
+	if err == nil {
+		return ciparity.GateOutcome{Status: "pass", Elapsed: elapsed, LogPath: logPath}
+	}
+	fmt.Fprintf(r.log, "[orchestrator] composed-tree gate %s (make %s) failed in %s: %v; its output tail rides in the %s event\n", spec.name, spec.target, r.worktree, err, core.CodeComposedGateDeclined)
+	reds := baseattr.ParseGoTest(gateLog.output(tail))
+	reds.Flags = composedGateFlags[spec.name]
+	return ciparity.GateOutcome{Status: "fail", Tail: tail.lastLines(20), Reds: reds, Elapsed: elapsed, LogPath: logPath}
 }
 
 type tailWriter struct {

@@ -23,6 +23,7 @@ type GateOutcome struct {
 	Tail    string
 	Reds    baseattr.Reds
 	Elapsed time.Duration
+	LogPath string
 }
 
 func GateStatuses(results map[string]GateOutcome) map[string]string {
