@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/gotreeskip"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
 
@@ -77,7 +78,7 @@ func dirDecision(ages acsAges, rel string) error {
 		return nil
 	}
 	name := path.Base(rel)
-	if name == "vendor" || name == "testdata" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
+	if gotreeskip.SkipDir(name) {
 		return fs.SkipDir
 	}
 	if path.Dir(rel) == "acs" && ages.isOld(rel) {

@@ -15,6 +15,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/gotreeskip"
 )
 
 type Offender struct {
@@ -25,10 +27,6 @@ type Offender struct {
 
 var kinds = []struct{ prefix, param string }{{"Test", "T"}, {"Fuzz", "F"}, {"Benchmark", "B"}}
 
-func skipDir(name string) bool {
-	return name == "vendor" || name == "testdata" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")
-}
-
 func Scan(goDir string) ([]Offender, error) {
 	fsys := os.DirFS(goDir)
 	var found []Offender
@@ -37,7 +35,7 @@ func Scan(goDir string) ([]Offender, error) {
 			return err
 		}
 		if d.IsDir() {
-			if p != "." && skipDir(d.Name()) {
+			if p != "." && gotreeskip.SkipDir(d.Name()) {
 				return fs.SkipDir
 			}
 			return nil

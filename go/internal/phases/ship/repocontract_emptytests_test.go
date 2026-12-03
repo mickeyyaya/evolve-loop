@@ -2,6 +2,8 @@ package ship
 
 import (
 	"context"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"slices"
@@ -36,15 +38,59 @@ func TestRepoContractPack_RejectsALaneThatAddsAnEmptyTest(t *testing.T) {
 	}
 }
 
+const emptytestsModulePath = "github.com/mickeyyaya/evolve-loop/go/"
+
 func copyEmptytestsPackage(t *testing.T, dst string) {
 	t.Helper()
-	src := filepath.Join("..", "..", "emptytests")
+	copyGoFiles(t, filepath.Join("..", "..", "emptytests"), dst, func(name string) bool { return name != "gate_realtree_test.go" })
+	copyModuleImports(t, filepath.Join("..", "..", "emptytests"), filepath.Dir(filepath.Dir(dst)), map[string]bool{})
+}
+
+func copyModuleImports(t *testing.T, pkgDir, module string, seen map[string]bool) {
+	t.Helper()
+	for _, rel := range moduleImports(t, pkgDir) {
+		if seen[rel] {
+			continue
+		}
+		seen[rel] = true
+		src := filepath.Join("..", "..", "..", filepath.FromSlash(rel))
+		copyGoFiles(t, src, filepath.Join(module, filepath.FromSlash(rel)), func(name string) bool { return !strings.HasSuffix(name, "_test.go") })
+		copyModuleImports(t, src, module, seen)
+	}
+}
+
+func moduleImports(t *testing.T, pkgDir string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(pkgDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rels []string
+	for _, e := range entries {
+		if !strings.HasSuffix(e.Name(), ".go") || strings.HasSuffix(e.Name(), "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), filepath.Join(pkgDir, e.Name()), nil, parser.ImportsOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, imp := range f.Imports {
+			if rel, ok := strings.CutPrefix(strings.Trim(imp.Path.Value, `"`), emptytestsModulePath); ok {
+				rels = append(rels, rel)
+			}
+		}
+	}
+	return rels
+}
+
+func copyGoFiles(t *testing.T, src, dst string, keep func(name string) bool) {
+	t.Helper()
 	entries, err := os.ReadDir(src)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, e := range entries {
-		if e.Name() == "gate_realtree_test.go" {
+		if e.IsDir() || !keep(e.Name()) {
 			continue
 		}
 		data, err := os.ReadFile(filepath.Join(src, e.Name()))

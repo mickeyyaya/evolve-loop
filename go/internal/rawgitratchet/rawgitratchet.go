@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/gotreeskip"
 	"github.com/mickeyyaya/evolve-loop/go/internal/repostate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sizeratchet"
 )
@@ -50,15 +51,11 @@ func isBound(rel string) bool {
 		return false
 	}
 	for _, seg := range strings.Split(path.Dir(rel), "/") {
-		if skipDir(seg) {
+		if gotreeskip.SkipDir(seg) {
 			return false
 		}
 	}
 	return true
-}
-
-func skipDir(name string) bool {
-	return name == "vendor" || name == "testdata" || (name != "." && strings.HasPrefix(name, ".")) || strings.HasPrefix(name, "_")
 }
 
 var onDiskRel = filepath.Rel
@@ -70,7 +67,7 @@ func onDiskTestFiles(root string) ([]string, error) {
 			return err
 		}
 		if d.IsDir() {
-			if p != root && skipDir(d.Name()) {
+			if p != root && gotreeskip.SkipDir(d.Name()) {
 				return filepath.SkipDir
 			}
 			return nil

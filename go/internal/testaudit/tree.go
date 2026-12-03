@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/gotreeskip"
 )
 
 const centralBaselinesRelPath = "internal/testaudit/unwritable-baselines.json"
@@ -165,7 +167,7 @@ func collectTreeBaselines(base string) ([]Finding, error) {
 		if !d.IsDir() {
 			return nil
 		}
-		if path != base && skippedDir(d.Name()) {
+		if path != base && gotreeskip.SkipDir(d.Name()) {
 			return filepath.SkipDir
 		}
 		rows, _, readErr := readShardFile(filepath.Join(path, filepath.FromSlash(shardRelPath)))
