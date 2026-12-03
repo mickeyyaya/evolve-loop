@@ -104,6 +104,7 @@ func (s *worktreeShip) buildDeliverable(commit string) (integration.DeliverableR
 		Wave:        in.Wave,
 		Cycle:       o.CycleID,
 		Trailer:     integration.CycleTrailer(o.CycleID),
+		LaneRef:     s.cycleBranch,
 		Audit:       integration.AuditBinding{TreeSHA: o.internalAuditBoundTreeSHA, ArtifactSHA: o.internalAuditArtifactSHA},
 		Scope:       in.Scope,
 		Deps:        in.Deps,
@@ -114,17 +115,14 @@ func (s *worktreeShip) buildDeliverable(commit string) (integration.DeliverableR
 	if cid, ok, err := cycleIDForShip(o); err == nil && ok {
 		rec.Cycle, rec.Trailer = cid, integration.CycleTrailer(cid)
 	}
-	list, err := captureGitOutputAtDir(s.ctx, o, s.worktree, "rev-list", "--reverse", o.WorktreeBaseSHA+".."+commit)
+	repo := integration.Repo{Dir: s.worktree, Git: shipGit(o)}
+	commits, err := repo.LaneCommits(s.ctx, commit, o.WorktreeBaseSHA)
 	if err != nil {
 		return rec, err
 	}
-	repo := integration.Repo{Dir: s.worktree, Git: shipGit(o)}
-	for _, sha := range strings.Fields(list) {
-		patch, err := repo.PatchID(s.ctx, sha)
-		if err != nil {
-			return rec, err
-		}
-		rec.Commits = append(rec.Commits, integration.CommitIdentity{SHA: sha, BaseSHA: o.WorktreeBaseSHA, PatchID: patch})
+	for _, c := range commits {
+		c.BaseSHA = o.WorktreeBaseSHA
+		rec.Commits = append(rec.Commits, c)
 	}
 	return rec, nil
 }

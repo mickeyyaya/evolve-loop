@@ -37,6 +37,7 @@ type DeliverableRecord struct {
 	Wave        string           `json:"wave"`
 	Cycle       int              `json:"cycle"`
 	Trailer     string           `json:"trailer"`
+	LaneRef     string           `json:"lane_ref,omitempty"`
 	Commits     []CommitIdentity `json:"commits"`
 	Audit       AuditBinding     `json:"audit"`
 	Scope       []string         `json:"scope"`

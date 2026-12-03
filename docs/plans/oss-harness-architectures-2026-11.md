@@ -154,7 +154,7 @@ The stages follow the concurrency plan of 2026-11-27. A, B and C run in parallel
 | Id | Component | Red test first | Owner |
 |---|---|---|---|
 | W3.A1 | R2a `train-production-promoter` (in flight, wave 191 cycle 2658) | The train must promote a composed batch in the journey test. | lane |
-| W3.A2 | R2b `train-rollout-gate-and-enforce-journey` | The journey must fail when the rollout gate is red. | console |
+| W3.A2 | R2b `train-rollout-gate-and-enforce-journey` | The journey must fail when the rollout gate is red. Rows 10c, 10f and 8 of the journey are built (lane `Heads`, `lane_ref`, row 8 tests). | console |
 | W3.A3 | R2c flip `fleet.integration.stage` to `enforce` | The stage read must give `enforce` after the gate passes. | console, operator Q2 |
 | W3.B1 | R1 focus mode: head items first, other admissible items fill free lanes | A free lane must start an admissible item when a head item holds a lane. | console, operator Q1 |
 | W3.B2 | R3 the id-family rule leaves admission; siblings compose in one batch | Two siblings must share one batch. | console |

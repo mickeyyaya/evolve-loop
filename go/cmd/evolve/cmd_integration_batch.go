@@ -55,7 +55,7 @@ func (e integrationEnv) ports() batchPorts {
 func (e integrationEnv) enforceMerger(projectRoot string, warn io.Writer) integration.Merger {
 	p := e.ports()
 	gate := e.stopGate(projectRoot, warn)
-	return integration.Merger{CI: gate.CI(p.CI), Main: gate.Main(p.Main)}
+	return integration.Merger{CI: gate.CI(p.CI), Main: gate.Main(p.Main), Heads: integration.LaneHeads{Repo: p.Repo}.Heads}
 }
 
 func (e integrationEnv) train(projectRoot string, warn io.Writer) (integration.Train, *integration.RunLog) {

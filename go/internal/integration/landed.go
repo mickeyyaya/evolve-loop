@@ -86,6 +86,26 @@ func (r Repo) PatchID(ctx context.Context, sha string) (string, error) {
 	return fields[0], nil
 }
 
+func (r Repo) LaneCommits(ctx context.Context, tip string, exclude ...string) ([]CommitIdentity, error) {
+	args := []string{"rev-list", "--reverse", "--end-of-options", tip}
+	for _, e := range exclude {
+		args = append(args, "^"+e)
+	}
+	out, err := r.Git(ctx, r.Dir, "", args...)
+	if err != nil {
+		return nil, fmt.Errorf("integration: list the commits of %s: %w", tip, err)
+	}
+	var commits []CommitIdentity
+	for _, sha := range strings.Fields(out) {
+		patch, err := r.PatchID(ctx, sha)
+		if err != nil {
+			return nil, err
+		}
+		commits = append(commits, CommitIdentity{SHA: sha, PatchID: patch})
+	}
+	return commits, nil
+}
+
 func (r Repo) LandedOnRef(ctx context.Context, rec DeliverableRecord, ref string) bool {
 	landed, err := r.CheckLanded(ctx, rec, ref)
 	return landed && err == nil
