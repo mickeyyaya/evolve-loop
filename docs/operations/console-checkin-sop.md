@@ -35,6 +35,7 @@ The operator rule of 2026-11-21: "When we bump into consistent failure, we need 
 1. **R1.** Run the commands in the order of the table. Do not skip a step. Do not reorder steps.
 2. **R2.** Read the named field and compare it with the number. When the value matches no row, treat the step as BRAKE and write "unmapped reading" in the incident record. A GAP step is not an unmapped reading (rule R8).
 3. **R3.** Print the full argument list of a state-changing command before you run it. Never run one in a loop. Never name a shell variable `path` in zsh.
+   - **R3a.** zsh does not split an unquoted variable on spaces. A `kill $PIDS` of many process ids sends one bad argument, and the tree stays alive. Write `kill ${=PIDS}` to split the list. Then read `ps` and confirm that no process of the killed tree remains. The incident record is [batches 4 and 5](../incidents/2026-12-01-local-batches-4-and-5-failed-to-land-s1c-1-on-a-loaded-host.md).
 4. **R4.** Never run `kill`, `pkill` or a signal stop on the loop. A signal stop writes no resumable checkpoint (`go/cmd/evolve/cmd_loop_signal_stop.go`). The brake lets the running cycles finish.
 5. **R5.** Read the whole output and the exit code of a state-changing command. Never pipe it into `tail` or `head`.
 6. **R6.** Chain dependent commands with `&&`, never with `;`.
