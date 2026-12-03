@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -99,6 +100,15 @@ func (n *Normalizer) Poll() ([]Envelope, error) {
 	return out, nil
 }
 
+func isInjectBreadcrumb(line string) bool {
+	trimmed := strings.TrimSpace(line)
+	if !strings.HasPrefix(trimmed, "{") {
+		return false
+	}
+	var b breadcrumb
+	return json.Unmarshal([]byte(trimmed), &b) == nil && b.Channel == "inject_applied" && b.CorrID != ""
+}
+
 func (n *Normalizer) classifyNewLines() []Envelope {
 	var errLines []string
 	if n.cfg.StderrPath != "" {
@@ -108,10 +118,25 @@ func (n *Normalizer) classifyNewLines() []Envelope {
 	outLines, n.stdoutOff = n.tail(n.cfg.StdoutPath, n.stdoutOff)
 
 	var out []Envelope
+	if len(outLines) == 0 {
+		for _, ln := range errLines {
+			out = append(out, n.classifier.Stderr([]byte(ln))...)
+		}
+		return out
+	}
+
+	var restErr []string
+	for _, ln := range errLines {
+		if isInjectBreadcrumb(ln) {
+			out = append(out, n.classifier.Stderr([]byte(ln))...)
+			continue
+		}
+		restErr = append(restErr, ln)
+	}
 	for _, ln := range outLines {
 		out = append(out, n.classifier.Line([]byte(ln))...)
 	}
-	for _, ln := range errLines {
+	for _, ln := range restErr {
 		out = append(out, n.classifier.Stderr([]byte(ln))...)
 	}
 	return out

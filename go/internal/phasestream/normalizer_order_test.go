@@ -65,3 +65,25 @@ func TestPoll_IdleOnStderrNeverClosesBeforeEarlierStdoutText(t *testing.T) {
 		})
 	}
 }
+
+func TestPoll_InjectAppliedOpensBeforeStdoutInSamePoll(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	n := newTestNormalizer(dir, &bytes.Buffer{}, &testClock{t: baseClock()})
+	stdout := filepath.Join(dir, "tdd-stdout.log")
+	stderr := filepath.Join(dir, "tdd-stderr.log")
+	if err := os.WriteFile(stdout, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	appendLines(t, stderr, `{"evolve_channel":"inject_applied","corr_id":"c1"}`)
+	appendLines(t, stdout, `{"type":"assistant","message":{"content":[{"type":"text","text":"3 bullets"}]}}`)
+	appendLines(t, stderr, `{"evolve_channel":"idle_reached","corr_id":"c1"}`)
+
+	got, err := n.Poll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if texts := responseSpanTexts(got); len(texts) != 1 || texts[0] != "3 bullets" {
+		t.Fatalf("response span texts = %v, want [3 bullets]", texts)
+	}
+}

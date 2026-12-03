@@ -5,11 +5,14 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/bridge/channel"
+	"github.com/mickeyyaya/evolve-loop/go/internal/bridge/inbox"
 )
 
 type hostLag struct {
@@ -34,12 +37,24 @@ func TestChannelE2E_RealFixtures_ClaudeSpan_UnderHostLag(t *testing.T) {
 	}
 }
 
+func TestChannelE2E_RealFixtures_ClaudeSpan_ProducerStarved(t *testing.T) {
+	t.Parallel()
+	runClaudeSpanE2EHeld(t, hostLag{}, true)
+}
+
 func runClaudeSpanE2E(t *testing.T, lag hostLag) {
+	t.Helper()
+	runClaudeSpanE2EHeld(t, lag, false)
+}
+
+func runClaudeSpanE2EHeld(t *testing.T, lag hostLag, holdProducer bool) {
 	t.Helper()
 	ws := t.TempDir()
 	thinking := readCLIFrame(t, "claude/thinking.txt")
 	answer := readCLIFrame(t, "claude/answer.txt")
 	bcPath := filepath.Join(ws, "build-breadcrumbs.live")
+	paneLivePath := filepath.Join(ws, "build-pane.live")
+	inboxPath := inbox.Path(ws, "build")
 	artifact := filepath.Join(ws, "a")
 
 	pf := writeJSON(t, filepath.Join(ws, "p.txt"), "hi")
@@ -53,16 +68,37 @@ func runClaudeSpanE2E(t *testing.T, lag hostLag) {
 
 	tmux := &paneScriptTmux{pane: thinking}
 	deps.Tmux = tmux
+	runCtx, runCancel := context.WithTimeout(context.Background(), 5*time.Minute)
+
+	readyCh := make(chan struct{})
+	var readyOnce sync.Once
+	var releaseProducerCh chan struct{}
+	var releaseOnce sync.Once
+	if holdProducer {
+		releaseProducerCh = make(chan struct{})
+	}
+
 	lagBeforeIdle, lagAfterIdle := lag.beforeIdle, lag.afterIdle
 	deps.Sleep = func(d time.Duration) {
 		if d != 2*time.Second {
-			time.Sleep(200 * time.Microsecond)
 			return
+		}
+		if _, err := os.Stat(paneLivePath); err == nil {
+			readyOnce.Do(func() { close(readyCh) })
 		}
 		bc, _ := os.ReadFile(bcPath)
 		switch {
 		case !strings.Contains(string(bc), "inject_applied"):
 			tmux.setPane(thinking)
+			for {
+				if runCtx.Err() != nil {
+					return
+				}
+				if b, err := os.ReadFile(inboxPath); err == nil && strings.Contains(string(b), "\n") {
+					return
+				}
+				runtime.Gosched()
+			}
 		case !strings.Contains(string(bc), "idle_reached"):
 			tmux.setPane(answer)
 			time.Sleep(lagBeforeIdle)
@@ -70,21 +106,22 @@ func runClaudeSpanE2E(t *testing.T, lag hostLag) {
 		default:
 			time.Sleep(lagAfterIdle)
 			lagAfterIdle = 0
+			if releaseProducerCh != nil {
+				releaseOnce.Do(func() { close(releaseProducerCh) })
+			}
 			if _, err := os.Stat(artifact); err != nil {
 				_ = os.WriteFile(artifact, []byte("done"), 0o644)
 			}
 		}
-		time.Sleep(3 * time.Millisecond)
 	}
 
 	now := func() time.Time { return time.Unix(0, 0).UTC() }
 	prod := channel.NewProducer(channel.ProducerConfig{
 		Workspace: ws, Agent: "build", Phase: "build", Cycle: 1,
-		StdoutPath: filepath.Join(ws, "build-pane.live"),
+		StdoutPath: paneLivePath,
 		StderrPath: bcPath,
 		PollEvery:  time.Millisecond, Now: now,
 	})
-	runCtx, runCancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	prodDone := make(chan struct{})
 	driverExited := make(chan struct{})
 	driverDone := make(chan int, 1)
@@ -95,6 +132,13 @@ func runClaudeSpanE2E(t *testing.T, lag hostLag) {
 	})
 	go func() {
 		defer close(prodDone)
+		if releaseProducerCh != nil {
+			select {
+			case <-releaseProducerCh:
+			case <-runCtx.Done():
+				return
+			}
+		}
 		_ = prod.Run(runCtx)
 	}()
 	go func() {
@@ -104,14 +148,10 @@ func runClaudeSpanE2E(t *testing.T, lag hostLag) {
 		driverDone <- code
 	}()
 
-	paneLivePath := filepath.Join(ws, "build-pane.live")
-	for bootDeadline := time.Now().Add(30 * time.Second); ; time.Sleep(time.Millisecond) {
-		if _, err := os.Stat(paneLivePath); err == nil {
-			break
-		}
-		if time.Now().After(bootDeadline) {
-			t.Fatal("driver never created build-pane.live — REPL boot did not reach the channel stage")
-		}
+	select {
+	case <-readyCh:
+	case <-runCtx.Done():
+		t.Fatal("driver never created build-pane.live — REPL boot did not reach the channel stage")
 	}
 
 	sup := channel.NewSupervisor(channel.SupervisorConfig{
