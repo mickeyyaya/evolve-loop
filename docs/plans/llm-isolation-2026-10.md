@@ -508,3 +508,84 @@ X19 has no scored designs. It is an operator directive of 2026-10-25, and §12.4
 | X19c Capability negotiation in the router | not started | No change on main. | `cli-capability-negotiation` |
 
 Of 34 rows, 28 are done, 1 is partial, 1 is in review and 4 are not started. The open items are `isolation-floor-profiles-allowed-clis-as-routing-data` (X6b), `isolation-x9b-route-and-model-tables-from-manifests`, `selfheal-repair-cycle-path` (X16), `cli-neutral-profiles-and-personas` (X19b) and `cli-capability-negotiation` (X19c). The X4 residual (the signal for an exec deny) has no open item, because [#1443](https://github.com/mickeyyaya/evolve-loop/pull/1443) removed `isolation-no-nested-agency`. A follow-up draft restores it. The `shadow` to `enforce` flips of X5, X7, X12 to X14, X17c and X17e are unverified. Two ADR status lines look stale: ADR-0155 and ADR-0156 say "Proposed", and most of their components are on main.
+
+## Addendum 2026-11-29: X16d, the red-reproduction gate of a repair cycle
+
+> Inbox item `selfheal-repair-red-repro-gate` (deferred from X16, [llm-isolation.md](../architecture/llm-isolation.md) section 20.5 line 1776). This addendum adds a design. It does not change the text above.
+
+### A.1 Request and facts
+
+Spec section 18, step 4, says that TDD writes a red test that reproduces the incident before build ([llm-isolation.md:1487](../architecture/llm-isolation.md)). The repair item asks for it in words only: `acceptance` is "a red test reproduces the incident" (`go/internal/selfheal/repair_item.go:111`). No gate checks it.
+
+| Id | Fact | Source |
+|---|---|---|
+| A.F1 | The repair item id is `repair-` plus the incident id, and its kind is `pipeline-repair`. | `go/internal/selfheal/repair_item.go:19`, `:104`, `:106` |
+| A.F2 | A cycle reads its committed task ids from the workspace, and it finds each item file under `inbox/consumed`. | `go/internal/core/task_contract.go:117`, `:301` |
+| A.F3 | TDD writes its predicates in the package `go/acs/cycle<N>`, and the pipeline can list them. | `go/internal/acssuite/acssuite.go:300`, `go/internal/core/task_contract.go:325` |
+| A.F4 | A run of named tests that returns the red ones already exists. It fails closed when `go test` exits non-zero with no named failure (a compile error). | `go/internal/baseattr/baseattr.go:36`, `go/internal/baseattr/runner.go:29`, `:31` |
+| A.F5 | The review input has a runner seam, the base sha and a worktree. | `go/internal/core/reviewer.go:12`, `go/internal/core/base_red_floor.go:82` |
+| A.F6 | The pipeline can review the end of the TDD phase. `HandoffReviewer.Review` takes the phase from `ReviewInput`, and the state machine lets a cycle go from scout or triage straight to build. | `go/internal/core/handoff_reviewer.go:64`, `go/internal/core/statemachine.go:98`, `:99` |
+| A.F7 | The incident field `repro_test` has no writer except the detector, so an incident with no `repro_test` cannot close. | `go/internal/selfheal/detect.go:98`, `go/internal/selfheal/verifier.go:19`, [llm-isolation.md:1560](../architecture/llm-isolation.md) |
+| A.F8 | The production floor is a list of check functions. `build_floor_reviewer.go` is claimed by other work, so this design does not edit it. | `go/cmd/evolve/cmd_cycle_config.go:45`, `go/internal/core/build_floor_reviewer.go:35` |
+| A.F9 | `healing.repair_cycle.stage` accepts only `off` and `shadow` until the lane route ships. | `go/internal/policy/healing.go:209`, `:236` |
+
+Outside practice (searched 2026-11-29). A reproduction test is a test that fails on the code before the fix and passes after it ([SWT-Bench, arXiv 2406.12952, 2024-06](https://arxiv.org/html/2406.12952v3)). Such tests are a good filter for a proposed fix, and they usually do not exist before the fix. A generated test must fail for the right reason, not only fail ([reproduction tests for Java issues, arXiv 2605.04320, 2026-05](https://arxiv.org/pdf/2605.04320)). Google runs an agent that makes a reproduction test before it repairs ([BRT Agent, arXiv 2502.01821, 2025-02](https://arxiv.org/html/2502.01821)).
+
+### A.2 Candidate designs
+
+Scores are 1 to 5. Weights: honest evidence 3, fit with existing seams 2, stops early 2, low cost 1. The maximum is 40.
+
+| Design | Honest evidence (x3) | Fit (x2) | Stops early (x2) | Cost (x1) | Total |
+|---|---|---|---|---|---|
+| A. The pipeline runs the test at the end of TDD, and writes the record. A build floor check re-reads the record. | 5 = 15 | 4 = 8 | 5 = 10 | 3 = 3 | 36 |
+| B. Build floor only: after build, run the new test files on the base tree. | 4 = 12 | 2 = 4 | 1 = 2 | 2 = 2 | 20 |
+| C. The TDD agent reports "red" in its report, and a check reads the claim. | 1 = 3 | 4 = 8 | 4 = 8 | 5 = 5 | 24 |
+| D. A new phase "repro" between TDD and build. | 5 = 15 | 1 = 2 | 5 = 10 | 1 = 1 | 28 |
+
+**Decision: A.** Facts: the pipeline can run named tests (A.F4) and review the end of TDD (A.F6). Implication: the pipeline can see the red itself, and it does not need a claim from an agent. Decision: run the test in the TDD review, and write the record there. Consequence: build never starts on a green or missing reproduction, and no phase writes its own oracle (I-11, section 21).
+
+**Why not the others.** B finds the problem after the build cost, and the build tree holds the fix, so the test is green there. It also needs the `build_floor_reviewer.go` file (A.F8). C trusts the agent that benefits from the claim, which breaks I-11. D needs a new phase, a state machine edge and a persona for one check.
+
+**The skip path.** The state machine lets scout or triage go to build (A.F6). A review at the end of TDD never runs on that path. So design A adds one re-read of the record in the build floor. It costs one file read.
+
+### A.3 The design
+
+1. **The marker.** A cycle is a repair cycle when one of its committed task ids has the kind `pipeline-repair` (A.F1, A.F2). The incident id is the item id without the `repair-` prefix. The pipeline derives it. The agent does not write it, so the record always names the incident.
+2. **The red run.** At the end of TDD, for a repair cycle, the reviewer does four steps:
+   - It lists the predicates of `go/acs/cycle<N>` (A.F3).
+   - It checks that the diff against the base sha holds only test files and `go/acs` files. A production change in TDD is refused, because the red must come from the base code.
+   - It runs the listed tests with the runner seam (A.F4, A.F5).
+   - It accepts when at least one test is red. A compile error is not red (A.F4). The reviewer refuses with the failing output as data.
+3. **The record.** The reviewer writes `repair-red-repro.json` in the cycle workspace. Its schema is `evolve.healing.repro/1`. Only Go code writes it. The fields are:
+   - `incident`, `item`, `base_sha` and `recorded_at`;
+   - `tests`: the package and name of each red test;
+   - `digest`: the content hash of the `go/acs/cycle<N>` files.
+4. **The build floor.** A new check function reads the record. It refuses in three cases:
+   - the record is missing;
+   - `incident` does not match the marker;
+   - the digest of the predicates changed, which means that build edited the oracle.
+5. **The stage.** A new key beside the landing-gate stages in `go/internal/policy/routing_gates.go:63` holds `off`, `shadow` or `enforce`, and the default is `shadow`. The key does not depend on the lane route, so A.F9 does not block it. In `shadow` the reviewer records the decision and the signal `HEALING_REPAIR_REPRO_GATE` with `would_refuse`. In `enforce` it refuses.
+6. **The incident link.** On accept, the reviewer sets `repro_test` on the incident with `selfheal.UpdateIncidents` (A.F7). This feeds condition 1 of section 22.
+
+### A.4 Components
+
+| Id | Component | Red test first | Acceptance |
+|---|---|---|---|
+| X16d-1 | `core.RepairCycleIncident(workspace, projectRoot)`: returns the incident id of a repair cycle, or none. | `TestRepairCycleIncident_NamesTheIncidentFromTheItemID`, `TestRepairCycleIncident_IgnoresAFeatureItem` | The id equals the item id minus `repair-`. A cycle with no repair item returns none. |
+| X16d-2 | `core.RepairReproReviewer` (a `DeliverableReviewer` for the phase `tdd`), with the record writer. | `TestRepairReproReviewer_RefusesAGreenTest`, `TestRepairReproReviewer_RefusesACompileError`, `TestRepairReproReviewer_RefusesAProductionChange`, `TestRepairReproReviewer_RecordsARedTest`, `TestRepairReproReviewer_LeavesANonRepairCycleAlone` | A repair cycle with no red test is refused. A red test gives a record that names the incident. |
+| X16d-3 | `core.RepairReproFloorChecks`, a `BuildFloorCheckFn`, wired in `productionStaticFloorChecks` (`go/cmd/evolve/cmd_cycle_config.go:45`). | `TestRepairReproFloor_RefusesAMissingRecord`, `TestRepairReproFloor_RefusesAChangedDigest`, `TestRepairReproFloor_AcceptsAMatchingRecord` | A repair cycle that skips TDD is refused at the floor (red first). A matching record lets build start. |
+| X16d-4 | The stage key and the signal code `HEALING_REPAIR_REPRO_GATE`. | `TestPolicyParse_RepairReproGateStageValues`, `TestRepairReproReviewer_ShadowRecordsWouldRefuse` | `shadow` never refuses and always records. `enforce` refuses. A bad value fails at parse. |
+| X16d-5 | The incident link: `repro_test` set on accept. | `TestRepairReproReviewer_SetsTheIncidentReproTest` | After accept, `LoadIncidents` returns `repro_test` as `path:Name` of the first red test. |
+
+Every changed function reaches 100% coverage. The builder runs the whole-tree ratchets of the console ship floor first.
+
+**Order.** X16d-1, then X16d-2 and X16d-4 together, then X16d-3 and X16d-5. X16d-3 touches `cmd_cycle_config.go`, so it waits for the work that claims `build_floor_reviewer.go` only if that work edits the same list. Check with `git diff origin/main` before the start.
+
+**Dependency.** The item depends on `selfheal-repair-cycle-path`. Its dependent tier rows (T1 lane route) stay in that item. This design needs only the filed item shape that main holds today (A.F1).
+
+### A.5 Risks and open questions
+
+- **A red for the wrong reason.** A test that fails on an unrelated base defect passes the gate. The gate checks red, not cause. The audit seat still judges the cause, and the reviewer records the failing output so the audit can read it. This risk is open. A later slice can check that the failing message names a symbol from the incident.
+- **A flaky red.** One run can give a false red. The reviewer runs the test twice and requires red on both. That cost is small, because the run is one package.
+- **A non-Go repair.** A repair of a document or a script has no Go test. The reviewer refuses a repair item whose files hold no Go path, and it says so. That case goes to the console. This is open question Q-A1, and the default is to refuse.
+- **Q-A2.** The `enforce` flip needs a verified shadow record first (standing rule: shadow evidence, then flip). The record is the `HEALING_REPAIR_REPRO_GATE` event with `would_refuse`.
