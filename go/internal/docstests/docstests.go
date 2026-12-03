@@ -19,9 +19,14 @@ import (
 	"unicode/utf8"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/repocontract"
+	"github.com/mickeyyaya/evolve-loop/go/internal/testrefs"
 )
 
-const evolveLoopModule = "github.com/mickeyyaya/evolve-loop/go"
+const (
+	evolveLoopModule    = "github.com/mickeyyaya/evolve-loop/go"
+	docsOfRecordPackage = "./internal/repocontract"
+	docsOfRecordTest    = "TestDocsOfRecord_EveryNamedTestExists"
+)
 
 type Selection struct {
 	Package string
@@ -69,6 +74,7 @@ func Select(projectRoot string, changed []string) ([]Selection, error) {
 	byPkg := map[string]map[string]bool{}
 	if isEvolveLoopModule(goDir) {
 		addDataFileReads(byPkg, changedSet)
+		addDocsOfRecord(byPkg, changedSet)
 	}
 	if err := scanTestTree(byPkg, goDir, changedSet); err != nil {
 		return nil, err
@@ -110,6 +116,15 @@ func addDataFileReads(byPkg map[string]map[string]bool, changed map[string]bool)
 		}
 		if matchesContractPath(row.Path, changed) {
 			addTests(byPkg, row.Package, row.Tests)
+		}
+	}
+}
+
+func addDocsOfRecord(byPkg map[string]map[string]bool, changed map[string]bool) {
+	for p := range changed {
+		if testrefs.InScope(p) {
+			addTests(byPkg, docsOfRecordPackage, []string{docsOfRecordTest})
+			return
 		}
 	}
 }
