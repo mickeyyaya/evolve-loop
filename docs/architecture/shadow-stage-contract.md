@@ -129,7 +129,7 @@ Each stage key obeys these rules. A test pins each rule (§5). The scope is ever
 |---|---|---|
 | S1 Observable | At `shadow`, the stage emits one registered signal code for each decision, with `would_*` fields, from the one place that decides. A stage whose `shadow` equals `off` is refused. | I5 |
 | S2 Same decision | `shadow` and `enforce` run the same decision function with the same inputs. The decision function has one home. No function outside it builds a decision value or emits the signal with a decision that it did not get from the decider. | I6 |
-| S3 Enforce path is wired | The enforce branch is a typed function value in the registry entry. The consumer reaches it only through its `StageActor` port, which the composition root fills from the entry (D6). A test injects a spy through the port, drives the stage at `enforce` and asserts that the spy acted. | the #1459 lesson: a stage that flipped with no enforce code |
+| S3 Enforce path is wired | The enforce branch is a typed function value in the registry entry. The consumer reaches it only through its `StageActor` port, which the composition root fills from the entry (D6). A test injects a spy through the port, drives the stage at `enforce` and asserts that the spy acted. A driver-owned stage declares `Shadow.EnforcedBy` instead, and a named wiring test drives its production consumer (§4.3.1, D6a). | the #1459 lesson: a stage that flipped with no enforce code |
 | S4 Reachable and correct evidence | Good behavior can meet the promotion condition. A shadow decision is scored against the outcome. `evolve` prints, for each stage: decisions, false stops, escapes, conflicts and the verdict `ready` or `not ready`. | I1, I2, I3, I7 |
 | S5 One rule, one home | A rule that two features share has one predicate. | I4, I6 |
 
@@ -246,6 +246,94 @@ The `parallel_evaluate` decider moves out of the unexported method `core.cycleRu
 
 *Rejected:* `core` imports the registry. That is an import cycle.
 
+#### 4.3.1 Amendment of S3 for a driver-owned stage (2026-11-29)
+
+An architecture review of a stopped build found a gap in S3 and D6. The review found it on 2026-11-29. The stage `fleet.integration.stage` has a consumer that owns a stateful enforce path.
+
+**Terms:**
+- **Driver-owned stage:** a stage whose consumer keeps the state of its enforce path. The integration `Driver` is the only one today.
+- **Enforced-by marker:** a typed field of the entry that names the consumer port and the test that proves the wiring.
+
+**F4.3.1** The `Driver` runs `Resume`, then `Flush` for each batch, then `WaveEnd` (`go/internal/integration/shadow_actor.go:54-58`, `go/internal/integration/driver.go:421-470`).
+`Flush` returns a `FlushResult` with the batch, the member results and the failures. The `Driver` absorbs it into the wave record, the sealed store and the epoch claim.
+*Implication:* the uniform `Enforce func(ctx, StageInput, Decision) error` cannot carry the result. The state machine is part of the enforce path.
+
+**F4.3.2** A build filled `Shadow.Enforce` with an adapter. The architecture review found 2 CRITICAL findings.
+- Nothing in production called the registry value. This is the dead code that S3 forbids.
+- The adapter was a second flush path. It skipped the state machine of the `Driver`, so a member that it merged stayed pending and merged twice.
+*Implication:* a driver-owned stage must have one flush path, and the registry must not own a second one.
+
+**F4.3.3** The production wiring exists today. `productionDriver` fills `Driver.Actors` with `integration.StageActors(actor, b.enforceActorOf(repo, pool))` (`go/cmd/evolve/cmd_loop_driver.go:120`).
+`StageActors` adds the enforce actor to the map (`go/internal/integration/driver.go:582-588`).
+*Implication:* the enforce branch is reachable and live. Only the registry does not describe it.
+
+**F4.3.4** Import graph, measured with `go list` on 2026-11-29. `gatecontract` imports `signalcenter`, and `signalcenter` imports `log`. `integration` imports neither `gatecontract` nor `gateregistry`. `gateregistry` imports `core`, `ship` and `testrefs`, and does not import `integration`.
+*Implication:* a typed `integration.Actor` field in `gatecontract` adds the closure of `integration` to the base contract package.
+
+**The candidate designs**
+
+| Id | Design | Dead code | Flush paths | Reach and proof through the production consumer | Size | Import graph |
+|---|---|---|---|---|---|---|
+| (a) | Typed consumer-port entries. `Shadow` gets a `Consumer` field of a small interface. The seed in `gateregistry` holds the real enforce-actor factory of `integration`. `cmd/evolve` reads the factory from the entry and gives it to the `Driver`. | none: production reads the entry | one | strong: the registry is the wiring, as D6 says | large: a new interface, a new edge `gateregistry` to `integration`, a change of `productionDriver` and a type assertion in `cmd/evolve` | `gatecontract` keeps its edges only if the interface has no `integration` type. A typed `Actor` field breaks it. |
+| (b) | The `Driver` calls the `Enforce` value through a result-carrying contract. The outcome goes to the wave store. | none | two, unless the `Driver` drops its own `Actor.Flush` | strong in theory | very large: the signature returns a map of strings, so `FlushResult` loses its types. The `Driver` must decode it. It rewrites the enforce path that PR (c) just built. | `gatecontract` stays clean, and the string map is untyped |
+| (c) | A typed marker `Shadow.EnforcedBy`, a struct of `Port` and `WiringTest`. K5 accepts `Enforce != nil` or a valid marker. A conformance test checks the marker. | none: the marker has no code path to be dead | one: the `Driver` is the only flush path | medium: the wiring test drives the production `Driver` at `enforce` | small: one struct, one check in K5, two conformance tests | none: strings only, and `gateregistry` already imports `testrefs` |
+| (d) | The `Enforce` value in the entry is a factory `func(ctx, StageInput) (Actor, error)` of a generic or opaque type. The `Driver` calls the factory once for each wave. | none | one | strong | large: it needs a generic port type, or an opaque interface and a type assertion, and a change in every consumer | the same cost as (a) |
+
+**Scores.** A score of 1 is the worst and 3 is the best. The sum has a top of 15.
+
+| Criterion | (a) | (b) | (c) | (d) |
+|---|---|---|---|---|
+| No dead code | 3 | 3 | 3 | 3 |
+| One flush path | 3 | 1 | 3 | 3 |
+| S3 intent: reachable and proven through the production consumer | 3 | 3 | 2 | 3 |
+| Size of the change | 1 | 1 | 3 | 1 |
+| Import graph | 1 | 2 | 3 | 1 |
+| Sum | 11 | 10 | 14 | 11 |
+
+**Decision D6a.** Use design (c). A stage with a driver-owned enforce path declares `Shadow.EnforcedBy` instead of a function value in `Enforce`.
+
+*Because:* F4.3.1 and F4.3.2 show that the uniform signature cannot carry the state. A second path is a defect. F4.3.3 shows that the real path is live and wired. The cheapest sound step is to describe that wiring in the entry and to prove it by test.
+
+*Because:* F4.3.4 shows that designs (a), (b) and (d) put `integration` types into `gatecontract` or add a new edge for one consumer.
+
+*Rejected:* (a) and (d). They cost the most and have one consumer today. Take (a) when a second driver-owned stage exists.
+
+*Rejected:* (b). It gives the stage a second flush path or a rewrite of the `Driver`, and it loses the types of `FlushResult`.
+
+*What changes our mind:* a second driver-owned stage, or a marker that a test finds stale twice. Then build (a).
+
+**The shape of the marker**
+
+| Field of `EnforcedBy` | Type | Meaning | Example |
+|---|---|---|---|
+| `Port` | string | the exported name of the consumer port | `integration.Driver.Actors` |
+| `WiringTest` | string | the name of a Go test that drives the production consumer at `enforce` | `TestGateJourney_AGreenBatchMergesEveryMemberAndRunsTheGateOnEach` |
+
+**Rules of D6a**
+1. An entry has `Enforce != nil` or a valid `EnforcedBy`. It never has both. A test fails for both.
+2. `EnforcedBy` is valid when `Port` and `WiringTest` are not empty and `WiringTest` is a declared test. `testrefs.Defined` lists the declared tests.
+3. The `WiringTest` must drive the production constructor of the consumer at `enforce`. The production constructor for the integration stage is `productionDriver`.
+4. A test in `cmd/evolve`, the composition root, maps each `Port` name to its production constructor. It fails for a `Port` with no constructor. It also fails when the constructor does not give an enforce actor at `enforce`.
+5. K5 refuses a key whose entry has neither value (§6.1, condition 3).
+
+**Worked example.** The entry of `fleet.integration.stage` sets `EnforcedBy{Port: "integration.Driver.Actors", WiringTest: "TestGateJourney_AGreenBatchMergesEveryMemberAndRunsTheGateOnEach"}` and leaves `Enforce` nil.
+
+That test sets the stage to `enforce` (`go/cmd/evolve/cmd_integration_gate_test.go:279`). It builds the production `Driver` through `productionDriver` (`go/cmd/evolve/cmd_integration_gate_test.go:297`).
+
+It injects only the CI, requeue, promote and briefs ports (`go/cmd/evolve/cmd_integration_gate_test.go:288-294`). The test runs `EndWave` and expects both members on `origin/main` (`go/cmd/evolve/cmd_integration_gate_test.go:327-338`).
+
+The enforce actor, the `Driver` and its state machine are production code in that run.
+
+**Existing proof on main.** The test `TestGateJourney_AGreenBatchMergesEveryMemberAndRunsTheGateOnEach` (`go/cmd/evolve/cmd_integration_gate_test.go:327`) proves that the integration enforce actor runs at `enforce` today. `TestGateJourney_ARedBatchMemberEjectsThroughTheBatchSplitAndTheGreenMemberMerges` (`go/cmd/evolve/cmd_integration_gate_test.go:345`) proves the red path.
+
+**Consequences**
+- Good: one flush path. The adapter and its double merge cannot return.
+- Good: the change is small and adds no import edge.
+- Bad: the marker is data. A true name does not prove that the test probes the consumer. Rule 4 and review close part of that gap.
+- Bad: the registry is not the wiring for this stage. The `Driver` wiring stays in `cmd/evolve`.
+
+**Limit.** The marker proves that a named test exists and that the composition root builds an enforce actor. It does not prove that the test asserts the right outcome. Review reads the test.
+
 ### 4.4 The typed key list and the effective stage
 
 The registry covers each stage key through one typed list. The list is `policy.StageKeys()` in `go/internal/policy/stage_keys.go`. It has 49 keys:
@@ -315,7 +403,7 @@ Some of these name a different concept (for example `auditfix.ReasonShadow` and 
 | `TestShadowSignalCarriesWouldFields` | S1 | the emitted event lacks a field that the entry lists | the ladder event of `nextItemStartRung` has an empty fingerprint and an empty tier |
 | `TestNoDecisionLiteralOutsideDecider` | S2 | a non-test function outside the decider builds a decision value (a literal such as `retryladder.Decision{`) or emits the signal with a foreign decision | `nextItemStartRung` builds `retryladder.Decision{...}` (`retry_ladder.go:210, 218`) |
 | `TestEnforceBranchActsAtEnforce` | S3 | a run at `enforce` through the production entry point, with a counting spy injected by the `StageActor` port, does not call the spy. A run at `shadow` that calls the spy also fails | the enforce path of `audit_cascade`, `regression_tia` and `parallel_evaluate` has no registered actor |
-| `TestStageGateRefusesEnforceWithoutActor` | S3 | the preflight (§6.3) accepts `enforce` for an entry whose `Enforce` is nil | the preflight does not check it today |
+| `TestStageGateRefusesEnforceWithoutActor` | S3 | the preflight (§6.3) accepts `enforce` for an entry with a nil `Enforce` and no valid `EnforcedBy` (D6a) | the preflight does not check it today |
 | `TestEveryStageHasScorerAndVerdict` | S4 | `evolve stage report` has no line for a key | the command does not exist |
 | `TestPromotionReachableByGoodBehavior` | S4 | a replay of a clean run (a redelivery with no real fault) gives the verdict `not ready` forever. The same replay with N cycles of unrelated code and policy edits must also give `ready` (§10 E4). | the integration train: redelivery marks the pool "not clean" |
 | `TestScorerCountsFalseStopEscapeConflict` | S4 | the scorer misses a false stop (PASS after `would_stop`), an escape (red after `would_skip`) or a conflict (`would_hold` on a lane-routed item) | the scan skip has an escape counter only |
@@ -379,7 +467,7 @@ A stage flips from `shadow` to `enforce` only when all three conditions hold:
 
 1. `evolve stage status` shows every contract row of the key as pass (§10 C3). The contract tests of §5 and §10 are green for the key.
 2. `evolve stage verify <key>` returns `ready` on an intact chain (§10 E3). The verdict follows the `Promotion` data of the entry and the sample rule of [llm-quality-indexes](llm-quality-indexes.md) §4.6.
-3. The key has an `Enforce` function value in its entry (S3).
+3. The entry has an `Enforce` value, or a valid `EnforcedBy` marker for a driver-owned stage (S3, §4.3.1).
 
 The flip is one verb, `evolve stage flip <key>`. It runs conditions 1 to 3. Then it does two writes in this order. First, it appends the flip record (who, when, the verified digest) to the chain. Second, it changes the `stage` value in `policy.json` with an atomic rename.
 
