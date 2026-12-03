@@ -69,4 +69,6 @@ func (LocalSync) Unheld(rec DeliverableRecord, err error) error {
 
 func (LocalSync) Base() string { return localBaseName }
 
-func (LocalSync) landsByContent() {}
+func (s LocalSync) contentOnRef(ctx context.Context, rec DeliverableRecord, ref string) (bool, error) {
+	return s.Repo.contentOnRef(ctx, rec, ref)
+}

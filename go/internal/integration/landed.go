@@ -108,6 +108,26 @@ func (r Repo) CheckLanded(ctx context.Context, rec DeliverableRecord, ref string
 	return r.laneLanded(ctx, rec, entries)
 }
 
+func (r Repo) contentOnRef(ctx context.Context, rec DeliverableRecord, ref string) (bool, error) {
+	if len(rec.Commits) == 0 {
+		return false, nil
+	}
+	head := rec.Commits[len(rec.Commits)-1].SHA
+	merged, err := r.Git(ctx, r.Dir, "", "merge-tree", "--write-tree", "--end-of-options", head, ref)
+	var ge *GitError
+	if errors.As(err, &ge) && ge.Code == 1 && ge.Err == nil {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("integration: merge %s onto %s to compare content: %w", rec.Label(), ref, err)
+	}
+	own, err := r.Git(ctx, r.Dir, "", "rev-parse", "--verify", ref+"^{tree}")
+	if err != nil {
+		return false, fmt.Errorf("integration: read the tree of %s: %w", ref, err)
+	}
+	return strings.TrimSpace(strings.SplitN(merged, "\n", 2)[0]) == strings.TrimSpace(own), nil
+}
+
 type logEntry struct {
 	sha     string
 	message string

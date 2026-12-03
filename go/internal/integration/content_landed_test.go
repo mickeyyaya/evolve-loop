@@ -106,12 +106,119 @@ func TestContentOnRefIsTrueOnlyForARecordWhoseWholeChangeIsOnMain(t *testing.T) 
 				t.Fatalf("setup: main holds %q at %s, want the content of unit 7 landed", held, fileAlpha)
 			}
 
-			got, err := r.train.contentOnRef(context.Background(), rec, refMain)
+			got, err := r.f.repo.contentOnRef(context.Background(), rec, refMain)
 
 			if err != nil || got != tc.want {
 				t.Fatalf("contentOnRef = %v, %v; want %v", got, err, tc.want)
 			}
 		})
+	}
+}
+
+type embeddingSync struct{ LocalSync }
+
+type forwardingSync struct{ inner LocalSync }
+
+func (s forwardingSync) Sync(ctx context.Context, prs []int) error { return s.inner.Sync(ctx, prs) }
+
+func (s forwardingSync) Unheld(rec DeliverableRecord, err error) error {
+	return s.inner.Unheld(rec, err)
+}
+
+func (s forwardingSync) Base() string { return s.inner.Base() }
+
+var _ contentLander = LocalSync{}
+
+type contentAnswerSync struct {
+	LocalSync
+	landed bool
+	err    error
+	calls  *int
+}
+
+func (s contentAnswerSync) contentOnRef(context.Context, DeliverableRecord, string) (bool, error) {
+	*s.calls++
+	return s.landed, s.err
+}
+
+func TestLandedOnDispatchesThroughTheSyncContentLander(t *testing.T) {
+	t.Parallel()
+	r := newLocalRig(t)
+	rec := r.landUnitSevenBesideARecordOf(t, "feat: the same unit recorded again", map[string]string{fileAlpha: contentAlpha})
+	calls := 0
+	r.train.Sync = contentAnswerSync{LocalSync: LocalSync{Repo: r.f.repo}, landed: false, calls: &calls}
+
+	landed, err := r.train.landedOn(context.Background(), rec, refMain)
+
+	if landed || err != nil || calls != 1 {
+		t.Fatalf("landedOn = %v, %v after %d calls of the sync; want false, nil from the sync's own content check (the repo alone would say landed)", landed, err, calls)
+	}
+}
+
+func TestLandedOnChecksPatchIdBeforeTheContentLander(t *testing.T) {
+	t.Parallel()
+	r := newLocalRig(t)
+	seven := r.place(t, r.f.console(t, 7, "feat: unit 7", map[string]string{fileAlpha: contentAlpha}))
+	r.landPlaced(t, 7)
+	calls := 0
+	r.train.Sync = contentAnswerSync{LocalSync: LocalSync{Repo: r.f.repo}, err: errors.New("the content check must not run"), calls: &calls}
+
+	landed, err := r.train.landedOn(context.Background(), seven, refMain)
+
+	if !landed || err != nil || calls != 0 {
+		t.Fatalf("landedOn = %v, %v after %d content checks; want true, nil from the patch-id check alone", landed, err, calls)
+	}
+}
+
+func TestContentOnRefReadsARecordWithNoCommitsAsNotLanded(t *testing.T) {
+	t.Parallel()
+	r := newLocalRig(t)
+
+	landed, err := r.f.repo.contentOnRef(context.Background(), DeliverableRecord{PR: 9}, refMain)
+
+	if landed || err != nil {
+		t.Fatalf("contentOnRef = %v, %v; want false, nil for a record with no commits, as CheckLanded reads it", landed, err)
+	}
+}
+
+func TestContentOnRefComparesAgainstTheGivenRef(t *testing.T) {
+	t.Parallel()
+	r := newLocalRig(t)
+	rec := r.landUnitSevenBesideARecordOf(t, "feat: the same unit recorded again", map[string]string{fileAlpha: contentAlpha})
+	if held := r.f.g.Git("show", r.mainHead(t)+":"+fileAlpha); held != strings.TrimSpace(contentAlpha) {
+		t.Fatalf("setup: main holds %q at %s, want the content of unit 7 landed", held, fileAlpha)
+	}
+
+	onBase, err := r.f.repo.contentOnRef(context.Background(), rec, r.f.base)
+
+	if onBase || err != nil {
+		t.Fatalf("contentOnRef(base) = %v, %v; want false: the base predates unit 7, though main holds it", onBase, err)
+	}
+}
+
+func TestPlanKeepsTheContentCheckForASyncThatEmbedsLocalSync(t *testing.T) {
+	t.Parallel()
+	r := newLocalRig(t)
+	r.landUnitSevenBesideARecordOf(t, "feat: the same unit recorded again", map[string]string{fileAlpha: contentAlpha})
+	r.train.Sync = embeddingSync{LocalSync{Repo: r.f.repo}}
+
+	plan := r.plan(t, 8)
+
+	if !slices.Equal(refsOf(plan.Landed), []int{8}) {
+		t.Fatalf("Landed = %v, want [8]: a wrapper that embeds LocalSync keeps the content check", refsOf(plan.Landed))
+	}
+}
+
+func TestPlanReadsPatchIdOnlyForASyncThatDoesNotImplementTheContentCheck(t *testing.T) {
+	t.Parallel()
+	r := newLocalRig(t)
+	r.landUnitSevenBesideARecordOf(t, "feat: the same unit recorded again", map[string]string{fileAlpha: contentAlpha})
+	r.train.Sync = forwardingSync{inner: LocalSync{Repo: r.f.repo}}
+
+	plan := r.plan(t, 8)
+
+	if len(plan.Landed) != 0 {
+		t.Fatalf("Landed = %v, want none: a sync without the content check reads patch-id only", refsOf(plan.Landed))
 	}
 }
 

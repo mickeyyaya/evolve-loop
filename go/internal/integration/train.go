@@ -454,35 +454,20 @@ func (t Train) splitLanded(ctx context.Context, recs []DeliverableRecord, ref st
 	return open, landedRecs, nil
 }
 
-type contentLanding interface{ landsByContent() }
+type contentLander interface {
+	contentOnRef(ctx context.Context, rec DeliverableRecord, ref string) (bool, error)
+}
 
 func (t Train) landedOn(ctx context.Context, rec DeliverableRecord, ref string) (bool, error) {
 	landed, err := t.Composer.Repo.CheckLanded(ctx, rec, ref)
 	if err != nil || landed {
 		return landed, err
 	}
-	if _, ok := t.Sync.(contentLanding); !ok {
+	lander, ok := t.Sync.(contentLander)
+	if !ok {
 		return false, nil
 	}
-	return t.contentOnRef(ctx, rec, ref)
-}
-
-func (t Train) contentOnRef(ctx context.Context, rec DeliverableRecord, ref string) (bool, error) {
-	git := t.Composer.Repo
-	head := rec.Commits[len(rec.Commits)-1].SHA
-	merged, err := git.Git(ctx, git.Dir, "", "merge-tree", "--write-tree", "--end-of-options", head, ref)
-	var ge *GitError
-	if errors.As(err, &ge) && ge.Code == 1 && ge.Err == nil {
-		return false, nil
-	}
-	if err != nil {
-		return false, fmt.Errorf("integration: merge %s onto %s to compare content: %w", rec.Label(), ref, err)
-	}
-	own, err := git.Git(ctx, git.Dir, "", "rev-parse", "--verify", ref+"^{tree}")
-	if err != nil {
-		return false, fmt.Errorf("integration: read the tree of %s: %w", ref, err)
-	}
-	return strings.TrimSpace(strings.SplitN(merged, "\n", 2)[0]) == strings.TrimSpace(own), nil
+	return lander.contentOnRef(ctx, rec, ref)
 }
 
 func (t Train) testBatch(ctx context.Context, comp Composition) (Composition, error) {
