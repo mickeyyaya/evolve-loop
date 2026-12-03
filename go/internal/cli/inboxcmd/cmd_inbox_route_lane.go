@@ -21,10 +21,10 @@ func runInboxRouteLane(root string, args []string, stdout, stderr io.Writer, dep
 		return rc
 	}
 	id, reason := strings.TrimSpace(args[0]), strings.TrimSpace(args[1])
-	opts := inboxmover.Options{ProjectRoot: root, Stderr: stderr, IsProtectedPath: deps.laneForbidden(root, stderr)}
+	opts := inboxmover.Options{ProjectRoot: root, Stderr: stderr, IsProtectedPath: deps.laneForbidden(root, stderr), PathExistsFn: pathExistsUnder(root)}
 	res, err := inboxmover.RouteLaneRequest(opts, inboxmover.RouteRequest{TaskID: id, Reason: reason, BlockedBy: blocker})
 	switch {
-	case errors.Is(err, inboxmover.ErrNotFound), errors.Is(err, inboxmover.ErrConsoleRouted), errors.Is(err, inboxmover.ErrInvalidItem):
+	case errors.Is(err, inboxmover.ErrNotFound), errors.Is(err, inboxmover.ErrConsoleRouted), errors.Is(err, inboxmover.ErrInvalidItem), errors.Is(err, inboxmover.ErrStaleFix):
 		fmt.Fprintf(stderr, "inbox route-lane: %v\n", err)
 		return 1
 	case err != nil:

@@ -234,7 +234,7 @@ func isIDTokenByte(b byte) bool {
 
 func pathExistsUnder(root string) func(string) bool {
 	return func(rel string) bool {
-		_, err := os.Stat(filepath.Join(root, rel))
+		_, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel)))
 		return err == nil
 	}
 }

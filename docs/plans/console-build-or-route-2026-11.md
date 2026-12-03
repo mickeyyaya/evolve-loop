@@ -107,7 +107,7 @@ What changes our mind: the lanes fail more than half of the items that this plan
 | K1 | Rule 6 in operating-policy §2: the three capabilities and the two stop rules. | none (a document) | console, this PR |
 | K2 | `evolve wave supply` splits `console_route` into items with a checked protected path and items without one. | an item with a console route and an unprotected file counts as `console_route_no_fact` | lane |
 | K3 | `evolve wave supply` prints one advice line: `console: build`, `console: feed` (D4) or `console: finish` (D6). | a supply with 1 admissible item in a window of 8 prints `console: feed` | lane |
-| K4 | A boundary reroute. The console runs the protected check on the 147 routes without a stored fact. It lists each route with no confirmed path for the operator. An item that needs a console-only act or is a §1.1 defect stays. The rest move to lanes as one inbox PR. | none (an inbox change at the boundary) | console |
+| K4 | A boundary reroute. The console runs the protected check on the 147 routes without a stored fact. It lists each route with no confirmed path for the operator. An item that needs a console-only act or is a §1.1 defect stays. The rest move to lanes as one inbox PR. `evolve inbox route-lane` checks the fix text for a protected path and for a path absent at HEAD ([incident record](../incidents/2026-11-18-seven-rerouted-items-bounced-back-to-the-console.md)). | none (an inbox change at the boundary); the check: `TestMover_RouteLane_ChecksTheFixTextNotOnlyTheDeclaredFiles` | console |
 | K5 | Admission splits the coarse `cmd/evolve` cell, so two items that edit different files there run at once. Design review first. | two items that edit two different files of `cmd/evolve` both admit | lane, after a design doc |
 
 ## 7. Order
@@ -148,7 +148,7 @@ The lane failure rate of the moved items is the counter-measure (section 5, "wha
 | K1 rule 6 in operating-policy §2 | done, 2026-11-17 | [#1532](https://github.com/mickeyyaya/evolve-loop/pull/1532) [`a179b59`](https://github.com/mickeyyaya/evolve-loop/commit/a179b5995) (`docs/operations/operating-policy.md:172`) | none |
 | K2 supply splits `console_route_no_fact` | done, 2026-11-17 | cycle 2457 [`7f75fe9`](https://github.com/mickeyyaya/evolve-loop/commit/7f75fe933) | none |
 | K3 supply advice line | done, 2026-11-19 | cycle 2519 [`6312414`](https://github.com/mickeyyaya/evolve-loop/commit/6312414d5) (`go/acs/cycle2519/predicates_test.go:20`) | none |
-| K4 boundary reroute of console routes | unverified: this step is an inbox change, and no commit names it. The related approval is the backlog review of 2026-11-19. | none | none (draft: console-build-or-route-k4-reroute-record) |
+| K4 boundary reroute of console routes | unverified: this step is an inbox change, and no commit names it. The related approval is the backlog review of 2026-11-19. The route-lane fix-surface and freshness check is built in this change. | `go/internal/inboxmover/lifecycle/route_fixsurface_test.go` | none (draft: console-build-or-route-k4-reroute-record) |
 | K5 split of the `cmd/evolve` admission cell | partial: [admission plan](admission-cmd-evolve-cell-2026-11.md) K1 is on main and the `file_cells` step landed (see that plan) | see that plan | cmd-evolve-cell-is-too-coarse-for-8-lanes |
 
 K1 to K3 are on main. K5 depends on the admission plan and has an open item. K4 is unfinished or unrecorded and has no open inbox item. A follow-up draft asks for a measured count of console routes without a checked fact. The target of section 8 is zero.

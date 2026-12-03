@@ -77,10 +77,8 @@ func protectedDerivation(it Item, isProtected func(string) bool) surfaceDerivati
 	if it.DeclaredSurface() {
 		return surfaceDerivation{}
 	}
-	for _, p := range it.mentions {
-		if isProtected(p) {
-			return surfaceDerivation{routed: true, reason: "mentions protected path: " + p + " (no declared files[]: the surface is derived from the item's own text)"}
-		}
+	if p := it.ProtectedReach(isProtected, nil); p != "" {
+		return surfaceDerivation{routed: true, reason: "mentions protected path: " + p + " (no declared files[]: the surface is derived from the item's own text)"}
 	}
 	return surfaceDerivation{}
 }

@@ -134,6 +134,19 @@ func (m *Mover) admitToLanes(taskID, path string, body []byte) error {
 	if routed, why := inboxbatch.ConsoleRouted(item, m.isProtected); routed {
 		return fmt.Errorf("%w: %s stays operator-owned: %s", ErrConsoleRouted, taskID, why)
 	}
+	if p := item.ProtectedReach(m.isProtected, nil); p != "" {
+		return fmt.Errorf("%w: %s stays operator-owned: mentions protected path: %s (any text of the item counts, whatever files[] declares)", ErrConsoleRouted, taskID, p)
+	}
+	return m.checkFresh(taskID, item)
+}
+
+func (m *Mover) checkFresh(taskID string, item inboxbatch.Item) error {
+	if m.pathExists == nil {
+		return nil
+	}
+	if stale := inboxbatch.StaleFixPaths(item.FixSurface(), m.pathExists); len(stale) > 0 {
+		return fmt.Errorf("%w: %s fix names %s, absent at HEAD", ErrStaleFix, taskID, strings.Join(stale, ", "))
+	}
 	return nil
 }
 

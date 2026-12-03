@@ -76,11 +76,11 @@ func reachesProtected(it inboxbatch.Item, opts RerouteOptions) bool {
 	if opts.IsProtected == nil {
 		return false
 	}
-	paths := it.MentionedPaths()
+	var extra []string
 	if opts.FixSurface != nil {
-		paths = append(paths, opts.FixSurface(it)...)
+		extra = opts.FixSurface(it)
 	}
-	return slices.ContainsFunc(paths, opts.IsProtected)
+	return it.ProtectedReach(opts.IsProtected, extra) != ""
 }
 
 func StaleClaims(open []inboxbatch.Item, stale func(inboxbatch.Item) string) []Proposal {

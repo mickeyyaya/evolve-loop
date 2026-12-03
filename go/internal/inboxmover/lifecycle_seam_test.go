@@ -186,6 +186,7 @@ func TestFacades_KeepEverySpelling(t *testing.T) {
 		"ErrNotFound": {ErrNotFound, lifecycle.ErrNotFound}, "ErrMvFailed": {ErrMvFailed, lifecycle.ErrMvFailed},
 		"ErrBadArgs": {ErrBadArgs, lifecycle.ErrBadArgs}, "ErrBadState": {ErrBadState, lifecycle.ErrBadState},
 		"ErrConsoleRouted": {ErrConsoleRouted, lifecycle.ErrConsoleRouted},
+		"ErrStaleFix":      {ErrStaleFix, lifecycle.ErrStaleFix},
 	} {
 		if !errors.Is(fmt.Errorf("wrapped: %w", pair[0]), pair[1]) || pair[0].Error() != pair[1].Error() {
 			t.Errorf("%s: the host must re-export the leaf's pointer", name)
