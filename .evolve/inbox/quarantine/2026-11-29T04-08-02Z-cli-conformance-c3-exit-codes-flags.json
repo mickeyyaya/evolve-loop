@@ -1,0 +1,46 @@
+{
+  "acceptance": [
+    "Missing or unknown verbs and usage faults exit 10 across top-level evolve, docs, and all subcommands (CD-51)",
+    "Long flags use -- in code and usage strings, preview flags standardize on --dry-run (CD-20, CD-62, CD-63), and JSON envelopes cover all data verbs (CD-41)",
+    "go test -count=1 ./cmd/evolve/... ./internal/cli/... passes"
+  ],
+  "created_at": "2026-11-29T04:08:02Z",
+  "deps": [
+    "cli-conformance-c1-cli-lint"
+  ],
+  "failure_count": 2,
+  "files": [
+    "go/cmd/evolve/main.go",
+    "go/cmd/evolve/cli_contract.go",
+    "go/cmd/evolve/cli_contract_verbs.go",
+    "go/internal/cli/"
+  ],
+  "fix": "Implement component CC-3 of docs/plans/cli-conformance-2026-11.md: unify exit code 10 for usage and missing-verb probes (CD-51), migrate -json literals to --json (CD-20), standardize preview flags on --dry-run (CD-62, CD-63), and extend JSON envelopes across data-returning verbs (CD-41).",
+  "id": "cli-conformance-c3-exit-codes-flags",
+  "kind": "refactor",
+  "last_failure_class": "unknown",
+  "last_failure_cycle": 2753,
+  "last_failure_findings": "review gate: phase \"build\" deliverable rejected after 2 correction(s): build handoff floor: 2 deterministic check failure(s) — fix these exactly before handoff:\n  the tests of the changed packages fail under -tags integration, so no changed function is proven:\n    --- FAIL: TestParallelDefault_EveryTopLevelTestIsParallelOrListedSerial (0.73s)\nFAIL\tgithub.com/mickeyyaya/evolve-loop/go/cmd/evolve\t357.116s\n…al/cli/opscmd\t3.155s\tcoverage: 99.1% of statements\nok  \tgithub.com/mickeyyaya/evolve-loop/go/internal/cli/phasecmd\t8.468s\tcoverage: 96.0% of statements\nok  \tgithub.com/mickeyyaya/evolve-loop/go/internal/continuation\t0.071s\tcoverage: 90.7% of statements\nFAIL\n\n  ./cmd/evolve: unit tests FAIL\n--- FAIL: TestParallelDefault_EveryTopLevelTestIsParallelOrListedSerial (0.33s)\nFAIL\tgithub.com/mickeyyaya/evolve-loop/go/cmd/evolve\t394.031s\n…n → processing/cycle-7/\n[inbox-mover] claimed: 2026-11-02T00-00-00Z-item-a.json → processing/cycle-7/\n[inbox-mover] claimed: 2026-11-02T00-00-00Z-item-a.json → processing/cycle-8/\nFAIL\nFAIL\tgithub.com/mickeyyaya/evolve-loop/go/cmd/evolve\t394.031s\nFAIL\n",
+  "last_failure_fingerprint": "codes:inbox-mover",
+  "last_failure_reason": "cycle-failure-release",
+  "last_failure_rung": "R3",
+  "origin": "cycle",
+  "priority_class": "correctness",
+  "released_continuations": [
+    {
+      "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2753",
+      "branch": "cycle-cd3ae73e-2753",
+      "snapshot_sha": "8deeb7620fab316eec23210dd787cc297fa2d6ae",
+      "base_sha": "af92c760ee286446d72f3231e05fbe079a50688d",
+      "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2753/audit-fail-reason.json",
+      "cycle": 2753,
+      "released_at": "2026-12-03T08:23:09Z",
+      "reason": "ship-promote-quarantine",
+      "released_by": "runtime (inbox retirement)"
+    }
+  ],
+  "source": "docs/plans/cli-conformance-2026-11.md",
+  "summary": "Component CC-3 of docs/plans/cli-conformance-2026-11.md: unify exit codes (CD-51), long -- flags (CD-20), preview flags (CD-62, CD-63), and --json envelopes (CD-41).",
+  "title": "CC-3: unify exit codes, long flags, preview flags, and JSON envelopes",
+  "weight": 0.5
+}
