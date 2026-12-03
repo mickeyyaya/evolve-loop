@@ -80,20 +80,30 @@ var codeBulletRE = regexp.MustCompile("^-\\s*`\\[code\\]`\\s*`(.+)`\\s*$")
 
 var scoreCapRE = regexp.MustCompile(`(?m)^\s*score_cap\s*:`)
 
+func isClosingFence(line string, openLen int) bool {
+	return len(line) >= openLen && strings.Trim(line, "`") == ""
+}
+
+func isBashInfo(info string) bool {
+	fields := strings.Fields(info)
+	return len(fields) > 0 && fields[0] == "bash"
+}
+
 func scanBashCommands(r io.Reader) ([]string, error) {
 	var cmds []string
-	inFence := false
+	fenceLen := 0
 	inBash := false
 	scanner := bufio.NewScanner(r)
 	for scanner.Scan() {
 		trimmed := strings.TrimSpace(scanner.Text())
-		if strings.HasPrefix(trimmed, "```") {
-			if inFence {
-				inFence, inBash = false, false
-			} else {
-				inFence = true
-				inBash = strings.Contains(trimmed, "bash")
-			}
+		inFence := fenceLen > 0
+		if inFence && isClosingFence(trimmed, fenceLen) {
+			fenceLen, inBash = 0, false
+			continue
+		}
+		if !inFence && strings.HasPrefix(trimmed, "```") {
+			fenceLen = len(trimmed) - len(strings.TrimLeft(trimmed, "`"))
+			inBash = isBashInfo(trimmed[fenceLen:])
 			continue
 		}
 		if !inFence {

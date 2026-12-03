@@ -126,6 +126,7 @@ func flakyStringConsts(files []*ast.File) map[string]string {
 }
 
 func lintFuncFlaky(fn *ast.FuncDecl, file string, consts map[string]string, helpers map[string]*ast.FuncDecl) []FlakyFinding {
+	consts = constsWithoutLocals(fn, consts)
 	anchored := dirAnchoredVars(fn.Body)
 	assigned := execAssignNames(fn.Body)
 	index := indexExecPatterns(fn, consts, helpers)
