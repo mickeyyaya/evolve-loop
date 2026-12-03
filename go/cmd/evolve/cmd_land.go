@@ -9,6 +9,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/cmd/evolve/cmdutil"
@@ -165,7 +167,7 @@ func applyLandPatch(dir, patch string, stderr io.Writer) int {
 		return exitIO
 	}
 	if code == 0 {
-		return 0
+		return checkLandRebuildFidelity(ctx, wt, dir, patch, stderr)
 	}
 	conflicted, _, diffCode, err := wt.Capture(ctx, "diff", "--name-only", "--diff-filter=U")
 	if err != nil || diffCode != 0 {
@@ -178,6 +180,216 @@ func applyLandPatch(dir, patch string, stderr io.Writer) int {
 	}
 	fmt.Fprintf(stderr, "%srefused: the patch does not apply to origin/main (worktree %s left for inspection): %s\n", landPrefix, dir, strings.TrimSpace(applyErr))
 	return exitRefused
+}
+
+type landFileStat struct {
+	added   string
+	deleted string
+}
+
+func checkLandRebuildFidelity(ctx context.Context, wt gitexec.Git, dir, patch string, stderr io.Writer) int {
+	patchBytes, err := os.ReadFile(patch)
+	if err != nil {
+		fmt.Fprintf(stderr, "%sread patch %s: %v\n", landPrefix, patch, err)
+		return exitIO
+	}
+	patchStatOut, patchStatErr, code, err := wt.Capture(ctx, "-c", "core.quotepath=off", "apply", "--numstat", "-z", patch)
+	if err != nil || code != 0 {
+		fmt.Fprintf(stderr, "%sgit apply --numstat rc=%d: %v %s\n", landPrefix, code, err, strings.TrimSpace(patchStatErr))
+		return exitIO
+	}
+	diffStatOut, diffStatErr, code, err := wt.Capture(ctx, "-c", "core.quotepath=off", "diff-index", "--numstat", "-z", "-M", "HEAD")
+	if err != nil || code != 0 {
+		fmt.Fprintf(stderr, "%sgit diff-index --numstat rc=%d: %v %s\n", landPrefix, code, err, strings.TrimSpace(diffStatErr))
+		return exitIO
+	}
+	diffText, diffTextErr, code, err := wt.Capture(ctx, "-c", "core.quotepath=off", "diff-index", "-p", "-M", "--no-color", "--no-ext-diff", "HEAD")
+	if err != nil || code != 0 {
+		fmt.Fprintf(stderr, "%sgit diff-index HEAD rc=%d: %v %s\n", landPrefix, code, err, strings.TrimSpace(diffTextErr))
+		return exitIO
+	}
+	mismatched := landDiffMismatches(
+		parseNumstatZ(patchStatOut),
+		parseDiffHunkBodies(string(patchBytes)),
+		parseNumstatZ(diffStatOut),
+		parseDiffHunkBodies(diffText),
+	)
+	if len(mismatched) == 0 {
+		return 0
+	}
+	fmt.Fprintf(stderr, "%srefused: the rebuilt diff differs from the patch in %s (worktree %s left for inspection)\n", landPrefix, strings.Join(mismatched, ", "), dir)
+	return exitRefused
+}
+
+func landDiffMismatches(wantStats map[string]landFileStat, wantBodies map[string][]string, gotStats map[string]landFileStat, gotBodies map[string][]string) []string {
+	seen := make(map[string]struct{}, len(wantStats)+len(gotStats)+len(wantBodies)+len(gotBodies))
+	for k := range wantStats {
+		seen[k] = struct{}{}
+	}
+	for k := range gotStats {
+		seen[k] = struct{}{}
+	}
+	for k := range wantBodies {
+		seen[k] = struct{}{}
+	}
+	for k := range gotBodies {
+		seen[k] = struct{}{}
+	}
+	paths := make([]string, 0, len(seen))
+	for k := range seen {
+		paths = append(paths, k)
+	}
+	slices.Sort(paths)
+	var mismatched []string
+	for _, p := range paths {
+		ws, wok := wantStats[p]
+		gs, gok := gotStats[p]
+		if wok != gok || ws != gs || !slices.Equal(wantBodies[p], gotBodies[p]) {
+			mismatched = append(mismatched, p)
+		}
+	}
+	return mismatched
+}
+
+func parseNumstatZ(out string) map[string]landFileStat {
+	stats := make(map[string]landFileStat)
+	parts := strings.Split(out, "\x00")
+	for i := 0; i < len(parts); i++ {
+		rec := parts[i]
+		if rec == "" {
+			continue
+		}
+		fields := strings.SplitN(rec, "\t", 3)
+		if len(fields) != 3 {
+			continue
+		}
+		path := fields[2]
+		if path == "" && i+2 < len(parts) {
+			path = parts[i+2]
+			i += 2
+		}
+		stats[path] = landFileStat{added: fields[0], deleted: fields[1]}
+	}
+	return stats
+}
+
+type hunkBodyParser struct {
+	bodies     map[string][]string
+	oldPath    string
+	newPath    string
+	curPath    string
+	oldRem     int
+	newRem     int
+	inHunk     bool
+	prevChange bool
+}
+
+func parseDiffHunkBodies(diffText string) map[string][]string {
+	p := hunkBodyParser{bodies: make(map[string][]string)}
+	for _, line := range strings.Split(diffText, "\n") {
+		if p.inHunk && p.consumeHunkLine(line) {
+			continue
+		}
+		p.consumeHeaderLine(line)
+	}
+	return p.bodies
+}
+
+func (p *hunkBodyParser) consumeHunkLine(line string) bool {
+	if p.oldRem <= 0 && p.newRem <= 0 {
+		if p.prevChange && line == `\ No newline at end of file` {
+			p.bodies[p.curPath] = append(p.bodies[p.curPath], line)
+			p.prevChange = false
+			p.inHunk = false
+			return true
+		}
+		p.inHunk = false
+		return false
+	}
+	switch {
+	case strings.HasPrefix(line, "+"):
+		p.bodies[p.curPath] = append(p.bodies[p.curPath], line)
+		p.newRem--
+		p.prevChange = true
+	case strings.HasPrefix(line, "-"):
+		p.bodies[p.curPath] = append(p.bodies[p.curPath], line)
+		p.oldRem--
+		p.prevChange = true
+	case strings.HasPrefix(line, `\ No newline at end of file`):
+		if p.prevChange {
+			p.bodies[p.curPath] = append(p.bodies[p.curPath], line)
+		}
+		p.prevChange = false
+	default:
+		p.oldRem--
+		p.newRem--
+		p.prevChange = false
+	}
+	return true
+}
+
+func (p *hunkBodyParser) consumeHeaderLine(line string) {
+	switch {
+	case strings.HasPrefix(line, "diff --git "):
+		p.oldPath, p.newPath, p.curPath = "", "", ""
+		p.prevChange = false
+	case strings.HasPrefix(line, "rename from "):
+		p.oldPath = strings.TrimPrefix(line, "rename from ")
+	case strings.HasPrefix(line, "rename to "):
+		p.newPath = strings.TrimPrefix(line, "rename to ")
+	case strings.HasPrefix(line, "--- "):
+		p.oldPath = parseDiffHeaderPath(strings.TrimPrefix(line, "--- "), "a/")
+	case strings.HasPrefix(line, "+++ "):
+		p.newPath = parseDiffHeaderPath(strings.TrimPrefix(line, "+++ "), "b/")
+	case strings.HasPrefix(line, "@@ "):
+		oc, nc, ok := parseHunkHeaderCounts(line)
+		if !ok {
+			return
+		}
+		p.curPath = p.newPath
+		if p.curPath == "" {
+			p.curPath = p.oldPath
+		}
+		p.oldRem, p.newRem = oc, nc
+		p.inHunk = true
+		p.prevChange = false
+	}
+}
+
+func parseDiffHeaderPath(rest, prefix string) string {
+	if rest == "/dev/null" {
+		return ""
+	}
+	if strings.HasPrefix(rest, `"`) {
+		if u, err := strconv.Unquote(rest); err == nil {
+			rest = u
+		}
+	}
+	return strings.TrimPrefix(rest, prefix)
+}
+
+func parseHunkHeaderCounts(line string) (oldCount, newCount int, ok bool) {
+	rest := strings.TrimPrefix(line, "@@ ")
+	end := strings.Index(rest, " @@")
+	if end < 0 {
+		return 0, 0, false
+	}
+	fields := strings.Fields(rest[:end])
+	if len(fields) < 2 {
+		return 0, 0, false
+	}
+	oc, ok1 := parseHunkRangeCount(strings.TrimPrefix(fields[0], "-"))
+	nc, ok2 := parseHunkRangeCount(strings.TrimPrefix(fields[1], "+"))
+	return oc, nc, ok1 && ok2
+}
+
+func parseHunkRangeCount(spec string) (int, bool) {
+	if _, after, hasComma := strings.Cut(spec, ","); hasComma {
+		n, err := strconv.Atoi(after)
+		return n, err == nil
+	}
+	_, err := strconv.Atoi(spec)
+	return 1, err == nil
 }
 
 func extractUntracked(archive, dir string) (err error) {

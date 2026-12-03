@@ -25,5 +25,9 @@ docs/private/ export-ignore
 go/.apicover-enforce merge=union
 go/.cover-strict merge=union
 
+# Append-only release log: parallel fleet lanes each add an entry, and a union
+# merge keeps entries from both branches instead of a rebase conflict.
+CHANGELOG.md merge=union
+
 docs/history/code-comments/*.md merge=union
 guidance/** text eol=lf
