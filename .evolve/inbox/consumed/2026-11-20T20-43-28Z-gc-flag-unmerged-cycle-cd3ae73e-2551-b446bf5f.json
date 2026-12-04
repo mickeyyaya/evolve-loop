@@ -1,0 +1,20 @@
+{
+  "acceptance": [
+    "The next evolve gc run no longer flags cycle-cd3ae73e-2551."
+  ],
+  "consumed": {
+    "at": "2026-12-04T09:52:43Z",
+    "via": "console-manual",
+    "cycle": "console",
+    "resolution": "verified 2026-12-04 (console triage + verifier): Superseded: salvage 7cca8f1c00 (11-20 07:26) of orchestrator-persona-decision-sections-propose-only re-landed in 31b6bc80fd (11-20 18:44, cycle-2562, consumed; ancestor of main; orchestrator_persona_test.go identical). Ref still at 7cca8f1c00: delete it."
+  },
+  "created_at": "2026-11-20T20:43:28Z",
+  "fix": "Land the work through evolve ship, or retire the branch or tree on purpose. Then the flag leaves the gc report.",
+  "id": "gc-flag-unmerged-cycle-cd3ae73e-2551-b446bf5f",
+  "kind": "ref-state",
+  "origin": "cycle",
+  "priority_class": "hygiene",
+  "summary": "evolve gc flagged cycle-cd3ae73e-2551 (branch not merged into HEAD) on 2 runs and keeps it: gc never removes a flagged item.",
+  "title": "gc flag flag-unmerged: cycle-cd3ae73e-2551",
+  "weight": 0.3
+}

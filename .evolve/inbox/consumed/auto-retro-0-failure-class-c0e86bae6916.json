@@ -1,0 +1,25 @@
+{
+  "acceptance": [
+    "Root cause fixed so failure class audit|gate-block|class-c0e86bae6916 stops recurring"
+  ],
+  "action": "Stop recurring failure class audit|gate-block|class-c0e86bae6916 (3 occurrences)",
+  "consumed": {
+    "at": "2026-12-04T09:52:44Z",
+    "via": "console-manual",
+    "cycle": "console",
+    "resolution": "verified 2026-12-04 (console triage + verifier): Root cause fixed: a hung predicate subprocess used up the whole shared lane budget. The bound landed in a37741531c (PR 1726, 11-24, pkg/acsassert/subprocess_bound.go), after the 11-19 failures. All 8 plan tests PASS (subprocess_bound_test.go:55/96/142/215, lane_end_test.go:17/92/118, command_test.go:185). No recurrence since cycle 2551."
+  },
+  "evidence_pointer": "floor: recurrence 3 \u003e= 3 — the defect survived prior fixes",
+  "files": null,
+  "id": "failure-class-c0e86bae6916",
+  "injected_at": "2026-11-20T19:07:03Z",
+  "injected_by": "retro-preventive-actions-autofiler",
+  "kind": "pipeline-repair",
+  "origin": "retro",
+  "priority": "HIGH",
+  "priority_class": "correctness",
+  "recurrence": 3,
+  "summary": "cycle 2547: phase=audit pre_class=gate-block layer=infra checks=[] fingerprint=audit|gate-block|dfd43ea29fbc\ncycle 2548: phase=audit pre_class=gate-block layer=infra checks=[] fingerprint=audit|gate-block|dfd43ea29fbc\ncycle 2551: phase=audit pre_class=gate-block layer=infra checks=[] fingerprint=audit|gate-block|dfd43ea29fbc",
+  "title": "Stop recurring failure class audit|gate-block|class-c0e86bae6916 (3 occurrences)",
+  "weight": 0.75
+}

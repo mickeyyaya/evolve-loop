@@ -1,0 +1,20 @@
+{
+  "acceptance": [
+    "The next evolve gc run no longer flags cycle-cd3ae73e-2586."
+  ],
+  "consumed": {
+    "at": "2026-12-04T09:52:43Z",
+    "via": "console-manual",
+    "cycle": "console",
+    "resolution": "verified 2026-12-04 (console triage + verifier): Superseded: salvage a57fbe2efc (11-22 01:00) of signal-roots-under-unregistered-roles-publish-nothing re-landed in 268f3f430b (11-22 05:10, cycle-2596, consumed; ancestor of main; covers publisher.go). Ref still at a57fbe2efc: delete it."
+  },
+  "created_at": "2026-11-25T02:08:56Z",
+  "fix": "Land the work through evolve ship, or retire the branch or tree on purpose. Then the flag leaves the gc report.",
+  "id": "gc-flag-unmerged-cycle-cd3ae73e-2586-b045bbf7",
+  "kind": "ref-state",
+  "origin": "cycle",
+  "priority_class": "hygiene",
+  "summary": "evolve gc flagged cycle-cd3ae73e-2586 (unmerged orphan branch (no worktree)) on 2 runs and keeps it: gc never removes a flagged item.",
+  "title": "gc flag flag-unmerged: cycle-cd3ae73e-2586",
+  "weight": 0.3
+}

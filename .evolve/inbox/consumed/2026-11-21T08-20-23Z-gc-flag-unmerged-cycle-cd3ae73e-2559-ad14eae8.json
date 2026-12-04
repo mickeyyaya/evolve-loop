@@ -1,0 +1,20 @@
+{
+  "acceptance": [
+    "The next evolve gc run no longer flags cycle-cd3ae73e-2559."
+  ],
+  "consumed": {
+    "at": "2026-12-04T09:52:43Z",
+    "via": "console-manual",
+    "cycle": "console",
+    "resolution": "verified 2026-12-04 (console triage + verifier): Superseded: salvage ff204f8b9b (11-20) of bridge-test-engine-fakes-sandbox-fence re-landed as a refined superset in 213c135c8e evolve-pr 1808 (11-26, ancestor of main; acs/cycle2559, sandbox_fakes_guard_test.go). Ref still at ff204f8b9b: delete it. The task item itself is still pending."
+  },
+  "created_at": "2026-11-21T08:20:23Z",
+  "fix": "Land the work through evolve ship, or retire the branch or tree on purpose. Then the flag leaves the gc report.",
+  "id": "gc-flag-unmerged-cycle-cd3ae73e-2559-ad14eae8",
+  "kind": "ref-state",
+  "origin": "cycle",
+  "priority_class": "hygiene",
+  "summary": "evolve gc flagged cycle-cd3ae73e-2559 (branch not merged into HEAD) on 2 runs and keeps it: gc never removes a flagged item.",
+  "title": "gc flag flag-unmerged: cycle-cd3ae73e-2559",
+  "weight": 0.3
+}

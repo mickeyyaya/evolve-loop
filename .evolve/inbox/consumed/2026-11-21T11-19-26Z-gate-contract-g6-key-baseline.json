@@ -1,0 +1,27 @@
+{
+  "acceptance": [
+    "A new site of a body with two baseline sites fails the gate",
+    "Two lanes that each remove one key merge clean",
+    "A lane diff of the baseline file fails the gate"
+  ],
+  "consumed": {
+    "at": "2026-12-04T09:52:44Z",
+    "via": "console-manual",
+    "cycle": "console",
+    "resolution": "verified 2026-12-04 (console triage + verifier): d32adc5aa7 (12-01, after the 11-21 item) changed go/.test-dup-baseline to one key per line (testdup.go:357). All three lines hold: new site fails (TestTestdupRatchet_ANewSiteOfABodyWithTwoBaselineSites…, seed_testdup_test.go:28; testdup_keys_test.go TestCheck_ANewSiteInTheSecondGroupFails), lanes leave removed keys as slack (testdup_test.go:352), baseline is an authority input (seed_testdup_test.go:14)."
+  },
+  "created_at": "2026-11-21T11:19:26Z",
+  "files": [
+    "go/.test-dup-baseline",
+    "go/internal/testdup/",
+    "go/internal/gateregistry/seed_testdup.go"
+  ],
+  "fix": "Hold one key per baseline site (body hash and site) in go/.test-dup-baseline. Treat it as an authority input. Only the boundary prune writes it. Register the change in go/internal/gateregistry/seed_testdup.go.",
+  "id": "gate-contract-g6-key-baseline",
+  "kind": "feature",
+  "origin": "console",
+  "priority_class": "stability",
+  "summary": "go/.test-dup-baseline holds only count=330 and a date (checked 2026-11-21). Every lane that removes or adds a duplicate edits the same count line. Two lanes then conflict at landing. The gate also cannot say which site is new.",
+  "title": "Gate contract G6: testdup baseline holds keys, so two lanes merge clean",
+  "weight": 0.5
+}

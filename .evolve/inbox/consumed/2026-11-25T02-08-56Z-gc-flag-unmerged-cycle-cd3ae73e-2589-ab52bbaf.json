@@ -1,0 +1,20 @@
+{
+  "acceptance": [
+    "The next evolve gc run no longer flags cycle-cd3ae73e-2589."
+  ],
+  "consumed": {
+    "at": "2026-12-04T09:52:43Z",
+    "via": "console-manual",
+    "cycle": "console",
+    "resolution": "verified 2026-12-04 (console triage + verifier): Superseded: task recycle-x3-archive-leaf-writer landed in e854f84dd4 (2026-11-24, ancestor of main, consumed). It archives cycle2589 predicates and build notes and holds the same cmd_archive.go and gc/archive.go. refs/heads/cycle-cd3ae73e-2589 (54453c1ec9) still exists: retire it."
+  },
+  "created_at": "2026-11-25T02:08:56Z",
+  "fix": "Land the work through evolve ship, or retire the branch or tree on purpose. Then the flag leaves the gc report.",
+  "id": "gc-flag-unmerged-cycle-cd3ae73e-2589-ab52bbaf",
+  "kind": "ref-state",
+  "origin": "cycle",
+  "priority_class": "hygiene",
+  "summary": "evolve gc flagged cycle-cd3ae73e-2589 (unmerged orphan branch (no worktree)) on 2 runs and keeps it: gc never removes a flagged item.",
+  "title": "gc flag flag-unmerged: cycle-cd3ae73e-2589",
+  "weight": 0.3
+}

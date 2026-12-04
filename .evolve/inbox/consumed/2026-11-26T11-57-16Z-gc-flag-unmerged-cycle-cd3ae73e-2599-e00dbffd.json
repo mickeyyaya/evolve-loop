@@ -1,0 +1,20 @@
+{
+  "acceptance": [
+    "The next evolve gc run no longer flags cycle-cd3ae73e-2599."
+  ],
+  "consumed": {
+    "at": "2026-12-04T09:52:43Z",
+    "via": "console-manual",
+    "cycle": "console",
+    "resolution": "verified 2026-12-04 (console triage + verifier): Superseded: task wave-watch-wakes-on-a-stall (C2599 predicates) was consumed by 016f7b760f (2026-11-28, ancestor of main), which uses another design (wavehealth/stalls.go, wave/pool.go). refs/heads/cycle-cd3ae73e-2599 (6ebc16a250) still exists: retire it."
+  },
+  "created_at": "2026-11-26T11:57:16Z",
+  "fix": "Land the work through evolve ship, or retire the branch or tree on purpose. Then the flag leaves the gc report.",
+  "id": "gc-flag-unmerged-cycle-cd3ae73e-2599-e00dbffd",
+  "kind": "ref-state",
+  "origin": "cycle",
+  "priority_class": "hygiene",
+  "summary": "evolve gc flagged cycle-cd3ae73e-2599 (unmerged orphan branch (no worktree)) on 2 runs and keeps it: gc never removes a flagged item.",
+  "title": "gc flag flag-unmerged: cycle-cd3ae73e-2599",
+  "weight": 0.3
+}

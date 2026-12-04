@@ -1,0 +1,20 @@
+{
+  "acceptance": [
+    "The next evolve gc run no longer flags cycle-cd3ae73e-2587."
+  ],
+  "consumed": {
+    "at": "2026-12-04T09:52:43Z",
+    "via": "console-manual",
+    "cycle": "console",
+    "resolution": "verified 2026-12-04 (console triage + verifier): Superseded: task main-ci-red-is-polled-while-the-wave-runs landed in 253928c91d (2026-11-22, ancestor of main 7642378b62, consumed). It archives cycle2587 predicates and build notes. refs/heads/cycle-cd3ae73e-2587 (399d4175dd) still exists: retire it or gc flags it again."
+  },
+  "created_at": "2026-11-25T02:08:56Z",
+  "fix": "Land the work through evolve ship, or retire the branch or tree on purpose. Then the flag leaves the gc report.",
+  "id": "gc-flag-unmerged-cycle-cd3ae73e-2587-4556fbcb",
+  "kind": "ref-state",
+  "origin": "cycle",
+  "priority_class": "hygiene",
+  "summary": "evolve gc flagged cycle-cd3ae73e-2587 (unmerged orphan branch (no worktree)) on 2 runs and keeps it: gc never removes a flagged item.",
+  "title": "gc flag flag-unmerged: cycle-cd3ae73e-2587",
+  "weight": 0.3
+}
