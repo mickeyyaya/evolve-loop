@@ -30,18 +30,16 @@ type Options struct {
 	RepoRoot       string
 	Stderr         io.Writer
 
-	Now       func() time.Time
-	Sleep     func(time.Duration)
-	Pull      func(dir string) error
-	ReleaseSh func(repoRoot, target string) error
+	Now   func() time.Time
+	Sleep func(time.Duration)
+	Pull  func(dir string) error
 }
 
 type Result struct {
-	Converged      bool
-	Attempts       int
-	Elapsed        time.Duration
-	FinalVersion   string
-	ReleaseShRunOK bool
+	Converged    bool
+	Attempts     int
+	Elapsed      time.Duration
+	FinalVersion string
 }
 
 func pluginJSONPath(marketDir string) string {
@@ -77,17 +75,13 @@ func DefaultPull(dir string) error {
 	return nil
 }
 
-func DefaultReleaseSh(repoRoot, target string) error {
-	return nil
-}
-
 func Run(opts Options) (Result, error) {
 	res := Result{}
 	if err := validateMarketplacePollOptions(opts); err != nil {
 		return res, err
 	}
 
-	now, sleep, pull, releaseSh, logf := resolveMarketplacePollSeams(opts)
+	now, sleep, pull, logf := resolveMarketplacePollSeams(opts)
 
 	if opts.DryRun {
 		logDryRunPoll(opts, logf)
@@ -103,9 +97,7 @@ func Run(opts Options) (Result, error) {
 		return res, err
 	}
 
-	if err := refreshInstalledPlugins(&res, opts, releaseSh, logf); err != nil {
-		return res, err
-	}
+	logf("DONE: marketplace at v%s (does not refresh installed_plugins.json)", opts.Target)
 	return res, nil
 }
 
@@ -122,7 +114,7 @@ func validateMarketplacePollOptions(opts Options) error {
 	return nil
 }
 
-func resolveMarketplacePollSeams(opts Options) (func() time.Time, func(time.Duration), func(string) error, func(string, string) error, func(string, ...any)) {
+func resolveMarketplacePollSeams(opts Options) (func() time.Time, func(time.Duration), func(string) error, func(string, ...any)) {
 	now := opts.Now
 	if now == nil {
 		now = time.Now
@@ -135,10 +127,6 @@ func resolveMarketplacePollSeams(opts Options) (func() time.Time, func(time.Dura
 	if pull == nil {
 		pull = DefaultPull
 	}
-	releaseSh := opts.ReleaseSh
-	if releaseSh == nil {
-		releaseSh = DefaultReleaseSh
-	}
 	logw := opts.Stderr
 	if logw == nil {
 		logw = io.Discard
@@ -146,13 +134,13 @@ func resolveMarketplacePollSeams(opts Options) (func() time.Time, func(time.Dura
 	logf := func(format string, args ...any) {
 		fmt.Fprintf(logw, "[marketplace-poll] "+format+"\n", args...)
 	}
-	return now, sleep, pull, releaseSh, logf
+	return now, sleep, pull, logf
 }
 
 func logDryRunPoll(opts Options, logf func(string, ...any)) {
 	logf("DRY-RUN: would poll %s for version=%s", opts.MarketplaceDir, opts.Target)
 	logf("DRY-RUN: max_wait=%s poll_interval=%s", opts.MaxWait, opts.PollInterval)
-	logf("DRY-RUN: on success would invoke release.sh %s", opts.Target)
+	logf("DRY-RUN: does not refresh installed_plugins.json")
 }
 
 func validateMarketplaceDir(dir string) error {
@@ -205,16 +193,4 @@ func pollForConvergence(opts Options, now func() time.Time, sleep func(time.Dura
 			res.Attempts, displayed, opts.PollInterval)
 		sleep(opts.PollInterval)
 	}
-}
-
-func refreshInstalledPlugins(res *Result, opts Options, releaseSh func(string, string) error, logf func(string, ...any)) error {
-	logf("running release.sh %s to refresh installed_plugins.json...", opts.Target)
-	if err := releaseSh(opts.RepoRoot, opts.Target); err != nil {
-		logf("WARN: release.sh exited non-zero — manually verify installed_plugins.json")
-		logf("  bash legacy/scripts/utility/release.sh %s", opts.Target)
-		return fmt.Errorf("%w: %v", ErrRuntime, err)
-	}
-	res.ReleaseShRunOK = true
-	logf("DONE: marketplace + installed_plugins.json refreshed to v%s", opts.Target)
-	return nil
 }

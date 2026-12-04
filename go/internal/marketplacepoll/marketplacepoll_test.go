@@ -42,7 +42,6 @@ func stubClock(start time.Time) (now func() time.Time, advance func(time.Duratio
 func TestRun_MatchOnFirstPoll(t *testing.T) {
 	m := makeMarketplace(t, "1.2.3")
 	now, _ := stubClock(time.Now())
-	releaseCalls := 0
 	var buf bytes.Buffer
 
 	res, err := Run(Options{
@@ -53,14 +52,7 @@ func TestRun_MatchOnFirstPoll(t *testing.T) {
 		Now:            now,
 		Sleep:          func(time.Duration) {},
 		Pull:           func(string) error { return nil },
-		ReleaseSh: func(_, target string) error {
-			releaseCalls++
-			if target != "1.2.3" {
-				t.Errorf("release.sh called with target=%q want 1.2.3", target)
-			}
-			return nil
-		},
-		Stderr: &buf,
+		Stderr:         &buf,
 	})
 	if err != nil {
 		t.Fatalf("Run err = %v", err)
@@ -71,21 +63,21 @@ func TestRun_MatchOnFirstPoll(t *testing.T) {
 	if res.Attempts != 1 {
 		t.Errorf("Attempts = %d, want 1", res.Attempts)
 	}
-	if releaseCalls != 1 {
-		t.Errorf("release.sh calls = %d, want 1", releaseCalls)
+	log := buf.String()
+	if !strings.Contains(log, "converged to v1.2.3") {
+		t.Errorf("log missing converged line: %s", log)
 	}
-	if !res.ReleaseShRunOK {
-		t.Error("want ReleaseShRunOK=true")
+	if !strings.Contains(log, "does not refresh installed_plugins.json") {
+		t.Errorf("log missing non-refresh statement: %s", log)
 	}
-	if !strings.Contains(buf.String(), "converged to v1.2.3") {
-		t.Errorf("log missing converged line: %s", buf.String())
+	if strings.Contains(strings.ToLower(log), "refreshed") || strings.Contains(log, "release.sh") {
+		t.Errorf("log must not claim a refresh or name release.sh: %s", log)
 	}
 }
 
 func TestRun_MatchAfterDelay(t *testing.T) {
 	m := makeMarketplace(t, "0.9.0")
 	now, advance := stubClock(time.Now())
-	releaseCalls := 0
 	pullCalls := 0
 
 	res, err := Run(Options{
@@ -106,7 +98,6 @@ func TestRun_MatchAfterDelay(t *testing.T) {
 			}
 			return nil
 		},
-		ReleaseSh: func(_, _ string) error { releaseCalls++; return nil },
 	})
 	if err != nil {
 		t.Fatalf("Run err = %v", err)
@@ -117,15 +108,11 @@ func TestRun_MatchAfterDelay(t *testing.T) {
 	if res.Attempts != 3 {
 		t.Errorf("Attempts = %d, want 3", res.Attempts)
 	}
-	if releaseCalls != 1 {
-		t.Errorf("release.sh calls = %d, want 1", releaseCalls)
-	}
 }
 
 func TestRun_StaleVersionTimeout(t *testing.T) {
 	m := makeMarketplace(t, "0.9.0")
 	now, advance := stubClock(time.Now())
-	releaseCalls := 0
 
 	res, err := Run(Options{
 		Target:         "1.2.3",
@@ -135,16 +122,12 @@ func TestRun_StaleVersionTimeout(t *testing.T) {
 		Now:            now,
 		Sleep:          func(d time.Duration) { advance(d) },
 		Pull:           func(string) error { return nil },
-		ReleaseSh:      func(_, _ string) error { releaseCalls++; return nil },
 	})
 	if !errors.Is(err, ErrTimeout) {
 		t.Fatalf("Run err = %v, want ErrTimeout", err)
 	}
 	if res.Converged {
 		t.Error("want Converged=false")
-	}
-	if releaseCalls != 0 {
-		t.Errorf("release.sh calls = %d, want 0 (ordering invariant)", releaseCalls)
 	}
 	if res.FinalVersion != "0.9.0" {
 		t.Errorf("FinalVersion = %q, want 0.9.0", res.FinalVersion)
@@ -169,32 +152,29 @@ func TestRun_MissingMarketplaceDir(t *testing.T) {
 	}
 }
 
-func TestRun_ReleaseShCalledAfterConvergence(t *testing.T) {
+func TestRun_ProductionDefaults_NoFalseRefreshClaim(t *testing.T) {
 	m := makeMarketplace(t, "1.2.3")
-	now, _ := stubClock(time.Now())
-	var releaseCalls []string
+	var buf bytes.Buffer
 
-	_, err := Run(Options{
+	res, err := Run(Options{
 		Target:         "1.2.3",
 		MarketplaceDir: m,
 		MaxWait:        5 * time.Second,
 		PollInterval:   1 * time.Second,
-		Now:            now,
-		Sleep:          func(time.Duration) {},
-		Pull:           func(string) error { return nil },
-		ReleaseSh: func(_, target string) error {
-			releaseCalls = append(releaseCalls, target)
-			return nil
-		},
+		Stderr:         &buf,
 	})
 	if err != nil {
 		t.Fatalf("Run err = %v", err)
 	}
-	if len(releaseCalls) != 1 {
-		t.Fatalf("release.sh invocations = %d, want 1: %v", len(releaseCalls), releaseCalls)
+	if !res.Converged {
+		t.Error("want Converged=true")
 	}
-	if releaseCalls[0] != "1.2.3" {
-		t.Errorf("release.sh called with %q, want 1.2.3", releaseCalls[0])
+	log := buf.String()
+	if !strings.Contains(log, "does not refresh installed_plugins.json") {
+		t.Errorf("log missing non-refresh line: %s", log)
+	}
+	if strings.Contains(strings.ToLower(log), "refreshed") || strings.Contains(log, "release.sh") {
+		t.Errorf("log claims a refresh or names release.sh: %s", log)
 	}
 }
 
@@ -219,7 +199,6 @@ func TestRun_MissingPluginJSON(t *testing.T) {
 
 func TestRun_DryRun(t *testing.T) {
 	m := makeMarketplace(t, "0.9.0")
-	releaseCalls := 0
 	pullCalls := 0
 	var buf bytes.Buffer
 
@@ -230,11 +209,7 @@ func TestRun_DryRun(t *testing.T) {
 		PollInterval:   1 * time.Second,
 		DryRun:         true,
 		Pull:           func(string) error { pullCalls++; return nil },
-		ReleaseSh: func(_, _ string) error {
-			releaseCalls++
-			return errors.New("should not be called")
-		},
-		Stderr: &buf,
+		Stderr:         &buf,
 	})
 	if err != nil {
 		t.Fatalf("Run err = %v", err)
@@ -245,11 +220,15 @@ func TestRun_DryRun(t *testing.T) {
 	if pullCalls != 0 {
 		t.Errorf("Pull calls = %d, want 0", pullCalls)
 	}
-	if releaseCalls != 0 {
-		t.Errorf("ReleaseSh calls = %d, want 0", releaseCalls)
+	log := buf.String()
+	if !strings.Contains(log, "DRY-RUN") {
+		t.Errorf("log missing DRY-RUN: %s", log)
 	}
-	if !strings.Contains(buf.String(), "DRY-RUN") {
-		t.Errorf("log missing DRY-RUN: %s", buf.String())
+	if !strings.Contains(log, "does not refresh installed_plugins.json") {
+		t.Errorf("log missing non-refresh statement: %s", log)
+	}
+	if strings.Contains(log, "release.sh") {
+		t.Errorf("dry-run log must not name release.sh: %s", log)
 	}
 }
 
@@ -264,30 +243,6 @@ func TestRun_InvalidSemver(t *testing.T) {
 	})
 	if !errors.Is(err, ErrRuntime) {
 		t.Fatalf("Run err = %v, want ErrRuntime", err)
-	}
-}
-
-func TestRun_ReleaseShFailure(t *testing.T) {
-	m := makeMarketplace(t, "1.2.3")
-	now, _ := stubClock(time.Now())
-	var buf bytes.Buffer
-
-	_, err := Run(Options{
-		Target:         "1.2.3",
-		MarketplaceDir: m,
-		MaxWait:        5 * time.Second,
-		PollInterval:   1 * time.Second,
-		Now:            now,
-		Sleep:          func(time.Duration) {},
-		Pull:           func(string) error { return nil },
-		ReleaseSh:      func(_, _ string) error { return errors.New("exit 7") },
-		Stderr:         &buf,
-	})
-	if !errors.Is(err, ErrRuntime) {
-		t.Fatalf("Run err = %v, want ErrRuntime", err)
-	}
-	if !strings.Contains(buf.String(), "release.sh exited non-zero") {
-		t.Errorf("log missing release.sh failure: %s", buf.String())
 	}
 }
 
@@ -392,11 +347,5 @@ func TestDefaultPull_GitDirPresent_ExecutesGit_ErrorsSwallowed(t *testing.T) {
 	}
 	if err := DefaultPull(d); err != nil {
 		t.Errorf("DefaultPull with .git dir = %v, want nil (errors must be swallowed)", err)
-	}
-}
-
-func TestDefaultReleaseSh_AlwaysNil(t *testing.T) {
-	if err := DefaultReleaseSh(t.TempDir(), "1.2.3"); err != nil {
-		t.Errorf("DefaultReleaseSh = %v, want nil (Go no-op)", err)
 	}
 }
