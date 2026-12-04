@@ -24,6 +24,19 @@ func (ix execPatternIndex) narrowedWithRun(s string) bool {
 	return ix.hasNarrowed[s] && !ix.wideGoTest[s]
 }
 
+type constScope struct {
+	values map[string]string
+	scopes scopeStack
+}
+
+func (c constScope) resolve(name string) (string, bool) {
+	if c.scopes.declaringFrame(name) >= 0 {
+		return "", false
+	}
+	v, ok := c.values[name]
+	return v, ok
+}
+
 func indexExecPatterns(fn *ast.FuncDecl, consts map[string]string, helpers map[string]*ast.FuncDecl) execPatternIndex {
 	ix := execPatternIndex{
 		inGoTest:    map[string]bool{},
@@ -31,75 +44,82 @@ func indexExecPatterns(fn *ast.FuncDecl, consts map[string]string, helpers map[s
 		wideGoTest:  map[string]bool{},
 		hasNarrowed: map[string]bool{},
 	}
-	ix.addFrom(fn.Body, consts)
-	ast.Inspect(fn.Body, func(n ast.Node) bool {
+	walkScoped(fn, func(n ast.Node, scopes scopeStack) {
 		call, ok := n.(*ast.CallExpr)
 		if !ok {
-			return true
+			return
 		}
+		cs := constScope{values: consts, scopes: scopes}
+		ix.recordExecCall(call, cs)
 		id, isIdent := call.Fun.(*ast.Ident)
 		if !isIdent || id.Name == fn.Name.Name {
-			return true
+			return
 		}
 		helper, known := helpers[id.Name]
 		if !known {
-			return true
+			return
 		}
-		ix.addFrom(helper.Body, bindParams(helper, call, consts))
-		return true
+		ix.addFrom(helper.Body, bindParams(helper, call, consts, cs))
 	})
 	return ix
 }
 
-func (ix execPatternIndex) addFrom(body *ast.BlockStmt, scope map[string]string) {
-	ast.Inspect(body, func(n ast.Node) bool {
+func (ix execPatternIndex) addFrom(body *ast.BlockStmt, values map[string]string) {
+	walkScopedBody(body, func(n ast.Node, scopes scopeStack) {
 		call, ok := n.(*ast.CallExpr)
 		if !ok {
-			return true
+			return
 		}
-		argv, _, isExec := execArgv(call, scope)
-		if !isExec {
-			return true
-		}
-		isGoTest := len(argv) >= 2 && argv[0] == "go" && argv[1] == "test"
-		narrowed := isGoTest && argvHasRunFilter(argv)
-		for _, a := range argv {
-			if !gopkgpattern.IsPackagePattern(a) {
-				continue
-			}
-			ix.inAnyExec[a] = true
-			if !isGoTest {
-				continue
-			}
-			ix.inGoTest[a] = true
-			if narrowed {
-				ix.hasNarrowed[a] = true
-			} else {
-				ix.wideGoTest[a] = true
-			}
-		}
-		return true
+		ix.recordExecCall(call, constScope{values: values, scopes: scopes})
 	})
 }
 
-func bindParams(helper *ast.FuncDecl, call *ast.CallExpr, scope map[string]string) map[string]string {
-	out := make(map[string]string, len(scope)+4)
-	for k, v := range scope {
-		out[k] = v
+func (ix execPatternIndex) recordExecCall(call *ast.CallExpr, cs constScope) {
+	argv, _, isExec := execArgv(call, cs)
+	if !isExec {
+		return
 	}
-	if helper.Type == nil || helper.Type.Params == nil {
-		return out
+	isGoTest := len(argv) >= 2 && argv[0] == "go" && argv[1] == "test"
+	narrowed := isGoTest && argvHasRunFilter(argv)
+	for _, a := range argv {
+		if !gopkgpattern.IsPackagePattern(a) {
+			continue
+		}
+		ix.inAnyExec[a] = true
+		if !isGoTest {
+			continue
+		}
+		ix.inGoTest[a] = true
+		if narrowed {
+			ix.hasNarrowed[a] = true
+		} else {
+			ix.wideGoTest[a] = true
+		}
+	}
+}
+
+func bindParams(helper *ast.FuncDecl, call *ast.CallExpr, pkgConsts map[string]string, cs constScope) map[string]string {
+	out := make(map[string]string, len(pkgConsts)+4)
+	for k, v := range pkgConsts {
+		out[k] = v
 	}
 	i := 0
 	for _, field := range helper.Type.Params.List {
 		if _, variadic := field.Type.(*ast.Ellipsis); variadic {
+			for _, name := range field.Names {
+				delete(out, name.Name)
+			}
 			return out
 		}
 		for _, name := range field.Names {
 			if i < len(call.Args) {
-				if v := resolveStringExpr(call.Args[i], scope); v != "" {
+				if v := resolveStringExpr(call.Args[i], cs); v != "" {
 					out[name.Name] = v
+				} else {
+					delete(out, name.Name)
 				}
+			} else {
+				delete(out, name.Name)
 			}
 			i++
 		}
@@ -153,19 +173,19 @@ func isBoundedSubprocessCall(call *ast.CallExpr) bool {
 	return known && ctor.bounded
 }
 
-func execArgv(call *ast.CallExpr, consts map[string]string) (argv []string, hasCtx, ok bool) {
+func execArgv(call *ast.CallExpr, cs constScope) (argv []string, hasCtx, ok bool) {
 	ctor, known := execConstructorOf(call)
 	if !known {
 		return nil, false, false
 	}
 	args := call.Args[min(ctor.leadArgs, len(call.Args)):]
 	for _, a := range args {
-		argv = append(argv, resolveStringExpr(a, consts))
+		argv = append(argv, resolveStringExpr(a, cs))
 	}
 	return argv, ctor.ctxBound, true
 }
 
-func resolveStringExpr(e ast.Expr, consts map[string]string) string {
+func resolveStringExpr(e ast.Expr, cs constScope) string {
 	switch v := e.(type) {
 	case *ast.BasicLit:
 		if v.Kind == token.STRING {
@@ -174,7 +194,8 @@ func resolveStringExpr(e ast.Expr, consts map[string]string) string {
 			}
 		}
 	case *ast.Ident:
-		return consts[v.Name]
+		s, _ := cs.resolve(v.Name)
+		return s
 	}
 	return ""
 }
@@ -237,7 +258,7 @@ func containsArg(args []string, want string) bool {
 	return false
 }
 
-func argsContainStringLit(args []ast.Expr, want string, consts map[string]string) bool {
+func argsContainStringLit(args []ast.Expr, want string, cs constScope) bool {
 	found := false
 	for _, a := range args {
 		ast.Inspect(a, func(n ast.Node) bool {
@@ -249,7 +270,7 @@ func argsContainStringLit(args []ast.Expr, want string, consts map[string]string
 					}
 				}
 			case *ast.Ident:
-				if consts[v.Name] == want {
+				if s, ok := cs.resolve(v.Name); ok && s == want {
 					found = true
 				}
 			}

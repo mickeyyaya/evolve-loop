@@ -80,23 +80,49 @@ var codeBulletRE = regexp.MustCompile("^-\\s*`\\[code\\]`\\s*`(.+)`\\s*$")
 
 var scoreCapRE = regexp.MustCompile(`(?m)^\s*score_cap\s*:`)
 
+func parseFenceLine(trimmed string) (byte, int, string, bool) {
+	if len(trimmed) < 3 {
+		return 0, 0, "", false
+	}
+	ch := trimmed[0]
+	if ch != '`' && ch != '~' {
+		return 0, 0, "", false
+	}
+	n := 0
+	for n < len(trimmed) && trimmed[n] == ch {
+		n++
+	}
+	if n < 3 {
+		return 0, 0, "", false
+	}
+	info := strings.TrimSpace(trimmed[n:])
+	if ch == '`' && strings.ContainsRune(info, '`') {
+		return 0, 0, "", false
+	}
+	return ch, n, info, true
+}
+
 func scanBashCommands(r io.Reader) ([]string, error) {
 	var cmds []string
-	inFence := false
+	var fenceChar byte
+	fenceLen := 0
 	inBash := false
 	scanner := bufio.NewScanner(r)
 	for scanner.Scan() {
 		trimmed := strings.TrimSpace(scanner.Text())
-		if strings.HasPrefix(trimmed, "```") {
-			if inFence {
-				inFence, inBash = false, false
-			} else {
-				inFence = true
-				inBash = strings.Contains(trimmed, "bash")
+		if ch, n, info, ok := parseFenceLine(trimmed); ok {
+			if fenceLen == 0 {
+				fenceChar, fenceLen = ch, n
+				fields := strings.Fields(info)
+				inBash = len(fields) > 0 && fields[0] == "bash"
+				continue
 			}
-			continue
+			if ch == fenceChar && n >= fenceLen && info == "" {
+				fenceChar, fenceLen, inBash = 0, 0, false
+				continue
+			}
 		}
-		if !inFence {
+		if fenceLen == 0 {
 			if m := codeBulletRE.FindStringSubmatch(trimmed); m != nil {
 				cmds = append(cmds, strings.TrimSpace(m[1]))
 			}

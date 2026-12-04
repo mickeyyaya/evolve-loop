@@ -106,6 +106,12 @@ func walkScoped(fn *ast.FuncDecl, visit func(ast.Node, scopeStack)) {
 	ast.Inspect(fn.Body, w.step)
 }
 
+func walkScopedBody(body *ast.BlockStmt, visit func(ast.Node, scopeStack)) {
+	w := &scopedWalk{predeclared: map[ast.Node]bool{}, visit: visit}
+	w.scopes.open(body)
+	ast.Inspect(body, w.step)
+}
+
 func (w *scopedWalk) step(n ast.Node) bool {
 	if n == nil {
 		w.leave()

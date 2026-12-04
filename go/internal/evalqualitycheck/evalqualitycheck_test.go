@@ -184,7 +184,11 @@ func TestCheck_CommitPresenceRange_HALT(t *testing.T) {
 		if r.Overall != LevelHalt {
 			t.Errorf("%q: Overall=%d, want HALT(2)", c, r.Overall)
 		}
-		if len(r.Commands) != 1 || !strings.Contains(r.Commands[0].Reason, "content parity") {
+		if len(r.Commands) != 1 {
+			t.Errorf("%q: Commands len=%d, want 1 (%+v)", c, len(r.Commands), r.Commands)
+			continue
+		}
+		if !strings.Contains(r.Commands[0].Reason, "content parity") {
 			t.Errorf("%q: Reason=%q, want pointer to the content-parity pattern", c, r.Commands[0].Reason)
 		}
 	}
@@ -209,5 +213,72 @@ func TestCheck_ContentParityAndPlainGit_PASS(t *testing.T) {
 		if r.Overall != LevelPass {
 			t.Errorf("%q: Overall=%d, want PASS(0)", c, r.Overall)
 		}
+	}
+}
+
+func TestCheck_FenceInfoStringAndLengthRules(t *testing.T) {
+	cases := []struct {
+		name         string
+		body         string
+		wantCommands int
+		wantLevel    Level
+	}{
+		{
+			name:         "bashful info string ignored",
+			body:         "```bashful\ntrue\n```\n",
+			wantCommands: 1,
+			wantLevel:    LevelWarn,
+		},
+		{
+			name:         "bash with trailing metadata counts",
+			body:         "```bash title=\"grader\"\ngo test ./...\n```\n",
+			wantCommands: 1,
+			wantLevel:    LevelPass,
+		},
+		{
+			name:         "tilde bash fence counts and ignores nested backticks",
+			body:         "~~~bash\ngo test ./...\n```\ntrue\n~~~\n",
+			wantCommands: 3,
+			wantLevel:    LevelHalt,
+		},
+		{
+			name:         "four-backtick bash fence ignores inner triple backtick",
+			body:         "````bash\ngo test ./...\n```\ntrue\n````\n",
+			wantCommands: 3,
+			wantLevel:    LevelHalt,
+		},
+		{
+			name:         "four-backtick markdown fence suppresses inner bash fence and code bullet",
+			body:         "````markdown\n```bash\ntrue\n```\n- `[code]` `true`\n````\n",
+			wantCommands: 1,
+			wantLevel:    LevelWarn,
+		},
+		{
+			name:         "backtick inside info string is not a fence opener",
+			body:         "```bash`inline`\n- `[code]` `go test ./...`\n",
+			wantCommands: 1,
+			wantLevel:    LevelPass,
+		},
+		{
+			name:         "double backtick line is not a fence opener",
+			body:         "``bash\n- `[code]` `go test ./...`\n",
+			wantCommands: 1,
+			wantLevel:    LevelPass,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			path := writeEval(t, tc.body)
+			r, err := Check(Options{Path: path})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r.Overall != tc.wantLevel {
+				t.Errorf("Overall=%d, want %d (commands=%+v)", r.Overall, tc.wantLevel, r.Commands)
+			}
+			if len(r.Commands) != tc.wantCommands {
+				t.Errorf("Commands len=%d, want %d (commands=%+v)", len(r.Commands), tc.wantCommands, r.Commands)
+			}
+		})
 	}
 }

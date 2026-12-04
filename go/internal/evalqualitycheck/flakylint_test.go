@@ -876,3 +876,99 @@ func TestLintFlaky_ASubprocessStartedOutsideAcsassertIsFlagged(t *testing.T) {
 		t.Errorf("acsassert.SubprocessOutputIn is the allowed shape, got %+v", bounded)
 	}
 }
+
+const constShadowingSrc = `//go:build acs
+
+package cycle9999
+
+import (
+	"testing"
+
+	"github.com/mickeyyaya/evolve-loop/go/pkg/acsassert"
+)
+
+const (
+	corePkg = "./internal/core"
+	dashC   = "-C"
+)
+
+func runNoParams() {}
+
+func runPkg(t *testing.T, corePkg string) {
+	t.Helper()
+	if _, _, code, _ := acsassert.SubprocessOutput("go", "test", corePkg); code != 0 {
+		t.Fatal(code)
+	}
+}
+
+func TestC9999_ShortDeclShadowsConst(t *testing.T) {
+	runNoParams()
+	corePkg := "./internal/evalgate"
+	if _, _, code, _ := acsassert.SubprocessOutput("go", "test", corePkg); code != 0 {
+		t.Fatal(code)
+	}
+}
+
+func TestC9999_BlockShadowDoesNotLeakOut(t *testing.T) {
+	if true {
+		corePkg := "./internal/evalgate"
+		if _, _, code, _ := acsassert.SubprocessOutput("go", "test", corePkg); code != 0 {
+			t.Fatal(code)
+		}
+	}
+	if _, _, code, _ := acsassert.SubprocessOutput("go", "test", corePkg); code != 0 {
+		t.Fatal(code)
+	}
+}
+
+func TestC9999_ParamShadowInHelper(t *testing.T) {
+	pkg := "./internal/evalgate"
+	runPkg(t, pkg)
+}
+
+func TestC9999_MissingArgParamShadowInHelper(t *testing.T) {
+	runPkg(t)
+}
+
+func TestC9999_DashCShadowedInGit(t *testing.T) {
+	dashC := "-n"
+	if _, _, code, _ := acsassert.SubprocessOutput("git", dashC, "status"); code != 0 {
+		t.Fatal(code)
+	}
+}
+
+func TestC9999_DashCUnshadowedInGit(t *testing.T) {
+	if _, _, code, _ := acsassert.SubprocessOutput("git", dashC, "/repo", "status"); code != 0 {
+		t.Fatal(code)
+	}
+}
+
+func TestC9999_UnshadowedConstAndHelperStillFlagged(t *testing.T) {
+	runPkg(t, corePkg)
+}
+`
+
+func TestLintFlaky_ConstShadowing(t *testing.T) {
+	fs := lintDir(t, constShadowingSrc)
+	if _, ok := findingFor(fs, "TestC9999_ShortDeclShadowsConst", "internal/core"); ok {
+		t.Errorf("short decl shadowing const must not resolve to package const; got %+v", fs)
+	}
+	if _, ok := findingFor(fs, "TestC9999_BlockShadowDoesNotLeakOut", "internal/core"); !ok {
+		t.Errorf("package const outside inner block must still resolve; got %+v", fs)
+	}
+	if _, ok := findingFor(fs, "TestC9999_ParamShadowInHelper", "internal/core"); ok {
+		t.Errorf("helper param shadowing package const with non-const arg must not resolve to package const; got %+v", fs)
+	}
+	if _, ok := findingFor(fs, "TestC9999_MissingArgParamShadowInHelper", "internal/core"); ok {
+		t.Errorf("helper param missing arg must not fall back to package const; got %+v", fs)
+	}
+	if _, ok := findingFor(fs, "TestC9999_DashCShadowedInGit", "-C"); !ok {
+		t.Errorf("shadowed dashC must not count as git -C; got %+v", fs)
+	}
+	if _, ok := findingFor(fs, "TestC9999_DashCUnshadowedInGit", "-C"); ok {
+		t.Errorf("unshadowed dashC must count as git -C; got %+v", fs)
+	}
+	if _, ok := findingFor(fs, "TestC9999_UnshadowedConstAndHelperStillFlagged", "internal/core"); !ok {
+		t.Errorf("unshadowed package const passed to helper must still flag; got %+v", fs)
+	}
+}

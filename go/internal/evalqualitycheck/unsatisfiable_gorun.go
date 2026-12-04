@@ -63,7 +63,7 @@ func goRunSubprocessExitCode(expr ast.Expr) (binding, bool) {
 }
 
 func goRunBinding(call *ast.CallExpr, kind nameKind) (binding, bool) {
-	argv, _, isExec := execArgv(call, nil)
+	argv, _, isExec := execArgv(call, constScope{})
 	if !isExec || len(argv) < 2 || argv[0] != "go" || argv[1] != "run" {
 		return binding{}, false
 	}

@@ -144,7 +144,8 @@ func lintFuncFlaky(fn *ast.FuncDecl, file string, consts map[string]string, help
 			lintPkgPatternString(s, index.narrowedWithRun(s), add)
 		}
 	}
-	ast.Inspect(fn.Body, func(n ast.Node) bool {
+	walkScoped(fn, func(n ast.Node, scopes scopeStack) {
+		cs := constScope{values: consts, scopes: scopes}
 		switch v := n.(type) {
 		case *ast.BasicLit:
 			if v.Kind == token.STRING {
@@ -154,7 +155,7 @@ func lintFuncFlaky(fn *ast.FuncDecl, file string, consts map[string]string, help
 				}
 			}
 		case *ast.Ident:
-			if s, ok := consts[v.Name]; ok {
+			if s, ok := cs.resolve(v.Name); ok {
 				scopeCheck(s)
 			}
 		case *ast.SelectorExpr:
@@ -162,9 +163,8 @@ func lintFuncFlaky(fn *ast.FuncDecl, file string, consts map[string]string, help
 		case *ast.CallExpr:
 			lintWallClockCall(v, add)
 			lintPIDLivenessCall(v, add)
-			lintExecCall(v, consts, anchored, assigned, add)
+			lintExecCall(v, cs, anchored, assigned, add)
 		}
-		return true
 	})
 	return out
 }
@@ -248,8 +248,8 @@ func exprPkgName(call *ast.CallExpr) string {
 	return "liveness call"
 }
 
-func lintExecCall(call *ast.CallExpr, consts map[string]string, anchored map[string]bool, assigned map[*ast.CallExpr]string, add func(class, reason string)) {
-	argv, hasCtx, ok := execArgv(call, consts)
+func lintExecCall(call *ast.CallExpr, cs constScope, anchored map[string]bool, assigned map[*ast.CallExpr]string, add func(class, reason string)) {
+	argv, hasCtx, ok := execArgv(call, cs)
 	if !ok || len(argv) == 0 {
 		return
 	}
@@ -263,7 +263,7 @@ func lintExecCall(call *ast.CallExpr, consts map[string]string, anchored map[str
 			lintGoTestArgs(argv[2:], add)
 		}
 	case "git":
-		if !anchorsDirectory(call) && !argsContainStringLit(call.Args, "-C", consts) {
+		if !anchorsDirectory(call) && !argsContainStringLit(call.Args, "-C", cs) {
 			if name := assigned[call]; name == "" || !anchored[name] {
 				add(FlakyClassEnvironment,
 					"git without -C: subprocess git resolves the repo from process cwd (main tree vs worktree vs fleet lane); pass -C <dir> or set cmd.Dir")
