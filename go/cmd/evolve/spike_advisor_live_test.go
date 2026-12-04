@@ -24,7 +24,7 @@ func TestSpikeAdvisorLive(t *testing.T) {
 	}
 	ws := t.TempDir()
 	registry := filepath.Join(root, "docs", "architecture", "phase-registry.json")
-	cfg, _ := config.Load(registry, filterEvolveEnv(os.Environ()))
+	cfg, _ := config.Load(registry)
 
 	br := bridge.NewDefault(root, nil)
 	cliRouter, _, err := loadCLIRouter(root, routingHost(io.Discard, time.Now))

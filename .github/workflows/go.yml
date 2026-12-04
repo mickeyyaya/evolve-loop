@@ -295,6 +295,8 @@ jobs:
         run: go vet ./...
       - name: vet (darwin files, cross-checked from linux)
         run: GOOS=darwin go vet ./...
+      - name: vet (all derived build tags)
+        run: go run ./cmd/vettags
       - name: gofmt
         run: |
           diff_out=$(gofmt -d -s .)
