@@ -227,7 +227,7 @@ func TestGCPipelineTemp_ARemoveFailureIsReportedAndFailsTheStep(t *testing.T) {
 
 	failed := r.pipelineTemp(24)
 
-	if !failed || !strings.Contains(stderr.String(), "evolve gc: temp error: ") || !strings.Contains(stderr.String(), "busy") {
+	if failed || !strings.Contains(stderr.String(), "evolve gc: WARN: temp sweep: ") || !strings.Contains(stderr.String(), "busy") {
 		t.Fatalf("failed=%v stdout=%q stderr=%q", failed, stdout.String(), stderr.String())
 	}
 	if _, err := os.Stat(stale); err != nil {

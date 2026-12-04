@@ -47,3 +47,23 @@ func TestRunGC_ReapsStalePipelineTempArtifactsPastThePolicyTTL(t *testing.T) {
 		t.Errorf("another program's temp entry was removed: %v", err)
 	}
 }
+
+func TestRunGC_TempSweepErrorWarnsAndExitsZero(t *testing.T) {
+	projectRoot, _, _ := gctest.WorktreeEnv(t, "", os.Getenv("PATH"), isolateGCHost)
+	gctest.FakeGoCache(t)
+	missingTmp := filepath.Join(t.TempDir(), "missing-temp-root")
+	t.Setenv("TMPDIR", missingTmp)
+	gctest.WritePolicy(t, projectRoot, `{"temp_ttl_hours":24}`)
+
+	var stdout, stderr bytes.Buffer
+	code := runGCWith([]string{"--project-root", projectRoot}, nil, &stdout, &stderr)
+	if code != 0 {
+		t.Fatalf("exit %d, want 0\nstdout=%s\nstderr=%s", code, stdout.String(), stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "evolve gc: WARN: temp sweep:") || !strings.Contains(stderr.String(), missingTmp) {
+		t.Errorf("stderr = %q, want a WARN naming %s", stderr.String(), missingTmp)
+	}
+	if strings.Contains(stderr.String(), "temp error:") {
+		t.Errorf("stderr still contains temp error: %q", stderr.String())
+	}
+}

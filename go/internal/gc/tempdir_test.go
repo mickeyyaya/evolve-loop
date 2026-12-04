@@ -1,6 +1,7 @@
 package gc
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -70,5 +71,81 @@ func TestReapPipelineTemp_APreviewRemovesNothing(t *testing.T) {
 	}
 	if _, err := os.Stat(p); err != nil {
 		t.Errorf("preview removed %s", p)
+	}
+}
+
+func TestReapPipelineTemp_RemovesReadOnlyNestedDirsAndSparesSymlinkTargets(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	target := filepath.Join(t.TempDir(), "outside-target")
+	if err := os.MkdirAll(target, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(target, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(target, 0o755) })
+
+	now := time.Date(2026, 9, 29, 23, 0, 0, 0, time.UTC)
+	stale, fresh := now.Add(-30*time.Hour), now.Add(-time.Hour)
+
+	roOuter := filepath.Join(dir, "TestReadOnlyOuter123456")
+	roInner := filepath.Join(roOuter, "inner")
+	writeFile(t, filepath.Join(roInner, "payload"), "0123456789")
+	if err := os.Symlink(target, filepath.Join(roOuter, "link")); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []string{roInner, roOuter} {
+		if err := os.Chmod(d, 0o555); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(d, 0o755) })
+	}
+	if err := os.Chtimes(roOuter, stale, stale); err != nil {
+		t.Fatal(err)
+	}
+
+	opaqueOuter := filepath.Join(dir, "TestOpaqueOuter123456")
+	opaqueInner := filepath.Join(opaqueOuter, "inner")
+	writeFile(t, filepath.Join(opaqueInner, "payload"), "0123456789")
+	for _, d := range []string{opaqueInner, opaqueOuter} {
+		if err := os.Chmod(d, 0o000); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(d, 0o755) })
+	}
+	if err := os.Chtimes(opaqueOuter, stale, stale); err != nil {
+		t.Fatal(err)
+	}
+
+	freshRO := filepath.Join(dir, "TestFreshReadOnly123456")
+	writeFile(t, filepath.Join(freshRO, "payload"), "0123456789")
+	if err := os.Chmod(freshRO, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(freshRO, 0o755) })
+	if err := os.Chtimes(freshRO, fresh, fresh); err != nil {
+		t.Fatal(err)
+	}
+
+	rep := ReapPipelineTemp(dir, now.Add(-24*time.Hour), os.RemoveAll)
+
+	if rep.Entries != 2 || rep.Bytes < 20 || len(rep.Errors) != 0 {
+		t.Errorf("report = %+v, want 2 entries, >= 20 bytes, no errors", rep)
+	}
+	for _, gone := range []string{roOuter, opaqueOuter} {
+		if _, err := os.Stat(gone); !os.IsNotExist(err) {
+			t.Errorf("stale read-only dir %s survived: %v", gone, err)
+		}
+	}
+	if _, err := os.Stat(freshRO); err != nil {
+		t.Errorf("fresh read-only dir %s removed: %v", freshRO, err)
+	}
+	info, err := os.Stat(target)
+	if err != nil {
+		t.Fatalf("symlink target stat: %v", err)
+	}
+	if got := info.Mode().Perm(); got != fs.FileMode(0o555) {
+		t.Errorf("symlink target mode = %o, want 555", got)
 	}
 }

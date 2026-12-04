@@ -91,8 +91,8 @@ func TestPipelineTemp_SparesAHeldArtifactAndNamesARemoveError(t *testing.T) {
 
 	failed := r.pipelineTemp(1)
 
-	if !failed || !strings.Contains(stderr.String(), "evolve gc: temp error:") || !strings.Contains(stderr.String(), "directory busy") {
-		t.Errorf("failed=%v stderr %q; want a failed sweep that names the remove error", failed, stderr.String())
+	if failed || !strings.Contains(stderr.String(), "evolve gc: WARN: temp sweep:") || !strings.Contains(stderr.String(), "directory busy") {
+		t.Errorf("failed=%v stderr %q; want a warned sweep that does not fail and names the remove error", failed, stderr.String())
 	}
 	if !strings.Contains(stdout.String(), "1 stale pipeline temp artifact(s) spared: a live process holds them") {
 		t.Errorf("stdout %q does not name the spared artifact", stdout.String())

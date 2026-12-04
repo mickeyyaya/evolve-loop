@@ -1,6 +1,7 @@
 package gc
 
 import (
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -341,8 +342,8 @@ func ReapPipelineTemp(dir string, cutoff time.Time, removeAll func(string) error
 		case tempActionSpareHeld:
 			rep.Held++
 		case tempActionRemove:
-			size := treeSize(it.path)
-			if err := removeAll(it.path); err != nil {
+			size, err := removeTempEntry(it.path, removeAll)
+			if err != nil {
 				rep.Errors = append(rep.Errors, err.Error())
 				continue
 			}
@@ -351,6 +352,33 @@ func ReapPipelineTemp(dir string, cutoff time.Time, removeAll func(string) error
 		}
 	}
 	return rep
+}
+
+func removeTempEntry(path string, removeAll func(string) error) (int64, error) {
+	size := treeSize(path)
+	err := removeAll(path)
+	if err == nil || !errors.Is(err, fs.ErrPermission) {
+		return size, err
+	}
+	makeTreeWritable(path)
+	if retrySize := treeSize(path); retrySize > size {
+		size = retrySize
+	}
+	return size, removeAll(path)
+}
+
+func makeTreeWritable(root string) {
+	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d == nil || d.Type()&fs.ModeSymlink != 0 || !d.IsDir() {
+			return nil
+		}
+		mode := fs.FileMode(0o700)
+		if info, infoErr := d.Info(); infoErr == nil {
+			mode = info.Mode().Perm() | 0o700
+		}
+		_ = os.Chmod(path, mode)
+		return nil
+	})
 }
 
 func treeSize(root string) int64 {

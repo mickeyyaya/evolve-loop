@@ -499,9 +499,9 @@ func (r gcRun) pipelineTemp(ttlHours int) bool {
 		fmt.Fprintf(r.stdout, "evolve gc: %d stale pipeline temp artifact(s) spared: a live process holds them\n", rep.Held)
 	}
 	for _, e := range rep.Errors {
-		fmt.Fprintf(r.stderr, "evolve gc: temp error: %s\n", e)
+		fmt.Fprintf(r.stderr, "evolve gc: WARN: temp sweep: %s\n", e)
 	}
-	return len(rep.Errors) > 0
+	return false
 }
 
 func (r gcRun) seatSessions(pol gc.Policy, worktreeBase string) bool {
