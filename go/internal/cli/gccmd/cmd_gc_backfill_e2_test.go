@@ -97,6 +97,7 @@ func TestGCSockets_ReportsEveryReapedSocketAndFailsOnAnError(t *testing.T) {
 }
 
 func TestGCSockets_ADryRunNamesADeadSocketAndLeavesItInPlace(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
 	t.Setenv("TMUX_TMPDIR", t.TempDir())
 	dir := bridge.TmuxSocketDir()
 	dead := bridge.DeriveRunSocket(deadE2PID)
