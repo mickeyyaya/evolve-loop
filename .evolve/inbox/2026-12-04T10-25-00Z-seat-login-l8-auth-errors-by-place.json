@@ -1,0 +1,23 @@
+{
+  "acceptance": [
+    "Add a read-only CLI verb that counts auth errors by place (console or seat) using the recorded seat_login and working-directory data.",
+    "Against a fixture of the historical transcripts, the verb reproduces the F2.3 counts by place (173 lane/seat errors, 88 console/dev errors, 13 elsewhere).",
+    "The verb outputs deterministic counts without printing or reading any credential value."
+  ],
+  "created_at": "2026-12-04T10:25:00Z",
+  "files": [
+    "go/cmd/evolve/cmd_auth.go",
+    "go/internal/seatlogin/seatlogin.go"
+  ],
+  "fix": "Implement a read-only evolve auth subcommand that aggregates auth errors by place (console vs seat) over transcript/ledger records and add a fixture test asserting the F2.3 counts.",
+  "id": "seat-login-l8-auth-errors-by-place",
+  "kind": "feature",
+  "origin": "console",
+  "priority_class": "observability",
+  "route": "console-manual",
+  "routed_reason": "new read-only auth subcommand scoped as console-manual per plan section 6",
+  "source": "docs/plans/seat-login-isolation-2026-11.md (section 6, component L8)",
+  "summary": "Seat-login isolation component L8 is not started: no read-only verb exists to count auth errors by place (console vs seat), leaving post-rollout G1/G3 tracking manual.",
+  "title": "Add read-only verb L8 to count auth errors by place (console or seat)",
+  "weight": 0.65
+}

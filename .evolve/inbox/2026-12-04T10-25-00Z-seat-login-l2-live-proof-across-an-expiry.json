@@ -1,0 +1,23 @@
+{
+  "acceptance": [
+    "Run a live seat with a setup-token and an empty seat directory across a stored-login expiry, with the console closed and no probe active in the window.",
+    "The Keychain mdat and ~/.claude/.credentials.json time measured via evolve auth store-times do not change because of that seat.",
+    "A stub test covers the isolated launch shape, and a >24h wave records zero auth errors in seats."
+  ],
+  "created_at": "2026-12-04T10:25:00Z",
+  "files": [
+    "docs/operations/seat-token-runbook.md",
+    "go/cmd/evolve/cmd_auth.go"
+  ],
+  "fix": "Follow docs/operations/seat-token-runbook.md step 8: run evolve auth store-times before a >24h wave and after it, confirm no stored launch ran in the window, and record the observed Keychain mdat and file time.",
+  "id": "seat-login-l2-live-proof-across-an-expiry",
+  "kind": "verification",
+  "origin": "console",
+  "priority_class": "stability",
+  "route": "console-manual",
+  "routed_reason": "requires a live operator wave across a stored-login expiry on the host",
+  "source": "docs/plans/seat-login-isolation-2026-11.md (section 6, component L2)",
+  "summary": "Seat-login isolation component L2 is not started: a stub test cannot prove real Claude CLI behavior near an expiry, so a live isolated seat must run across a stored-login expiry while L0 (evolve auth store-times) confirms neither store moved.",
+  "title": "Prove seat-login isolation L2 with a live seat run across a stored-login expiry",
+  "weight": 0.7
+}

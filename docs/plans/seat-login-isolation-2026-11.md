@@ -1,7 +1,7 @@
 # Plan: A seat cannot end the login of the operator
 
-- **Status:** partly built, 2026-11-21 (5 of 9 components on main, 2 partial, 2 not started or unverified). Earlier status: decided.
-- **Earlier status, in full:** The operator answered "C" on 2026-11-05 (Q2), and said "follow the research best option and start to build the code" on 2026-11-06 (Q1). The decision record and the spec are written. The first stage protocol failed four reviews, and the operator's rule "once we failed to 4th review, it should trigger the redesign" replaced it. The redesign is the token file as the stage. ADR-0163 reads Proposed until the operator moves it to Accepted.
+- **Status:** Accepted (ADR-0163), partly built, 2026-12-04 (5 of 9 components on main; L2, L3, L7 and L8 tracked separately). Earlier status: decided.
+- **Earlier status, in full:** The operator answered "C" on 2026-11-05 (Q2), and said "follow the research best option and start to build the code" on 2026-11-06 (Q1). The decision record and the spec are written. The first stage protocol failed four reviews, and the operator's rule "once we failed to 4th review, it should trigger the redesign" replaced it. The redesign is the token file as the stage. ADR-0163 now reads Accepted.
 - **Decision:** [ADR-0163](../architecture/adr/0163-a-seat-holds-a-narrow-token-in-its-own-directory-and-the-token-file-is-the-stage.md). **Design:** [seat-login](../architecture/seat-login.md).
 - **Research:** [claude-login-split-2026-11](../research/claude-login-split-2026-11.md).
 - **Related:** [llm-isolation](../architecture/llm-isolation.md), [operating-policy](../operations/operating-policy.md).
@@ -18,6 +18,7 @@
 - [8. Verification](#8-verification)
 - [9. Risks](#9-risks)
 - [10. Open questions](#10-open-questions)
+- [Remaining components](#remaining-components)
 
 ## 1. Request
 
@@ -179,12 +180,23 @@ Alongside: **L0** records which store moves first at the next failure. **L8** co
 |---|---|---|---|
 | L0: measure (`evolve auth store-times`) | done | [#1361](https://github.com/mickeyyaya/evolve-loop/pull/1361), [`ee11593`](https://github.com/mickeyyaya/evolve-loop/commit/ee1159322); `go/cmd/evolve/cmd_auth.go:23` | none |
 | L1: seat directory | done | [#1361](https://github.com/mickeyyaya/evolve-loop/pull/1361); `go/internal/bridge/seat_launch.go`, `seat_settings.go` | none |
-| L2: live proof across an expiry | not started (a live run by the operator; no record found) | none | `2026-11-05T07-27-07Z-sandboxed-seats-cannot-save-a-refreshed-login` |
-| L3: sandbox deny of the stored login | partial: the sandbox adapter and the wrap changed in #1361; the contract row for `.credentials.json` and the Keychain result are unverified | [#1361](https://github.com/mickeyyaya/evolve-loop/pull/1361); `go/internal/adapters/sandbox/sandbox.go` | same item |
+| L2: live proof across an expiry | not started (a live run by the operator; no record found) | none | `seat-login-l2-live-proof-across-an-expiry` |
+| L3: sandbox deny of the stored login | partial: the sandbox adapter and the wrap changed in #1361; the contract row for `.credentials.json` and the Keychain result are unverified | [#1361](https://github.com/mickeyyaya/evolve-loop/pull/1361); `go/internal/adapters/sandbox/sandbox.go` | `seat-login-l3-contract-row-for-the-stored-login` |
 | L4: token holder (`seatlogin`, `seat-token set`/`clear`) | done | [#1361](https://github.com/mickeyyaya/evolve-loop/pull/1361); `go/internal/seatlogin`, `go/cmd/evolve/cmd_auth_seat_token.go` | none |
 | L5: login failure class | done | [#1317](https://github.com/mickeyyaya/evolve-loop/pull/1317), [`234b34e`](https://github.com/mickeyyaya/evolve-loop/commit/234b34ec2); `go/internal/bridge/login_pattern_anchor_test.go` | none |
 | L6: readers | done | [#1375](https://github.com/mickeyyaya/evolve-loop/pull/1375), [`7e6bfa8`](https://github.com/mickeyyaya/evolve-loop/commit/7e6bfa8f8); `go/internal/tokenusage/defaultresolver.go` | none |
-| L7: stage (parameter seat, then holder) | partial: the parameter and the verbs are on main; the `set` at a boundary is unverified | [#1361](https://github.com/mickeyyaya/evolve-loop/pull/1361) | same item |
-| L8: count auth errors by place | not started: no verb found | none | none (draft `seat-login-l8-auth-errors-by-place`) |
+| L7: stage (parameter seat, then holder) | partial: the parameter and the verbs are on main; the `set` at a boundary is unverified | [#1361](https://github.com/mickeyyaya/evolve-loop/pull/1361) | `seat-login-l7-set-the-holder-at-a-boundary` |
+| L8: count auth errors by place | not started: no verb found | none | `seat-login-l8-auth-errors-by-place` |
 
-ADR-0163 reads Proposed on main, and the plan is decided and mostly built. The ADR status line looks stale. This review did not change it. What is left is the live proof L2, the `set` of the holder at a boundary, the L3 contract row and L8. The open item above is the one master item for the login fault. L8 has no item of its own, so a draft is ready.
+ADR-0163 reads Accepted, and 5 of 9 components are on main. Four components remain: L2, L7, L3 and L8. Each remaining component now holds its own inbox item.
+
+## Remaining components
+
+Each remaining component from section 6 now maps to one `console-manual` inbox item.
+
+| Component | Inbox item | Route | Acceptance summary |
+|---|---|---|---|
+| L2 | `seat-login-l2-live-proof-across-an-expiry` | `console-manual` (operator live run) | Run a live isolated seat across an expiry; verify Keychain `mdat` and file time stay unchanged; run a stub launch-shape test. |
+| L7 | `seat-login-l7-set-the-holder-at-a-boundary` | `console-manual` (operator boundary run) | Prove one parameter seat first; run `evolve auth seat-token set` at a boundary; verify a bad holder refuses an isolated launch. |
+| L3 | `seat-login-l3-contract-row-for-the-stored-login` | `console-manual` (operator decision; protected `go/internal/adapters/sandbox/`) | Verify the cell gets `Operation not permitted` on `.credentials.json`; verify a mutant without the deny fails; record the macOS Keychain secret result. |
+| L8 | `seat-login-l8-auth-errors-by-place` | `console-manual` (read-only verb) | Add a read-only verb that counts auth errors by place (`console` or `seat`); match the F2.3 counts from a fixture. |

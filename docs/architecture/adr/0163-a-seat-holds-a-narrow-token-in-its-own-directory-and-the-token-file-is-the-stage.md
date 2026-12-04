@@ -1,6 +1,6 @@
 # ADR-0163: A seat holds a narrow token in its own directory, and the token file is the stage
 
-- **Status:** Proposed (2026-11-06).
+- **Status:** Accepted (2026-12-04).
 - **Plan:** [seat-login-isolation-2026-11](../../plans/seat-login-isolation-2026-11.md). **Research:** [claude-login-split-2026-11](../../research/claude-login-split-2026-11.md), section 7. **Design:** [seat-login](../seat-login.md).
 - **Relates to:**
   - [ADR-0161](0161-a-pipeline-blocker-fix-meets-six-test-rows-and-a-signal-states-its-cause-and-next-step.md): each signal of the design meets its contract, and the test rows follow its six rows.

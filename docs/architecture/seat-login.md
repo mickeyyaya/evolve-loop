@@ -1,6 +1,6 @@
 # Seat login: the token file is the stage, and a seat holds a narrow token in its own directory
 
-**Status:** proposed, 2026-11-06. Each new name in this file is a proposal until its pull request lands: `seatlogin.Resolve`, `Decision`, `paths.SeatRoot`, `evolve auth seat-token`, `--seat-token-file`, `seat_login` and `seat_token_refused`. The file names the existing code that each part changes.
+**Status:** Accepted, 2026-12-04 (ADR-0163; 5 of 9 components on main, 4 tracked in open items). The file names the code each part changes.
 
 > [ADR-0163](adr/0163-a-seat-holds-a-narrow-token-in-its-own-directory-and-the-token-file-is-the-stage.md) · plan: [seat-login-isolation-2026-11](../plans/seat-login-isolation-2026-11.md) · research: [claude-login-split-2026-11](../research/claude-login-split-2026-11.md) · base: [llm-isolation](llm-isolation.md).
 > This file is the spec of record for the login of a `claude` seat. It covers the token file, the read at each door, the seat directory, the grants, the denies, the record, the signals and the test rows. The plan holds the goals and the order. The ADR holds the rejected options.

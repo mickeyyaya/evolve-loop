@@ -1,0 +1,24 @@
+{
+  "acceptance": [
+    "Prove one parameter seat first with evolve agent run --seat-token-file while leaving the holder untouched and verifying the isolated launch shape.",
+    "At a boundary with no live loop lane, move the fleet via evolve auth seat-token set and confirm the verb refuses while a lane is live.",
+    "A bad holder file refuses an isolated launch with seat_token_refused and never falls back to the stored login."
+  ],
+  "created_at": "2026-12-04T10:25:00Z",
+  "files": [
+    "docs/operations/seat-token-runbook.md",
+    "go/cmd/evolve/cmd_auth_seat_token.go",
+    "go/internal/bridge/seat_launch.go"
+  ],
+  "fix": "Follow docs/operations/seat-token-runbook.md steps 1-6: mint a setup-token, test one parameter seat with --seat-token-file, stop lanes at a boundary with evolve loop-stop --wait, pipe the token into evolve auth seat-token set, and verify with evolve doctor seat.",
+  "id": "seat-login-l7-set-the-holder-at-a-boundary",
+  "kind": "rollout",
+  "origin": "console",
+  "priority_class": "stability",
+  "route": "console-manual",
+  "routed_reason": "evolve auth seat-token set is denied to agents and requires an operator-minted token at a wave boundary",
+  "source": "docs/plans/seat-login-isolation-2026-11.md (section 6, component L7)",
+  "summary": "Seat-login isolation component L7 is partial: the --seat-token-file parameter and seat-token set/clear verbs are on main, but running a parameter seat and executing evolve auth seat-token set at a wave boundary remain unverified on the live host.",
+  "title": "Stage seat-login L7: prove a parameter seat and run seat-token set at a boundary",
+  "weight": 0.75
+}

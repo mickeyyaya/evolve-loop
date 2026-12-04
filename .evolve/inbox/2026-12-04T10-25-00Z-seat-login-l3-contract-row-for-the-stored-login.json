@@ -1,0 +1,27 @@
+{
+  "acceptance": [
+    "A sandbox contract row proves a cell receives Operation not permitted when reading or writing ~/.claude/.credentials.json on each OS.",
+    "A mutant that removes the stored-login deny fails the contract row.",
+    "A contract row or measurement states the macOS Keychain secret-read result from inside a sandboxed cell, recording a measured limit if no deny exists."
+  ],
+  "created_at": "2026-12-04T10:25:00Z",
+  "files": [
+    "go/internal/adapters/sandbox/sandbox.go",
+    "go/internal/adapters/sandbox/stored_login_test.go",
+    "go/internal/bridge/sandbox_wrap.go"
+  ],
+  "fix": "Requires an operator decision before editing protected go/internal/adapters/sandbox/ code: add a contract test row executing a real sandboxed cell read/write probe on ~/.claude/.credentials.json (expecting Operation not permitted), verify a mutant removing the deny fails, and measure whether a macOS cell can read the Keychain secret.",
+  "id": "seat-login-l3-contract-row-for-the-stored-login",
+  "kind": "hardening",
+  "origin": "console",
+  "priority_class": "security",
+  "protected_files": [
+    "go/internal/adapters/sandbox/sandbox.go"
+  ],
+  "route": "console-manual",
+  "routed_reason": "touches protected path go/internal/adapters/sandbox/ and requires an operator decision",
+  "source": "docs/plans/seat-login-isolation-2026-11.md (section 6, component L3)",
+  "summary": "Seat-login isolation component L3 is partial: sandbox.go and sandbox_wrap.go landed in #1361, but the contract row proving Operation not permitted on ~/.claude/.credentials.json, its mutant check, and the macOS Keychain secret-read measurement remain unverified.",
+  "title": "Verify seat-login L3 stored-login deny contract row and macOS Keychain read result",
+  "weight": 0.8
+}
