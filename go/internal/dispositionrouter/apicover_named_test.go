@@ -26,12 +26,13 @@ func TestExportedVocabularyNamed(t *testing.T) {
 	}
 	raw, err := json.Marshal(dispositionrouter.Intent{
 		Cycle: 1, Pattern: "p", ItemID: "i", Title: "t", Summary: "s", Acceptance: []string{"a"},
+		Items:  []dispositionrouter.AutofileItem{{ID: "sub", Title: "st", Summary: "ss", Acceptance: []string{"sa"}, Recurrence: 1}},
 		Action: dispositionrouter.ActionAutofile, Route: dispositionrouter.RouteQueue, Recurrence: 2, Weight: 0.5, Reason: "r",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"action":"autofile"`, `"route":"queue"`, `"recurrence":2`, `"title":"t"`, `"summary":"s"`, `"acceptance":["a"]`} {
+	for _, want := range []string{`"action":"autofile"`, `"route":"queue"`, `"recurrence":2`, `"title":"t"`, `"summary":"s"`, `"acceptance":["a"]`, `"items":[`, `"id":"sub"`} {
 		if !strings.Contains(string(raw), want) {
 			t.Fatalf("Intent wire %s missing %s", raw, want)
 		}

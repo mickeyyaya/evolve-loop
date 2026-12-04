@@ -27,6 +27,7 @@ type FailureDigest struct {
 	Recurrence       int      `json:"recurrence"`
 	Unexplained      bool     `json:"unexplained,omitempty"`
 	Checks           []string `json:"checks,omitempty"`
+	ErrorLines       []string `json:"error_lines,omitempty"`
 	ClassFingerprint string   `json:"class_fingerprint,omitempty"`
 	ClassLayer       string   `json:"class_layer,omitempty"`
 	ClassRecurrence  int      `json:"class_recurrence,omitempty"`
@@ -81,6 +82,7 @@ func AssembleFailureDigest(cycle int, workspace string, rc RecurrenceCounter) (F
 		PreClass:    preClass,
 		Unexplained: reasonsAreContentFree(reasons),
 		Checks:      failingChecks(reasons),
+		ErrorLines:  firstErrorLines(reasons),
 	}
 	if rc != nil {
 		digest.Recurrence = rc.Count(digest.Fingerprint)

@@ -93,6 +93,78 @@ func recordFailureClass(workspace string, now func() time.Time) (FailureDigest, 
 	return d, stageClassEscalation(filepath.Dir(filepath.Dir(record)), d, occurrences)
 }
 
+const maxCauseLines = 3
+
+func firstErrorLines(reasons []string) []string {
+	var out []string
+	for _, r := range reasons {
+		if isBoilerplateRouterReason(r) {
+			continue
+		}
+		var body []string
+		for _, line := range strings.Split(r, "\n") {
+			t := strings.TrimSpace(line)
+			if t == "" || floorFailureCount.MatchString(t) {
+				continue
+			}
+			body = append(body, t)
+			if len(out)+len(body) == maxCauseLines {
+				break
+			}
+		}
+		if len(body) == 0 {
+			if t := strings.TrimSpace(r); t != "" {
+				body = append(body, t)
+			}
+		}
+		out = append(out, body...)
+		if len(out) >= maxCauseLines {
+			return out[:maxCauseLines]
+		}
+	}
+	return out
+}
+
+func hasReadableCause(d FailureDigest) bool {
+	return !d.Unexplained || len(d.Checks) > 0 || len(d.ErrorLines) > 0
+}
+
+func causeItemID(fingerprint string) string {
+	parts := strings.Split(fingerprint, "|")
+	return "failure-class-cause-" + parts[len(parts)-1]
+}
+
+func groupByFingerprint(occurrences []FailureDigest) [][]FailureDigest {
+	idx := map[string]int{}
+	var groups [][]FailureDigest
+	for _, occ := range occurrences {
+		if i, ok := idx[occ.Fingerprint]; ok {
+			groups[i] = append(groups[i], occ)
+			continue
+		}
+		idx[occ.Fingerprint] = len(groups)
+		groups = append(groups, []FailureDigest{occ})
+	}
+	return groups
+}
+
+func classCauseItems(class string, occurrences []FailureDigest) []dispositionrouter.AutofileItem {
+	groups := groupByFingerprint(occurrences)
+	items := make([]dispositionrouter.AutofileItem, 0, len(groups))
+	acceptance := []string{fmt.Sprintf("Root cause fixed so failure class %s stops recurring", class)}
+	for _, group := range groups {
+		fp := group[0].Fingerprint
+		items = append(items, dispositionrouter.AutofileItem{
+			ID:         causeItemID(fp),
+			Title:      fmt.Sprintf("Fix recurring failure %s in class %s (%d occurrences)", fp, class, len(group)),
+			Summary:    classEscalationSummary(group),
+			Acceptance: acceptance,
+			Recurrence: len(group),
+		})
+	}
+	return items
+}
+
 func classItemID(class string) string {
 	_, hash, _ := strings.Cut(class, classSegment)
 	return "failure-class-" + hash
@@ -100,6 +172,9 @@ func classItemID(class string) string {
 
 func stageClassEscalation(evolveDir string, d FailureDigest, occurrences []FailureDigest) error {
 	if d.ClassRoute != dispositionrouter.RouteConsole {
+		return nil
+	}
+	if d.ClassRecurrence == 1 && !hasReadableCause(d) {
 		return nil
 	}
 	pol, perr := policy.Load(filepath.Join(evolveDir, "policy.json"))
@@ -119,6 +194,7 @@ func stageClassEscalation(evolveDir string, d FailureDigest, occurrences []Failu
 		Weight:        pol.RetroAutofileDefaultWeight(),
 		Reason:        d.ClassRouteReason,
 		PriorityClass: inboxbatch.ClassCorrectness,
+		Items:         classCauseItems(d.ClassFingerprint, occurrences),
 	})
 	return errors.Join(perr, serr)
 }
@@ -129,6 +205,9 @@ func classEscalationSummary(occurrences []FailureDigest) string {
 		phase, _, _ := strings.Cut(occ.Fingerprint, "|")
 		lines = append(lines, fmt.Sprintf("cycle %d: phase=%s pre_class=%s layer=%s checks=[%s] fingerprint=%s",
 			occ.Cycle, phase, occ.PreClass, occ.ClassLayer, strings.Join(occ.Checks, ", "), occ.Fingerprint))
+		for _, el := range occ.ErrorLines {
+			lines = append(lines, "  error: "+el)
+		}
 	}
 	return strings.Join(lines, "\n")
 }

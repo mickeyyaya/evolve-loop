@@ -52,6 +52,9 @@ func ApplyBoundary(opts ApplyOptions) (ApplyResult, error) {
 		return res, writeApplyReport(opts.ReportPath, res)
 	}
 
+	if err := os.MkdirAll(opts.InboxDir, 0o755); err != nil {
+		return res, fmt.Errorf("recurrence: create inbox dir: %w", err)
+	}
 	stampPath := filepath.Join(filepath.Dir(opts.EscalationsPath), appliedStampFile)
 	err = flock.WithPathLock(opts.InboxDir, func() error {
 		stamp, serr := loadStamp(stampPath)
@@ -102,20 +105,7 @@ func applyIntent(opts ApplyOptions, in dispositionrouter.Intent, res *ApplyResul
 
 func autofileIntent(opts ApplyOptions, in dispositionrouter.Intent, res *ApplyResult) (bool, error) {
 	id := intentID(in)
-	title := in.Title
-	if title == "" {
-		title = fmt.Sprintf("recurring failure %s (%d occurrences)", in.Pattern, in.Recurrence)
-	}
-	filed, err := retrofile.FileActions(opts.InboxDir, opts.Cycle, []retrofile.PreventiveAction{{
-		ID:            id,
-		Title:         title,
-		Summary:       in.Summary,
-		Acceptance:    in.Acceptance,
-		WeightHint:    in.Weight,
-		Evidence:      in.Reason,
-		Recurrence:    in.Recurrence,
-		PriorityClass: in.PriorityClass,
-	}}, in.Weight, opts.Now)
+	filed, err := retrofile.FileActions(opts.InboxDir, opts.Cycle, autofileActions(in, id), in.Weight, opts.Now)
 	if errors.Is(err, inboxbatch.ErrNoPriorityClass) {
 		res.Refused = append(res.Refused, id)
 		return true, nil
@@ -129,6 +119,39 @@ func autofileIntent(opts ApplyOptions, in dispositionrouter.Intent, res *ApplyRe
 	}
 	res.Filed = append(res.Filed, id)
 	return true, nil
+}
+
+func autofileActions(in dispositionrouter.Intent, defaultID string) []retrofile.PreventiveAction {
+	if len(in.Items) > 0 {
+		actions := make([]retrofile.PreventiveAction, 0, len(in.Items))
+		for _, item := range in.Items {
+			actions = append(actions, retrofile.PreventiveAction{
+				ID:            item.ID,
+				Title:         item.Title,
+				Summary:       item.Summary,
+				Acceptance:    item.Acceptance,
+				WeightHint:    in.Weight,
+				Evidence:      in.Reason,
+				Recurrence:    item.Recurrence,
+				PriorityClass: in.PriorityClass,
+			})
+		}
+		return actions
+	}
+	title := in.Title
+	if title == "" {
+		title = fmt.Sprintf("recurring failure %s (%d occurrences)", in.Pattern, in.Recurrence)
+	}
+	return []retrofile.PreventiveAction{{
+		ID:            defaultID,
+		Title:         title,
+		Summary:       in.Summary,
+		Acceptance:    in.Acceptance,
+		WeightHint:    in.Weight,
+		Evidence:      in.Reason,
+		Recurrence:    in.Recurrence,
+		PriorityClass: in.PriorityClass,
+	}}
 }
 
 type itemState int

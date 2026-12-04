@@ -60,19 +60,28 @@ func Decide(preClass string, recurrence int, llmRoute string) Decision {
 	return Decision{Route: RouteQueue}
 }
 
+type AutofileItem struct {
+	ID         string   `json:"id"`
+	Title      string   `json:"title,omitempty"`
+	Summary    string   `json:"summary,omitempty"`
+	Acceptance []string `json:"acceptance,omitempty"`
+	Recurrence int      `json:"recurrence,omitempty"`
+}
+
 type Intent struct {
-	Cycle         int      `json:"cycle"`
-	Pattern       string   `json:"pattern"`
-	ItemID        string   `json:"item_id,omitempty"`
-	Title         string   `json:"title,omitempty"`
-	Summary       string   `json:"summary,omitempty"`
-	Acceptance    []string `json:"acceptance,omitempty"`
-	Action        string   `json:"action"`
-	Route         string   `json:"route"`
-	Recurrence    int      `json:"recurrence"`
-	Weight        float64  `json:"weight"`
-	Reason        string   `json:"reason,omitempty"`
-	PriorityClass string   `json:"priority_class,omitempty"`
+	Cycle         int            `json:"cycle"`
+	Pattern       string         `json:"pattern"`
+	ItemID        string         `json:"item_id,omitempty"`
+	Title         string         `json:"title,omitempty"`
+	Summary       string         `json:"summary,omitempty"`
+	Acceptance    []string       `json:"acceptance,omitempty"`
+	Items         []AutofileItem `json:"items,omitempty"`
+	Action        string         `json:"action"`
+	Route         string         `json:"route"`
+	Recurrence    int            `json:"recurrence"`
+	Weight        float64        `json:"weight"`
+	Reason        string         `json:"reason,omitempty"`
+	PriorityClass string         `json:"priority_class,omitempty"`
 }
 
 const (

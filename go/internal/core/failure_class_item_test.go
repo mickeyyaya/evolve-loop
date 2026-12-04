@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -68,14 +69,58 @@ func filedClassItems(t *testing.T, root string) []filedClassItem {
 	return items
 }
 
-func itemsWithID(items []filedClassItem, id string) []filedClassItem {
+func itemsOfClass(items []filedClassItem, class string) []filedClassItem {
 	var out []filedClassItem
 	for _, it := range items {
-		if it.ID == id {
-			out = append(out, it)
+		for _, a := range it.Acceptance {
+			if strings.Contains(a, class) {
+				out = append(out, it)
+				break
+			}
 		}
 	}
 	return out
+}
+
+func occurrencesOfFingerprint(occurrences []FailureDigest, fingerprint string) []FailureDigest {
+	var out []FailureDigest
+	for _, d := range occurrences {
+		if d.Fingerprint == fingerprint {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+func distinctFingerprints(occurrences []FailureDigest) []string {
+	var out []string
+	for _, d := range occurrences {
+		if !slices.Contains(out, d.Fingerprint) {
+			out = append(out, d.Fingerprint)
+		}
+	}
+	return out
+}
+
+func requireOneItemPerFingerprint(t *testing.T, items []filedClassItem, occurrences []FailureDigest) {
+	t.Helper()
+	fingerprints := distinctFingerprints(occurrences)
+	if len(items) != len(fingerprints) {
+		t.Fatalf("class filed %d items, want %d (one per distinct fingerprint %v)", len(items), len(fingerprints), fingerprints)
+	}
+	for _, fp := range fingerprints {
+		var owners []filedClassItem
+		for _, it := range items {
+			if strings.Contains(it.Summary, fp) {
+				owners = append(owners, it)
+			}
+		}
+		if len(owners) != 1 {
+			t.Errorf("fingerprint %s appears in %d item summaries, want exactly 1", fp, len(owners))
+			continue
+		}
+		requireActionableClassItem(t, owners[0], occurrencesOfFingerprint(occurrences, fp))
+	}
 }
 
 func requireActionableClassItem(t *testing.T, it filedClassItem, occurrences []FailureDigest) {
@@ -113,8 +158,8 @@ func summaryLineNames(lines []string, cycle, phase string, checks []string) bool
 	return false
 }
 
-func TestFailureClassItem_TheConsoleItemNamesEachOccurrenceAndTheClassToStop(t *testing.T) {
-	t.Parallel()
+func requireConsoleFilesOneItemPerFingerprint(t *testing.T) {
+	t.Helper()
 	root := t.TempDir()
 	var occurrences []FailureDigest
 	for _, c := range []int{2043, 2046, 2055} {
@@ -127,44 +172,65 @@ func TestFailureClassItem_TheConsoleItemNamesEachOccurrenceAndTheClassToStop(t *
 
 	applyClassBoundary(t, root, 2055)
 
-	filed := itemsWithID(filedClassItems(t, root), classItemID(third.ClassFingerprint))
-	if len(filed) != 1 {
-		t.Fatalf("filed %d items for the class, want 1", len(filed))
-	}
-	requireActionableClassItem(t, filed[0], occurrences)
+	requireOneItemPerFingerprint(t, itemsOfClass(filedClassItems(t, root), third.ClassFingerprint), occurrences)
 }
 
-func TestFailureClassItem_AFurtherOccurrenceUpdatesTheSameItem(t *testing.T) {
-	t.Parallel()
+func requireFurtherOccurrenceUpdatesItsItem(t *testing.T) {
+	t.Helper()
 	root := t.TempDir()
 	var occurrences []FailureDigest
 	for _, c := range []int{2043, 2046, 2055} {
 		occurrences = append(occurrences, sealClassCycle(t, root, classCycle{c, "pipeline-code"}))
 	}
-	id := classItemID(occurrences[2].ClassFingerprint)
+	class := occurrences[2].ClassFingerprint
 	applyClassBoundary(t, root, 2055)
-	before := itemsWithID(filedClassItems(t, root), id)
-	if len(before) != 1 || before[0].Recurrence != 3 {
-		t.Fatalf("after the third occurrence: items %+v, want one with recurrence 3", before)
+	before := itemsOfClass(filedClassItems(t, root), class)
+	requireOneItemPerFingerprint(t, before, occurrences)
+	pathOf := map[string]string{}
+	for _, d := range occurrences {
+		for _, it := range before {
+			if strings.Contains(it.Summary, d.Fingerprint) {
+				pathOf[d.Fingerprint] = it.Path
+			}
+		}
 	}
 
 	fourth := sealClassCycle(t, root, classCycle{2060, "pipeline-code"})
-	if fourth.ClassFingerprint != occurrences[2].ClassFingerprint || fourth.ClassRoute != dispositionrouter.RouteConsole {
-		t.Fatalf("fixture drifted: cycle 2060 class %q route %q", fourth.ClassFingerprint, fourth.ClassRoute)
+	if fourth.ClassFingerprint != class || fourth.ClassRoute != dispositionrouter.RouteConsole || fourth.Fingerprint != occurrences[0].Fingerprint {
+		t.Fatalf("fixture drifted: cycle 2060 class %q route %q fingerprint %q; want the class, console and the fingerprint of cycle 2043", fourth.ClassFingerprint, fourth.ClassRoute, fourth.Fingerprint)
 	}
 	applyClassBoundary(t, root, 2060)
 
-	after := itemsWithID(filedClassItems(t, root), id)
-	if len(after) != 1 {
-		t.Fatalf("a further occurrence left %d items for the class, want the same 1", len(after))
+	after := itemsOfClass(filedClassItems(t, root), class)
+	all := append(occurrences, fourth)
+	requireOneItemPerFingerprint(t, after, all)
+	for _, it := range after {
+		for fp, path := range pathOf {
+			if strings.Contains(it.Summary, fp) && it.Path != path {
+				t.Errorf("the item of fingerprint %s moved from %s to %s; want the same file updated", fp, path, it.Path)
+			}
+		}
 	}
-	if after[0].Path != before[0].Path {
-		t.Errorf("the item moved from %s to %s; want the same file updated", before[0].Path, after[0].Path)
-	}
-	if after[0].Recurrence != 4 {
-		t.Errorf("recurrence = %d after the fourth occurrence, want 4", after[0].Recurrence)
-	}
-	requireActionableClassItem(t, after[0], append(occurrences, fourth))
+}
+
+func TestFailureClassItem_TheConsoleItemNamesEachOccurrenceAndTheClassToStop(t *testing.T) {
+	t.Parallel()
+	requireConsoleFilesOneItemPerFingerprint(t)
+}
+
+func TestFailureClassItem_TheConsoleFilesOneItemPerFingerprintNamingItsOccurrencesAndTheClassToStop(t *testing.T) {
+	t.Parallel()
+	requireConsoleFilesOneItemPerFingerprint(t)
+}
+
+func TestFailureClassItem_AFurtherOccurrenceUpdatesTheSameItem(t *testing.T) {
+	t.Parallel()
+	requireFurtherOccurrenceUpdatesItsItem(t)
+}
+
+func TestFailureClassItem_AFurtherOccurrenceOfAFingerprintUpdatesItsItem(t *testing.T) {
+	t.Parallel()
+	requireFurtherOccurrenceUpdatesItsItem(t)
 }
 
 type replayClass struct {
@@ -184,23 +250,7 @@ var replayReasons = map[string]string{
 
 func sealReplayCycle(t *testing.T, root string, cycle int, c replayClass) FailureDigest {
 	t.Helper()
-	ws := filepath.Join(root, ".evolve", "runs", "cycle-"+itoa(cycle))
-	if err := os.MkdirAll(ws, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	writeJSON(t, ws, "audit-fail-reason.json", map[string]any{"schema_version": 1, "phase": c.phase, "reasons": []string{replayReasons[c.preClass]}})
-	digest, err := AssembleFailureDigest(cycle, ws, nil)
-	if err != nil {
-		t.Fatalf("AssembleFailureDigest(%d): %v", cycle, err)
-	}
-	d := validDisposition()
-	d["cycle"], d["fingerprint"], d["recurrence"], d["routing"] = cycle, digest.Fingerprint, digest.Recurrence, "console"
-	d["root_cause"] = map[string]any{"layer": "infra", "summary": "the " + c.phase + " phase failed on " + c.preClass}
-	writeJSON(t, ws, "disposition.json", d)
-	if err := (&Orchestrator{now: classClock}).finalizeRetroCompletion(ws); err != nil {
-		t.Fatalf("finalizeRetroCompletion(%d): %v", cycle, err)
-	}
-	return readClassRecord(t, root, cycle)
+	return sealCauseCycle(t, root, causeCycle{cycle, c.phase, replayReasons[c.preClass], "infra", "console"})
 }
 
 func TestFailureClassItem_TheNineClassReplay(t *testing.T) {
@@ -218,8 +268,7 @@ func TestFailureClassItem_TheNineClassReplay(t *testing.T) {
 		for i := 0; i < c.occurrences; i++ {
 			cycle++
 			d := sealReplayCycle(t, root, cycle, c)
-			id := classItemID(d.ClassFingerprint)
-			byItem[id] = append(byItem[id], d)
+			byItem[d.ClassFingerprint] = append(byItem[d.ClassFingerprint], d)
 			applyClassBoundary(t, root, cycle)
 		}
 	}
@@ -231,12 +280,7 @@ func TestFailureClassItem_TheNineClassReplay(t *testing.T) {
 	if len(all) != len(replayClasses) {
 		t.Fatalf("the replay filed %d items, want %d (one per class)", len(all), len(replayClasses))
 	}
-	for id, occurrences := range byItem {
-		filed := itemsWithID(all, id)
-		if len(filed) != 1 {
-			t.Errorf("class %s filed %d items, want 1", id, len(filed))
-			continue
-		}
-		requireActionableClassItem(t, filed[0], occurrences)
+	for class, occurrences := range byItem {
+		requireOneItemPerFingerprint(t, itemsOfClass(all, class), occurrences)
 	}
 }
