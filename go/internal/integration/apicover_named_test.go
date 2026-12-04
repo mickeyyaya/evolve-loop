@@ -166,4 +166,7 @@ func TestBatchTestExportsAreNamedByAnExecutedAssertion(t *testing.T) {
 	if got := FailureLines("ok  \tpkg/a\t0.1s\n--- FAIL: TestX (0.00s)\n    x_test.go:1: bad\n"); got != "--- FAIL: TestX (0.00s)\n    x_test.go:1: bad\n" {
 		t.Errorf("FailureLines = %q", got)
 	}
+	if _, err := (LocalCI{}).CarryBoundary("", ""); err == nil {
+		t.Error("CarryBoundary without pack succeeded")
+	}
 }

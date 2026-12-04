@@ -151,3 +151,78 @@ func TestWriteLaneRecordReportsAnUnwritableDirectory(t *testing.T) {
 		t.Fatalf("WriteLaneRecord under a file = %v, %v; want an error", written, err)
 	}
 }
+
+func TestCarryBoundaryCopiesOnlyAGreenStrongParentCoveringThePack(t *testing.T) {
+	t.Parallel()
+	ci := newScriptedCI(t, &scriptedTier{name: "build", reply: greenTier("build")}, &scriptedTier{name: "vet", reply: greenTier("vet")})
+	writeTiers(t, ci, sha('1'), Green, "build", "vet")
+
+	carried, err := ci.CarryBoundary(sha('1'), sha('2'))
+	if err != nil || !carried {
+		t.Fatalf("CarryBoundary = %v, %v; want carried", carried, err)
+	}
+	rec, coverage, readErr := ci.Read(sha('2'))
+	if readErr != nil || coverage != Covers || rec.Profile != BoundaryProfile || rec.Verdict != Green || rec.Commit != sha('2') || len(rec.Tiers) != 2 {
+		t.Fatalf("carried record = %+v, %v, %v; want green boundary record covering the pack", rec, coverage, readErr)
+	}
+	if _, parentCov, err := ci.Read(sha('1')); err != nil || parentCov != Covers {
+		t.Fatalf("parent record coverage = %v, %v; want preserved", parentCov, err)
+	}
+}
+
+func TestCarryBoundaryRefusesNonCoveringNonGreenOrExistingTargets(t *testing.T) {
+	t.Parallel()
+	ci := newScriptedCI(t, &scriptedTier{name: "build", reply: greenTier("build")}, &scriptedTier{name: "vet", reply: greenTier("vet")})
+	writeTiers(t, ci, sha('1'), Red, "build", "vet")
+	writeTiers(t, ci, sha('2'), Green, "build")
+	if _, err := WriteLaneRecord(ci.Dir, sha('3'), []TierResult{{Name: LaneFloorTier, Green: true}}, ci0()); err != nil {
+		t.Fatal(err)
+	}
+	writeTiers(t, ci, sha('4'), Green, "build", "vet")
+	writeTiers(t, ci, sha('5'), Red, "build", "vet")
+
+	for name, tc := range map[string]struct{ parent, head string }{
+		"red parent":      {sha('1'), sha('a')},
+		"partial parent":  {sha('2'), sha('b')},
+		"lane parent":     {sha('3'), sha('c')},
+		"absent parent":   {sha('9'), sha('d')},
+		"same commit":     {sha('4'), sha('4')},
+		"existing target": {sha('4'), sha('5')},
+	} {
+		carried, err := ci.CarryBoundary(tc.parent, tc.head)
+		if err != nil || carried {
+			t.Errorf("%s: CarryBoundary = %v, %v; want false, nil", name, carried, err)
+		}
+	}
+	if rec, cov, err := ci.Read(sha('5')); err != nil || cov != Covers || rec.Verdict != Red {
+		t.Errorf("existing target overwritten: %+v, %v, %v", rec, cov, err)
+	}
+	for _, head := range []string{sha('a'), sha('b'), sha('c'), sha('d')} {
+		if _, cov, err := ci.Read(head); err != nil || cov != Absent {
+			t.Errorf("head %s gained coverage %v (%v)", head, cov, err)
+		}
+	}
+}
+
+func TestCarryBoundaryReportsInvalidInputsAndUnwritableDir(t *testing.T) {
+	t.Parallel()
+	noPack := LocalCI{Dir: t.TempDir()}
+	if _, err := noPack.CarryBoundary(sha('1'), sha('2')); !errors.Is(err, ErrNoPack) {
+		t.Errorf("noPack CarryBoundary = %v; want ErrNoPack", err)
+	}
+
+	ci := newScriptedCI(t, &scriptedTier{name: "build", reply: greenTier("build")})
+	if _, err := ci.CarryBoundary(sha('1'), "not-a-commit"); err == nil {
+		t.Error("invalid head accepted")
+	}
+
+	blocker := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(blocker, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writeTiers(t, ci, sha('1'), Green, "build")
+	ci.Dir = filepath.Join(blocker, "local-ci")
+	if _, err := ci.CarryBoundary(sha('1'), sha('2')); err == nil {
+		t.Error("unwritable dir succeeded")
+	}
+}

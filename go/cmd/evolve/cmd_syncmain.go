@@ -15,6 +15,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxmover"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxstamps"
+	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
 	"github.com/mickeyyaya/evolve-loop/go/internal/mainsource"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
@@ -46,6 +47,8 @@ func runSyncMain(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 		return cliExitRefused
 	}
 
+	before, beforeErr := git("rev-parse", "HEAD")
+
 	stamps, code := refuseDirtBeyondInboxStamps(absRoot, stderr)
 	if code != 0 {
 		return code
@@ -65,10 +68,9 @@ func runSyncMain(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 	}
 	human := humanWriter(stdout, asJSON)
 	if main.Source == policy.MainSourceLocal {
-		if code := (stampLanding{root: absRoot, stdout: human, stderr: stderr}).keepAll(stamps); code != 0 {
+		if code := (stampLanding{root: absRoot, stdout: human, stderr: stderr}).syncLocal(git, before, beforeErr, stamps); code != 0 {
 			return code
 		}
-		fmt.Fprintln(human, "sync-main: the main source is local; there is nothing to fetch or merge (the loop's inbox stamps are committed).")
 	} else if code := (stampLanding{root: absRoot, stdout: human, stderr: stderr}).syncFromOrigin(git, branch, stamps); code != 0 {
 		return code
 	}
@@ -76,6 +78,17 @@ func runSyncMain(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 		return 0
 	}
 	return printVerbJSON("sync-main", syncMainResult{Root: absRoot, Branch: branch}, stdout, stderr)
+}
+
+func (l stampLanding) syncLocal(git func(...string) (string, error), before string, beforeErr error, stamps []inboxstamps.Stamp) int {
+	if code := l.keepAll(stamps); code != 0 {
+		return code
+	}
+	if code := carryLocalBoundaryRecord(l.root, git, before, beforeErr, l.stdout, l.stderr); code != 0 {
+		return code
+	}
+	fmt.Fprintln(l.stdout, "sync-main: the main source is local; there is nothing to fetch or merge (the loop's inbox stamps are committed).")
+	return 0
 }
 
 func (l stampLanding) syncFromOrigin(git func(...string) (string, error), branch string, stamps []inboxstamps.Stamp) int {
@@ -280,6 +293,57 @@ func (l stampLanding) keepAll(stamps []inboxstamps.Stamp) int {
 	}
 	reportInboxStamps(l.stdout, "committed %d inbox stamp(s) the loop wrote", plan.Kept)
 	return 0
+}
+
+func carryLocalBoundaryRecord(root string, git func(...string) (string, error), before string, beforeErr error, stdout, stderr io.Writer) int {
+	if beforeErr != nil {
+		return 0
+	}
+	before = strings.TrimSpace(before)
+	headOut, err := git("rev-parse", "HEAD")
+	if err != nil {
+		fmt.Fprintf(stderr, "evolve sync-main: reading the head after the stamp commit failed: %v\n%s", err, headOut)
+		return 1
+	}
+	head := strings.TrimSpace(headOut)
+	if head == before {
+		return 0
+	}
+	diffOut, err := git("diff", "--name-only", "-z", "--no-renames", before, head)
+	if err != nil {
+		fmt.Fprintf(stderr, "evolve sync-main: reading the tree diff of the stamp commit failed: %v\n%s", err, diffOut)
+		return 1
+	}
+	if !onlyInboxPaths(diffOut) {
+		return 0
+	}
+	ci := integration.LocalCI{
+		Dir:  filepath.Join(paths.EvolveDirOf(root), integration.LocalCIDir),
+		Pack: integration.LocalPack(nil, nil),
+	}
+	carried, err := ci.CarryBoundary(before, head)
+	if err != nil {
+		fmt.Fprintf(stderr, "evolve sync-main: carrying the verdict record to %s failed: %v\n", shortSHA(head), err)
+		return 1
+	}
+	if carried {
+		fmt.Fprintf(stdout, "sync-main: carried the green verdict record from %s to %s\n", shortSHA(before), shortSHA(head))
+	}
+	return 0
+}
+
+func onlyInboxPaths(diffOut string) bool {
+	any := false
+	for _, path := range strings.Split(diffOut, "\x00") {
+		if path == "" {
+			continue
+		}
+		if !strings.HasPrefix(path, inboxstamps.Pathspec) {
+			return false
+		}
+		any = true
+	}
+	return any
 }
 
 func (l stampLanding) replay(plan inboxstamps.Plan) int {

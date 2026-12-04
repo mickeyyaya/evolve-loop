@@ -212,6 +212,38 @@ func (c LocalCI) write(rec VerdictRecord) error {
 	return publishVerdict(c.Dir, rec, os.Rename)
 }
 
+func (c LocalCI) CarryBoundary(parent, head string) (bool, error) {
+	if err := c.needPack(); err != nil {
+		return false, err
+	}
+	if err := fullObjectID(head); err != nil {
+		return false, err
+	}
+	if parent == head {
+		return false, nil
+	}
+	rec, coverage, err := c.Read(parent)
+	if err != nil {
+		return false, err
+	}
+	if coverage != Covers || rec.Verdict != Green {
+		return false, nil
+	}
+	carried := VerdictRecord{
+		Schema:     LocalCISchema,
+		Commit:     head,
+		Profile:    BoundaryProfile,
+		Verdict:    Green,
+		Tiers:      slices.Clone(rec.Tiers),
+		FinishedAt: c.now().UTC(),
+	}
+	err = publishVerdict(c.Dir, carried, os.Link)
+	if errors.Is(err, fs.ErrExist) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 func publishVerdict(dir string, rec VerdictRecord, place func(tmp, dst string) error) error {
 	raw, err := marshalRecord(rec, "", "  ")
 	if err != nil {
