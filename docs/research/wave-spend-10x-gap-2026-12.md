@@ -1,7 +1,7 @@
 # Wave spend and the 10x gap: where the lane time of waves 195 and 196 went (research, 2026-12)
 
 - **Status:** research, 2026-12-03. It does not decide. The plans decide.
-- **Plans:** [the 10x plan](../plans/pipeline-throughput-10x-2026-11.md) holds the slices T0 to T5c. [The layered-latency plan](../plans/layered-latency-2026-12.md) holds the slices S1 to S13.
+- **Plans:** [the 10x plan](../plans/pipeline-throughput-10x-2026-11.md) holds the slices T0 to T5c. [The layered-latency plan](../plans/layered-latency-2026-12.md) holds the slices S1 to S13. [The ship-window plan](../plans/ship-window-verify-outside-2026-12.md) holds the window design of lever L1.
 - **Earlier research:** [the 10x research](pipeline-throughput-10x-2026-11.md) reads wave 194. [The loop-eval research](loop-eval-design-2026-12.md) gives the noise rule. The one home of the identity X = S·U/W is [loop-eval section 3.3](../architecture/loop-eval.md#33-the-throughput-identity).
 - **Companion:** [the pipeline monitor agent research](pipeline-monitor-agent-2026-12.md) designs the per-wave monitor. The wave 196 monitor wrote the readings that this dossier uses.
 - **Sources:** the two latency readings, the notes of the wave 196 monitor and the noise reading are copied verbatim to [sources/2026-12-03-wave-spend-10x-gap/](sources/2026-12-03-wave-spend-10x-gap/README.md). This dossier cites a file of that folder as `notes/<file>`, and a line as `notes/<file>:<line>`.
