@@ -1,6 +1,7 @@
 package lanetime
 
 import (
+	"slices"
 	"strings"
 	"time"
 )
@@ -22,6 +23,27 @@ type Call struct {
 type LockWait struct {
 	At   time.Time
 	Wait time.Duration
+}
+
+func (s Span) holds(at time.Time) bool { return !at.Before(s.Start) && !at.After(s.End) }
+
+func (s Span) HoldsCall(c Call) bool {
+	return c.Phase == s.Phase && c.End.After(c.Start) && s.holds(c.Start)
+}
+
+func (s Span) HoldsLockWait(w LockWait) bool { return w.Wait > 0 && s.holds(w.At) }
+
+func (c Cycle) SpanOfCall(call Call) int {
+	for i := len(c.Spans) - 1; i >= 0; i-- {
+		if c.Spans[i].HoldsCall(call) {
+			return i
+		}
+	}
+	return -1
+}
+
+func (c Cycle) SpanOfLockWait(w LockWait) int {
+	return slices.IndexFunc(c.Spans, func(s Span) bool { return s.HoldsLockWait(w) })
 }
 
 type Cycle struct {

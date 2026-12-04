@@ -33,6 +33,10 @@ const (
        evolve wave status [--json] [--project-root P]
        evolve wave supply [--json] [--project-root P]
        evolve wave latency [--wave N | --cycles A-B | --check] [--json [--samples]] [--project-root P]
+       evolve wave latency --layers [--wave N | --cycles A-B] [--ref WAVES] [--json] [--project-root P]
+       evolve wave change add --id ID --layer L --segment S --method M --after WAVES [--kind K] [--json] [--project-root P]
+       evolve wave change list [--json] [--project-root P]
+       evolve wave change show ID [--json] [--project-root P]
        evolve wave noise [--last N] [--json] [--project-root P]
        evolve wave watch [--json] [--project-root P]
        evolve wave note add TEXT | list [--json] | clear [--project-root P]
@@ -90,7 +94,7 @@ func defaultWaveEnv() waveEnv {
 }
 
 var waveSubcommands = map[string]func(waveEnv, []string, io.Writer, io.Writer) int{
-	"next": runWaveNext, "status": runWaveStatus, "supply": runWaveSupply, "latency": runWaveLatency, "noise": runWaveNoise, "watch": runWaveWatch, "note": runWaveNote, "stop": runWaveStop, "suite": runWaveSuite, "checkin": runWaveCheckin, "capacity": runWaveCapacity,
+	"next": runWaveNext, "status": runWaveStatus, "supply": runWaveSupply, "latency": runWaveLatencyOrLayers, "change": runWaveChange, "noise": runWaveNoise, "watch": runWaveWatch, "note": runWaveNote, "stop": runWaveStop, "suite": runWaveSuite, "checkin": runWaveCheckin, "capacity": runWaveCapacity,
 }
 
 func runWaveWith(env waveEnv, args []string, stdout, stderr io.Writer) int {

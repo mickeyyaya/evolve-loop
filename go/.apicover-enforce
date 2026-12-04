@@ -954,3 +954,9 @@
 ./internal/harnessversion
 # citecheck - offline validation of path:line citations and relative links in Markdown documents (I16).
 ./internal/citecheck
+# critpath - the pure critical path of one span tree (layered latency slice S1).
+./internal/critpath
+# latverdict, layerreport and latledger - the Track M verdict, the layered report and the ledger of changes (layered latency slice S2).
+./internal/latverdict
+./internal/layerreport
+./internal/latledger

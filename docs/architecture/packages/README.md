@@ -298,3 +298,7 @@ Each Go package directory has one page. The page holds what the code cannot say:
 | `test/component` | the component test tier | [test-component.md](test-component.md) |
 | `test/integration` | the integration test tier | [test-integration.md](test-integration.md) |
 | `cmd/apicover` | the standalone binary over `internal/apicover` | [cmd-apicover.md](cmd-apicover.md) |
+| `internal/critpath` | the pure critical path of one span tree: exclusive time, slack and potential improvement (layered latency, S1) | [internal-critpath.md](internal-critpath.md) |
+| `internal/latverdict` | the Track M verdict: Mann-Whitney U, Kolmogorov-Smirnov, the noise floor and the minimum n (layered latency, S2) | [internal-latverdict.md](internal-latverdict.md) |
+| `internal/layerreport` | the span adapter for the records of today, the critical path of each cycle and the layered report (layered latency, S2) | [internal-layerreport.md](internal-layerreport.md) |
+| `internal/latledger` | the ledger of changes: one row for each change with its verdict (layered latency, S2) | [internal-latledger.md](internal-latledger.md) |

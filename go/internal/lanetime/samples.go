@@ -1,6 +1,9 @@
 package lanetime
 
-import "time"
+import (
+	"sort"
+	"time"
+)
 
 type PhaseSample struct {
 	Phase    string          `json:"phase"`
@@ -23,18 +26,36 @@ type CycleSample struct {
 func SamplesOf(cycles []Cycle) []CycleSample {
 	out := make([]CycleSample, 0, len(cycles))
 	for _, c := range cycles {
-		used := make([]bool, len(c.LockWaits))
+		calls, waits := c.recordsBySpan()
 		sample := CycleSample{Cycle: c.ID, Lane: c.Lane(), Phases: make([]PhaseSample, 0, len(c.Spans))}
-		for _, s := range c.Spans {
-			sample.Phases = append(sample.Phases, sampleOf(s, c, used))
+		for i, s := range c.Spans {
+			sample.Phases = append(sample.Phases, sampleOf(s, calls[i], waits[i]))
 		}
 		out = append(out, sample)
 	}
 	return out
 }
 
-func sampleOf(s Span, c Cycle, used []bool) PhaseSample {
-	in := callsIn(s, c.Calls)
+func (c Cycle) recordsBySpan() ([][]Call, []time.Duration) {
+	calls := make([][]Call, len(c.Spans))
+	waits := make([]time.Duration, len(c.Spans))
+	for _, call := range c.Calls {
+		if i := c.SpanOfCall(call); i >= 0 {
+			calls[i] = append(calls[i], call)
+		}
+	}
+	for _, w := range c.LockWaits {
+		if i := c.SpanOfLockWait(w); i >= 0 {
+			waits[i] += w.Wait
+		}
+	}
+	for _, in := range calls {
+		sort.Slice(in, func(a, b int) bool { return in[a].Start.Before(in[b].Start) })
+	}
+	return calls, waits
+}
+
+func sampleOf(s Span, in []Call, wait time.Duration) PhaseSample {
 	total := s.End.Sub(s.Start)
 	var model time.Duration
 	for _, call := range in {
@@ -45,18 +66,7 @@ func sampleOf(s Span, c Cycle, used []bool) PhaseSample {
 	return PhaseSample{
 		Phase: s.Phase, Start: s.Start, End: s.End, Verdict: s.Verdict,
 		Time: total, Model: model, Host: host,
-		LockWait: min(claimLockWait(s, c.LockWaits, used), host),
+		LockWait: min(wait, host),
 		Gates:    append([]time.Duration{}, gatesAfter(s, in)...),
 	}
-}
-
-func claimLockWait(s Span, waits []LockWait, used []bool) time.Duration {
-	var total time.Duration
-	for i, w := range waits {
-		if !used[i] && w.Wait > 0 && !w.At.Before(s.Start) && !w.At.After(s.End) {
-			total += w.Wait
-			used[i] = true
-		}
-	}
-	return total
 }

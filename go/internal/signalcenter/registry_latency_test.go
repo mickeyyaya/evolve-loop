@@ -2,6 +2,22 @@ package signalcenter
 
 import "testing"
 
+func TestRegistry_LatencySpanBelongsToTheLatencyModule(t *testing.T) {
+	t.Parallel()
+	const code Code = "LATENCY_SPAN"
+	owner, registered := IsRegistered(code)
+	if !registered || owner != ModuleLatency || !code.BelongsTo(ModuleLatency) {
+		t.Fatalf("owner = %q, registered = %v, want %s registered by %s", owner, registered, code, ModuleLatency)
+	}
+	if CodeLatencySpan != code {
+		t.Errorf("CodeLatencySpan = %q, want %q", CodeLatencySpan, code)
+	}
+	_, drift := Normalize(Event{Module: ModuleLatency, Origin: "Test.emit", Kind: KindLoopWarning, Severity: SeverityInfo, Code: code, Reason: "span closed"})
+	if drift != nil {
+		t.Errorf("a registered code must normalize without drift: %v", drift)
+	}
+}
+
 func TestRegistry_LatencyBudgetExceededBelongsToTheLatencyModule(t *testing.T) {
 	t.Parallel()
 	if string(ModuleLatency) != "latency" || !ModuleLatency.Known() {

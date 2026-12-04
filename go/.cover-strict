@@ -120,3 +120,7 @@
 ./internal/cli/cloudcmd 100
 ./internal/ledgerscan 100
 ./internal/journeys 100
+./internal/critpath 100
+./internal/latverdict 100
+./internal/layerreport 100
+./internal/latledger 100

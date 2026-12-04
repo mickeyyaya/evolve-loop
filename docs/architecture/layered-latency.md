@@ -275,6 +275,15 @@ criticalPath(root):
 
 The walk is the last-finishing-child walk of CRISP and Jaeger (P4.2). It is correct only for `sync` children (P4.4), so step 2 comes first. A tie in `end` sorts by `span` id, so the result is deterministic.
 
+**Choices where the steps are silent.** S1 fixes these choices, and a test pins each one:
+
+- Step 1 cuts a child to the bounds of its parent after the trim of step 3 for that parent. A grandchild is cut to the trimmed end of its parent.
+- A child is wholly outside its parent when it ends before the parent starts or starts after the parent ends. A child that only touches a bound is cut to a span of zero length. It is not dropped.
+- A span counts once in the truncation count, also when the cut moves both of its ends.
+- Step 1 comes before step 2. An async child that is wholly outside its parent is dropped, and it is not in the async list. An async child that overflows is cut, counted, and then listed as async.
+- The root is never the child of a span. A root with a parent id in its own tree reads as a root. A span that the root does not reach is ignored, also when its parent chain loops.
+- The potential improvement of the root is 0.
+
 **The overlap allowance.** Different processes stamp serial siblings with the wall clock (section 3), so a sibling can end a little after the next one starts. CRISP saw such overlaps with a P50 of 204 µs and a maximum of 1696 µs, and it allows 1 ms (P4.5). The allowance is a configured value with a start of 1 ms, under the proposed key `walk.overlap_allowance_ms` of `go/.latency-layers.json`. S1 measures the overlaps of the reference records and sets the value. A T3 fixture proves that a serial sibling with a stamp overlap stays on the path.
 
 **Why step 5 gives a conservative bound.** Step 3 takes each child with `c.end <= lfc.start + allowance` onto the path. A child c that the walk skips comes after s = `skippedBy[c]` in the sort, and it fails that test against s. So c ends inside s: `s.start + allowance < c.end <= s.end`, with the end of s before its trim. Two cases follow:
@@ -430,6 +439,13 @@ The noise floor is the 95th percentile of the absolute delta between A/A pairs o
 **Refined by the loop eval.** This verdict compares waves that are not randomized. The concurrent A/A of [loop-eval section 6](loop-eval.md#6-aa-calibration-first) gives the A/A pairs of the noise floor. The arms of an experiment get the four verdicts of [loop-eval section 7](loop-eval.md#7-the-statistics-and-the-four-verdicts) instead. [Its section 7.5](loop-eval.md#75-how-the-four-verdicts-refine-the-track-m-verdict) gives the rules that join the two verdicts.
 
 **The owner of the verdict code.** Slice S2 builds the verdict: the two tests, the noise floor and the minimum n of the table above. Its first readers are in S2 too: the report of `--layers` and the ledger. S9 reads the verdict of S2 for the exit code of `--check`, and builds no verdict of its own. Until S2 lands, no code prints a p value, a noise floor or a sample of a segment. So each Track M result is UNKNOWN, and each change is "not measured" (M2).
+
+**Choices where the verdict is silent.** S2 fixes these choices, and a test pins each one ([internal-latverdict](packages/internal-latverdict.md)):
+
+- The minimum n of a verdict is 8 on each side, the p50 row of the table above. The verdict compares medians.
+- A sample below the minimum gives the value `n too small`. The report prints these words. The ledger stores `UNKNOWN`, as the verdict list above says.
+- The two p values use the normal approximation of Mann-Whitney with the tie correction and the continuity correction, and the asymptotic distribution of Kolmogorov-Smirnov. A test checks each against a published value.
+- A reference median of 0 or less gives a delta of 0.
 
 **Track M ratchet.** The proposed file `go/.latency-layers.json` holds, for each segment on the path, the confirmed p50 and p90 with their n and their waves. Only a DIFFERENT gain lowers a value. The new value keeps a margin: the upper bound of its 95% interval. A raise needs an operator change with a written reason (P5.13). A second comparison with the fixed reference catches a slow drift of small regressions (P5.12).
 
@@ -648,6 +664,14 @@ If the operator overrides a hold, each row of that wave names the other change i
 - The row compares the segment that the change targets, not the whole lane. A segment has less noise than a lane.
 - The method is chosen before the data is read, and the wave count is fixed before the first wave (P9.4).
 
+**Choices where the ledger is silent.** S2 fixes these choices, and a test pins each one ([internal-latledger](packages/internal-latledger.md)):
+
+- `evolve wave change add` takes `--after WAVES` and no landing wave. The landing wave is the recorded wave just before the first wave after. The baseline is up to three closed waves before the landing wave. The landing wave is in neither side.
+- A row with no sample on a side has the verdict `not measured`. A row of the method `shadow` has the verdict `UNKNOWN`.
+- A gain is a `DIFFERENT` verdict with a negative delta. A positive delta is a loss.
+- The row keeps its samples and has no p90, no interval, no `context` and no `confounded_with`. The first measured wave can add them.
+- The verb accepts the layers L0, L2 and L3. The segment of L3 is `lane`.
+
 ## 10. The report
 
 `evolve wave latency` stays the one verb of the wave report. Slice S2 adds the flag `--layers`. For each layer, the report prints the critical path, then the totals:
@@ -668,6 +692,17 @@ ledger    2 rows this wave: t2a DIFFERENT -15.7% ship; t4d landed at shadow, not
 
 The values in this block are an example of the format, not data. `--json` prints the same fields. The report prints wall and self time, work and wait, and serial and parallel parts for each node, as M4 asks.
 
+**Choices where the report is silent.** S2 fixes these choices, and a test pins each one ([internal-layerreport](packages/internal-layerreport.md)):
+
+- The flag `--layers` takes `--wave`, `--cycles`, `--json` and `--ref WAVES`. Without `--ref`, the reference is up to three closed waves before the wave of the report. A report of a cycle range has no reference unless `--ref` names one.
+- The report prints the layers L4 (the slot use), L3, L2 and L0. The wave critical path of L4 is slice S7.
+- The report prints the p50 and no p90. A p50 needs 8 samples. Below that the report prints "n too small" for the p50 and for the verdict.
+- A cycle that the critical path refuses is skipped, and the report names it in a warning.
+- The S2 adapter maps the calls of `llm-calls.ndjson` and `HOST_VERIFY_LOCK_WAIT`. It maps no other row of the table in section 11. The time of the other rows stays in the L2 residual.
+- One rule places a call or a lock wait in a phase: `lanetime.Span` holds it. The samples view and the layered report both use it. A lock wait stamp on the shared edge of two phases goes to the earlier phase, because the stamp is the end of the wait. A call on the shared edge goes to the later phase, because the stamp is the start of the call.
+- One function gives the reference window. The report uses it for the reference, and the ledger uses it for the baseline of a change.
+- A delta is in percent in the report and in the ledger. The caller passes the noise floor, and `evolve` passes 0.10 to both.
+
 ## 11. Map of each record to a layer
 
 Each record of the tree maps to one layer. The column "State" says what slice S2 does with it.
@@ -680,10 +715,10 @@ Each record of the tree maps to one layer. The column "State" says what slice S2
 | `boot_ms` of a phase | L0 unit (boot) | the sum of the sleeps of the tmux boot loop | exists; not a wall time (F2.3b); S4 replaces it with a `boot` wait span |
 | `advisor-span-*.json` | L0 call | `duration_ms` (always 0) | defect (F2.4); S6 fixes the source |
 | `BUILD_FLOOR_STEP_TIMED` | L0 unit | `wall_ms` | exists; S4 injects the clock |
-| `HOST_VERIFY_LOCK_WAIT`, `_HELD`, `_LONG_WAIT` | L0 wait | `wait_ms`, `held_ms` | exists; the adapter maps each to a `lock` span |
+| `HOST_VERIFY_LOCK_WAIT`, `_HELD`, `_LONG_WAIT` | L0 wait | `wait_ms`, `held_ms` | exists; S2 maps `HOST_VERIFY_LOCK_WAIT` to a lock-wait span; a later slice maps `_HELD` and `_LONG_WAIT` |
 | `ORCHESTRATOR_IDENTICAL_REBASE_SHADOW` | L0 unit | `ms_compile`, `ms_test`, `ms_acs`, `ms_apicover`, `recheck_ms` | exists; a `shadow` source for the ledger |
-| `local-ci/<commit>.json` tiers | L0 unit | `seconds` | exists; the adapter maps each tier to a serial span |
-| `BUILD_BASE_RED_ATTRIBUTED` and the `SHIP_BASE_RED_*` codes | L0 unit | `took` (a Go duration) | exists; the adapter parses it |
+| `local-ci/<commit>.json` tiers | L0 unit | `seconds` | exists; S2 does not map it, so its time is in the L2 residual; a later slice maps each tier to a serial span |
+| `BUILD_BASE_RED_ATTRIBUTED` and the `SHIP_BASE_RED_*` codes | L0 unit | `took` (a Go duration) | exists; S2 does not parse it, so its time is in the L2 residual; a later slice parses it |
 | `acs-verdict.json` | L0 unit | `duration_ms` of each test | exists; not read; S5 reads it |
 | `gate-spans.ndjson` | L0 unit | gate spans | no production writer (F2.8); S4 wires it |
 | `phase.dispatched`, `phase.outcome`, `phase.aborted` | L2 | `ts` | exists; the span of a phase |

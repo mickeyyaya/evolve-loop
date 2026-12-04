@@ -31,17 +31,6 @@ type phaseAccum struct {
 	gates []time.Duration
 }
 
-func callsIn(s Span, calls []Call) []Call {
-	var in []Call
-	for _, c := range calls {
-		if c.Phase == s.Phase && c.End.After(c.Start) && !c.Start.Before(s.Start) && !c.Start.After(s.End) {
-			in = append(in, c)
-		}
-	}
-	sort.Slice(in, func(i, j int) bool { return in[i].Start.Before(in[j].Start) })
-	return in
-}
-
 func overlap(c Call, s Span) time.Duration {
 	end := c.End
 	if s.End.Before(end) {
