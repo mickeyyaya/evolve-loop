@@ -86,13 +86,14 @@ const (
 	ModuleHost            Module = "host"
 	ModuleLog             Module = "log"
 	ModuleFixProof        Module = "fix.proof"
+	ModuleGC              Module = "gc"
 )
 
 var knownModules = map[Module]bool{
 	ModuleOrchestrator: true, ModuleAdvisor: true, ModuleRunner: true, ModuleBridge: true, ModuleLiveness: true,
 	ModuleShip: true, ModuleAudit: true, ModuleTriage: true, ModuleScout: true, ModuleBuild: true, ModuleTDD: true,
 	ModuleGateContract: true, ModuleGateEval: true, ModuleGateRepo: true, ModuleInbox: true, ModuleConfig: true,
-	ModuleLoop: true, ModuleWatchdog: true, ModuleObserver: true, ModuleDashboard: true, ModuleLedger: true, ModuleOutcome: true, ModuleFailureDiag: true, ModuleCarryover: true, ModuleFailureLearning: true, ModuleSignalCenter: true, ModuleReview: true, ModuleQuality: true, ModuleIsolation: true, ModuleCLI: true, ModuleLadder: true, ModuleHealing: true, ModuleControl: true, ModuleRepair: true, ModuleCycle: true, ModuleTokens: true, ModuleConvergence: true, ModuleCI: true, ModuleSignal: true, ModuleLatency: true, ModuleParallelEval: true, ModuleHost: true, ModuleLog: true, ModuleFixProof: true,
+	ModuleLoop: true, ModuleWatchdog: true, ModuleObserver: true, ModuleDashboard: true, ModuleLedger: true, ModuleOutcome: true, ModuleFailureDiag: true, ModuleCarryover: true, ModuleFailureLearning: true, ModuleSignalCenter: true, ModuleReview: true, ModuleQuality: true, ModuleIsolation: true, ModuleCLI: true, ModuleLadder: true, ModuleHealing: true, ModuleControl: true, ModuleRepair: true, ModuleCycle: true, ModuleTokens: true, ModuleConvergence: true, ModuleCI: true, ModuleSignal: true, ModuleLatency: true, ModuleParallelEval: true, ModuleHost: true, ModuleLog: true, ModuleFixProof: true, ModuleGC: true,
 }
 
 func (m Module) Known() bool { return knownModules[m] }
@@ -224,6 +225,10 @@ const CodeLatencyBudgetExceeded Code = "LATENCY_BUDGET_EXCEEDED"
 
 const CodeHostDiskLow Code = "HOST_DISK_LOW"
 const CodeHostGoCacheTrimmed Code = "HOST_GOCACHE_TRIMMED"
+const (
+	CodeGCReviewPass Code = "GC_REVIEW_PASS"
+	CodeGCReviewFail Code = "GC_REVIEW_FAIL"
+)
 
 const CodeLogAccessShadow Code = "LOG_ACCESS_SHADOW"
 const CodeHostVerifyLockWait Code = "HOST_VERIFY_LOCK_WAIT"

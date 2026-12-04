@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -45,8 +46,68 @@ type CacheTrimReport struct {
 type goCacheEntry struct {
 	shard, name string
 	size        int64
+	alloc       int64
 	mtime       time.Time
 	isDir       bool
+}
+
+type inodeKey struct {
+	dev uint64
+	ino uint64
+}
+
+type allocCounter struct {
+	seen map[inodeKey]bool
+}
+
+func (c *allocCounter) addInfo(info fs.FileInfo) int64 {
+	st, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return info.Size()
+	}
+	if st.Nlink > 1 {
+		k := inodeKey{dev: uint64(st.Dev), ino: uint64(st.Ino)}
+		if c.seen[k] {
+			return 0
+		}
+		if c.seen == nil {
+			c.seen = map[inodeKey]bool{}
+		}
+		c.seen[k] = true
+	}
+	return int64(st.Blocks) * 512
+}
+
+func allocatedBytes(root string) (int64, error) {
+	if _, err := os.Stat(root); err != nil {
+		return 0, err
+	}
+	var c allocCounter
+	var total int64
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			if errors.Is(walkErr, fs.ErrNotExist) && p != root {
+				return nil
+			}
+			return walkErr
+		}
+		if d.IsDir() {
+			return nil
+		}
+		info, err := goCacheEntryInfo(d)
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			return err
+		}
+		total += c.addInfo(info)
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return total, nil
 }
 
 func (e goCacheEntry) path() string { return filepath.Join(e.shard, e.name) }
@@ -70,18 +131,32 @@ func listGoCache(dir string) ([]goCacheEntry, []string) {
 	}
 	var entries []goCacheEntry
 	var errs []string
+	var counter allocCounter
 	for _, s := range shards {
 		if !s.IsDir() || !goCacheShardRe.MatchString(s.Name()) {
 			continue
 		}
-		found, shardErrs := listShard(filepath.Join(dir, s.Name()))
+		found, shardErrs := listShardWith(filepath.Join(dir, s.Name()), &counter)
 		entries = append(entries, found...)
 		errs = append(errs, shardErrs...)
 	}
 	return entries, errs
 }
 
+func goCacheTrimAllocatedBytes(dir string) (int64, []string) {
+	entries, errs := listGoCache(dir)
+	var total int64
+	for _, e := range entries {
+		total += e.alloc
+	}
+	return total, errs
+}
+
 func listShard(shard string) ([]goCacheEntry, []string) {
+	return listShardWith(shard, &allocCounter{})
+}
+
+func listShardWith(shard string, counter *allocCounter) ([]goCacheEntry, []string) {
 	names, err := os.ReadDir(shard)
 	if err != nil {
 		return nil, []string{fmt.Sprintf("read %s: %v", shard, err)}
@@ -96,13 +171,13 @@ func listShard(shard string) ([]goCacheEntry, []string) {
 			if !strings.HasSuffix(e.Name(), "-d") {
 				continue
 			}
-			size, newest, ok, err := statCacheDir(filepath.Join(shard, e.Name()))
+			size, alloc, newest, ok, err := statCacheDirAlloc(filepath.Join(shard, e.Name()), counter)
 			if err != nil {
 				errs = append(errs, fmt.Sprintf("stat %s: %v", filepath.Join(shard, e.Name()), err))
 				continue
 			}
 			if ok {
-				entries = append(entries, goCacheEntry{shard: shard, name: e.Name(), size: size, mtime: newest, isDir: true})
+				entries = append(entries, goCacheEntry{shard: shard, name: e.Name(), size: size, alloc: alloc, mtime: newest, isDir: true})
 			}
 			continue
 		}
@@ -114,12 +189,17 @@ func listShard(shard string) ([]goCacheEntry, []string) {
 			errs = append(errs, fmt.Sprintf("stat %s: %v", filepath.Join(shard, e.Name()), err))
 			continue
 		}
-		entries = append(entries, goCacheEntry{shard: shard, name: e.Name(), size: info.Size(), mtime: info.ModTime()})
+		entries = append(entries, goCacheEntry{shard: shard, name: e.Name(), size: info.Size(), alloc: counter.addInfo(info), mtime: info.ModTime()})
 	}
 	return entries, errs
 }
 
 func statCacheDir(root string) (size int64, newest time.Time, ok bool, err error) {
+	size, _, newest, ok, err = statCacheDirAlloc(root, &allocCounter{})
+	return size, newest, ok, err
+}
+
+func statCacheDirAlloc(root string, counter *allocCounter) (size, alloc int64, newest time.Time, ok bool, err error) {
 	var rootMod time.Time
 	hasFile := false
 	walkErr := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
@@ -150,6 +230,7 @@ func statCacheDir(root string) (size int64, newest time.Time, ok bool, err error
 			return err
 		}
 		size += info.Size()
+		alloc += counter.addInfo(info)
 		if !hasFile || info.ModTime().After(newest) {
 			newest = info.ModTime()
 			hasFile = true
@@ -158,14 +239,14 @@ func statCacheDir(root string) (size int64, newest time.Time, ok bool, err error
 	})
 	if walkErr != nil {
 		if errors.Is(walkErr, errCacheRootNotExist) {
-			return 0, time.Time{}, false, nil
+			return 0, 0, time.Time{}, false, nil
 		}
-		return 0, time.Time{}, false, walkErr
+		return 0, 0, time.Time{}, false, walkErr
 	}
 	if !hasFile {
 		newest = rootMod
 	}
-	return size, newest, true, nil
+	return size, alloc, newest, true, nil
 }
 
 func splitUnused(entries []goCacheEntry, b GoCacheBounds) (unused, rest []goCacheEntry) {

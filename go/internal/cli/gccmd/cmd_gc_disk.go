@@ -26,16 +26,46 @@ func (r gcRun) diskSignals(projectRoot string, pol policy.Policy) {
 	}
 }
 
-func (r gcRun) diskSignal(path string, floor, warn uint64) {
+type diskLevel int
+
+const (
+	diskOK diskLevel = iota
+	diskUnderWarn
+	diskUnderFloor
+	diskUnreadable
+)
+
+type diskReading struct {
+	free  uint64
+	floor uint64
+	warn  uint64
+	level diskLevel
+	err   error
+}
+
+func classifyDiskFree(path string, floor, warn uint64) diskReading {
 	free, err := gcDiskFreeBytes(path)
 	if err != nil {
-		fmt.Fprintf(r.stderr, "evolve gc: WARN: free disk of %s unreadable: %v\n", path, err)
-		return
+		return diskReading{floor: floor, warn: warn, level: diskUnreadable, err: err}
 	}
+	lvl := diskOK
 	switch {
 	case free < floor:
-		fmt.Fprintf(r.stderr, "evolve gc: WARN: free disk %s at %s is under %s (%s); the sweep still runs\n", gcSize(int64(free)), path, diskfloor.KeyFloorGB, gcSize(int64(floor)))
+		lvl = diskUnderFloor
 	case free < warn:
-		fmt.Fprintf(r.stderr, "evolve gc: WARN: free disk %s at %s is under %s (%s), above the floor\n", gcSize(int64(free)), path, diskfloor.KeyWarnGB, gcSize(int64(warn)))
+		lvl = diskUnderWarn
+	}
+	return diskReading{free: free, floor: floor, warn: warn, level: lvl}
+}
+
+func (r gcRun) diskSignal(path string, floor, warn uint64) {
+	d := classifyDiskFree(path, floor, warn)
+	switch d.level {
+	case diskUnreadable:
+		fmt.Fprintf(r.stderr, "evolve gc: WARN: free disk of %s unreadable: %v\n", path, d.err)
+	case diskUnderFloor:
+		fmt.Fprintf(r.stderr, "evolve gc: WARN: free disk %s at %s is under %s (%s); the sweep still runs\n", gcSize(int64(d.free)), path, diskfloor.KeyFloorGB, gcSize(int64(d.floor)))
+	case diskUnderWarn:
+		fmt.Fprintf(r.stderr, "evolve gc: WARN: free disk %s at %s is under %s (%s), above the floor\n", gcSize(int64(d.free)), path, diskfloor.KeyWarnGB, gcSize(int64(d.warn)))
 	}
 }

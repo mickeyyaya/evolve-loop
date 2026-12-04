@@ -204,8 +204,12 @@ func boundaryPRs(merge string) ([]string, error) {
 	return prs, nil
 }
 
+func gcReviewStep(root string) boundaryStep {
+	return boundaryStep{verb: "gc", args: []string{"review", "--project-root", root}, advisory: true}
+}
+
 func boundarySteps(a boundaryArgs, root string) []boundaryStep {
-	steps := append(boundaryHaltSteps(a, root), codeRefreshStep(root))
+	steps := append(boundaryHaltSteps(a, root), gcReviewStep(root), codeRefreshStep(root))
 	return append(steps, boundaryLaunchSteps(a, root)...)
 }
 
@@ -272,7 +276,7 @@ func runBoundarySteps(dispatch boundaryDispatch, steps []boundaryStep, stdout, s
 	for i, s := range steps {
 		fmt.Fprintf(stdout, "boundary: step %d/%d: %s\n", i+1, len(steps), s)
 		if rc, tail := dispatchKeepingStderrTail(dispatch, s.verb, s.args, stdout, stderr); rc != 0 && rc != exitUsage && s.advisory {
-			fmt.Fprintf(stderr, "%sWARN: step %d/%d (%s) failed rc=%d; the latency check is advisory, the boundary continues\n", boundaryPrefix, i+1, len(steps), s, rc)
+			fmt.Fprintf(stderr, "%sWARN: step %d/%d (%s) failed rc=%d; the step is advisory, the boundary continues\n", boundaryPrefix, i+1, len(steps), s, rc)
 			writeStderrTail(stderr, tail)
 		} else if rc != 0 {
 			brake := "the loop-stop brake stays engaged"

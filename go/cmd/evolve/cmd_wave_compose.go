@@ -122,6 +122,7 @@ func waveSteps(a boundaryArgs, root string, drivers []string) []boundaryStep {
 	steps := []boundaryStep{{verb: "checkpoint", args: append([]string{"save", "--all"}, at...)}}
 	steps = append(steps, boundaryHaltSteps(a, root)...)
 	steps = append(steps,
+		gcReviewStep(root),
 		codeRefreshStep(root),
 		boundaryStep{verb: "reset-sha", args: append([]string{"--operator"}, at...)})
 	for _, d := range drivers {

@@ -964,4 +964,6 @@ var serialTests = map[string]string{
 	"main.TestHelpVerbs_TheTopLevelHelpListsEveryRegisteredVerbOnceThroughTheDispatcher":                                   "TDD-owned test sets HOME, PATH and the working directory through t.Setenv and os.Chdir",
 	"main.TestHelpVerbs_VersionWithoutHelpStillPrintsTheVersion":                                                           "TDD-owned test sets HOME, PATH and the working directory through t.Setenv and os.Chdir",
 	"main.TestRunIssue_CheckV2RefusesWhatTheRepositoryCannotResolve":                                                       "TDD-owned test that does not call t.Parallel",
+	"main.TestX13Review_TheBoundaryChainRunsTheReviewOnceAfterGCAndBeforeTheLaunch":                                        "TDD-owned test that does not call t.Parallel",
+	"main.TestX13Review_AFailingReviewStepNeverStopsTheChainBeforeTheLaunch":                                               "TDD-owned test that does not call t.Parallel",
 }

@@ -12,7 +12,7 @@ import (
 
 var boundaryFullVerbs = []string{
 	"loop-stop", "pr", boundaryRatchetVerb, "sync-main", queueApplyVerb, waveBuildVerb, "inbox", "selfheal", "selfheal",
-	"quality", "wave", "gc", "code", "loop-stop", boundaryLogVerb, "loop",
+	"quality", "wave", "gc", "gc", "code", "loop-stop", boundaryLogVerb, "loop",
 }
 
 const latencyTestRoot = "/plane"

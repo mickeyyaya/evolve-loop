@@ -40,6 +40,7 @@ type Policy struct {
 	RemoteSweep  RemoteSweepPolicy  `json:"remote_sweep,omitempty"`
 	Branches     BranchesPolicy     `json:"branches,omitempty"`
 	Sentinel     SentinelPolicy     `json:"sentinel,omitempty"`
+	Review       ReviewPolicy       `json:"review,omitempty"`
 }
 
 type RunsPolicy struct {
@@ -237,4 +238,37 @@ func (b BranchesPolicy) IsOwned(branch string) bool {
 		}
 	}
 	return false
+}
+
+const defaultCacheCounterTolerancePct = 10.0
+
+type ReviewPolicy struct {
+	CacheCounterTolerancePct float64                      `json:"cache_counter_tolerance_pct,omitempty"`
+	Checks                   map[string]ReviewCheckPolicy `json:"checks,omitempty"`
+}
+
+type ReviewCheckPolicy struct {
+	Action       string  `json:"action,omitempty"`
+	Retry        *bool   `json:"retry,omitempty"`
+	TolerancePct float64 `json:"tolerance_pct,omitempty"`
+}
+
+func (r ReviewPolicy) CounterTolerancePct() float64 {
+	if r.CacheCounterTolerancePct > 0 {
+		return r.CacheCounterTolerancePct
+	}
+	if c, ok := r.Checks["gocache"]; ok && c.TolerancePct > 0 {
+		return c.TolerancePct
+	}
+	if c, ok := r.Checks["cache"]; ok && c.TolerancePct > 0 {
+		return c.TolerancePct
+	}
+	return defaultCacheCounterTolerancePct
+}
+
+func (c ReviewCheckPolicy) RetryAllowed(defaultRetry bool) bool {
+	if c.Retry != nil {
+		return *c.Retry
+	}
+	return defaultRetry
 }

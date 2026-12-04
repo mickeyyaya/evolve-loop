@@ -139,6 +139,15 @@ The `[loop] practice-watch:` lines show the result. A `WARN` line does not stop 
 
 The item has class `hygiene`, so it ranks low. Read it at the next boundary. Then decide which prompt or persona to change under [ADR-0133](../architecture/adr/0133-the-loop-watches-cli-practice-and-trims-its-scaffolding.md).
 
+### The wave-end gc review
+
+Both `wave next` and `boundary run` run `evolve gc review` after `gc` and before the launch. The step is advisory, so it never stops the wave.
+
+The verb scans each registered check and reads the free disk of `.evolve` and the temp dir. It writes `.evolve/gc-reviews/wave-<N>.json` and appends one `GC_REVIEW_PASS` or `GC_REVIEW_FAIL` signal.
+
+- A check in `shadow` stage with planned items gets `SHADOW` and action `none`.
+- A `FAIL` row gets `retry-apply`, `file-item`, or `console-route` (`retry-apply` runs `Apply` once and records both readings).
+
 ## 4. The orchestrator stage
 
 The policy key `fleet.orchestrator.stage` sets how the loop runs its lanes ([wave-orchestrator §7, §8](../architecture/wave-orchestrator.md#7-the-rolling-pool)). The default is `shadow`.

@@ -245,6 +245,13 @@ the ship phase's own `ship-error.json` and ledger entries keep the unprefixed sp
 | `GATE_REPO_MAIN_RED_STOP_RELEASED` | each key of the stop is green, through a fix that landed or through a rerun on the main tip, so ship or the train released the stop (ADR-0165 G4); the parked lanes resume in the next pool fill, and a fix item that is not consumed moves to processed; fields.main, fix_item, released_by (the cycle and commit of the fix, the main commit of the rerun, or the batch tip that the train moved main to), parked (the parked cycles), fix_item_error (empty when the inbox is consistent; an item that did not move makes the signal a warning) |
 | `GATE_REPO_MAIN_RED_STOP_WOULD_REFUSE` | a stop holds, the landing is not a proven fix, and gates.main_red_stop is at shadow, so ship or the train lands it and records that enforce refuses it (ADR-0165 G4); fields.keys (package.Test of each key of the stop), landing (the lane, or the batch of the train), base (the commit that the landing is on), admission (rebase when the landing is not on the main tip, not-a-fix when it turns no key green), main (the main tip for rebase, the commit of the stop for not-a-fix), fix_item |
 
+### gc
+
+| Code | Meaning |
+|---|---|
+| `GC_REVIEW_FAIL` | the wave-end gc review found one or more failed rows. fields.wave names the wave, fields.failed counts the failed rows, and fields.duration_ms records the scan time |
+| `GC_REVIEW_PASS` | the wave-end gc review passed all rows. fields.wave names the wave, fields.rows counts the rows, and fields.duration_ms records the scan time |
+
 ### healing
 
 | Code | Meaning |
