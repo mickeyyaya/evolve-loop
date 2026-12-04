@@ -182,9 +182,7 @@ func TestRun_DisplayMessageNamesTheForegroundProgramOfThePane(t *testing.T) {
 	t.Parallel()
 	f := newFakeTmux(t)
 	f.must("new-session", "-d", "-s", "d", "-y", "3")
-	if got := f.must("display-message", "-p", "-t", "=d:", "#{pane_current_command}"); got != "sh\n" {
-		t.Errorf("an idle pane runs %q, want the shell sh", got)
-	}
+	awaitCommand(t, f, "d", "sh")
 	f.must("send-keys", "-t", "=d:", "-l", "exec sleep 30", ";", "send-keys", "-t", "=d:", "C-m")
 	if !await(t, func() bool {
 		return f.must("display-message", "-p", "-t", "=d:", "#{pane_current_command}") == "sleep\n"
