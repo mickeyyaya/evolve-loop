@@ -106,3 +106,44 @@ func TestLocalCIRunDoesNotRepeatAFailureLineThatTheTailKeeps(t *testing.T) {
 		t.Errorf("the failure line appears %d times, want 1:\n%s", n, got[max(0, len(got)-120):])
 	}
 }
+
+func TestLocalCIRunKeepsFailureBlockMessagesWithoutPassingLogs(t *testing.T) {
+	t.Parallel()
+	out := strings.Join([]string{
+		"    unowned_test.go:1: log of passing test",
+		strings.Repeat("ok  \tpkg/before\t0.1s\n", 200),
+		"--- FAIL: TestParent (0.01s)",
+		"    parent_test.go:4: timed out waiting for step",
+		"    --- PASS: TestParent/ok (0.00s)",
+		"        ok_test.go:7: log inside passing subtest",
+		"    --- FAIL: TestParent/bad (0.01s)",
+		"        bad_test.go:9: want 1 got 2",
+		"FAIL",
+		strings.Repeat("ok  \tpkg/after\t0.1s\n", 200),
+	}, "\n")
+
+	got := storedOutput(t, out)
+
+	for _, want := range []string{"parent_test.go:4: timed out waiting for step", "bad_test.go:9: want 1 got 2"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("stored output lost %q:\n%s", want, got)
+		}
+	}
+	for _, drop := range []string{"unowned_test.go:1", "ok_test.go:7"} {
+		if strings.Contains(got, drop) {
+			t.Errorf("stored output kept %q:\n%s", drop, got)
+		}
+	}
+}
+
+func TestFailureLinesExtractsOnlyFailureBlocks(t *testing.T) {
+	t.Parallel()
+	in := "ok  \tpkg/quiet\t0.1s\n--- FAIL: TestA (0.00s)\n    a_test.go:3: boom\nFAIL\tpkg/a\t0.1s"
+
+	got := FailureLines(in)
+
+	want := "--- FAIL: TestA (0.00s)\n    a_test.go:3: boom\nFAIL\tpkg/a\t0.1s\n"
+	if got != want {
+		t.Errorf("FailureLines = %q, want %q", got, want)
+	}
+}

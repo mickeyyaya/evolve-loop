@@ -163,4 +163,7 @@ func TestBatchTestExportsAreNamedByAnExecutedAssertion(t *testing.T) {
 	if !merged.Pass || !slices.Equal(merged.Ran, []string{"a", "b"}) || !slices.Equal(merged.Red, []string{"c"}) {
 		t.Errorf("LayerVerdict.merge = %+v", merged)
 	}
+	if got := FailureLines("ok  \tpkg/a\t0.1s\n--- FAIL: TestX (0.00s)\n    x_test.go:1: bad\n"); got != "--- FAIL: TestX (0.00s)\n    x_test.go:1: bad\n" {
+		t.Errorf("FailureLines = %q", got)
+	}
 }

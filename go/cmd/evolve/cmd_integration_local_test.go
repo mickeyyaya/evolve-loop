@@ -433,3 +433,55 @@ func TestIntegrationBatchLocalRefusesARedBaseVerdict(t *testing.T) {
 		t.Fatalf("rc=%d err=%q main moved=%v; want a refusal on the red base and no landing", rc, errb, j.mainHead() != before)
 	}
 }
+
+func TestRedReportCIDelegatesAndHandlesEdgeCases(t *testing.T) {
+	t.Parallel()
+	tip := strings.Repeat("a", 40)
+	ci := integration.LocalCI{
+		Dir: t.TempDir(),
+		Pack: []integration.PackStep{
+			{Name: "pass", Run: func(context.Context, string, string) (integration.TestOutcome, error) {
+				return integration.TestOutcome{Green: true}, nil
+			}},
+			{Name: "fail", Run: func(context.Context, string, string) (integration.TestOutcome, error) {
+				return integration.TestOutcome{Green: false, Output: "compile error\n"}, nil
+			}},
+		},
+	}
+
+	var buf bytes.Buffer
+	wrapped := redReportCI{ci: ci, warn: &buf}
+	if verdict, err := wrapped.Watch(context.Background(), integration.PR{Tip: tip}); err != nil || verdict != integration.Red {
+		t.Fatalf("Watch = %q, %v; want red", verdict, err)
+	}
+	if !strings.Contains(buf.String(), "red tier fail") || !strings.Contains(buf.String(), "compile error") {
+		t.Errorf("warn = %q; want fallback failure output", buf.String())
+	}
+
+	redReportCI{ci: ci, warn: nil}.reportRed(tip)
+	var absentBuf bytes.Buffer
+	redReportCI{ci: ci, warn: &absentBuf}.reportRed(strings.Repeat("b", 40))
+	if absentBuf.Len() != 0 {
+		t.Errorf("absent record wrote %q", absentBuf.String())
+	}
+	if got := redTierBody("   \n"); got != "" {
+		t.Errorf("redTierBody whitespace = %q, want empty", got)
+	}
+
+	emptyCI := integration.LocalCI{
+		Dir: t.TempDir(),
+		Pack: []integration.PackStep{{
+			Name: "empty-fail",
+			Run: func(context.Context, string, string) (integration.TestOutcome, error) {
+				return integration.TestOutcome{Green: false, Output: "   \n"}, nil
+			},
+		}},
+	}
+	var emptyBuf bytes.Buffer
+	if verdict, err := (redReportCI{ci: emptyCI, warn: &emptyBuf}).Watch(context.Background(), integration.PR{Tip: tip}); err != nil || verdict != integration.Red {
+		t.Fatalf("empty Watch = %q, %v; want red", verdict, err)
+	}
+	if emptyBuf.Len() != 0 {
+		t.Errorf("empty red tier output wrote %q", emptyBuf.String())
+	}
+}

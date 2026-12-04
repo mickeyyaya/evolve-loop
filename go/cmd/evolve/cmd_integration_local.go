@@ -75,7 +75,7 @@ func (e integrationEnv) localPorts(projectRoot string, warn io.Writer) trainPort
 	ci := e.localCI(repo, projectRoot, warn)
 	main := integration.LocalMain{Repo: repo}
 	return trainPorts{
-		Repo: repo, CI: ci, Main: main, Host: integration.RecordHost{Root: e.Root, Main: main}, Sync: integration.LocalSync{Repo: repo},
+		Repo: repo, CI: redReportCI{ci: ci, warn: warn}, Main: main, Host: integration.RecordHost{Root: e.Root, Main: main}, Sync: integration.LocalSync{Repo: repo},
 		MainCI: ci, Runs: integration.NewRunLog(),
 	}
 }

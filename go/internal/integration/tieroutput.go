@@ -15,16 +15,37 @@ func isFailureLine(line string) bool {
 		strings.Contains(line, "timed out")
 }
 
+func FailureLines(s string) string {
+	var b strings.Builder
+	for _, l := range failureLines(s) {
+		b.WriteString(l.text)
+	}
+	return b.String()
+}
+
 func failureLines(s string) []outputLine {
 	var found []outputLine
+	inFailBlock := false
 	for start := 0; start < len(s); {
 		end := strings.IndexByte(s[start:], '\n')
 		next := len(s)
 		if end >= 0 {
 			next = start + end + 1
 		}
-		if line := strings.TrimSuffix(s[start:next], "\n"); isFailureLine(line) {
+		line := strings.TrimSuffix(s[start:next], "\n")
+		trimmed := strings.TrimLeft(line, " \t")
+		indented := len(trimmed) < len(line)
+		switch {
+		case strings.Contains(line, "--- FAIL"):
+			inFailBlock = true
 			found = append(found, outputLine{start: start, text: line + "\n"})
+		case inFailBlock && indented && !strings.HasPrefix(trimmed, "--- PASS:") && !strings.HasPrefix(trimmed, "--- SKIP:"):
+			found = append(found, outputLine{start: start, text: line + "\n"})
+		case isFailureLine(line):
+			inFailBlock = false
+			found = append(found, outputLine{start: start, text: line + "\n"})
+		default:
+			inFailBlock = false
 		}
 		start = next
 	}
