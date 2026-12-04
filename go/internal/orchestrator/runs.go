@@ -104,14 +104,20 @@ func RunsHeartbeat(runsDir string) Heartbeat {
 	}
 }
 
-var phaseLiveSuffixes = []string{"-pane-watch.json", "-events.ndjson", "-stdout.log"}
+var (
+	phaseLiveSuffixes       = []string{"-pane-watch.json", "-events.ndjson", "-stdout.log"}
+	finishedPackagePrefixes = []string{"ok  \t", "FAIL\t", "?   \t"}
+)
 
 func freshest(dir string) time.Time { return CycleFreshest(dir, time.Time{}) }
 
 func CycleFreshest(dir string, until time.Time) time.Time {
 	var at time.Time
+	accepts := func(t time.Time) bool {
+		return (until.IsZero() || !t.After(until)) && t.After(at)
+	}
 	note := func(t time.Time) {
-		if (until.IsZero() || !t.After(until)) && t.After(at) {
+		if accepts(t) {
 			at = t
 		}
 	}
@@ -123,7 +129,14 @@ func CycleFreshest(dir string, until time.Time) time.Time {
 	}
 	entries, _ := os.ReadDir(dir)
 	for _, e := range entries {
-		if !slices.ContainsFunc(phaseLiveSuffixes, func(s string) bool { return strings.HasSuffix(e.Name(), s) }) {
+		name := e.Name()
+		if isComposedGateLog(name) {
+			if info, err := e.Info(); err == nil && accepts(info.ModTime()) && composedGateEndsWithFinishedPackage(filepath.Join(dir, name)) {
+				at = info.ModTime()
+			}
+			continue
+		}
+		if !slices.ContainsFunc(phaseLiveSuffixes, func(s string) bool { return strings.HasSuffix(name, s) }) {
 			continue
 		}
 		if info, err := e.Info(); err == nil {
@@ -131,6 +144,21 @@ func CycleFreshest(dir string, until time.Time) time.Time {
 		}
 	}
 	return at
+}
+
+func isComposedGateLog(name string) bool {
+	return strings.HasPrefix(name, "composed-gate-") && strings.HasSuffix(name, ".log")
+}
+
+func composedGateEndsWithFinishedPackage(path string) bool {
+	data, _ := os.ReadFile(path)
+	last := strings.TrimRight(string(data), "\r\n")
+	if i := strings.LastIndexByte(last, '\n'); i >= 0 {
+		last = last[i+1:]
+	}
+	return slices.ContainsFunc(finishedPackagePrefixes, func(p string) bool {
+		return strings.HasPrefix(last, p)
+	})
 }
 
 const fileClockSlack = time.Second
