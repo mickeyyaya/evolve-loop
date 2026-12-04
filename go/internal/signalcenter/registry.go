@@ -38,6 +38,7 @@ func init() {
 		CodeBadOrigin:        "an event's origin is not a Func or Type.Method name; raw value in fields.raw_origin",
 		CodeListenerPanicked: "a listener panicked and was unsubscribed; the panic value is in the reason",
 		CodeSinkDropped:      "the durable sink had no path for N events (fields.dropped) before this write",
+		CodeFieldsTruncated:  "an event carried more than MaxFields fields, so SignalCenter dropped the extra keys; fields.code names the code and fields.dropped_keys lists the dropped keys",
 	} {
 		RegisterCode(ModuleSignalCenter, c, doc)
 	}
@@ -57,7 +58,8 @@ func init() {
 	}
 	RegisterCode(ModuleLoop, CodeLoopLost, "a reader saw a loop process end without its loop.exit event. A reader makes this record, and no log holds it. Fields: fields.pid, run_id, exit (crash or unknown), historical (true if the loop stopped before the reader looked)")
 	RegisterCode(ModuleLatency, CodeLatencyBudgetExceeded, "two waves in a row breached a bound of the wave latency check. fields.waves lists them, fields.reasons names the breached rules, and fields.item the filed item")
-	RegisterCode(ModuleLatency, CodeLatencySpan, "a timed unit closed. fields.span, parent, trace, layer (L0 to L4), name, api, class (work or wait), wait (the kind of a wait), mode (sync or async), start, end (RFC 3339 with nanoseconds), ms, clock (mono, wall or virtual) and source name the span; an L0 call span also carries ttft_ms, ttft_source, tokens_in, tokens_out and cache_read")
+	RegisterCode(ModuleLatency, CodeLatencySpan, "a timed unit closed. fields.span, parent, layer (L0 to L4), name, api, class (work or wait), wait (the kind of a wait), mode (sync or async), start, ms, clock (mono, wall or virtual) and source name the span")
+	RegisterCode(ModuleLatency, CodeLatencyCallSpan, "an L0 call span closed. fields.span, parent, name, mode (sync or async), start, ms, clock (mono, wall or virtual), ttft_ms, ttft_source, tokens_in, tokens_out and cache_read name the call")
 	RegisterCode(ModuleHost, CodeHostDiskLow, "free disk space on the host volume is below the pause line, so the cycle start waits before it dispatches. fields.free_pct, pause_pct and path give the reading, and fields.outcome is paused (the first wait) or gave_up (the maximum pause from preflight.disk_guard.max_pause_s passed and the cycle start stopped)")
 	RegisterCode(ModuleHost, CodeHostGoCacheTrimmed, "the go build cache trim removed at least one entry. fields.bytes_removed gives the removed byte count, and fields.reason is ttl or cap")
 	RegisterCode(ModuleGC, CodeGCReviewPass, "the wave-end gc review passed all rows. fields.wave names the wave, fields.rows counts the rows, and fields.duration_ms records the scan time")

@@ -349,7 +349,8 @@ the ship phase's own `ship-error.json` and ledger entries keep the unprefixed sp
 | Code | Meaning |
 |---|---|
 | `LATENCY_BUDGET_EXCEEDED` | two waves in a row breached a bound of the wave latency check. fields.waves lists them, fields.reasons names the breached rules, and fields.item the filed item |
-| `LATENCY_SPAN` | a timed unit closed. fields.span, parent, trace, layer (L0 to L4), name, api, class (work or wait), wait (the kind of a wait), mode (sync or async), start, end (RFC 3339 with nanoseconds), ms, clock (mono, wall or virtual) and source name the span; an L0 call span also carries ttft_ms, ttft_source, tokens_in, tokens_out and cache_read |
+| `LATENCY_CALL_SPAN` | an L0 call span closed. fields.span, parent, name, mode (sync or async), start, ms, clock (mono, wall or virtual), ttft_ms, ttft_source, tokens_in, tokens_out and cache_read name the call |
+| `LATENCY_SPAN` | a timed unit closed. fields.span, parent, layer (L0 to L4), name, api, class (work or wait), wait (the kind of a wait), mode (sync or async), start, ms, clock (mono, wall or virtual) and source name the span |
 
 ### ledger
 
@@ -645,6 +646,7 @@ the ship phase's own `ship-error.json` and ledger entries keep the unprefixed sp
 | Code | Meaning |
 |---|---|
 | `SIGNALCENTER_BAD_ORIGIN` | an event's origin is not a Func or Type.Method name; raw value in fields.raw_origin |
+| `SIGNALCENTER_FIELDS_TRUNCATED` | an event carried more than MaxFields fields, so SignalCenter dropped the extra keys; fields.code names the code and fields.dropped_keys lists the dropped keys |
 | `SIGNALCENTER_LISTENER_PANICKED` | a listener panicked and was unsubscribed; the panic value is in the reason |
 | `SIGNALCENTER_MISSING_CODE` | a WARN or INCIDENT event carried no code |
 | `SIGNALCENTER_MISSING_REASON` | an event carried no reason |

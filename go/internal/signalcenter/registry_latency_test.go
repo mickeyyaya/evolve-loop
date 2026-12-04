@@ -16,6 +16,18 @@ func TestRegistry_LatencySpanBelongsToTheLatencyModule(t *testing.T) {
 	if drift != nil {
 		t.Errorf("a registered code must normalize without drift: %v", drift)
 	}
+	const callCode Code = "LATENCY_CALL_SPAN"
+	callOwner, callRegistered := IsRegistered(callCode)
+	if !callRegistered || callOwner != ModuleLatency || !callCode.BelongsTo(ModuleLatency) {
+		t.Fatalf("owner = %q, registered = %v, want %s registered by %s", callOwner, callRegistered, callCode, ModuleLatency)
+	}
+	if CodeLatencyCallSpan != callCode {
+		t.Errorf("CodeLatencyCallSpan = %q, want %q", CodeLatencyCallSpan, callCode)
+	}
+	_, callDrift := Normalize(Event{Module: ModuleLatency, Origin: "Test.emit", Kind: KindLoopWarning, Severity: SeverityInfo, Code: callCode, Reason: "call span closed"})
+	if callDrift != nil {
+		t.Errorf("a registered call span code must normalize without drift: %v", callDrift)
+	}
 }
 
 func TestRegistry_LatencyBudgetExceededBelongsToTheLatencyModule(t *testing.T) {

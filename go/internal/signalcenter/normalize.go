@@ -20,13 +20,19 @@ const (
 	CodeBadOrigin        Code = "SIGNALCENTER_BAD_ORIGIN"
 	CodeListenerPanicked Code = "SIGNALCENTER_LISTENER_PANICKED"
 	CodeSinkDropped      Code = "SIGNALCENTER_SINK_DROPPED"
+	CodeFieldsTruncated  Code = "SIGNALCENTER_FIELDS_TRUNCATED"
 )
 
 var fieldKeyRE = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)
 
 func Normalize(e Event) (Event, []Code) {
+	norm, drift, _ := normalizeEvent(e)
+	return norm, drift
+}
+
+func normalizeEvent(e Event) (Event, []Code, []string) {
 	var drift []Code
-	fields := boundFields(e.Fields)
+	fields, droppedKeys := boundFieldsWithDrops(e.Fields)
 	keep := func(k, v string) {
 		if fields == nil {
 			fields = map[string]string{}
@@ -50,7 +56,7 @@ func Normalize(e Event) (Event, []Code) {
 		}
 	}
 	e.Fields = fields
-	return capLine(e), drift
+	return capLine(e), drift, droppedKeys
 }
 
 func checkCode(e *Event, origModule Module, drift []Code, keep func(k, v string)) []Code {
@@ -79,9 +85,9 @@ func joinCodes(codes []Code) string {
 	return strings.Join(parts, ",")
 }
 
-func boundFields(in map[string]string) map[string]string {
+func boundFieldsWithDrops(in map[string]string) (map[string]string, []string) {
 	if in == nil {
-		return nil
+		return nil, nil
 	}
 	keys := make([]string, 0, len(in))
 	for k := range in {
@@ -90,31 +96,46 @@ func boundFields(in map[string]string) map[string]string {
 	sort.Strings(keys)
 	out := make(map[string]string, len(in))
 	dropped := 0
+	var overLimit []string
+	validKeys := 0
 	for _, k := range keys {
-		if !fieldKeyRE.MatchString(k) || len(out) >= MaxFields {
+		if !fieldKeyRE.MatchString(k) {
 			dropped++
+			continue
+		}
+		validKeys++
+		if len(out) >= MaxFields {
+			dropped++
+			overLimit = append(overLimit, k)
 			continue
 		}
 		out[k] = log.SanitizeField(in[k])
 	}
-	return recordTruncated(out, keys, dropped)
+	return recordTruncatedWithDrops(out, keys, dropped, overLimit, validKeys > MaxFields)
 }
 
-func recordTruncated(out map[string]string, sorted []string, dropped int) map[string]string {
+func recordTruncatedWithDrops(out map[string]string, sorted []string, dropped int, overLimit []string, exceeded bool) (map[string]string, []string) {
 	if dropped == 0 {
-		return out
+		return out, nil
 	}
 	if len(out) >= MaxFields {
 		for i := len(sorted) - 1; i >= 0; i-- {
 			if _, kept := out[sorted[i]]; kept {
 				delete(out, sorted[i])
 				dropped++
+				if exceeded {
+					overLimit = append(overLimit, sorted[i])
+				}
 				break
 			}
 		}
 	}
 	out["truncated"] = strconv.Itoa(dropped)
-	return out
+	if !exceeded {
+		return out, nil
+	}
+	sort.Strings(overLimit)
+	return out, overLimit
 }
 
 func capLine(e Event) Event {

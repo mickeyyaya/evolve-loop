@@ -27,4 +27,13 @@ func TestAPI_ListenerOptionConflictAndFormatLineNamed(t *testing.T) {
 	if doc.Code != CodeSinkDropped {
 		t.Error("CodeDoc is a plain record")
 	}
+	overflows := FieldOverflows(map[Module][]CodeDoc{
+		ModuleSignalCenter: {{Code: CodeFieldsTruncated, Doc: "fields.a, b, c, d, e, f, g, h, i, j, k, l, m"}},
+	})
+	if len(overflows) != 1 || overflows[0].Code != CodeFieldsTruncated || len(DeclaredFieldKeys("fields.a")) != 1 {
+		t.Errorf("FieldOverflows and DeclaredFieldKeys flag over-limit docs: %+v", overflows)
+	}
+	if CodeLatencyCallSpan == "" {
+		t.Error("CodeLatencyCallSpan is registered")
+	}
 }

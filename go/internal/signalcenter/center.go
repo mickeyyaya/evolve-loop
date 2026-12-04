@@ -108,7 +108,15 @@ func (c *Center) Emit(e Event) {
 	if c == nil {
 		return
 	}
-	e, _ = Normalize(e)
+	origCode := e.Code
+	norm, _, dropped := normalizeEvent(e)
+	c.enqueueAndDrain(norm)
+	if len(dropped) > 0 {
+		c.emitTruncationDrift(origCode, norm, dropped)
+	}
+}
+
+func (c *Center) enqueueAndDrain(e Event) {
 	c.mu.Lock()
 	c.seq++
 	e.Seq, e.PID, e.SchemaVersion = c.seq, c.pid, SchemaVersion
@@ -121,6 +129,30 @@ func (c *Center) Emit(e Event) {
 	}
 	c.draining = true
 	c.drain()
+}
+
+func (c *Center) emitTruncationDrift(origCode Code, norm Event, dropped []string) {
+	code := origCode
+	if code == "" {
+		code = norm.Code
+	}
+	drift, _, _ := normalizeEvent(Event{
+		Module:   ModuleSignalCenter,
+		Origin:   "Center.Emit",
+		Kind:     KindRegistryDrift,
+		Code:     CodeFieldsTruncated,
+		Severity: SeverityWarn,
+		Reason:   fmt.Sprintf("event %s dropped %d field(s) past MaxFields (%d)", code, len(dropped), MaxFields),
+		Fields: map[string]string{
+			"code":         string(code),
+			"dropped_keys": strings.Join(dropped, ","),
+		},
+		Cycle:   norm.Cycle,
+		RunID:   norm.RunID,
+		Phase:   norm.Phase,
+		Attempt: norm.Attempt,
+	})
+	c.enqueueAndDrain(drift)
 }
 
 func (c *Center) drain() {
