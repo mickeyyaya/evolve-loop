@@ -12,8 +12,29 @@ import (
 
 func TestAPICover_NamesEveryExportedSymbol(t *testing.T) {
 	t.Parallel()
-	if _, err := time.Parse("2006-01-02", incidentkb.LegacyCutoff); incidentkb.Schema != "incident-record/1" || incidentkb.RelDir == "" || err != nil {
-		t.Fatalf("unexpected constants: %q %q %q (%v)", incidentkb.Schema, incidentkb.RelDir, incidentkb.LegacyCutoff, err)
+	if _, err := time.Parse("2006-01-02", incidentkb.LegacyCutoff); incidentkb.Schema != "incident-record/1" || incidentkb.SchemaV2 != "incident-record/2" || incidentkb.RelDir == "" || err != nil {
+		t.Fatalf("unexpected constants: %q %q %q %q (%v)", incidentkb.Schema, incidentkb.SchemaV2, incidentkb.RelDir, incidentkb.LegacyCutoff, err)
+	}
+	if _, err := time.Parse("2006-01-02", incidentkb.CitationCutoff); err != nil {
+		t.Fatalf("CitationCutoff %q invalid: %v", incidentkb.CitationCutoff, err)
+	}
+	for _, code := range []string{
+		incidentkb.CodeNoBundle,
+		incidentkb.CodeNoAction,
+		incidentkb.CodeInexactTime,
+		incidentkb.CodeNoIndexRow,
+		incidentkb.CodeAbsentEntry,
+		incidentkb.CodeUnknownCommit,
+		incidentkb.CodeUnknownPR,
+		incidentkb.CodeUnknownTest,
+		incidentkb.CodeUnknownItem,
+		incidentkb.CodeUncitedRow,
+		incidentkb.CodeUncitedLog,
+		incidentkb.CodeSchema2Required,
+	} {
+		if code == "" {
+			t.Fatal("finding code must be non-empty")
+		}
 	}
 	if incidentkb.ErrMissingMarker == nil || incidentkb.ErrOverlappingMarkers == nil {
 		t.Fatal("the marker errors must be set")
@@ -88,6 +109,16 @@ func TestAPICover_NamesEveryExportedSymbol(t *testing.T) {
 	report, err := incidentkb.CheckAll(root)
 	if err != nil || len(report.Records) != 1 || len(report.Legacy) != 1 {
 		t.Errorf("CheckAll = %+v, %v", report, err)
+	}
+	resolver := incidentkb.Resolver{}
+	if probs, _, err := incidentkb.CheckWith(root, rec.ID, resolver); err != nil || len(probs) != 0 {
+		t.Errorf("CheckWith = (%v, %v)", probs, err)
+	}
+	if rep2, err := incidentkb.CheckAllWith(root, resolver); err != nil || len(rep2.Records) != 1 {
+		t.Errorf("CheckAllWith = (%+v, %v)", rep2, err)
+	}
+	if probs := incidentkb.CheckV2(root, rec.ID, rendered, resolver); len(probs) == 0 {
+		t.Errorf("CheckV2 accepted schema 1")
 	}
 	rows, err := incidentkb.List(root, "fixed", "SHIP_INTEGRATION_EJECTED")
 	if err != nil || len(rows) != 1 || !strings.Contains(rows[0].ID, rec.ID) {

@@ -62,7 +62,7 @@ func CheckBytes(id string, raw []byte) []string {
 	return problems
 }
 
-func Check(root, id string) ([]string, bool, error) {
+func readRecord(root, id string) ([]byte, bool, error) {
 	if !ValidID(id) {
 		return nil, false, fmt.Errorf("incident id %q must look like yyyy-mm-dd-slug", id)
 	}
@@ -74,7 +74,23 @@ func Check(root, id string) ([]string, bool, error) {
 	if IsLegacy(filepath.Base(path), raw) {
 		return nil, true, nil
 	}
+	return raw, false, nil
+}
+
+func Check(root, id string) ([]string, bool, error) {
+	raw, legacy, err := readRecord(root, id)
+	if err != nil || legacy {
+		return nil, legacy, err
+	}
 	return CheckBytes(id, raw), false, nil
+}
+
+func CheckWith(root, id string, r Resolver) ([]string, bool, error) {
+	raw, legacy, err := readRecord(root, id)
+	if err != nil || legacy {
+		return nil, legacy, err
+	}
+	return checkRecordWith(root, id, raw, r), false, nil
 }
 
 func walkIncidentFiles(root string, fn func(name, id string, raw []byte, legacy bool) error) error {
@@ -103,6 +119,16 @@ func walkIncidentFiles(root string, fn func(name, id string, raw []byte, legacy 
 }
 
 func CheckAll(root string) (CheckReport, error) {
+	return checkAllWithFn(root, CheckBytes)
+}
+
+func CheckAllWith(root string, r Resolver) (CheckReport, error) {
+	return checkAllWithFn(root, func(id string, raw []byte) []string {
+		return checkRecordWith(root, id, raw, r)
+	})
+}
+
+func checkAllWithFn(root string, checkFn func(id string, raw []byte) []string) (CheckReport, error) {
 	report := CheckReport{Problems: map[string][]string{}}
 	err := walkIncidentFiles(root, func(_ string, id string, raw []byte, legacy bool) error {
 		if legacy {
@@ -110,7 +136,7 @@ func CheckAll(root string) (CheckReport, error) {
 			return nil
 		}
 		report.Records = append(report.Records, id)
-		report.Problems[id] = CheckBytes(id, raw)
+		report.Problems[id] = checkFn(id, raw)
 		return nil
 	})
 	if err != nil {
@@ -159,8 +185,8 @@ func List(root, statusFilter, codeFilter string) ([]ListEntry, error) {
 
 func validateFrontmatter(rec Record, expectedID string) []string {
 	var problems []string
-	if rec.Schema != Schema {
-		problems = append(problems, fmt.Sprintf("invalid schema %q, want %q", rec.Schema, Schema))
+	if rec.Schema != Schema && rec.Schema != SchemaV2 {
+		problems = append(problems, fmt.Sprintf("invalid schema %q, want %q or %q", rec.Schema, Schema, SchemaV2))
 	}
 	if rec.ID == "" {
 		problems = append(problems, "missing id")

@@ -13,19 +13,24 @@ import (
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/cmd/evolve/cmdutil"
+	"github.com/mickeyyaya/evolve-loop/go/internal/citecheck"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/ipcenv"
 	"github.com/mickeyyaya/evolve-loop/go/internal/stelint"
 )
 
 const (
-	steLintForm   = "docs ste-lint [--json] [--strict] [--go] [--changed <base-ref> [--added]] [--project-root P] [paths...]"
-	steLintUsage  = "usage: evolve " + steLintForm
-	steLintPrefix = "evolve docs ste-lint: "
-	docsUsage     = "usage: evolve docs <verb>\n\nverbs:\n" +
+	steLintForm    = "docs ste-lint [--json] [--strict] [--go] [--changed <base-ref> [--added]] [--project-root P] [paths...]"
+	steLintUsage   = "usage: evolve " + steLintForm
+	steLintPrefix  = "evolve docs ste-lint: "
+	citeCheckForm  = "docs cite-check [--project-root P] <file>"
+	citeCheckUsage = "usage: evolve " + citeCheckForm
+	docsUsage      = "usage: evolve docs <verb>\n\nverbs:\n" +
 		"  ste-lint   check text against the ASD-STE100 house rules in " + stelint.StandardPath + "\n" +
 		"             ( " + steLintForm + " )\n" +
 		"             The findings are a WARN: the exit code is 0, or 1 with --strict.\n" +
+		"  cite-check check offline path:line citations and relative links in a Markdown document\n" +
+		"             ( " + citeCheckForm + " )\n" +
 		"  index      write or check the dated entries of docs/research-index.md from docs/research-index/\n" +
 		"             ( docs index <generate|check> [--project-root P] )\n"
 )
@@ -67,11 +72,50 @@ func runDocs(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 	if args[0] == "ste-lint" {
 		return runSteLint(args[1:], stdout, stderr)
 	}
+	if args[0] == "cite-check" {
+		return runDocsCiteCheck(args[1:], stdout, stderr)
+	}
 	if args[0] == "index" {
 		return docsIndexVerb.run(args[1:], stdout, stderr)
 	}
 	fmt.Fprintf(stderr, "evolve docs: unknown verb %q\n%s", args[0], docsUsage)
 	return exitUsage
+}
+
+func runDocsCiteCheck(args []string, stdout, stderr io.Writer) int {
+	var help bool
+	var projectRoot string
+	operands, err := cmdutil.Flags().Bools(map[string]*bool{"--help": &help, "-h": &help}).Values(map[string]*string{"--project-root": &projectRoot}).Parse(args)
+	if err != nil {
+		fmt.Fprintf(stderr, "evolve docs cite-check: %v\n%s\n", err, citeCheckUsage)
+		return exitUsage
+	}
+	if help {
+		fmt.Fprintln(stdout, citeCheckUsage)
+		return 0
+	}
+	if len(operands) != 1 {
+		fmt.Fprintf(stderr, "evolve docs cite-check: expected one file path\n%s\n", citeCheckUsage)
+		return exitUsage
+	}
+	root, err := steLintRoot(projectRoot)
+	if err != nil {
+		fmt.Fprintf(stderr, "evolve docs cite-check: %v; pass --project-root\n", err)
+		return exitIO
+	}
+	findings, err := citecheck.Check(root, operands[0])
+	if err != nil {
+		fmt.Fprintf(stderr, "evolve docs cite-check: %v\n", err)
+		return exitIO
+	}
+	if len(findings) == 0 {
+		fmt.Fprintf(stdout, "cite-check: 0 finding(s) in %s\n", operands[0])
+		return 0
+	}
+	for _, f := range findings {
+		fmt.Fprintf(stderr, "FAIL %s:%d: %s: %s\n", f.Doc, f.Line, f.Kind, f.Cite)
+	}
+	return 1
 }
 
 func parseSteLintArgs(args []string) (steLintArgs, error) {

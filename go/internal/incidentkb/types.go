@@ -3,10 +3,34 @@
 package incidentkb
 
 const (
-	Schema       = "incident-record/1"
-	RelDir       = "docs/incidents"
-	LegacyCutoff = "2026-11-25"
+	Schema         = "incident-record/1"
+	SchemaV2       = "incident-record/2"
+	RelDir         = "docs/incidents"
+	LegacyCutoff   = "2026-11-25"
+	CitationCutoff = "2026-12-05"
 )
+
+const (
+	CodeNoBundle        = "no-bundle"
+	CodeNoAction        = "no-action"
+	CodeInexactTime     = "inexact-time"
+	CodeNoIndexRow      = "no-index-row"
+	CodeAbsentEntry     = "absent-entry"
+	CodeUnknownCommit   = "unknown-commit"
+	CodeUnknownPR       = "unknown-pr"
+	CodeUnknownTest     = "unknown-test"
+	CodeUnknownItem     = "unknown-item"
+	CodeUncitedRow      = "uncited-row"
+	CodeUncitedLog      = "uncited-log"
+	CodeSchema2Required = "schema-2-required"
+)
+
+type Resolver struct {
+	Commit func(string) bool
+	Test   func(string) bool
+	Item   func(string) bool
+	PR     func(int) bool
+}
 
 var RequiredSections = []string{
 	"Summary",

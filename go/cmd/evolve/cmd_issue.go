@@ -2,20 +2,27 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/atomicwrite"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/incidentbundle"
 	"github.com/mickeyyaya/evolve-loop/go/internal/incidentkb"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
+	"github.com/mickeyyaya/evolve-loop/go/internal/testrefs"
 )
 
 const issueUsage = `Usage:
@@ -120,12 +127,13 @@ func runIssueCheck(args []string, stdout, stderr io.Writer) int {
 }
 
 func issueCheckResults(root string, ids []string) (map[string][]string, []string, error) {
+	resolver := buildIncidentResolver(root)
 	if len(ids) == 0 {
 		bundleRes, err := incidentbundle.CheckAll(root)
 		if err != nil {
 			return nil, nil, err
 		}
-		kbReport, err := incidentkb.CheckAll(root)
+		kbReport, err := incidentkb.CheckAllWith(root, resolver)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -138,12 +146,12 @@ func issueCheckResults(root string, ids []string) (map[string][]string, []string
 		}
 		return merged, kbReport.Legacy, nil
 	}
-	return issueCheckOne(root, ids[0])
+	return issueCheckOne(root, ids[0], resolver)
 }
 
-func issueCheckOne(root, id string) (map[string][]string, []string, error) {
+func issueCheckOne(root, id string, resolver incidentkb.Resolver) (map[string][]string, []string, error) {
 	bundleProbs, bundleErr := incidentbundle.Check(root, id)
-	kbProbs, kbLegacy, kbErr := incidentkb.Check(root, id)
+	kbProbs, kbLegacy, kbErr := incidentkb.CheckWith(root, id, resolver)
 	if bundleErr != nil && !errors.Is(bundleErr, os.ErrNotExist) {
 		return nil, nil, bundleErr
 	}
@@ -156,6 +164,96 @@ func issueCheckOne(root, id string) (map[string][]string, []string, error) {
 	merged := append([]string{}, bundleProbs...)
 	merged = append(merged, kbProbs...)
 	return map[string][]string{id: merged}, nil, nil
+}
+
+var inboxTimestampRE = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}(?:T\d{2}-\d{2}-\d{2}Z)?$`)
+
+func buildIncidentResolver(root string) incidentkb.Resolver {
+	var (
+		testsOnce sync.Once
+		defined   []string
+		testsErr  error
+		itemsOnce sync.Once
+		inboxJSON []string
+	)
+	return incidentkb.Resolver{
+		Commit: func(sha string) bool {
+			if sha == "" || strings.HasPrefix(sha, "-") {
+				return false
+			}
+			_, _, code, err := gitexec.Default(root).Capture(context.Background(), "cat-file", "-e", sha+"^{commit}")
+			return err == nil && code == 0
+		},
+		PR: func(n int) bool {
+			if n <= 0 {
+				return false
+			}
+			needle := fmt.Sprintf("#%d", n)
+			out, _, code, err := gitexec.Default(root).Capture(context.Background(), "log", "--all", "--fixed-strings", "--grep="+needle, "--format=%B")
+			if err != nil || code != 0 {
+				return false
+			}
+			re := regexp.MustCompile(fmt.Sprintf(`(^|[^0-9])#%d([^0-9]|$)`, n))
+			return re.MatchString(out)
+		},
+		Test: func(name string) bool {
+			testsOnce.Do(func() {
+				defined, testsErr = testrefs.Defined(filepath.Join(root, "go"))
+			})
+			if testsErr != nil {
+				return false
+			}
+			return resolveTestName(defined, name)
+		},
+		Item: func(slug string) bool {
+			if slug == "" {
+				return false
+			}
+			itemsOnce.Do(func() {
+				inboxJSON = collectInboxFileNames(filepath.Join(root, ".evolve", "inbox"))
+			})
+			return inboxHasSlug(inboxJSON, slug)
+		},
+	}
+}
+
+func resolveTestName(defined []string, name string) bool {
+	if prefix, ok := strings.CutSuffix(name, "*"); ok {
+		i := sort.SearchStrings(defined, prefix)
+		return i < len(defined) && strings.HasPrefix(defined[i], prefix)
+	}
+	if strings.HasSuffix(name, "_") {
+		i := sort.SearchStrings(defined, name)
+		return i < len(defined) && strings.HasPrefix(defined[i], name)
+	}
+	i := sort.SearchStrings(defined, name)
+	return i < len(defined) && defined[i] == name
+}
+
+func collectInboxFileNames(dir string) []string {
+	var names []string
+	_ = filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".json") {
+			return nil
+		}
+		names = append(names, d.Name())
+		return nil
+	})
+	return names
+}
+
+func inboxHasSlug(names []string, slug string) bool {
+	exact := slug + ".json"
+	suffixed := "-" + exact
+	for _, name := range names {
+		if name == exact {
+			return true
+		}
+		if prefix, ok := strings.CutSuffix(name, suffixed); ok && inboxTimestampRE.MatchString(prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func printIssueCheck(results map[string][]string, legacy []string, stdout, stderr io.Writer) int {
