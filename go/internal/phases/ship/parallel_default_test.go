@@ -16,6 +16,8 @@ const (
 	seamStdoutPipe    = "swaps the stdoutPipe package variable"
 	seamInboxItem     = "swaps the readInboxItem and marshalInboxItem package variables"
 	seamBackstopClock = "swaps the importerBackstopTimeout package variable through swapImporterBackstopTimeout"
+
+	seamBackstopGoTest = "swaps the importerBackstopTimeout and goTestJSONFn package variables through runBackstopWith"
 )
 
 var serialTests = map[string]string{
@@ -32,6 +34,8 @@ var serialTests = map[string]string{
 	"ship.TestManualShipSuccess_LeavesUntrackedGoBinEvolvePresent":                   seamExecutable,
 	"ship.TestRepoContractGate_DiscoveryFailureIsInfra":                              seamRepoContract,
 	"ship.TestRepoContractGate_ADeadlineKillOnTheImporterBackstopIsACapacityFailure": seamBackstopClock,
+	"ship.TestImporterBackstop_RealGoTestRun":                                        seamBackstopGoTest,
+	"ship.TestImporterBackstop_AParentDeadlineKeepsTheGateCode":                      seamBackstopGoTest,
 	"ship.TestRepoContractGate_EnforceGreenPasses":                                   seamRepoContract,
 	"ship.TestRepoContractGate_EnforceRedFailsWithDedicatedCode":                     seamRepoContract,
 	"ship.TestRepoContractGate_OffSkips":                                             seamRepoContract,

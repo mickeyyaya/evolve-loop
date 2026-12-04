@@ -76,11 +76,15 @@ func runImporterBackstop(ctx context.Context, out packLog, root, moduleDir, work
 
 func capacityOnDeadline(parent, bctx context.Context, err error, targets int) error {
 	se, ok := shiperr.AsShipError(err)
-	if !ok || se.Code != shiperr.CodeRepoContractInfra || parent.Err() != nil || !errors.Is(bctx.Err(), context.DeadlineExceeded) {
+	if !ok || !killableCode(se.Code) || parent.Err() != nil || !errors.Is(bctx.Err(), context.DeadlineExceeded) {
 		return err
 	}
 	return shiperr.NewShipError(shiperr.CodeRepoContractCapacity, shiperr.ShipClassTransient, shiperr.StageAtomicShip,
-		fmt.Sprintf("repo-contract importer backstop hit its %s deadline on %d target(s) with no test-level failure — CAPACITY fault of the lane, not a contract violation; the tree did not change, so no re-audit can help; ship retries the gate once", importerBackstopTimeout, targets))
+		fmt.Sprintf("repo-contract importer backstop hit its %s deadline on %d target(s) — the kill leaves no proof that a failure it reported is real, so this is a CAPACITY fault of the lane, not a contract violation; the tree did not change, so no re-audit can help; ship retries the gate once, and a retry that ends by itself and reproduces the red is the gate", importerBackstopTimeout, targets))
+}
+
+func killableCode(code shiperr.ShipErrorCode) bool {
+	return code == shiperr.CodeRepoContractInfra || code == shiperr.CodeRepoContractGate
 }
 
 func without(xs, drop []string) []string {

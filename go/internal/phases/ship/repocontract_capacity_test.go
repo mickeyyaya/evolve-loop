@@ -35,7 +35,7 @@ func TestRepoContractGate_ADeadlineKillOnTheImporterBackstopIsACapacityFailure(t
 	}
 }
 
-func TestCapacityOnDeadline_OnlyAnInfraKillAtTheDeadlineBecomesCapacity(t *testing.T) {
+func TestCapacityOnDeadline_OnlyARepoContractKillAtTheDeadlineBecomesCapacity(t *testing.T) {
 	t.Parallel()
 
 	expired, cancel := context.WithTimeout(context.Background(), time.Nanosecond)
@@ -43,6 +43,7 @@ func TestCapacityOnDeadline_OnlyAnInfraKillAtTheDeadlineBecomesCapacity(t *testi
 	<-expired.Done()
 	infra := shiperr.NewShipError(shiperr.CodeRepoContractInfra, shiperr.ShipClassPrecondition, shiperr.StageAtomicShip, "died")
 	gate := shiperr.NewShipError(shiperr.CodeRepoContractGate, shiperr.ShipClassPrecondition, shiperr.StageAtomicShip, "red")
+	other := shiperr.NewShipError(shiperr.CodeManifestGate, shiperr.ShipClassPrecondition, shiperr.StageAtomicShip, "manifest")
 	cancelled, stop := context.WithCancel(context.Background())
 	stop()
 
@@ -54,7 +55,10 @@ func TestCapacityOnDeadline_OnlyAnInfraKillAtTheDeadlineBecomesCapacity(t *testi
 		want   shiperr.ShipErrorCode
 	}{
 		{"infra at the deadline", context.Background(), expired, infra, shiperr.CodeRepoContractCapacity},
-		{"real red at the deadline", context.Background(), expired, gate, shiperr.CodeRepoContractGate},
+		{"real red at the deadline", context.Background(), expired, gate, shiperr.CodeRepoContractCapacity},
+		{"real red after the caller gave up", cancelled, expired, gate, shiperr.CodeRepoContractGate},
+		{"real red with time left", context.Background(), context.Background(), gate, shiperr.CodeRepoContractGate},
+		{"another ship code at the deadline", context.Background(), expired, other, shiperr.CodeManifestGate},
 		{"infra with time left", context.Background(), context.Background(), infra, shiperr.CodeRepoContractInfra},
 		{"infra after the caller gave up", cancelled, expired, infra, shiperr.CodeRepoContractInfra},
 		{"a plain error", context.Background(), expired, errors.New("boom"), ""},
