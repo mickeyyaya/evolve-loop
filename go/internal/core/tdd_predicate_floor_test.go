@@ -497,3 +497,73 @@ func TestTddTestAuditFailures_NoWorktreeAuditsNothing(t *testing.T) {
 		t.Fatalf("TddTestAuditFailures = %q, want none without a worktree", got)
 	}
 }
+
+const tddCleanPredicate = "package cycle9\n\nimport \"testing\"\n\nfunc TestC9_001_CountsOneLetter(t *testing.T) {\n\tif got := len(\"a\"); got != 1 {\n\t\tt.Fatalf(\"len = %d\", got)\n\t}\n}\n"
+
+func reviewTddFloorWithRepo(t *testing.T, predicate, base string) (ReviewResult, string, string) {
+	t.Helper()
+	repo, head := auditRepo(t, map[string]string{"go/acs/cycle9/predicates_test.go": predicate})
+	if base == "" {
+		base = head
+	}
+	var floorStderr bytes.Buffer
+	in := ReviewInput{Phase: string(PhaseTDD), Cycle: 9, Worktree: repo.Dir, WorktreeBaseSHA: base, Stderr: &floorStderr}
+	var res ReviewResult
+	procStderr := captureStderr(t, func() {
+		res = NewOrchestrator(nil, nil, nil).performEffectsAndReview(context.Background(), in)
+	})
+	return res, procStderr, floorStderr.String()
+}
+
+func TestTddTestAuditFailures_ScopeNarrowingThroughTheRealTddFloor(t *testing.T) {
+	unknownBase := strings.Repeat("0", 40)
+
+	readableWeak, procReadWeak, floorReadWeak := reviewTddFloorWithRepo(t, tddSkipHidesErrorPredicate, "")
+	if readableWeak.Approve || len(readableWeak.Failures) != 1 {
+		t.Fatalf("readable weak Review = %+v, want one test-audit finding in acs/cycle9", readableWeak)
+	}
+	for _, s := range []string{procReadWeak, floorReadWeak} {
+		if strings.Contains(s, "narrowed") || strings.Contains(s, "git diff") {
+			t.Errorf("readable weak stderr = %q, want no narrowing trace", s)
+		}
+	}
+
+	_, procReadClean, floorReadClean := reviewTddFloorWithRepo(t, tddCleanPredicate, "")
+	for _, s := range []string{procReadClean, floorReadClean} {
+		if strings.Contains(s, "narrowed") || strings.Contains(s, "git diff") {
+			t.Errorf("readable clean stderr = %q, want no narrowing trace", s)
+		}
+	}
+
+	unreadableWeak, procUnreadWeak, _ := reviewTddFloorWithRepo(t, tddSkipHidesErrorPredicate, unknownBase)
+	if unreadableWeak.Approve || !unreadableWeak.Retry {
+		t.Fatalf("unreadable weak Review = %+v, want reject and retry", unreadableWeak)
+	}
+	if !slices.Equal(unreadableWeak.Failures, readableWeak.Failures) {
+		t.Errorf("unreadable Failures = %q, want %q", unreadableWeak.Failures, readableWeak.Failures)
+	}
+	for _, want := range []string{"[tdd-floor] WARN test-audit scope narrowed", "acs/cycle9", "git diff"} {
+		if !strings.Contains(procUnreadWeak, want) {
+			t.Errorf("unreadable weak stderr = %q, want %q", procUnreadWeak, want)
+		}
+	}
+
+	unreadableClean, procUnreadClean, _ := reviewTddFloorWithRepo(t, tddCleanPredicate, unknownBase)
+	if !unreadableClean.Approve {
+		t.Fatalf("unreadable clean Review = %+v, want approve", unreadableClean)
+	}
+	for _, want := range []string{"[tdd-floor] WARN test-audit scope narrowed", "acs/cycle9", "git diff"} {
+		if !strings.Contains(procUnreadClean, want) {
+			t.Errorf("unreadable clean stderr = %q, want %q", procUnreadClean, want)
+		}
+	}
+
+	repo, _ := auditRepo(t, nil)
+	var zeroCycle []string
+	procZero := captureStderr(t, func() {
+		zeroCycle = TddTestAuditFailures(context.Background(), repo.Dir, unknownBase, 0)
+	})
+	if len(zeroCycle) != 0 || !strings.Contains(procZero, "[tdd-floor] WARN test-audit scope narrowed") || !strings.Contains(procZero, "none") {
+		t.Errorf("cycle 0 unreadable = (%q, %q), want no failures and narrowed-to-none trace", zeroCycle, procZero)
+	}
+}

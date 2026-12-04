@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/codequality"
@@ -35,7 +36,14 @@ func TddTestAuditFailures(ctx context.Context, worktree, base string, cycle int)
 	if cycle > 0 {
 		predicateDir = []string{fmt.Sprintf("acs/cycle%d", cycle)}
 	}
-	paths, _ := worktreePathsSince(ctx, worktree, base, "--no-renames")
+	paths, err := worktreePathsSince(ctx, worktree, base, "--no-renames")
+	if err != nil {
+		scope := "none"
+		if len(predicateDir) > 0 {
+			scope = strings.Join(predicateDir, ", ")
+		}
+		fmt.Fprintf(os.Stderr, "[tdd-floor] WARN test-audit scope narrowed to %s (%s)\n", scope, strings.ReplaceAll(err.Error(), "\n", "; "))
+	}
 	return auditChangedPaths(ctx, worktree, paths, predicateDir)
 }
 

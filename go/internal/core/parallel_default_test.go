@@ -68,6 +68,7 @@ var serialRequiredTests = map[string]string{
 	"core.TestCoverChangedFailures_ANewFunctionAtZeroIsRefusedAndAnOldOneThatOnlyTheTierCoversIsNamedNotMeasured": swapsCoverChangedProfiler,
 	"core.TestCoverChangedFailures_AnOldFunctionAtZeroOutsideTheTieredPackageIsStillRefused":                      swapsCoverChangedProfiler,
 	"core.TestCoverChangedFailures_ARefusedFunctionWithAnUnreadableBaseIsRefusedAndTheReadErrorIsNamedOnce":       swapsCoverChangedProfiler,
+	"core.TestTddTestAuditFailures_ScopeNarrowingThroughTheRealTddFloor":                                          swapsStderr,
 	"core.TestCoverChangedFailures_AtShadowTheRefusalOnlyWarnsAndTheNotMeasuredLineStays":                         swapsStderr,
 	"core.TestCoverChangedFailures_EachPackageIsJudgedUnderItsOwnTagSet":                                          swapsCoverChangedProfiler,
 	"core.TestCoverChangedFailures_OnlyAnOldFunctionAtZeroLeavesTheHandoffAlone":                                  swapsCoverChangedProfiler,
