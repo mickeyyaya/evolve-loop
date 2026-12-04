@@ -135,7 +135,7 @@
     "stage": "enforce"
   },
   "fleet": {
-    "count": 5,
+    "count": 10,
     "plan_source": "triage",
     "min_lanes": 5,
     "orchestrator": {
@@ -145,7 +145,7 @@
         "cmd/evolve"
       ],
       "window": {
-        "start": 5,
+        "start": 10,
         "min": 4,
         "adaptive": {
           "stage": "shadow"
