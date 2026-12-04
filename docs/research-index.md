@@ -1177,6 +1177,12 @@ approaches / decision / results / retro) — lives at
 |---|---|
 | [research/pipeline-monitor-agent-2026-12.md](research/pipeline-monitor-agent-2026-12.md) | The facts of the research report "Pipeline monitor agent design" and its five notes, for the operator rule of 2026-12-03 that each wave gets a monitor agent. It covers AI SRE agents, critical paths and queues, merge queues that verify outside the lock, and the failure modes of LLM monitors. It also covers the path from a finding to a measured change, and the proposed design with its evaluation. The verbatim report is under [research/sources/2026-12-03-pipeline-monitor-agent/](research/sources/2026-12-03-pipeline-monitor-agent/report.md). |
 
+## 2026-12-04 — Claude prompt guide fragment note
+
+| Document | What it records |
+|---|---|
+| [research/practice-claude-prompting-guide-32803a86-202611221218.md](research/practice-claude-prompting-guide-32803a86-202611221218.md) | Note on Claude prompt guide snapshot `2026-11-21T08:24:37Z` (a cut sentence about manual chain-of-thought) for item `32803a86`, read as untrusted data. All personas and the claude model notes stay unchanged. |
+
 ## 2026-12-04 — Ship window: verify outside the window, and hold it only to land
 
 | Document | What it records |
