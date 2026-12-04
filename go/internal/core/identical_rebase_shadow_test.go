@@ -59,6 +59,7 @@ func timedGates(ms map[string]int) map[string]ciparity.GateOutcome {
 	for gate, v := range ms {
 		o := out[gate]
 		o.Elapsed = time.Duration(v) * time.Millisecond
+		o.CPU = 2 * o.Elapsed
 		out[gate] = o
 	}
 	return out
@@ -85,6 +86,7 @@ func TestIdentityCarry_ShadowRunsTheGatesAndRecordsTheDecision(t *testing.T) {
 		"change_paths": "2", "main_paths": "1", "outcome": "green", "resolution": "none", "red_keys": "",
 		"gates":      "compile=pass,test=pass,acs=pass,apicover=pass",
 		"ms_compile": "1000", "ms_test": "2000", "ms_acs": "300", "ms_apicover": "40", "recheck_ms": "3340",
+		"cpu_compile": "2000", "cpu_test": "4000", "cpu_acs": "600", "cpu_apicover": "80", "recheck_cpu_ms": "6680",
 	}
 	for k, v := range want {
 		if f[k] != v {
@@ -95,7 +97,7 @@ func TestIdentityCarry_ShadowRunsTheGatesAndRecordsTheDecision(t *testing.T) {
 		t.Fatalf("signals = %+v, want one %s", run.events, CodeIdenticalRebaseShadow)
 	}
 	sig := run.events[0].Fields
-	if _, cut := sig["truncated"]; cut || len(sig) != 11 {
+	if _, cut := sig["truncated"]; cut || len(sig) != signalcenter.MaxFields || sig["recheck_cpu_ms"] != "6680" {
 		t.Errorf("signal fields = %v: the center keeps %d fields, so the signal names the triage subset and the chain record the rest", sig, signalcenter.MaxFields)
 	}
 	for k, v := range sig {

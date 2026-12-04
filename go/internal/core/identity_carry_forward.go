@@ -22,7 +22,7 @@ const (
 )
 
 func init() {
-	signalcenter.RegisterCode(signalcenter.ModuleOrchestrator, CodeIdenticalRebaseShadow, "the identity carry of a byte-identical rebase proved the composed tree by tree id (10x T2a) and decided whether a skip of the composed re-check would be safe. The composed re-check still ran. fields.stage is shadow or enforce; would_skip, tree_proof, scan_scope, gap_path, audited_base, audited_tree, git_head, composed_tree, expected_tree, change_paths, main_paths, outcome (green or red), gates, ms_compile, ms_test, ms_acs, ms_apicover, recheck_ms, red_keys and resolution (none, or unresolved for a red until the resolver of slice 2)")
+	signalcenter.RegisterCode(signalcenter.ModuleOrchestrator, CodeIdenticalRebaseShadow, "the identity carry of a byte-identical rebase proved the composed tree by tree id (10x T2a) and decided whether a skip of the composed re-check would be safe. The composed re-check still ran. fields.stage is shadow or enforce; would_skip, tree_proof, scan_scope, gap_path, audited_base, audited_tree, git_head, composed_tree, expected_tree, change_paths, main_paths, outcome (green or red), gates, ms_compile, ms_test, ms_acs, ms_apicover, recheck_ms, cpu_compile, cpu_test, cpu_acs, cpu_apicover (the CPU milliseconds of each gate), recheck_cpu_ms, red_keys and resolution (none, or unresolved for a red until the resolver of slice 2)")
 }
 
 func (o *Orchestrator) emitIdenticalRebaseShadow(cycle int, runID string, fields map[string]string) {
@@ -34,7 +34,7 @@ func (o *Orchestrator) emitIdenticalRebaseShadow(cycle int, runID string, fields
 		Fields: map[string]string{
 			"stage": fields["stage"], "would_skip": fields["would_skip"], "tree_proof": fields["tree_proof"], "scan_scope": fields["scan_scope"],
 			"gap_path": fields["gap_path"], "change_paths": fields["change_paths"], "outcome": fields["outcome"], "resolution": fields["resolution"],
-			"gates": fields["gates"], "recheck_ms": fields["recheck_ms"], "red_keys": fields["red_keys"],
+			"gates": fields["gates"], "recheck_ms": fields["recheck_ms"], "red_keys": fields["red_keys"], "recheck_cpu_ms": fields["recheck_cpu_ms"],
 		},
 	})
 	o.recordStage(cycle, treeidentity.StageKey, fields)

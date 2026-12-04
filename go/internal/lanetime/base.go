@@ -51,6 +51,7 @@ type ShipWindow struct {
 	OpenHolds      int                     `json:"open_holds"`
 	AbandonedHolds int                     `json:"abandoned_holds"`
 	ByHolder       map[string]HolderWindow `json:"by_holder"`
+	HoldSplit      HoldSplit               `json:"hold_split"`
 }
 
 type Base struct {
@@ -82,13 +83,15 @@ type windowCycle struct {
 	open      int
 	abandoned int
 	orphans   int
+	splits    []holdSample
 }
 
 type windowCollector struct {
+	splits   []holdSample
 	spans    spanBuilder
 	grants   []windowLine
 	releases []windowLine
-	pending  map[windowKey][]time.Time
+	pending  map[windowKey][]*openHold
 	scopeEnd map[windowKey]time.Time
 	orphans  int
 }
@@ -96,7 +99,7 @@ type windowCollector struct {
 func newWindowCollector() *windowCollector {
 	return &windowCollector{
 		spans:    spanBuilder{open: map[string]time.Time{}},
-		pending:  map[windowKey][]time.Time{},
+		pending:  map[windowKey][]*openHold{},
 		scopeEnd: map[windowKey]time.Time{},
 	}
 }
@@ -105,6 +108,10 @@ func (c *windowCollector) add(l signalLine) {
 	c.spans.add(l)
 	c.noteScopeEnd(l)
 	switch l.Code {
+	case CodeIdenticalRebaseShadow:
+		c.noteOpenHold(l.PID, func(h *openHold) { h.noteDecision(l) })
+	case CodeShipLandStarted:
+		c.noteOpenHold(l.PID, func(h *openHold) { h.noteLand(l.TS) })
 	case CodeShipWindowAcquired:
 		c.grant(l)
 	case CodeShipWindowReleased:
@@ -127,7 +134,14 @@ func (c *windowCollector) grant(l signalLine) {
 	c.grants = append(c.grants, windowLineOf(l.Fields.Holder, l.Fields.Outcome, l.Fields.WaitMS))
 	if l.Fields.Outcome == outcomeGranted {
 		key := windowKey{l.PID, l.Fields.Holder}
-		c.pending[key] = append(c.pending[key], l.TS)
+		c.pending[key] = append(c.pending[key], &openHold{grant: l.TS})
+	}
+}
+
+func (c *windowCollector) noteOpenHold(pid int, note func(*openHold)) {
+	open := c.pending[windowKey{pid, holderRecovery}]
+	if len(open) > 0 {
+		note(open[len(open)-1])
 	}
 }
 
@@ -138,17 +152,20 @@ func (c *windowCollector) release(l signalLine) {
 		c.orphans++
 		return
 	}
+	if key.holder == holderRecovery {
+		c.splits = append(c.splits, c.pending[key][0].split(l.Fields.HoldMS))
+	}
 	c.pending[key] = c.pending[key][1:]
 }
 
 func (c *windowCollector) cycle(id int) windowCycle {
-	w := windowCycle{id: id, grants: c.grants, releases: c.releases, orphans: c.orphans}
+	w := windowCycle{id: id, grants: c.grants, releases: c.releases, orphans: c.orphans, splits: c.splits}
 	for _, s := range c.spans.spans {
 		w.shipPass = w.shipPass || (s.Phase == "ship" && s.Verdict == "PASS")
 	}
 	for key, grantedAt := range c.pending {
 		for _, at := range grantedAt {
-			if c.scopeEnd[key].After(at) {
+			if c.scopeEnd[key].After(at.grant) {
 				w.open++
 			} else {
 				w.abandoned++
@@ -194,6 +211,7 @@ func BaseOf(evolveDir string, floor, ceiling int) (Base, error) {
 func shipWindowOf(cycles []windowCycle) ShipWindow {
 	w := ShipWindow{Checks: []BaseCheck{}, ByHolder: map[string]HolderWindow{}}
 	var grants, releases []windowLine
+	var splits []holdSample
 	covered, orphans := 0, 0
 	for _, c := range cycles {
 		if c.shipPass {
@@ -207,6 +225,7 @@ func shipWindowOf(cycles []windowCycle) ShipWindow {
 			w.FirstCycle = &first
 		}
 		grants, releases = append(grants, c.grants...), append(releases, c.releases...)
+		splits = append(splits, c.splits...)
 		w.OpenHolds += c.open
 		w.AbandonedHolds += c.abandoned
 		orphans += c.orphans
@@ -220,6 +239,7 @@ func shipWindowOf(cycles []windowCycle) ShipWindow {
 	w.WaitTotalS, w.WaitP50S, w.WaitP90S = waitStats(grants)
 	w.HoldTotalS, w.HoldP90S = holdStats(releases)
 	w.ByHolder = byHolder(grants, releases)
+	w.HoldSplit = holdSplitOf(splits)
 	w.Coverage = coverageOf(covered, w.Markers)
 	if w.N+len(releases) > 0 {
 		w.Checks = []BaseCheck{{"open_holds_zero", w.OpenHolds == 0}, {"release_has_grant", orphans == 0}}

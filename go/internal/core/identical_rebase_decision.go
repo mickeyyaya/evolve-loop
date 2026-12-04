@@ -70,13 +70,16 @@ func (c identicalRebaseCase) fields(outcomes map[string]ciparity.GateOutcome, st
 			fields["resolution"] = treeidentity.ResolutionUnresolved
 		}
 	}
-	var total int64
+	var total, cpuTotal int64
 	for _, gate := range ciparity.RequiredComposedGates {
-		ms := outcomes[gate].Elapsed.Milliseconds()
+		ms, cpu := outcomes[gate].Elapsed.Milliseconds(), outcomes[gate].CPU.Milliseconds()
 		fields["ms_"+gate] = strconv.FormatInt(ms, 10)
+		fields["cpu_"+gate] = strconv.FormatInt(cpu, 10)
 		total += ms
+		cpuTotal += cpu
 	}
 	fields["recheck_ms"] = strconv.FormatInt(total, 10)
+	fields["recheck_cpu_ms"] = strconv.FormatInt(cpuTotal, 10)
 	return fields
 }
 

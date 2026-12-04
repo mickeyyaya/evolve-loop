@@ -171,17 +171,25 @@ func (r composedGateRun) gate(ctx context.Context, spec composedGateSpec) cipari
 	started := time.Now()
 	err := cmd.Run()
 	elapsed := time.Since(started)
+	cpu := processCPU(cmd.ProcessState)
 	if gateLog != nil {
 		gateLog.close()
 	}
 	r.tailCuts[spec.name] = tail.dropped > 0
 	if err == nil {
-		return ciparity.GateOutcome{Status: "pass", Elapsed: elapsed, LogPath: logPath}
+		return ciparity.GateOutcome{Status: "pass", Elapsed: elapsed, CPU: cpu, LogPath: logPath}
 	}
 	fmt.Fprintf(r.log, "[orchestrator] composed-tree gate %s (make %s) failed in %s: %v; its output tail rides in the %s event\n", spec.name, spec.target, r.worktree, err, core.CodeComposedGateDeclined)
 	reds := baseattr.ParseGoTest(gateLog.output(tail))
 	reds.Flags = composedGateFlags[spec.name]
-	return ciparity.GateOutcome{Status: "fail", Tail: tail.lastLines(20), Reds: reds, Elapsed: elapsed, LogPath: logPath}
+	return ciparity.GateOutcome{Status: "fail", Tail: tail.lastLines(20), Reds: reds, Elapsed: elapsed, CPU: cpu, LogPath: logPath}
+}
+
+func processCPU(state *os.ProcessState) time.Duration {
+	if state == nil {
+		return 0
+	}
+	return state.UserTime() + state.SystemTime()
 }
 
 type tailWriter struct {

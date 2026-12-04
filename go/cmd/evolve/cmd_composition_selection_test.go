@@ -372,6 +372,7 @@ func verdictsOf(results map[string]ciparity.GateOutcome) map[string]ciparity.Gat
 	out := make(map[string]ciparity.GateOutcome, len(results))
 	for gate, outcome := range results {
 		outcome.Elapsed = 0
+		outcome.CPU = 0
 		out[gate] = outcome
 	}
 	return out

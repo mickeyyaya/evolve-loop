@@ -214,6 +214,7 @@ func writeWaveLatencyText(w io.Writer, r waveLatencyReport) {
 	writeLatencyPhases(w, r.Phases)
 	writeLatencyFamilies(w, r.Families)
 	writeLatencyShipWindow(w, r.Base.ShipWindow)
+	writeLatencyHoldSplit(w, r.Base.ShipWindow.HoldSplit)
 	for _, warning := range r.Warnings {
 		fmt.Fprintf(w, "warning: %s\n", warning)
 	}
@@ -257,6 +258,16 @@ func writeLatencyShipWindow(w io.Writer, s lanetime.ShipWindow) {
 	}
 	fmt.Fprintf(w, "ship-window: n %d, coverage %s of %d marker(s), citable %s, wait p50 %s p90 %s, hold p90 %s, unleased %d, open %d, abandoned %d\n",
 		s.N, coverage, s.Markers, citable, secondsText(s.WaitP50S), secondsText(s.WaitP90S), secondsText(s.HoldP90S), s.Unleased, s.OpenHolds, s.AbandonedHolds)
+}
+
+func writeLatencyHoldSplit(w io.Writer, s lanetime.HoldSplit) {
+	if s.Holds == 0 {
+		fmt.Fprintln(w, "hold-split: no recovery hold in the range")
+		return
+	}
+	span := func(seconds float64) time.Duration { return roundSecond(time.Duration(seconds * float64(time.Second))) }
+	fmt.Fprintf(w, "hold-split: holds %d, known %d, unknown %d, hold %s = rebase %s + gates %s + ship try %s + land %s\n",
+		s.Holds, s.Known, s.Unknown, span(s.HoldS), span(s.RebaseS), span(s.GatesS), span(s.ShipTryS), span(s.LandS))
 }
 
 func secondsText(v *float64) string {

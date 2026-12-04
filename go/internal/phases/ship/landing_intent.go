@@ -29,6 +29,7 @@ const (
 )
 
 func (s *worktreeShip) land(pending string) error {
+	s.stampLandStart()
 	commit, err := s.landingCommit(pending)
 	if err != nil {
 		return err

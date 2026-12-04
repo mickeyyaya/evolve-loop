@@ -22,6 +22,7 @@ var t0Codes = map[string]struct {
 }{
 	"CodeShipWindowAcquired": {"SHIP_WINDOW_ACQUIRED", signalcenter.ModuleShip},
 	"CodeShipWindowReleased": {"SHIP_WINDOW_RELEASED", signalcenter.ModuleShip},
+	"CodeShipLandStarted":    {"SHIP_LAND_STARTED", signalcenter.ModuleShip},
 }
 
 var baseOfCallers = map[string]bool{"cmd/evolve/cmd_wave_latency.go": true, "cmd/evolve/cmd_stage.go": true}

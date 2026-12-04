@@ -23,6 +23,7 @@ type GateOutcome struct {
 	Tail    string
 	Reds    baseattr.Reds
 	Elapsed time.Duration
+	CPU     time.Duration
 	LogPath string
 }
 

@@ -109,6 +109,31 @@ The end of the scope of the `ship` holder is a `phase.outcome` or `phase.aborted
 
 A value with no data is `null`, never 0.
 
+### The split of each recovery hold (plan W0)
+
+> Plan: ship-window-verify-outside, slice W0 (the plan document is not yet in the repository). The split only records. No decision reads it.
+
+`ship_window.hold_split` divides each recovery hold into four parts.
+
+The pairing has one home: the window collector in `base.go`. It pairs each `SHIP_WINDOW_ACQUIRED` grant with the next `SHIP_WINDOW_RELEASED` of the same process and the same holder, in first-in first-out order. The split uses that pairing and has no rule of its own. A release with no grant of its process is an orphan: it fails the check `release_has_grant` and gives no split. Only the holder `recovery` gives a split.
+
+The hold takes two lines of the same process: the first `ORCHESTRATOR_IDENTICAL_REBASE_SHADOW` decision and the first `SHIP_LAND_STARTED` stamp. A line from another process belongs to no hold. When a process holds a second grant before the first release, a line goes to the newest open hold.
+
+| Part | Rule |
+|---|---|
+| `gates_s` | `recheck_ms` of the decision, but not more than the time from the grant to the decision. |
+| `rebase_s` | The time from the grant to the decision, minus `gates_s`. |
+| `ship_try_s` | The time from the decision to the land stamp. With no stamp, it runs to the release. |
+| `land_s` | The time from the land stamp to the end of the hold. With no stamp, it is 0. |
+
+The end of the hold is the grant time plus `hold_ms`. So the four parts add up to `hold_s` with no gap. A hold has an unknown split in these cases: no decision, an unreadable `hold_ms`, a missing or unreadable `recheck_ms`, or a line outside the hold. It counts in `holds` and `unknown`. It adds no seconds to any part, and no part is guessed. `hold_s` is the sum of the known holds only.
+
+The text report shows one `hold-split:` line. Pinned by `TestHoldSplit_TheRebaseGatesShipTryAndLandPartsAddUpToTheHold`, `TestHoldSplit_AHoldWithNoDecisionReportsItsSplitAsUnknown` and `TestHoldSplit_ARecordThatDoesNotFitTheHoldIsUnknownAndOtherHoldsAreIgnored`.
+
+The same test file pins the other rules. They are the release of another process, the lines of another process and the clamp of `gates_s`. They are also the first decision, the first stamp, a bad `recheck_ms` and a second grant before a release. The test `TestHoldSplit_AReleaseFromAnotherProcessClosesNoHoldAndTheReportAgreesWithItsOrphanCheck` pins the pairing.
+
+A wave from before this slice has no land stamp. Its known holds then show a ship try that runs up to the release and includes the land step.
+
 ## The wave check
 
 `Check(WaveInput, Bounds) Verdict` judges one wave for `evolve wave latency --check`. The status is `ok`, `breach` or `left_out`.
