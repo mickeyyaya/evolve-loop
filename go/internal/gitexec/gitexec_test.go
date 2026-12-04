@@ -1,11 +1,18 @@
 package gitexec_test
 
 import (
+	"bytes"
 	"context"
+	"io"
+	"os"
+	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 	"github.com/mickeyyaya/evolve-loop/go/test/fixtures"
 )
 
@@ -151,5 +158,68 @@ func TestDefault_InjectsRunnerAndDir(t *testing.T) {
 	}
 	if g.Exec == nil {
 		t.Error("Default must inject a non-nil runner")
+	}
+}
+
+func TestGit_DirtyPaths_OverridesAmbientOptionalLocks(t *testing.T) {
+	t.Setenv("GIT_OPTIONAL_LOCKS", "1")
+	t.Setenv("GITEXEC_KEEP_ENV", "yes")
+	var gotEnv []string
+	run := func(_ context.Context, _, _ string, _, env []string, _ io.Reader, _, _ io.Writer) (int, error) {
+		gotEnv = slices.Clone(env)
+		return 0, nil
+	}
+	if _, err := (gitexec.Git{Dir: t.TempDir(), Exec: run}).DirtyPaths(context.Background()); err != nil {
+		t.Fatalf("DirtyPaths: %v", err)
+	}
+	if !slices.Contains(gotEnv, "GIT_OPTIONAL_LOCKS=0") {
+		t.Errorf("env lacks GIT_OPTIONAL_LOCKS=0")
+	}
+	if slices.Contains(gotEnv, "GIT_OPTIONAL_LOCKS=1") {
+		t.Errorf("stale GIT_OPTIONAL_LOCKS=1 leaked into env")
+	}
+	if !slices.Contains(gotEnv, "GITEXEC_KEEP_ENV=yes") {
+		t.Errorf("caller env dropped")
+	}
+}
+
+func TestGit_ReadOnly_And_Isolated_DirtyPaths(t *testing.T) {
+	r := gittest.Fixture(t)
+	file := filepath.Join(r.Dir, "tracked.txt")
+	if err := os.WriteFile(file, []byte("tracked\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r.Git("add", "tracked.txt")
+	past := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	if err := os.Chtimes(file, past, past); err != nil {
+		t.Fatal(err)
+	}
+	indexPath := filepath.Join(r.Dir, ".git", "index")
+	before, err := os.ReadFile(indexPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("GIT_OPTIONAL_LOCKS", "1")
+	got, err := gitexec.ReadOnly(r.Dir).DirtyPaths(context.Background())
+	if err != nil || !slices.Equal(got, []string{"tracked.txt"}) {
+		t.Fatalf("ReadOnly.DirtyPaths = %v, %v; want [tracked.txt]", got, err)
+	}
+
+	decoy := gittest.Fixture(t)
+	t.Setenv("GIT_DIR", filepath.Join(decoy.Dir, ".git"))
+	t.Setenv("GIT_WORK_TREE", decoy.Dir)
+	t.Setenv("GIT_INDEX_FILE", filepath.Join(t.TempDir(), "decoy-index"))
+
+	isolatedGot, err := gitexec.Isolated(r.Dir).DirtyPaths(context.Background())
+	if err != nil || !slices.Equal(isolatedGot, []string{"tracked.txt"}) {
+		t.Fatalf("Isolated.DirtyPaths = %v, %v; want [tracked.txt]", isolatedGot, err)
+	}
+	after, err := os.ReadFile(indexPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, after) {
+		t.Error("DirtyPaths rewrote the index under ReadOnly/Isolated")
 	}
 }

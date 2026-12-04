@@ -196,7 +196,7 @@ func (c devCleaner) judge(dir string) (devJudgement, devOutcome) {
 	if !c.worktrees[resolvedPath(dir)] {
 		return devJudgement{}, devKeep("refused: %s is not a worktree of the hub store", dir)
 	}
-	tree := devReadGit(dir)
+	tree := gitexec.ReadOnly(dir)
 	adminDir, err := tree.Output(c.ctx, "rev-parse", "--absolute-git-dir")
 	if err != nil {
 		return devJudgement{}, devFail(err)
@@ -335,7 +335,7 @@ func (c devCleaner) mergedPR(dir string, j devJudgement) (bool, string) {
 
 func (c devCleaner) remove(dir string, j devJudgement) devOutcome {
 	if j.state.head != "" {
-		now, err := readDevTreeState(c.ctx, devReadGit(dir), j.head)
+		now, err := readDevTreeState(c.ctx, gitexec.ReadOnly(dir), j.head)
 		if err != nil {
 			return devFail(err)
 		}

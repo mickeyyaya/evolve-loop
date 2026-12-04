@@ -15,13 +15,17 @@ import (
 var AmbientGitVars = []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"}
 
 func Isolated(dir string) Git {
-	return Git{Dir: dir, Exec: isolate(sysexec.DefaultRunner)}
+	return Git{Dir: dir, Exec: isolate(sysexec.DefaultRunner), isolated: true}
+}
+
+func isolatedEnviron() []string {
+	return withoutAmbientGit(os.Environ())
 }
 
 func isolate(run sysexec.RunFunc, extra ...string) sysexec.RunFunc {
 	return func(ctx context.Context, name, dir string, args, env []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 		if env == nil {
-			env = withoutAmbientGit(os.Environ())
+			env = isolatedEnviron()
 		}
 		return run(ctx, name, dir, args, slices.Concat(env, extra), stdin, stdout, stderr)
 	}

@@ -5,6 +5,7 @@ package gitexec
 import (
 	"context"
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 
@@ -20,8 +21,9 @@ const (
 )
 
 type Git struct {
-	Dir  string
-	Exec sysexec.RunFunc
+	Dir      string
+	Exec     sysexec.RunFunc
+	isolated bool
 }
 
 func Default(dir string) Git {
@@ -46,7 +48,12 @@ func (g Git) HEAD(ctx context.Context) (string, error) {
 }
 
 func (g Git) DirtyPaths(ctx context.Context) ([]string, error) {
-	out, stderr, code, err := g.Capture(ctx, "status", "--porcelain", "-uall")
+	baseEnv := os.Environ
+	if g.isolated {
+		baseEnv = isolatedEnviron
+	}
+	ro := Git{Dir: g.Dir, Exec: withOptionalLocksOff(g.Exec, baseEnv)}
+	out, stderr, code, err := ro.Capture(ctx, "status", "--porcelain", "-uall")
 	if err != nil {
 		return nil, fmt.Errorf("gitexec: git status: %w", err)
 	}
