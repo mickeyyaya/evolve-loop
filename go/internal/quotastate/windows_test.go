@@ -284,3 +284,23 @@ func TestWindowSpec_ValidateNamesTheBrokenFieldAndReadWindowsReadsNothingWithIt(
 		t.Errorf("the claude spec does not validate: %v", err)
 	}
 }
+
+func TestReadWindows_ClaudeHundredAndNinetyNinePercentReadAsHundredAndNinetyNineUsed(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 3, 0, 24, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		pct       string
+		wantUsed  float64
+		exhausted bool
+	}{
+		{"100", 100, true},
+		{"99", 99, false},
+	} {
+		pane := "  Current session\n  12% used\n  Resets 8:29pm (Asia/Taipei)\n\n" +
+			"  Current week (all models)\n  " + tc.pct + "% used\n  Resets Dec 6 at 8:59pm (Asia/Taipei)\n"
+		got := ReadWindows(claudeWindowSpec, pane, now)
+		if len(got) != 2 || got[1].Scope != "all models" || got[1].PercentUsed != tc.wantUsed || got[1].Exhausted != tc.exhausted {
+			t.Errorf("%s%% pane = %+v, want all models at %v%% used (exhausted=%v)", tc.pct, got, tc.wantUsed, tc.exhausted)
+		}
+	}
+}

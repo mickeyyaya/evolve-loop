@@ -188,6 +188,7 @@ func (s *EvidenceSource) query(ctx context.Context, cli, family string) (Observa
 	default:
 		r := s.Prober.read(cli, pane)
 		obs.Windows = r.windows
+		obs.RawPane = pane
 		if r.regexWall {
 			obs.RegexWallFamily = family
 		}

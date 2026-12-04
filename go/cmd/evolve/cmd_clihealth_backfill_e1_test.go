@@ -102,8 +102,8 @@ func TestReadUsage_ACLIThatDeclaresWindowsAndReadsNoneIsAnError(t *testing.T) {
 	t.Parallel()
 	r := readUsage(context.Background(), func(context.Context, string) (string, error) { return "nothing here", nil }, "claude")
 
-	if r.CLI != "claude" || r.Note != "" || r.State != clicontrol.UsageUnparsed || len(r.Windows) != 0 || !strings.HasPrefix(r.Error, "no usage window read") {
-		t.Errorf("readout = %+v; claude declares controls.usage.windows, so a screen with none is an error", r)
+	if r.CLI != "claude" || r.Note != "" || r.State != clicontrol.UsageUnparsed || len(r.Windows) != 0 || r.RawPane != "nothing here" || !strings.HasPrefix(r.Error, "no usage window read") {
+		t.Errorf("readout = %+v; claude declares controls.usage.windows, so a screen with none is an error and keeps RawPane", r)
 	}
 }
 

@@ -84,8 +84,8 @@ func TestNewUsageProber_ReadsEachCLIsWindowsThroughItsManifestAndBenchesTheRight
 			t.Errorf("%s %s: benched %v, want %v", tc.family, tc.fixture, benched, tc.benched)
 		}
 		recorded, err := usageprobe.LoadObservations(evolveDir)
-		if err != nil || len(recorded[tc.family].Windows) == 0 {
-			t.Errorf("%s %s: recorded %+v (err %v); the probe records every window it read", tc.family, tc.fixture, recorded, err)
+		if err != nil || len(recorded[tc.family].Windows) == 0 || recorded[tc.family].RawPane != pane {
+			t.Errorf("%s %s: recorded %+v (err %v); the probe records every window and raw pane", tc.family, tc.fixture, recorded, err)
 		}
 	}
 }

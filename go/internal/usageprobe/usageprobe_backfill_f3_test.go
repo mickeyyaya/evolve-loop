@@ -165,7 +165,7 @@ func TestProberRecord_ARecorderErrorIsLoggedAndNothingElseHappens(t *testing.T) 
 	t.Parallel()
 	log := &bytes.Buffer{}
 	boom := errors.New("disk full")
-	p := &Prober{Log: log, Record: func(string, []quotastate.UsageWindow) error { return boom }}
+	p := &Prober{Log: log, Record: func(string, []quotastate.UsageWindow, string) error { return boom }}
 	w := []quotastate.UsageWindow{{Scope: "s"}}
 
 	p.record("agy", reading{windows: w})
@@ -228,7 +228,7 @@ func TestProbeOne_ACancelAfterTheProbeAnswersBenchesAndRecordsNothing(t *testing
 		},
 		Classify: func(string, string) bool { touched++; return true },
 		Windows:  func(string, string) []quotastate.UsageWindow { touched++; return agyWindows(100) },
-		Record:   func(string, []quotastate.UsageWindow) error { touched++; return nil },
+		Record:   func(string, []quotastate.UsageWindow, string) error { touched++; return nil },
 		Store:    clihealth.NewStore(t.TempDir(), func() time.Time { return probeNow }),
 		Log:      log,
 	}

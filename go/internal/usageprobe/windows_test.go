@@ -3,6 +3,7 @@ package usageprobe
 import (
 	"bytes"
 	"context"
+	"errors"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -53,7 +54,7 @@ func newWindowHarness(t *testing.T, family string, windows []quotastate.UsageWin
 		Probe:    func(context.Context, string) (string, error) { return "the /usage screen", nil },
 		Classify: func(string, string) bool { h.classified.Add(1); return true },
 		Windows:  func(string, string) []quotastate.UsageWindow { return windows },
-		Record: func(cli string, w []quotastate.UsageWindow) error {
+		Record: func(cli string, w []quotastate.UsageWindow, _ string) error {
 			h.recorded[cli] = w
 			return nil
 		},
@@ -153,7 +154,7 @@ func TestProber_APaneWithNoWindowsFallsBackToTheRegexClassifier(t *testing.T) {
 
 func TestRecordObservation_KeepsTheLatestWindowsPerCLI(t *testing.T) {
 	dir := t.TempDir()
-	first := Observation{CLI: "claude", ObservedAt: probeNow, Windows: claudeWindows(7, 100)}
+	first := Observation{CLI: "claude", ObservedAt: probeNow, Windows: claudeWindows(7, 0)}
 	agy := Observation{CLI: "agy", ObservedAt: probeNow, Windows: agyWindows(100)}
 	later := Observation{CLI: "claude", ObservedAt: probeNow.Add(time.Hour), Windows: claudeWindows(9, 0)}
 
@@ -175,5 +176,127 @@ func TestRecordObservation_KeepsTheLatestWindowsPerCLI(t *testing.T) {
 	}
 	if empty, err := LoadObservations(t.TempDir()); err != nil || len(empty) != 0 {
 		t.Errorf("no file = %v, %v; want none and no error", empty, err)
+	}
+}
+
+func TestPaneRecorder_StoresRawPaneAndRefusesUnresetDrop(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	rec := PaneRecorder(dir)
+	pane := "Current week (all models)\n  98% used\n"
+	if err := rec("claude", []quotastate.UsageWindow{{Scope: "all models", Kind: quotastate.KindWeek, PercentUsed: 98, ResetsText: "Dec 6"}}, pane); err != nil {
+		t.Fatalf("first PaneRecorder call: %v", err)
+	}
+	all, err := LoadObservations(dir)
+	if err != nil {
+		t.Fatalf("LoadObservations: %v", err)
+	}
+	var gotObs Observation = all["claude"]
+	if gotObs.RawPane != pane || len(gotObs.Windows) != 1 || gotObs.Windows[0].PercentUsed != 98 {
+		t.Fatalf("stored observation = %+v, want RawPane %q and 98%%", gotObs, pane)
+	}
+	dropErr := rec("claude", []quotastate.UsageWindow{{Scope: "all models", Kind: quotastate.KindWeek, PercentUsed: 1, ResetsText: "Dec 6"}}, "1% pane")
+	if !errors.Is(dropErr, ErrReadingDropped) {
+		t.Fatalf("PaneRecorder drop err = %v, want ErrReadingDropped", dropErr)
+	}
+	after, err := LoadObservations(dir)
+	if err != nil {
+		t.Fatalf("LoadObservations after drop: %v", err)
+	}
+	if after["claude"].RawPane != pane || after["claude"].Windows[0].PercentUsed != 98 {
+		t.Errorf("refused drop overwrote stored observation: %+v", after["claude"])
+	}
+}
+
+func TestRecordObservation_DropGuardEdges(t *testing.T) {
+	t.Parallel()
+	at := probeNow
+	nextAt := at.Add(7 * 24 * time.Hour)
+	win := func(scope, kind string, pct float64, resetText string, resetsAt *time.Time) quotastate.UsageWindow {
+		return quotastate.UsageWindow{Scope: scope, Kind: kind, PercentUsed: pct, ResetsText: resetText, ResetsAt: resetsAt, Family: "claude"}
+	}
+	cases := []struct {
+		name     string
+		prev     []quotastate.UsageWindow
+		next     []quotastate.UsageWindow
+		elapsed  time.Duration
+		wantDrop bool
+	}{
+		{
+			name:     "week drop beyond elapsed share refused",
+			prev:     []quotastate.UsageWindow{win("all models", quotastate.KindWeek, 98, "Dec 6", &at)},
+			next:     []quotastate.UsageWindow{win("all models", quotastate.KindWeek, 96, "Dec 6", &at)},
+			elapsed:  48 * time.Minute,
+			wantDrop: true,
+		},
+		{
+			name:     "week drop within elapsed share accepted",
+			prev:     []quotastate.UsageWindow{win("all models", quotastate.KindWeek, 98, "Dec 6", &at)},
+			next:     []quotastate.UsageWindow{win("all models", quotastate.KindWeek, 97.8, "Dec 6", &at)},
+			elapsed:  48 * time.Minute,
+			wantDrop: false,
+		},
+		{
+			name:     "week drop after reset timestamp accepted",
+			prev:     []quotastate.UsageWindow{win("all models", quotastate.KindWeek, 98, "Dec 6", &at)},
+			next:     []quotastate.UsageWindow{win("all models", quotastate.KindWeek, 1, "Dec 13", &nextAt)},
+			elapsed:  48 * time.Minute,
+			wantDrop: false,
+		},
+		{
+			name:     "session drop beyond 5h elapsed share refused",
+			prev:     []quotastate.UsageWindow{win("session", quotastate.KindSession, 50, "8pm", nil)},
+			next:     []quotastate.UsageWindow{win("session", quotastate.KindSession, 30, "8pm", nil)},
+			elapsed:  30 * time.Minute,
+			wantDrop: true,
+		},
+		{
+			name:     "5h drop within 5h elapsed share accepted",
+			prev:     []quotastate.UsageWindow{win("5h", quotastate.KindFiveHour, 50, "8pm", nil)},
+			next:     []quotastate.UsageWindow{win("5h", quotastate.KindFiveHour, 41, "8pm", nil)},
+			elapsed:  30 * time.Minute,
+			wantDrop: false,
+		},
+		{
+			name:     "negative elapsed clamps allowed drop to zero",
+			prev:     []quotastate.UsageWindow{win("all models", quotastate.KindWeek, 50, "Dec 6", &at)},
+			next:     []quotastate.UsageWindow{win("all models", quotastate.KindWeek, 49.9, "Dec 6", &at)},
+			elapsed:  -5 * time.Minute,
+			wantDrop: true,
+		},
+		{
+			name:     "mixed nil and non-nil reset treated as changed",
+			prev:     []quotastate.UsageWindow{win("all models", quotastate.KindWeek, 98, "Dec 6", &at)},
+			next:     []quotastate.UsageWindow{win("all models", quotastate.KindWeek, 1, "Dec 6", nil)},
+			elapsed:  time.Minute,
+			wantDrop: false,
+		},
+		{
+			name:     "unknown window kind skips drop guard",
+			prev:     []quotastate.UsageWindow{win("custom", "daily", 98, "tomorrow", nil)},
+			next:     []quotastate.UsageWindow{win("custom", "daily", 1, "tomorrow", nil)},
+			elapsed:  time.Minute,
+			wantDrop: false,
+		},
+		{
+			name:     "new scope has no predecessor to drop from",
+			prev:     []quotastate.UsageWindow{win("session", quotastate.KindSession, 98, "8pm", nil)},
+			next:     []quotastate.UsageWindow{win("all models", quotastate.KindWeek, 1, "Dec 6", nil)},
+			elapsed:  time.Minute,
+			wantDrop: false,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			if err := RecordObservation(dir, Observation{CLI: "claude", ObservedAt: probeNow, Windows: tc.prev}); err != nil {
+				t.Fatal(err)
+			}
+			err := RecordObservation(dir, Observation{CLI: "claude", ObservedAt: probeNow.Add(tc.elapsed), Windows: tc.next})
+			if got := errors.Is(err, ErrReadingDropped); got != tc.wantDrop || (!tc.wantDrop && err != nil) {
+				t.Errorf("errors.Is(ErrReadingDropped) = %v (err=%v), want %v", got, err, tc.wantDrop)
+			}
+		})
 	}
 }

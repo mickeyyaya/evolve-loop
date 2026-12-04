@@ -75,6 +75,7 @@ func readUsage(ctx context.Context, probe func(context.Context, string) (string,
 	case err != nil:
 		r.Error = err.Error()
 	default:
+		r.RawPane = pane
 		r.Windows = bridge.UsageWindows(family, pane, now)
 		if len(r.Windows) == 0 {
 			r.State, r.Error, r.Note = missingWindows(family)

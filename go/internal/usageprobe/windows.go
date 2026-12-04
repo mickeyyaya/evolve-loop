@@ -18,15 +18,29 @@ import (
 
 const WindowsFile = "usage-windows.json"
 
+var ErrReadingDropped = errors.New("ErrReadingDropped: usage dropped without reset")
+
 type Observation struct {
 	CLI             string                   `json:"cli"`
 	ObservedAt      time.Time                `json:"observed_at"`
 	Windows         []quotastate.UsageWindow `json:"windows"`
+	RawPane         string                   `json:"raw_pane,omitempty"`
 	RegexWallFamily string                   `json:"regex_wall_family,omitempty"`
 	Error           string                   `json:"error,omitempty"`
 }
 
 func WindowsPath(evolveDir string) string { return filepath.Join(evolveDir, WindowsFile) }
+
+func PaneRecorder(evolveDir string) func(cli string, windows []quotastate.UsageWindow, rawPane string) error {
+	return func(cli string, windows []quotastate.UsageWindow, rawPane string) error {
+		return RecordObservation(evolveDir, Observation{
+			CLI:        cli,
+			ObservedAt: time.Now().UTC(),
+			Windows:    windows,
+			RawPane:    rawPane,
+		})
+	}
+}
 
 func RecordObservation(evolveDir string, obs Observation) error {
 	if err := os.MkdirAll(evolveDir, 0o755); err != nil {
@@ -38,12 +52,71 @@ func RecordObservation(evolveDir string, obs Observation) error {
 		if err != nil {
 			return err
 		}
+		if prev, ok := all[obs.CLI]; ok {
+			if err := rejectDrop(prev, obs); err != nil {
+				return err
+			}
+		}
 		all[obs.CLI] = obs
 		if err := atomicwrite.JSON(path, all); err != nil {
 			return err
 		}
 		return appendHistory(evolveDir, obs)
 	})
+}
+
+func rejectDrop(prev, next Observation) error {
+	elapsed := next.ObservedAt.Sub(prev.ObservedAt)
+	if elapsed < 0 {
+		elapsed = 0
+	}
+	for _, cur := range next.Windows {
+		prevWin, ok := findWindow(prev.Windows, cur.Scope, cur.Kind)
+		if !ok || !sameReset(prevWin, cur) {
+			continue
+		}
+		windowLen, ok := windowDuration(cur.Kind)
+		if !ok {
+			continue
+		}
+		drop := prevWin.PercentUsed - cur.PercentUsed
+		allowed := (elapsed.Seconds() / windowLen.Seconds()) * 100
+		if drop > allowed {
+			return fmt.Errorf("%w: %s %s dropped from %g%% to %g%% in %s",
+				ErrReadingDropped, cur.Scope, cur.Kind, prevWin.PercentUsed, cur.PercentUsed, elapsed.Round(time.Second))
+		}
+	}
+	return nil
+}
+
+func findWindow(windows []quotastate.UsageWindow, scope, kind string) (quotastate.UsageWindow, bool) {
+	for _, w := range windows {
+		if w.Scope == scope && w.Kind == kind {
+			return w, true
+		}
+	}
+	return quotastate.UsageWindow{}, false
+}
+
+func sameReset(a, b quotastate.UsageWindow) bool {
+	if a.ResetsAt != nil && b.ResetsAt != nil {
+		return a.ResetsAt.Equal(*b.ResetsAt)
+	}
+	if a.ResetsAt == nil && b.ResetsAt == nil {
+		return a.ResetsText == b.ResetsText
+	}
+	return false
+}
+
+func windowDuration(kind string) (time.Duration, bool) {
+	switch kind {
+	case quotastate.KindWeek:
+		return 7 * 24 * time.Hour, true
+	case quotastate.KindSession, quotastate.KindFiveHour:
+		return 5 * time.Hour, true
+	default:
+		return 0, false
+	}
 }
 
 func LoadObservations(evolveDir string) (map[string]Observation, error) {
@@ -125,7 +198,7 @@ func (p *Prober) record(probed string, r reading) {
 	if p.Record == nil || len(r.windows) == 0 {
 		return
 	}
-	if err := p.Record(probed, r.windows); err != nil {
+	if err := p.Record(probed, r.windows, r.pane); err != nil {
 		fmt.Fprintf(p.Log, "[usage-probe] WARN %s: recording its usage windows failed: %v\n", probed, err)
 	}
 }

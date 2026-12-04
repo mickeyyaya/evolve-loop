@@ -6,12 +6,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/bridge"
 	"github.com/mickeyyaya/evolve-loop/go/internal/clihealth"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
-	"github.com/mickeyyaya/evolve-loop/go/internal/quotastate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/usageevidence"
 	"github.com/mickeyyaya/evolve-loop/go/internal/usageprobe"
@@ -51,17 +49,11 @@ func newUsageProber(dirs usageProbeDirs, families []string, signals *signalcente
 		Probe:    preWaveUsagePaneFn(factory),
 		Classify: bridge.ClassifyExhausted,
 		Windows:  usageevidence.ReadWindowsNow,
-		Record:   recordUsageWindows(dirs.evolveDir),
+		Record:   usageprobe.PaneRecorder(dirs.evolveDir),
 		Store:    clihealth.NewStore(dirs.projectRoot, nil),
 		Signals:  signals,
 		Log:      stderr,
 		Timeout:  loadCLIHealthConfig(dirs.evolveDir).UsageEvidenceTimeout(),
-	}
-}
-
-func recordUsageWindows(evolveDir string) func(cli string, windows []quotastate.UsageWindow) error {
-	return func(cli string, windows []quotastate.UsageWindow) error {
-		return usageprobe.RecordObservation(evolveDir, usageprobe.Observation{CLI: cli, ObservedAt: time.Now().UTC(), Windows: windows})
 	}
 }
 

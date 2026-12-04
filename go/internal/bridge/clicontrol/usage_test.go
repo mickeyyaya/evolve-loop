@@ -51,6 +51,23 @@ func TestParseUsage_Codex_ReadsRemainingNotConsumed(t *testing.T) {
 	}
 }
 
+func TestParseUsage_Claude_HundredAndNinetyNinePercent(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		pct      string
+		wantLeft int
+	}{
+		{"100", 0},
+		{"99", 1},
+	} {
+		line := "You've used " + tc.pct + "% of your weekly limit · resets Dec 6 at 8:59pm (Asia/Taipei)"
+		u, ok := ParseUsage(FormatClaudeUsage, line)
+		if !ok || len(u.Windows) != 1 || u.Windows[0].PercentLeft != tc.wantLeft {
+			t.Errorf("%s%%: ParseUsage = %+v (ok=%v), want %d%% left", tc.pct, u, ok, tc.wantLeft)
+		}
+	}
+}
+
 func TestParseUsage_Claude_InvertsConsumedToRemaining(t *testing.T) {
 	u, ok := ParseUsage(FormatClaudeUsage, realClaudeUsagePane)
 	if !ok {

@@ -24,7 +24,7 @@ type Prober struct {
 	Probe    func(ctx context.Context, family string) (pane string, err error)
 	Classify func(family, pane string) bool
 	Windows  func(family, pane string) []quotastate.UsageWindow
-	Record   func(cli string, windows []quotastate.UsageWindow) error
+	Record   func(cli string, windows []quotastate.UsageWindow, rawPane string) error
 	Store    *clihealth.Store
 	Signals  *signalcenter.Center
 	Log      io.Writer

@@ -357,3 +357,18 @@ func TestEvidence_AReusedRegexWallVerifiesOnlyTheFamilyItWasReadFor(t *testing.T
 		t.Errorf("agy was benched by agy-claude's regex wall")
 	}
 }
+
+func TestEvidence_StoresRawPaneInRecordedObservation(t *testing.T) {
+	t.Parallel()
+	r := newEvidenceRig(t, claudeWindows(7, 0), nil, false)
+
+	r.source.Explain(context.Background(), Query{CLI: "claude", Family: "claude"})
+
+	all, err := LoadObservations(r.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if all["claude"].RawPane != "the usage screen" {
+		t.Errorf("stored RawPane = %q, want %q", all["claude"].RawPane, "the usage screen")
+	}
+}
