@@ -44,17 +44,6 @@ func refuseRealGh(run sysexec.RunFunc) sysexec.RunFunc {
 	}
 }
 
-func refuseRealGhLookup[T any](lookup func(context.Context, string) (T, error)) func(context.Context, string) (T, error) {
-	return func(ctx context.Context, dir string) (T, error) {
-		if resolvesToHostGh("gh") {
-			hostGhRefusals.Add(1)
-			var none T
-			return none, fmt.Errorf("%w: %w", gc.ErrPRLookupUnavailable, errRealGhInTest)
-		}
-		return lookup(ctx, dir)
-	}
-}
-
 func noPullRequestSource[T any](context.Context, string) (T, error) {
 	var none T
 	return none, fmt.Errorf("%w: a gccmd test gives no pull-request source", gc.ErrPRLookupUnavailable)
@@ -107,10 +96,9 @@ func testDeps() Deps {
 			if err != nil {
 				return gc.DevOptions{}, fmt.Errorf("the caller's directory is unreadable, so no dev worktree can be proven free of the caller: %w", err)
 			}
-			return gc.DevOptions{
+			return BindPullRequestLookups(gc.DevOptions{
 				ProjectRoot: projectRoot, EvolveDir: evolveDir, Cwd: cwd, Policy: pol.DevWorktrees, Exec: run,
-				OpenPRs: refuseRealGhLookup(GhOpenPRUpdates), PRHeads: refuseRealGhLookup(GhPullRequestHeads), MergedPRs: refuseRealGhLookup(GhMergedPullRequestTips), ClosedPRs: refuseRealGhLookup(GhClosedPullRequestTips),
-			}, nil
+			}, run), nil
 		},
 		LastCycleNumber: func(ctx context.Context, st core.Storage) (int, error) {
 			state, err := st.ReadState(ctx)

@@ -3,10 +3,8 @@ package gccmd
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"os/exec"
-	"strings"
+	"io"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
@@ -154,29 +152,44 @@ func parseOpenPRUpdates(raw []byte) (map[string][]time.Time, error) {
 	return byBranch, nil
 }
 
-func GhOpenPRUpdates(ctx context.Context, dir string) (map[string][]time.Time, error) {
-	gh, err := exec.LookPath("gh")
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", gc.ErrPRLookupUnavailable, err)
+func ghStartFailureUnavailable(run sysexec.RunFunc) sysexec.RunFunc {
+	return func(ctx context.Context, name, dir string, args, env []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+		code, err := run(ctx, name, dir, args, env, stdin, stdout, stderr)
+		if err != nil {
+			return code, fmt.Errorf("%w: %w", gc.ErrPRLookupUnavailable, err)
+		}
+		return code, nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, ghTimeout)
-	defer cancel()
-	cmd := sysexec.Command(ctx, gh, "pr", "list", "--state", "open", "--limit", ghOpenPRLimit, "--json", "headRefName,updatedAt")
-	cmd.Dir = dir
-	out, err := cmd.Output()
-	if err != nil {
-		return nil, fmt.Errorf("gh pr list: %w: %s", err, strings.TrimSpace(ghStderr(err)))
-	}
-	return parseOpenPRUpdates(out)
 }
 
-func GhPullRequestHeads(ctx context.Context, dir string) (map[string]bool, error) {
-	if _, err := exec.LookPath("gh"); err != nil {
-		return nil, fmt.Errorf("%w: %v", gc.ErrPRLookupUnavailable, err)
+func BindPullRequestLookups(opts gc.DevOptions, run sysexec.RunFunc) gc.DevOptions {
+	opts.OpenPRs = func(ctx context.Context, dir string) (map[string][]time.Time, error) {
+		return GhOpenPRUpdates(ctx, run, dir)
 	}
+	opts.PRHeads = func(ctx context.Context, dir string) (map[string]bool, error) {
+		return GhPullRequestHeads(ctx, run, dir)
+	}
+	opts.MergedPRs = func(ctx context.Context, dir string) (map[string][]string, error) {
+		return GhMergedPullRequestTips(ctx, run, dir)
+	}
+	opts.ClosedPRs = func(ctx context.Context, dir string) (map[string][]string, error) {
+		return GhClosedPullRequestTips(ctx, run, dir)
+	}
+	return opts
+}
+
+func GhOpenPRUpdates(ctx context.Context, run sysexec.RunFunc, dir string) (map[string][]time.Time, error) {
 	ctx, cancel := context.WithTimeout(ctx, ghTimeout)
 	defer cancel()
-	prs, err := gc.GhRemoteAPI{Exec: sysexec.DefaultRunner, Dir: dir}.PullRequests(ctx)
+	out, err := sysexec.Output(ctx, ghStartFailureUnavailable(run), dir, "gh", "pr", "list", "--state", "open", "--limit", ghOpenPRLimit, "--json", "headRefName,updatedAt")
+	if err != nil {
+		return nil, fmt.Errorf("gh pr list: %w", err)
+	}
+	return parseOpenPRUpdates([]byte(out))
+}
+
+func GhPullRequestHeads(ctx context.Context, run sysexec.RunFunc, dir string) (map[string]bool, error) {
+	prs, err := ghPullRequests(ctx, run, dir)
 	if err != nil {
 		return nil, err
 	}
@@ -189,21 +202,22 @@ func GhPullRequestHeads(ctx context.Context, dir string) (map[string]bool, error
 	return heads, nil
 }
 
-func GhClosedPullRequestTips(ctx context.Context, dir string) (map[string][]string, error) {
-	return ghPullRequestTipsByState(ctx, dir, "CLOSED")
+func GhClosedPullRequestTips(ctx context.Context, run sysexec.RunFunc, dir string) (map[string][]string, error) {
+	return ghPullRequestTipsByState(ctx, run, dir, "CLOSED")
 }
 
-func GhMergedPullRequestTips(ctx context.Context, dir string) (map[string][]string, error) {
-	return ghPullRequestTipsByState(ctx, dir, "MERGED")
+func GhMergedPullRequestTips(ctx context.Context, run sysexec.RunFunc, dir string) (map[string][]string, error) {
+	return ghPullRequestTipsByState(ctx, run, dir, "MERGED")
 }
 
-func ghPullRequestTipsByState(ctx context.Context, dir, wantState string) (map[string][]string, error) {
-	if _, err := exec.LookPath("gh"); err != nil {
-		return nil, fmt.Errorf("%w: %v", gc.ErrPRLookupUnavailable, err)
-	}
+func ghPullRequests(ctx context.Context, run sysexec.RunFunc, dir string) ([]gc.RemotePR, error) {
 	ctx, cancel := context.WithTimeout(ctx, ghTimeout)
 	defer cancel()
-	prs, err := gc.GhRemoteAPI{Exec: sysexec.DefaultRunner, Dir: dir}.PullRequests(ctx)
+	return gc.GhRemoteAPI{Exec: ghStartFailureUnavailable(run), Dir: dir}.PullRequests(ctx)
+}
+
+func ghPullRequestTipsByState(ctx context.Context, run sysexec.RunFunc, dir, wantState string) (map[string][]string, error) {
+	prs, err := ghPullRequests(ctx, run, dir)
 	if err != nil {
 		return nil, err
 	}
@@ -214,12 +228,4 @@ func ghPullRequestTipsByState(ctx context.Context, dir, wantState string) (map[s
 		}
 	}
 	return tips, nil
-}
-
-func ghStderr(err error) string {
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) {
-		return string(exitErr.Stderr)
-	}
-	return ""
 }

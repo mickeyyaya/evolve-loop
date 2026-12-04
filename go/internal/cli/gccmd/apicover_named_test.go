@@ -142,22 +142,26 @@ func TestApicover_NamesEveryExport(t *testing.T) {
 			t.Fatalf("DevCounts = %d %d %d, want 1 1 1", archive, kept, unjudged)
 		}
 	})
-	t.Run("GhOpenPRUpdates, GhPullRequestHeads, GhClosedPullRequestTips and GhMergedPullRequestTips", func(t *testing.T) {
-		t.Setenv("PATH", t.TempDir())
-		ctx := context.Background()
-		if _, err := GhOpenPRUpdates(ctx, t.TempDir()); !errors.Is(err, gc.ErrPRLookupUnavailable) {
-			t.Errorf("GhOpenPRUpdates without gh: %v", err)
-		}
-		if _, err := GhPullRequestHeads(ctx, t.TempDir()); !errors.Is(err, gc.ErrPRLookupUnavailable) {
-			t.Errorf("GhPullRequestHeads without gh: %v", err)
-		}
-		if _, err := GhClosedPullRequestTips(ctx, t.TempDir()); !errors.Is(err, gc.ErrPRLookupUnavailable) {
-			t.Errorf("GhClosedPullRequestTips without gh: %v", err)
-		}
-		if _, err := GhMergedPullRequestTips(ctx, t.TempDir()); !errors.Is(err, gc.ErrPRLookupUnavailable) {
-			t.Errorf("GhMergedPullRequestTips without gh: %v", err)
-		}
-	})
+}
+
+func TestApicoverNamed_PullRequestLookups(t *testing.T) {
+	run, _ := ghRunner(ghLookupRows, "", 0, nil)
+	opts := BindPullRequestLookups(gc.DevOptions{}, run)
+	if opts.OpenPRs == nil || opts.PRHeads == nil || opts.MergedPRs == nil || opts.ClosedPRs == nil {
+		t.Fatal("BindPullRequestLookups left a lookup unset")
+	}
+	if _, err := GhOpenPRUpdates(context.Background(), run, t.TempDir()); err != nil {
+		t.Errorf("GhOpenPRUpdates: %v", err)
+	}
+	if _, err := GhPullRequestHeads(context.Background(), run, t.TempDir()); err != nil {
+		t.Errorf("GhPullRequestHeads: %v", err)
+	}
+	if _, err := GhClosedPullRequestTips(context.Background(), run, t.TempDir()); err != nil {
+		t.Errorf("GhClosedPullRequestTips: %v", err)
+	}
+	if _, err := GhMergedPullRequestTips(context.Background(), run, t.TempDir()); err != nil {
+		t.Errorf("GhMergedPullRequestTips: %v", err)
+	}
 }
 
 func TestDeps_FallbacksWhenNil(t *testing.T) {

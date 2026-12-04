@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -266,37 +265,6 @@ func TestParseOpenPRUpdates(t *testing.T) {
 	}
 }
 
-func TestGhOpenPRUpdates(t *testing.T) {
-	t.Run("missing gh is the unavailable sentinel", func(t *testing.T) {
-		t.Setenv("PATH", t.TempDir())
-		if _, err := GhOpenPRUpdates(context.Background(), t.TempDir()); !errors.Is(err, gc.ErrPRLookupUnavailable) {
-			t.Errorf("err = %v, want gc.ErrPRLookupUnavailable", err)
-		}
-	})
-	t.Run("a failing gh surfaces its stderr", func(t *testing.T) {
-		gctest.FakeGhOnPath(t, os.Getenv("PATH"), `echo 'auth required' >&2; exit 4`)
-		_, err := GhOpenPRUpdates(context.Background(), t.TempDir())
-		var exitErr *exec.ExitError
-		if !errors.As(err, &exitErr) || errors.Is(err, gc.ErrPRLookupUnavailable) || exitErr.ExitCode() != 4 || !strings.Contains(string(exitErr.Stderr), "auth required") {
-			t.Errorf("err = %v, want an ExitError carrying gh's stderr", err)
-		}
-	})
-	t.Run("a working gh is parsed", func(t *testing.T) {
-		gctest.FakeGhOnPath(t, os.Getenv("PATH"), `echo '[{"headRefName":"x","updatedAt":"2026-10-01T00:00:00Z"}]'`)
-		got, err := GhOpenPRUpdates(context.Background(), t.TempDir())
-		if err != nil || len(got["x"]) != 1 {
-			t.Errorf("got %v, %v", got, err)
-		}
-	})
-}
-
-func TestGhStderr_OnlyAnExitErrorCarriesIt(t *testing.T) {
-	t.Parallel()
-	if got := ghStderr(errors.New("plain")); got != "" {
-		t.Errorf("ghStderr(plain) = %q, want empty", got)
-	}
-}
-
 func TestDevWorktreeGCOptions_AnUnreadableCallerDirectoryFailsClosed_InGCCmd(t *testing.T) {
 	prev := processGetwd
 	t.Cleanup(func() { processGetwd = prev })
@@ -514,49 +482,5 @@ func TestGCRunDevWorktrees_ArchivesIdleDirtyTreeAndPrintsRestore(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("stdout lacks %q:\n%s", want, out)
 		}
-	}
-}
-
-func TestGhLookups_ParseWorkingGhAndSurfaceExitErrors(t *testing.T) {
-	ctx := context.Background()
-	dir := t.TempDir()
-
-	gctest.FakeGhOnPath(t, os.Getenv("PATH"), `echo '[{"headRefName":"b1","updatedAt":"2026-10-01T00:00:00Z"}]'`)
-	updates, err := GhOpenPRUpdates(ctx, dir)
-	if err != nil || len(updates["b1"]) != 1 {
-		t.Fatalf("GhOpenPRUpdates = %v, err=%v", updates, err)
-	}
-
-	gctest.FakeGhOnPath(t, os.Getenv("PATH"), `echo '[{"headRefName":"a","headRefOid":"oid1","state":"MERGED"},{"headRefName":"b","headRefOid":"oid2","state":"OPEN"},{"headRefName":"c","headRefOid":"oid3","state":"CLOSED"},{"headRefName":"d","headRefOid":"","state":"CLOSED"}]'`)
-	heads, err := GhPullRequestHeads(ctx, dir)
-	if err != nil || !heads["oid1"] || !heads["oid2"] || !heads["oid3"] || len(heads) != 3 {
-		t.Fatalf("GhPullRequestHeads = %v, err=%v", heads, err)
-	}
-	tips, err := GhMergedPullRequestTips(ctx, dir)
-	if err != nil || !reflect.DeepEqual(tips, map[string][]string{"a": {"oid1"}}) {
-		t.Fatalf("GhMergedPullRequestTips = %v, err=%v", tips, err)
-	}
-	closed, err := GhClosedPullRequestTips(ctx, dir)
-	if err != nil || !reflect.DeepEqual(closed, map[string][]string{"c": {"oid3"}}) {
-		t.Fatalf("GhClosedPullRequestTips = %v, err=%v", closed, err)
-	}
-
-	gctest.FakeGhOnPath(t, os.Getenv("PATH"), `echo 'auth required' >&2; exit 4`)
-	_, err = GhOpenPRUpdates(ctx, dir)
-	var exitErr *exec.ExitError
-	if !errors.As(err, &exitErr) || exitErr.ExitCode() != 4 {
-		t.Errorf("GhOpenPRUpdates fail err = %v, want exit 4 ExitError", err)
-	}
-	if got := ghStderr(err); !strings.Contains(got, "auth required") {
-		t.Errorf("ghStderr = %q, want auth required", got)
-	}
-	if _, err := GhPullRequestHeads(ctx, dir); err == nil {
-		t.Error("GhPullRequestHeads fail returned nil error")
-	}
-	if _, err := GhMergedPullRequestTips(ctx, dir); err == nil {
-		t.Error("GhMergedPullRequestTips fail returned nil error")
-	}
-	if _, err := GhClosedPullRequestTips(ctx, dir); err == nil {
-		t.Error("GhClosedPullRequestTips fail returned nil error")
 	}
 }

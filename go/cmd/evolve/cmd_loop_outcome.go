@@ -213,17 +213,13 @@ func devWorktreeGCOptions(projectRoot, evolveDir string, pol gc.Policy) (gc.DevO
 	if err != nil {
 		return gc.DevOptions{}, fmt.Errorf("the caller's directory is unreadable, so no dev worktree can be proven free of the caller: %w", err)
 	}
-	return gc.DevOptions{
+	return gccmd.BindPullRequestLookups(gc.DevOptions{
 		ProjectRoot: projectRoot,
 		EvolveDir:   evolveDir,
 		Cwd:         cwd,
 		Policy:      pol.DevWorktrees,
 		Exec:        sysexec.DefaultRunner,
-		OpenPRs:     gccmd.GhOpenPRUpdates,
-		PRHeads:     gccmd.GhPullRequestHeads,
-		MergedPRs:   gccmd.GhMergedPullRequestTips,
-		ClosedPRs:   gccmd.GhClosedPullRequestTips,
-	}, nil
+	}, sysexec.DefaultRunner), nil
 }
 
 func publishGCManifest(workspace, name string, v any, stderr io.Writer) bool {

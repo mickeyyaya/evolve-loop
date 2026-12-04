@@ -88,7 +88,7 @@ var writerRows = map[string]censusRow{
 	"cmd/evolve/cmdutil/gh.go":                      {2, "port", ""},
 	"internal/ciwatch/classify_source.go":           {1, "S4", ""},
 	"internal/ciwatch/ghfetcher.go":                 {2, "S4", ""},
-	"internal/cli/gccmd/cmd_gc_devwt.go":            {3, "S2", ""},
+	"internal/cli/gccmd/cmd_gc_devwt.go":            {1, "S2", ""},
 	"internal/cli/inboxcmd/cmd_inbox_curator.go":    {1, "github-path", proofCurate},
 	"internal/cli/landcmd/cmd_pr_boundary.go":       {1, "github-path", proofPRLocal},
 	"internal/cli/landcmd/cmd_pr_window.go":         {1, "github-path", proofPRLocal},
