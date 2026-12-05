@@ -51,7 +51,6 @@ func shippedAndFailedLaneRoot(t *testing.T) string {
 }
 
 func TestNewLaneLeases_TheLogPrintsTheDeadlineOfBothBases(t *testing.T) {
-	t.Parallel()
 	for _, basis := range []string{"all", "shipped"} {
 		oc := enforceOrchestrator
 		oc.DeadlineFloorMinutes = 10
@@ -67,7 +66,6 @@ func TestNewLaneLeases_TheLogPrintsTheDeadlineOfBothBases(t *testing.T) {
 }
 
 func TestNewLaneLeases_TheDeadlineBasisChoosesTheLeaseDeadline(t *testing.T) {
-	t.Parallel()
 	cases := map[string]time.Duration{"all": 6 * time.Hour, "shipped": 40 * time.Minute}
 	for basis, want := range cases {
 		oc := enforceOrchestrator
@@ -82,7 +80,6 @@ func TestNewLaneLeases_TheDeadlineBasisChoosesTheLeaseDeadline(t *testing.T) {
 }
 
 func TestNewLaneLeases_AShippedBasisWithNoShippedLaneTakesTheFloor(t *testing.T) {
-	t.Parallel()
 	root := t.TempDir()
 	for c := 1; c <= 3; c++ {
 		writeDeadlineBasisLane(t, root, c, 6*time.Hour, false)

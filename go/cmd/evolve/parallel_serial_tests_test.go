@@ -1,6 +1,9 @@
 package main
 
 var serialTests = map[string]string{
+	"main.TestNewLaneLeases_TheLogPrintsTheDeadlineOfBothBases":                                                       "stays out of the parallel pool so host load cannot park it at a parallel slot; reads run files only",
+	"main.TestNewLaneLeases_TheDeadlineBasisChoosesTheLeaseDeadline":                                                  "stays out of the parallel pool so host load cannot park it at a parallel slot; reads run files only",
+	"main.TestNewLaneLeases_AShippedBasisWithNoShippedLaneTakesTheFloor":                                              "stays out of the parallel pool so host load cannot park it at a parallel slot; reads run files only",
 	"main.TestCycleRunReapers_NoopHelperSilencesTheOrphanGCAndRestoresTheSeam":                                        "swaps gccmd.InjectedReapers",
 	"main.TestX1b_GCCheckNamesTheRunDirCheckAmongTheValidOnes":                                                        "TDD-owned test calling gcWorktreeEnv which sets env and swaps gccmd.InjectedReapers and gccmd.InjectedProcessHost",
 	"main.TestX1b_GCCheckOnlyRunDirsListsEachRunDirWithItsRule":                                                       "TDD-owned test calling gcWorktreeEnv which sets env and swaps gccmd.InjectedReapers and gccmd.InjectedProcessHost",
