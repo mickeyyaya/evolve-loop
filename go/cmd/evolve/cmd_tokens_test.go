@@ -246,3 +246,172 @@ func TestRunTokensReport_SanitizesTripwireControlBytes(t *testing.T) {
 		t.Errorf("raw ESC (0x1b) control byte passed through to TTY (F1 injection):\n%q", text)
 	}
 }
+
+func TestTokensReport_LLMCallsSourceRefusesUnknownSourceAndConflictingSelectors(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	for _, args := range [][]string{
+		{"report", "--project-root", root, "--source", "nope"},
+		{"report", "--project-root", root, "--source", "llm-calls", "--cycles", "1-2", "--waves", "1-2"},
+		{"report", "--project-root", root, "--source", "llm-calls", "--by", "bogus"},
+		{"report", "--project-root", root, "--by", "phase"},
+	} {
+		var stdout, stderr bytes.Buffer
+		if code := runTokens(args, nil, &stdout, &stderr); code != 10 {
+			t.Errorf("runTokens(%v) = %d, want 10 (stderr %q)", args, code, stderr.String())
+		}
+	}
+}
+
+func runTokensArgs(args ...string) (int, string, string) {
+	var out, errb bytes.Buffer
+	code := runTokensReport(args, &out, &errb)
+	return code, out.String(), errb.String()
+}
+
+func TestRunTokensReport_WarnsWhenTheProjectRootCannotBeResolved(t *testing.T) {
+	orig := tokensAbsoluteRoot
+	defer func() { tokensAbsoluteRoot = orig }()
+	tokensAbsoluteRoot = func(_, p string, warn func(string)) string {
+		warn("getwd failed")
+		return p
+	}
+	if _, _, msg := runTokensArgs("--project-root", t.TempDir()); !strings.Contains(msg, "WARN: getwd failed") {
+		t.Errorf("stderr %q lacks the root warning", msg)
+	}
+}
+
+func TestRunTokensReport_RefusesBadFlags(t *testing.T) {
+	t.Parallel()
+	if code, _, _ := runTokensArgs("--bogus"); code != 10 {
+		t.Errorf("unknown flag exit = %d, want 10", code)
+	}
+	if code, _, msg := runTokensArgs("--last", "0"); code != 10 || !strings.Contains(msg, "--last must be positive") {
+		t.Errorf("--last 0 exit = %d stderr %q", code, msg)
+	}
+}
+
+func llmCallsRoot(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	for _, c := range []string{"1", "2"} {
+		writeTokensLLMCalls(t, root, c, []map[string]any{
+			{"agent": "builder", "phase": "build", "cli": "claude-tmux", "usage_status": "measured",
+				"tokens": map[string]int{"input": 100, "output": 10, "cache_read": 1000, "cache_write": 5}},
+		})
+	}
+	return root
+}
+
+func TestRunTokensReport_LLMCallsTextAndJSONAgree(t *testing.T) {
+	t.Parallel()
+	root := llmCallsRoot(t)
+	code, text, msg := runTokensArgs("--project-root", root, "--source", "llm-calls", "--by", "phase", "--cycles", "1-2")
+	if code != 0 || !strings.Contains(text, "Rows: 2") || !strings.Contains(text, "Split by phase") {
+		t.Fatalf("text exit=%d stderr=%q:\n%s", code, msg, text)
+	}
+	code, _, msg = runTokensArgs("--project-root", root, "--source", "llm-calls", "--json", "--waves", "1-1")
+	if code != 10 || !strings.Contains(msg, "no wave record") {
+		t.Fatalf("wave without record exit=%d stderr=%q", code, msg)
+	}
+	code, js, msg := runTokensArgs("--project-root", root, "--source", "llm-calls", "--json")
+	if code != 0 {
+		t.Fatalf("json exit=%d stderr=%q", code, msg)
+	}
+	var rep struct {
+		Rows   int `json:"rows"`
+		Totals struct {
+			CacheRead int `json:"cache_read"`
+		} `json:"totals"`
+	}
+	if err := json.Unmarshal([]byte(js), &rep); err != nil || rep.Rows != 2 || rep.Totals.CacheRead != 2000 {
+		t.Fatalf("json report = %+v err=%v\n%s", rep, err, js)
+	}
+}
+
+func TestRunTokensReport_LLMCallsRefusesBadRangesPolicyAndEmptyRuns(t *testing.T) {
+	t.Parallel()
+	root := llmCallsRoot(t)
+	for _, args := range [][]string{
+		{"--cycles", "x"},
+		{"--waves", "x"},
+	} {
+		code, _, _ := runTokensArgs(append([]string{"--project-root", root, "--source", "llm-calls"}, args...)...)
+		if code != 10 {
+			t.Errorf("%v exit = %d, want 10", args, code)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(root, ".evolve", "policy.json"), []byte("{bad"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, msg := runTokensArgs("--project-root", root, "--source", "llm-calls"); code != 10 || !strings.Contains(msg, "parse policy") {
+		t.Errorf("bad policy exit=%d stderr=%q", code, msg)
+	}
+	if code, _, msg := runTokensArgs("--project-root", t.TempDir(), "--source", "llm-calls"); code != 10 || !strings.Contains(msg, "no cycle runs") {
+		t.Errorf("empty runs exit=%d stderr=%q", code, msg)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".evolve", "policy.json"), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(root, ".evolve", "runs", "cycle-1", "llm-calls.ndjson")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(root, ".evolve", "runs", "cycle-1", "llm-calls.ndjson"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, _ := runTokensArgs("--project-root", root, "--source", "llm-calls"); code != 10 {
+		t.Errorf("unreadable ledger exit = %d, want 10", code)
+	}
+}
+
+func TestRunTokensReport_JSONEncodeFailureExitsTen(t *testing.T) {
+	t.Parallel()
+	root := llmCallsRoot(t)
+	writeTokensTimingFixture(t, root, "1", []phasetiming.Entry{{Phase: "build", Verdict: "PASS"}})
+	var errb bytes.Buffer
+	if code := runTokensReport([]string{"--project-root", root, "--source", "llm-calls", "--json"}, &failingWriter{}, &errb); code != 10 || !strings.Contains(errb.String(), "encode") {
+		t.Errorf("llm-calls encode exit=%d stderr=%q", code, errb.String())
+	}
+	errb.Reset()
+	if code := runTokensReport([]string{"--project-root", root, "--json"}, &failingWriter{}, &errb); code != 10 || !strings.Contains(errb.String(), "encode") {
+		t.Errorf("timing encode exit=%d stderr=%q", code, errb.String())
+	}
+}
+
+func TestRunTokensReport_TimingSourceKeepsTheNewestCyclesAndSkipsUnreadableOnes(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	entry := []phasetiming.Entry{{Phase: "build", Verdict: "PASS", Tokens: cyclestate.TokenUsage{Input: 10}}}
+	writeTokensTimingFixture(t, root, "1", entry)
+	writeTokensTimingFixture(t, root, "01", entry)
+	writeTokensTimingFixture(t, root, "2", entry)
+	writeTokensTimingFixture(t, root, "x", entry)
+	bad := filepath.Join(root, ".evolve", "runs", "cycle-3")
+	if err := os.MkdirAll(bad, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bad, phasetiming.FileName), []byte("{bad"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, js, msg := runTokensArgs("--project-root", root, "--json", "--last", "2")
+	if code != 0 {
+		t.Fatalf("exit=%d stderr=%q", code, msg)
+	}
+	var rep TokensReport
+	if err := json.Unmarshal([]byte(js), &rep); err != nil || len(rep.CyclesWalked) != 2 || rep.CyclesWalked[0] != 2 || rep.CyclesWalked[1] != 3 {
+		t.Fatalf("cycles walked = %v err=%v", rep.CyclesWalked, err)
+	}
+	if rep.TotalTokens.Input != 10 {
+		t.Fatalf("total input = %d, want 10 (the unreadable cycle adds nothing)", rep.TotalTokens.Input)
+	}
+}
+
+func TestRunTokens_RefusesMissingAndUnknownSubcommand(t *testing.T) {
+	t.Parallel()
+	for _, args := range [][]string{nil, {"bogus"}} {
+		var out, errb bytes.Buffer
+		if code := runTokens(args, nil, &out, &errb); code != 10 || errb.Len() == 0 {
+			t.Errorf("runTokens(%v) = %d stderr %q, want 10 with a message", args, code, errb.String())
+		}
+	}
+}

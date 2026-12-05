@@ -968,4 +968,5 @@ var serialTests = map[string]string{
 	"main.TestRunIssue_CheckV2RefusesWhatTheRepositoryCannotResolve":                                                       "TDD-owned test that does not call t.Parallel",
 	"main.TestX13Review_TheBoundaryChainRunsTheReviewOnceAfterGCAndBeforeTheLaunch":                                        "TDD-owned test that does not call t.Parallel",
 	"main.TestX13Review_AFailingReviewStepNeverStopsTheChainBeforeTheLaunch":                                               "TDD-owned test that does not call t.Parallel",
+	"main.TestRunTokensReport_WarnsWhenTheProjectRootCannotBeResolved":                                                     "swaps the tokensAbsoluteRoot seam",
 }

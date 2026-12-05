@@ -13,6 +13,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/llmcalls"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phasetiming"
+	"github.com/mickeyyaya/evolve-loop/go/internal/tokenreport"
 )
 
 type PhaseTokenTotal struct {
@@ -64,11 +65,19 @@ func runTokensReport(args []string, stdout, stderr io.Writer) int {
 		evolveDir   string
 		last        int
 		jsonOut     bool
+		source      string
+		cycles      string
+		waves       string
+		by          string
 	)
 	fs.StringVar(&projectRoot, "project-root", ".", "absolute path to the project root (default cwd)")
 	fs.StringVar(&evolveDir, "evolve-dir", "", "path to .evolve/ state directory (default <project-root>/.evolve)")
 	fs.IntVar(&last, "last", 8, "number of most-recent cycles to walk")
-	fs.BoolVar(&jsonOut, "json", false, "emit the TokensReport as JSON")
+	fs.BoolVar(&jsonOut, "json", false, "emit the report as JSON")
+	fs.StringVar(&source, "source", tokensSourceTiming, "data source: timing (phase-timing.json) or llm-calls (llm-calls.ndjson)")
+	fs.StringVar(&cycles, "cycles", "", "llm-calls source: cycle range LO-HI")
+	fs.StringVar(&waves, "waves", "", "llm-calls source: wave range LO-HI")
+	fs.StringVar(&by, "by", "", "llm-calls source: split by comma-separated dimensions ("+strings.Join(tokenreport.Dimensions, ",")+")")
 	if err := fs.Parse(args); err != nil {
 		return 10
 	}
@@ -76,14 +85,85 @@ func runTokensReport(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "evolve tokens report: --last must be positive, got %d\n", last)
 		return 10
 	}
-	projectRoot = paths.AbsoluteRoot("--project-root", projectRoot, func(m string) {
+	projectRoot = tokensAbsoluteRoot("--project-root", projectRoot, func(m string) {
 		fmt.Fprintf(stderr, "evolve tokens report: WARN: %s\n", m)
 	})
 	if evolveDir == "" {
 		evolveDir = filepath.Join(projectRoot, ".evolve")
 	}
-	runsDir := filepath.Join(evolveDir, "runs")
+	switch source {
+	case tokensSourceTiming:
+		if cycles != "" || waves != "" || by != "" {
+			fmt.Fprintln(stderr, "evolve tokens report: --cycles, --waves and --by need --source llm-calls")
+			return 10
+		}
+		return runTokensTiming(filepath.Join(evolveDir, "runs"), last, jsonOut, stdout, stderr)
+	case tokensSourceLLMCalls:
+		return runTokensLLMCalls(evolveDir, last, cycles, waves, by, jsonOut, stdout, stderr)
+	default:
+		fmt.Fprintf(stderr, "evolve tokens report: unknown --source %q (want %s or %s)\n", source, tokensSourceTiming, tokensSourceLLMCalls)
+		return 10
+	}
+}
 
+var tokensAbsoluteRoot = paths.AbsoluteRoot
+
+const (
+	tokensSourceTiming   = "timing"
+	tokensSourceLLMCalls = "llm-calls"
+)
+
+func runTokensLLMCalls(evolveDir string, last int, cycles, waves, by string, jsonOut bool, stdout, stderr io.Writer) int {
+	fail := func(err error) int {
+		fmt.Fprintf(stderr, "evolve tokens report: %v\n", err)
+		return 10
+	}
+	if cycles != "" && waves != "" {
+		return fail(fmt.Errorf("--cycles and --waves are exclusive"))
+	}
+	sel := tokenreport.Selection{Last: last}
+	if cycles != "" {
+		r, err := tokenreport.ParseRange(cycles)
+		if err != nil {
+			return fail(err)
+		}
+		sel.Cycles = &r
+	}
+	if waves != "" {
+		r, err := tokenreport.ParseRange(waves)
+		if err != nil {
+			return fail(err)
+		}
+		sel.Waves = &r
+	}
+	dims, err := tokenreport.ParseDimensions(by)
+	if err != nil {
+		return fail(err)
+	}
+	weights, err := tokenreport.LoadWeights(filepath.Join(evolveDir, "policy.json"))
+	if err != nil {
+		return fail(err)
+	}
+	report, err := tokenreport.Build(evolveDir, sel, dims, weights)
+	if err != nil {
+		return fail(err)
+	}
+	if len(report.Cycles) == 0 && sel.Waves == nil {
+		return fail(fmt.Errorf("no cycle runs under %s", filepath.Join(evolveDir, "runs")))
+	}
+	if jsonOut {
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			return fail(fmt.Errorf("encode: %w", err))
+		}
+		return 0
+	}
+	tokenreport.Render(stdout, report)
+	return 0
+}
+
+func runTokensTiming(runsDir string, last int, jsonOut bool, stdout, stderr io.Writer) int {
 	cycles := recentCyclesWithTiming(runsDir, last)
 	if len(cycles) == 0 {
 		fmt.Fprintf(stderr, "evolve tokens report: no cycle timing logs under %s\n", runsDir)
