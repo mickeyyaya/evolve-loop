@@ -1,0 +1,14 @@
+05:49:43	-	ledger: ship-stage-hygiene-check phase_skipped
+06:35:06	-	ship dispatched
+07:00:44	-	scan shadow: 99 package result(s), 1 could have been skipped, 0 escape(s)
+07:00:44	SHIP_SCAN_SHADOW_TALLY	scan shadow tally (ship): 98 uncacheable of 99 package(s)
+07:00:44	SHIP_WINDOW_ACQUIRED	the ship holder asked for the ship window: acquired
+07:00:49	SHIP_LAND_STARTED	the land step of the ship started
+07:00:49	SHIP_INTEGRATION_DELIVERED	cycle 2794 delivered its record to wave 2792
+07:00:50	-	the landing of 85926b317c953038550e821fda5d2f5c08f0069a on main is complete
+07:00:50	SHIP_WINDOW_RELEASED	the ship holder released the ship window: released
+07:00:52	GATE_CONTRACT_VERIFIED	ship: deliverables verified — no declared artifact
+07:00:52	-	ledger: ship phase
+07:00:52	-	ledger: ship agent_subprocess
+07:00:53	-	ship verdict=PASS
+07:00:53	-	ledger: post-ship-monitor phase_skipped

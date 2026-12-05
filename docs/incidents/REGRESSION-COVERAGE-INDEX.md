@@ -17,11 +17,11 @@
 
 | | Count |
 |---|---|
-| Incidents mapped | 96 |
-| Distinct failure modes (coverage-map rows) | 166 |
+| Incidents mapped | 97 |
+| Distinct failure modes (coverage-map rows) | 170 |
 | ✅ covered (a test fails if the bug comes back) | 111 |
 | 🟡 partial (related test, doesn't pin the exact mode) | 11 |
-| ❌ none (no regression test) | 44 |
+| ❌ none (no regression test) | 48 |
 | ⛔ untestable (external infra / live CLI) | 0 |
 
 These counts are tallies of the coverage map's rows, so they move with it: a new
@@ -239,6 +239,10 @@ not the coverage map, which is the hand-maintained per-incident record.
 | [2026-12-05 — a seat can plant worktree agent config](2026-12-05-a-seat-can-plant-agent-config-that-a-later-seat-loads.md) | A seat can write `.claude`, `.mcp.json`, `.evolve/plugin`, `go/bin` and `.agents` in its worktree, which a later seat loads. | `.evolve/profiles/{builder,tdd-engineer,console-builder,cloud-builder,bug-reproduction,build-planner,test-amplification,tester}.json` | ✅ | `bridge/sandbox_agent_config_deny_test.go::TestProfiles_EveryProfileThatGrantsAWorktreeWriteDeniesTheAgentConfigPaths` + `::TestSandboxWrap_DarwinRulesDenyWritesToTheAgentConfigPathsOfWorktreeAndRoot` + `::TestSandboxWrap_LinuxRulesRoBindTheAgentConfigPathsOfWorktreeAndRoot` |
 | [2026-12-05 — a seat can plant home agent config](2026-12-05-a-seat-can-plant-agent-config-that-a-later-seat-loads.md) | A seat can write `~/.gemini/settings.json`, `~/.gemini/config`, `~/.gemini/antigravity/mcp_config.json`, `~/.gemini/antigravity-cli/settings.json` and `~/.config/git`, which later agy seats and host git load. | `go/internal/bridge/sandbox_agent_config.go` (`withHomeAgentConfigDeny`) | 🟡 Linux residual: a missing home path is not denied; WARN only; item MH9 | `bridge/sandbox_agent_config_deny_test.go::TestSandboxWrap_DarwinRulesDenyWritesToTheHomeAgentConfigForEverySeatProfile` + `::TestSandboxWrap_LinuxRulesRoBindTheExistingHomeAgentConfig` + `::TestSandboxWrap_LinuxSkipsHomeAgentConfigThatDoesNotExistSoBwrapStillStarts` + `::TestSandboxWrap_HomeAgentConfigDenyLeavesTheAgyLoginFilesWritable` |
 | [2026-12-04 — the composed re-check ran at one CPU](2026-12-04-the-composed-recheck-ran-at-one-cpu-and-timed-out-at-20-minutes.md) | The composed re-check took the lane share (1 CPU at width 10). It ran `cmd/evolve` with `-race`. It timed out at 1,201.189 s in cycle 2776 with 0 failed tests. | `cmd/evolve/cmd_composition_wiring.go`, `cmd/evolve/cmd_integration_procs.go` | ✅ | `cmd/evolve/cmd_composition_share_test.go::TestComposedGate_AtWidthTenOnFourteenCPUsTakesTheBatchShareOfSix` + `::TestComposedGate_TheGateLogRecordsGOMAXPROCSAndTheCPUOfTheRun` |
+| [2026-12-05 — wave 199 stalled behind cmd/evolve floors on the host lock](2026-12-05-wave-199-stalled-behind-cmd-evolve-floors-on-the-host-lock.md) | One first-in first-out lock serves heavy floors (mean hold 477.5 s) and light claims (mean hold 45.1 s). A light claim waited a mean of 1,054.9 s. | `verifylock/queue.go`, `verifylock/verifylock.go` | ❌ | plan components LS1, LS2 and LS5 of `docs/plans/host-verification-lock-at-10-lanes-2026-12.md` |
+| [2026-12-05 — wave 199 stalled behind cmd/evolve floors on the host lock](2026-12-05-wave-199-stalled-behind-cmd-evolve-floors-on-the-host-lock.md) | A data change of admission (S2, `file_cells`) let 5 cycles run a `cmd/evolve` floor in 2 hours, 3 of them at once. No pass test named the demand on the saturated lock. | `fleet.orchestrator.file_cells` policy, `orchestrator/` admission | ❌ | plan lesson L1 and decision D9 (P0); no guard yet |
+| [2026-12-05 — wave 199 stalled behind cmd/evolve floors on the host lock](2026-12-05-wave-199-stalled-behind-cmd-evolve-floors-on-the-host-lock.md) | The retake claim (`build-floor-retake`) takes the tier lock, but it emits the host-lock code `HOST_VERIFY_LOCK_WAIT`. 3 claims, 859.7 s sit inside the host-lock total. | `core/build_floor_retake.go` | ❌ | plan component RT1 and lesson L6 |
+| [2026-12-05 — wave 199 stalled behind cmd/evolve floors on the host lock](2026-12-05-wave-199-stalled-behind-cmd-evolve-floors-on-the-host-lock.md) | The monitor counted `abandoned` and `unserialized` WAIT events as holds, so it reported 42% and 38% silent holds that did not exist. The first tables also missed cycle 2794, and round 3 of the plan built on them. | the wave monitor readings | ❌ | plan decision D11, lesson L5, the monitor hold-accounting correction |
 
 ## Prioritized gap backlog (13-agent sweep; agent confidence in parens)
 
@@ -305,6 +309,8 @@ This is gap #0 below — THE current blocker for two clean *shipped* cycles.
    `interactive_prompts` regex (manifest→pane integration). `driver_codextmux.go`.
 7. **stall-vs-progress (cycle-109, 🟡partial, 0.75)** — artifact-wait extends on
    pane progress, pauses on stall (StopReviewer). `internal/bridge`.
+
+Recounted on 2026-12-05: the record of the wave 199 stall adds 1 incident and 4 rows. All four rows have no test yet, and each names its plan component or its decision. The summary table at the top of this file holds the counts.
 
 Lower tier (hand-pass, still valid): ship audit-binding format (cycle-62), runner
 relative-root (cycle-119), reset orphan-worktree (cycle-31), observer

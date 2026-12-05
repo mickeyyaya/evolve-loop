@@ -1,0 +1,84 @@
+evolve wave: WARN: 
+{
+  "steps": [
+    {
+      "id": "A1",
+      "reading": "loop running, brake held (BRAKE-HELD)",
+      "threshold": "not running ends Part A; running with the brake held is BRAKE-HELD",
+      "result": "OK",
+      "action": "the running cycles finish; start no wave"
+    },
+    {
+      "id": "A2",
+      "reading": "age 2h1m0s, ships 0 of 11, live 10, 0.00 ships/h; STALL",
+      "threshold": "age 120m and 4 live lanes: 0 ships is STALL; under 0.25 ships/h is SLOW",
+      "result": "HELD",
+      "action": "the brake is held: do not run the BRAKE procedure again"
+    },
+    {
+      "id": "A3",
+      "reading": "1 failed cycle(s); classes code-audit-fail 1; no breaker rule matched",
+      "threshold": "breaker ceilings: identical fingerprint 3, guard-class 2, unexplained 3, consecutive 3",
+      "result": "OK"
+    },
+    {
+      "id": "A4",
+      "reading": "no WARN or ERROR event (events since 2026-12-05T04:51:36Z)",
+      "threshold": "15 event(s) of one kind in 3 cycle(s) is a SHARED FAULT",
+      "result": "OK"
+    },
+    {
+      "id": "A5",
+      "reading": "0 LOOP_ORCH_LANE_STALLED line(s) in the wave",
+      "threshold": "3 line(s) of LOOP_ORCH_LANE_STALLED within 60m is a STALL",
+      "result": "OK"
+    },
+    {
+      "id": "A6",
+      "reading": "local floor record of the head: completed success",
+      "threshold": "local floor record of the head: completed success is OK; completed failure or no record is FIX-LOCAL; any other reading is BRAKE",
+      "result": "OK"
+    },
+    {
+      "id": "A7",
+      "reading": "usage is read only when a seat is blocked or benched is not empty",
+      "threshold": "not evaluated by this verb",
+      "result": "GAP",
+      "action": "run evolve clihealth usage --json \u003cfamily\u003e when a seat is blocked or benched is not empty"
+    },
+    {
+      "id": "A8-disk",
+      "reading": "free 52.0 GB, floor 25.0 GB",
+      "threshold": "free under 25.0 GB is FIX-LOCAL",
+      "result": "OK"
+    },
+    {
+      "id": "A8-load",
+      "reading": "60 sample(s) in 15m, lowest 0.46 per core",
+      "threshold": "every sample of 15m at or over 3.50 per core is a BRAKE",
+      "result": "OK"
+    },
+    {
+      "id": "A8-seats",
+      "reading": "no record of console seats and suites",
+      "threshold": "not evaluated by this verb",
+      "result": "GAP",
+      "action": "keep one line for each started seat in the check-in note; item console-full-suite-guard-during-a-wave"
+    },
+    {
+      "id": "A9",
+      "reading": "the console watch processes are not read",
+      "threshold": "not evaluated by this verb",
+      "result": "GAP",
+      "action": "read ps -axo pid=,etime=,command= and find the four watches of SOP step A9"
+    },
+    {
+      "id": "A10",
+      "reading": "the console-routed tasks are not read",
+      "threshold": "not evaluated by this verb",
+      "result": "GAP",
+      "action": "run evolve inbox list --status console --json and take each id that a wake line names"
+    }
+  ],
+  "outcome": "CONTINUE"
+}

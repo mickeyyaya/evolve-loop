@@ -1,0 +1,28 @@
+Extraction of the round 4 tables of the host-lock plan (wave 199 snapshot of 07:05:58Z, plus cycle 2794).
+
+Inputs: src-01-h.tsv and src-02-w.tsv (the r07 tables, no rows of cycle 2794), src-04-wait.txt and src-05-held.txt (the signal lines of the incident bundle).
+
+Step 1. The r07 tables miss cycle 2794 (the run directory of the shipped cycle had moved). Take its 2 HELD lines from src-05 and its 2 WAIT lines from src-04:
+  grep 2794 src-05-held.txt src-04-wait.txt
+  HELD 05:46:57 build-floor caller=gate held_ms=6126 cpu_ms=3550
+  HELD 06:32:49 acs-suite caller=gate held_ms=44825 cpu_ms=85511
+  WAIT 05:46:51 build-floor caller=gate outcome=acquired wait_ms=1168318
+  WAIT 06:32:04 acs-suite caller=gate outcome=acquired wait_ms=2430369
+
+Step 2. Append them to src-01 and src-02 and sort by time. The results are src-11-h25.tsv (25 holds) and src-12-w41.tsv (41 WAIT rows).
+
+Step 3. Check: 35,906,768 ms (w.tsv total of src-02) + 1,168,318 + 2,430,369 = 39,505,455 ms, which is the status total of reading 07 (39505.5 s).
+
+Step 4. Join each acquired host-lock WAIT to its HELD event by the cycle, the source, the caller and the grant time (the time of HELD minus held_ms is within 3 s of the time of WAIT). The rows with source build-floor-retake are the integration-tier lock and are counted apart. The script is src-13-join.awk:
+  awk -f src-13-join.awk src-11-h25.tsv src-12-w41.tsv
+All 25 HELD events match one WAIT row each. 4 acquired host-lock claims have no HELD event (build-floor, 3 seat and 1 gate).
+
+Step 5. Class of a hold: heavy when held_ms is 300,000 or more, else light. The class is a proxy (HELD carries no package field, plan F47).
+
+Output of step 4 and the sums of step 5 (awk, 2026-12-05):
+  retake rows 3, 859,703 ms (1 acquired 259,701 ms, 2 unserialized 600,002 ms)
+  host-lock rows 38, 38,645,752 ms: acquired 29, 30,999,876 ms; abandoned 9, 7,645,876 ms
+  acquired by class of hold: heavy 10 claims 11,284,854 ms (mean 1,128.5 s); light 15 claims 15,823,031 ms (mean 1,054.9 s); no HELD 4 claims 3,891,991 ms (mean 973.0 s)
+  light by source: build-floor 6 claims 7,763,171 ms (mean 1,293.9 s); acs-suite 9 claims 8,059,860 ms (mean 895.5 s)
+  holds: 25, 5,450,576 ms; heavy 10, 4,774,495 ms (mean 477,450 ms, sd 70,132 ms, cpu/held 1.5635); light 15, 676,081 ms (mean 45,072 ms, sd 34,491 ms, cv2 0.586, cpu/held 1.5013); light acs-suite 9, 584,737 ms; light build-floor 6, 91,344 ms
+  median of cpu_ms/held_ms over 25 holds 1.5347, minimum 0.0070, maximum 3.4953
