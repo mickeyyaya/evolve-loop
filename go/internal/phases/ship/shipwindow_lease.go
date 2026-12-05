@@ -39,6 +39,7 @@ func (o *Options) shipWindowOptions(res *RunResult) shipwindow.Options {
 	s := core.ShipWindowSignal{Cycle: o.CycleID, RunID: o.RunID, Origin: "enterShipWindow", Holder: shipwindow.HolderShip}
 	w.OnAcquired = func(a shipwindow.Acquired) { o.Signals.Emit(s.Acquired(a)) }
 	w.OnReleased = func(r shipwindow.Released) { o.Signals.Emit(s.Released(r)) }
+	w.OnWaiting = func(x shipwindow.Waiting) { o.Signals.Emit(s.Waiting(x)) }
 	return w
 }
 

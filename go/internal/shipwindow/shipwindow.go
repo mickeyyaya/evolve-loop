@@ -14,8 +14,6 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
-
-	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
 )
 
 const FileName = "ship-window.lock"
@@ -46,6 +44,8 @@ type Options struct {
 	OnLost       func(*LostError)
 	OnAcquired   func(Acquired)
 	OnReleased   func(Released)
+	OnWaiting    func(Waiting)
+	WaitBeat     time.Duration
 }
 
 const (
@@ -126,6 +126,9 @@ func (o Options) normalized() Options {
 	if o.Poll <= 0 {
 		o.Poll = defaultPoll
 	}
+	if o.WaitBeat <= 0 {
+		o.WaitBeat = DefaultWaitBeat
+	}
 	if o.OwnerPID == 0 {
 		o.OwnerPID = os.Getpid()
 	}
@@ -185,11 +188,13 @@ func acquire(ctx context.Context, evolveDir string, o Options) (*Lease, error) {
 	if err := os.MkdirAll(queueDir, 0o755); err != nil {
 		return nil, fmt.Errorf("shipwindow: queue dir: %w", err)
 	}
-	ticket := NextTicketName(o.Now(), o.OwnerPID)
+	startedAt := o.Now()
+	ticket := NextTicketName(startedAt, o.OwnerPID)
 	ticketPath := filepath.Join(queueDir, ticket)
 	if err := os.WriteFile(ticketPath, []byte(strconv.Itoa(o.OwnerPID)+"\n"), 0o644); err != nil {
 		return nil, fmt.Errorf("shipwindow: enqueue: %w", err)
 	}
+	waiting := newWaitBeat(evolveDir, queueDir, ticket, startedAt, o)
 	for {
 		l, err := tryAcquire(evolveDir, queueDir, ticket, o)
 		if err != nil || l != nil {
@@ -199,6 +204,7 @@ func acquire(ctx context.Context, evolveDir string, o Options) (*Lease, error) {
 			}
 			return l, err
 		}
+		waiting.tick()
 		select {
 		case <-ctx.Done():
 			_ = os.Remove(ticketPath)
@@ -217,21 +223,18 @@ func tryAcquire(evolveDir, queueDir, ticket string, o Options) (*Lease, error) {
 		return nil, nil
 	}
 	lockPath := PathIn(evolveDir)
-	rec, ok, err := readRecord(lockPath)
-	if err != nil && !ok {
-		return nil, fmt.Errorf("shipwindow: read lease: %w", err)
-	}
+	h, err := liveHolder(lockPath, o)
 	if err != nil {
-		rec = record{}
+		return nil, err
 	}
-	if ok {
-		if runlease.OwnerLive(runlease.Lease{OwnerPID: rec.OwnerPID, HeartbeatAt: rec.HeartbeatAt}, o.Now(), o.TTL, o.Alive) {
-			return nil, nil
-		}
+	if h.live {
+		return nil, nil
+	}
+	if h.present {
 		breakPath := lockPath + ".breaking." + ticket
 		if rerr := os.Rename(lockPath, breakPath); rerr == nil {
 			_ = os.Remove(breakPath)
-			reportStaleBreak(o, rec)
+			reportStaleBreak(o, h.rec)
 		} else if !errors.Is(rerr, os.ErrNotExist) {
 			return nil, fmt.Errorf("shipwindow: break stale lease: %w", rerr)
 		}
@@ -275,13 +278,18 @@ func queueHead(queueDir, own string, alive func(int) bool) (string, error) {
 		if name == own {
 			return own, nil
 		}
-		if pid := ticketPID(name); pid > 0 && !alive(pid) {
+		if !ticketLive(name, alive) {
 			_ = os.Remove(filepath.Join(queueDir, name))
 			continue
 		}
 		return name, nil
 	}
 	return "", fmt.Errorf("shipwindow: own ticket %s missing from queue", own)
+}
+
+func ticketLive(name string, alive func(int) bool) bool {
+	pid := ticketPID(name)
+	return pid <= 0 || alive(pid)
 }
 
 func ticketPID(name string) int {

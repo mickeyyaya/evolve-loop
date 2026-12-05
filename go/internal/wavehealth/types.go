@@ -6,6 +6,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/dispatchevents"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
+	"github.com/mickeyyaya/evolve-loop/go/internal/shipwindow"
 )
 
 type Outcome string
@@ -70,6 +71,21 @@ type StallLine struct {
 
 func (l StallLine) Recovered() bool { return l.LastEvent.After(l.At) }
 
+type LaneWait struct {
+	Lane       string
+	LastBeat   time.Time
+	LastActive time.Time
+	Beat       time.Duration
+	Wait       time.Duration
+	Position   int
+	QueueLen   int
+	OwnerPID   int
+}
+
+func (w LaneWait) Waiting(now time.Time) bool {
+	return !w.LastBeat.IsZero() && w.LastBeat.After(w.LastActive) && now.Sub(w.LastBeat) < shipwindow.SilentAfterBeats*w.Beat
+}
+
 type CIState struct {
 	Available  bool
 	Local      bool
@@ -95,6 +111,7 @@ type Snapshot struct {
 	Failures    Known[Failures]
 	Abnormal    Known[[]CycleEvent]
 	Stalls      Known[[]StallLine]
+	Waits       Known[[]LaneWait]
 	CI          Known[CIState]
 	DiskFree    Known[uint64]
 	LoadSamples Known[[]LoadSample]

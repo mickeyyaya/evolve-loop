@@ -52,6 +52,7 @@ func (o *Orchestrator) shipWindowOptions(cycle int, runID string) shipwindow.Opt
 	s := ShipWindowSignal{Cycle: cycle, RunID: runID, Origin: "Orchestrator.holdShipWindow", Holder: shipwindow.HolderRecovery}
 	w.OnAcquired = func(a shipwindow.Acquired) { o.signals.Emit(s.Acquired(a)) }
 	w.OnReleased = func(r shipwindow.Released) { o.signals.Emit(s.Released(r)) }
+	w.OnWaiting = func(x shipwindow.Waiting) { o.signals.Emit(s.Waiting(x)) }
 	return w
 }
 
@@ -70,6 +71,15 @@ func (s ShipWindowSignal) Acquired(a shipwindow.Acquired) signalcenter.Event {
 func (s ShipWindowSignal) Released(r shipwindow.Released) signalcenter.Event {
 	reason := "the " + s.Holder + " holder released the ship window: " + r.Outcome
 	return s.event(signalcenter.Event{Code: signalcenter.CodeShipWindowReleased, Reason: reason}, r.Abnormal(), r.Fields(s.Holder))
+}
+
+func (s ShipWindowSignal) Waiting(w shipwindow.Waiting) signalcenter.Event {
+	fields := w.Fields(s.Holder)
+	for k, v := range (signalcenter.LockQueue{Position: w.Position, QueueLen: w.QueueLen}).Fields() {
+		fields[k] = v
+	}
+	reason := "the " + s.Holder + " holder waits for the ship window behind a live holder"
+	return s.event(signalcenter.Event{Code: signalcenter.CodeShipWindowWaiting, Reason: reason}, false, fields)
 }
 
 func (s ShipWindowSignal) event(e signalcenter.Event, abnormal bool, fields map[string]string) signalcenter.Event {

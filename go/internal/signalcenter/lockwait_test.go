@@ -6,6 +6,14 @@ import (
 	"time"
 )
 
+func TestLockQueue_FieldsNameThePositionAndTheQueueLength(t *testing.T) {
+	t.Parallel()
+	want := map[string]string{"position": "2", "queue_len": "5"}
+	if got := (LockQueue{Position: 2, QueueLen: 5}).Fields(); !reflect.DeepEqual(got, want) {
+		t.Errorf("fields = %v, want %v", got, want)
+	}
+}
+
 func TestLockOutcome_OnlyAcquiredIsInfoAndEveryOtherOutcomeWarns(t *testing.T) {
 	t.Parallel()
 	cases := map[LockOutcome]Severity{LockAcquired: SeverityInfo, LockAbandoned: SeverityWarn, LockUnserialized: SeverityWarn}

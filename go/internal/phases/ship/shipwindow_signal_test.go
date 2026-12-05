@@ -125,6 +125,43 @@ func TestEnterShipWindow_ACancelledWaitEmitsAWarnWithTheWaitAndNoRelease(t *test
 	}
 }
 
+func TestEnterShipWindow_AShipWaitEmitsTheWaitBeat(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	clock, beatsA, beatsB, probeB := shipwindowtest.NewClock(), shipwindowtest.NewBeats(), shipwindowtest.NewBeats(), shipwindowtest.NewProbe()
+	laneA := &Options{Class: ClassCycle, ProjectRoot: root, CycleID: 1, ShipWindow: windowOptions(clock, beatsA, nil, 101)}
+	center := signalcenter.New()
+	waiting := make(chan signalcenter.Event, 8)
+	center.Subscribe(func(e signalcenter.Event) {
+		if e.Code == signalcenter.CodeShipWindowWaiting {
+			waiting <- e
+		}
+	})
+	laneB := &Options{Class: ClassCycle, ProjectRoot: root, CycleID: 2, Signals: center, ShipWindow: windowOptions(clock, beatsB, probeB, 202)}
+	_, releaseA := enterShipWindow(context.Background(), laneA, &RunResult{})
+	entered := make(chan func(), 1)
+	probeB.Drain()
+	go func() {
+		_, releaseB := enterShipWindow(context.Background(), laneB, &RunResult{})
+		entered <- releaseB
+	}()
+
+	probeB.WaitPolls(t, 1)
+	shipwindowtest.Lanes{Clock: clock, Holder: beatsA, Waiter: probeB}.Step(t, 5*time.Minute)
+
+	select {
+	case e := <-waiting:
+		if e.Cycle != 2 || e.Fields["holder"] != "ship" || e.Fields["wait_ms"] != "300000" || e.Fields["owner_pid"] != "101" {
+			t.Errorf("wait beat = %+v, want cycle 2, holder ship, wait_ms 300000, owner 101", e)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the ship waiter emitted no wait beat")
+	}
+	releaseA()
+	releaseB := <-entered
+	releaseB()
+}
+
 func TestEnterShipWindow_ALostLeaseReleasesWithAWarn(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()

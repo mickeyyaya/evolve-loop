@@ -25,6 +25,10 @@ type LockQueue struct {
 	QueueLen int
 }
 
+func (q LockQueue) Fields() map[string]string {
+	return map[string]string{"position": strconv.Itoa(q.Position), "queue_len": strconv.Itoa(q.QueueLen)}
+}
+
 type LockWait struct {
 	Cycle   int
 	RunID   string
@@ -54,8 +58,9 @@ func (w LockWait) fields() map[string]string {
 		"source": w.Source, "wait_ms": strconv.FormatInt(w.Waited.Milliseconds(), 10), "outcome": string(w.Outcome),
 	}
 	if w.Queue != nil {
-		fields["position"] = strconv.Itoa(w.Queue.Position)
-		fields["queue_len"] = strconv.Itoa(w.Queue.QueueLen)
+		for k, v := range w.Queue.Fields() {
+			fields[k] = v
+		}
 	}
 	if w.Gate != "" {
 		fields["gate"] = w.Gate

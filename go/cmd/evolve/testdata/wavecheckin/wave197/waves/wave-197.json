@@ -1,0 +1,12 @@
+{
+  "number": 197,
+  "run_id": "20261204T003000Z",
+  "goal_hash": "0197000000000000000000000000000000000000000000000000000000000197",
+  "goal_path": "/Users/danleemh/ai/claude/evolve-loop/runtime/.evolve/waves/wave-197-goal.md",
+  "goal_bytes": 3197,
+  "main_sha": "7642378b62000000000000000000000000000000",
+  "cycle_floor": 2760,
+  "pid": 97000,
+  "log_path": "/Users/danleemh/ai/claude/evolve-loop/runtime/.evolve/logs/20261204T003000Z/loop.log",
+  "started_at": "2026-12-04T00:30:00Z"
+}

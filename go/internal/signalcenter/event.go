@@ -241,6 +241,7 @@ const CodeShipWindowAcquired Code = "SHIP_WINDOW_ACQUIRED"
 const CodeShipWindowReleased Code = "SHIP_WINDOW_RELEASED"
 const CodeHostComposedVerify Code = "HOST_COMPOSED_VERIFY"
 const CodeHostTestRusage Code = "HOST_TEST_RUSAGE"
+const CodeShipWindowWaiting Code = "SHIP_WINDOW_WAITING"
 
 var codeRE = regexp.MustCompile(`^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$`)
 

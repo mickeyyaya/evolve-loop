@@ -10,6 +10,7 @@ func TestRegistry_TheShipWindowCodesAreOwnedByTheShipModuleWithTheirFields(t *te
 	for code, fields := range map[Code][]string{
 		CodeShipWindowAcquired: {"fields.holder", "fields.wait_ms", "fields.outcome"},
 		CodeShipWindowReleased: {"fields.holder", "fields.hold_ms", "fields.outcome"},
+		CodeShipWindowWaiting:  {"fields.holder", "fields.wait_ms", "fields.position", "fields.queue_len", "fields.owner_pid", "fields.beat_ms"},
 	} {
 		owner, registered := IsRegistered(code)
 		if !registered || owner != ModuleShip || !code.BelongsTo(ModuleShip) {

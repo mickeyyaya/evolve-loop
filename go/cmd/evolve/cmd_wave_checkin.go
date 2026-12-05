@@ -112,6 +112,7 @@ func populateWaveHealthSnapshot(plane wavePlaneDirs, cur wave.Record, read wave.
 	}
 	snap.Wave = wavehealth.Have(facts)
 	snap.Stalls = wavehealth.Have(stallLinesOf(plane.root, read, snap.Now))
+	snap.Waits = laneWaitsOf(read)
 	var err error
 	if snap.Abnormal, err = readCycleEvents(plane.root, read.Cycles); err != nil {
 		return snap, err

@@ -28,7 +28,30 @@ func stallsStep(s Snapshot) Step {
 		st.Reading += "; STALL"
 		st.Result, st.Action = ResultBrake, brakeAction
 	}
+	st.Reading += waitingReading(waitingLanes(s))
 	return st
+}
+
+func waitingLanes(s Snapshot) []LaneWait {
+	var out []LaneWait
+	for _, w := range s.Waits.Value {
+		if w.Waiting(s.Now) {
+			out = append(out, w)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Lane < out[j].Lane })
+	return out
+}
+
+func waitingReading(waiting []LaneWait) string {
+	if len(waiting) == 0 {
+		return ""
+	}
+	shown := make([]string, 0, maxStallLanesShown)
+	for _, w := range waiting[:min(len(waiting), maxStallLanesShown)] {
+		shown = append(shown, fmt.Sprintf("%s (%d of %d, waited %dm, owner %d)", w.Lane, w.Position, w.QueueLen, int(w.Wait.Minutes()), w.OwnerPID))
+	}
+	return fmt.Sprintf("; %d lane(s) waiting for the ship window: %s", len(waiting), strings.Join(shown, ", "))
 }
 
 func stallsInWave(s Snapshot) []StallLine {

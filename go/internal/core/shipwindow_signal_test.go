@@ -92,6 +92,62 @@ func TestShipWindowSignal_EachReportGetsOneKindModuleAndSeverityRule(t *testing.
 	}
 }
 
+func TestShipWindowSignal_WaitingUsesWaitMsAndTheLockQueueFields(t *testing.T) {
+	t.Parallel()
+	s := ShipWindowSignal{Cycle: 4, RunID: "run-4", Origin: "probe", Holder: shipwindow.HolderRecovery}
+	got := s.Waiting(shipwindow.Waiting{
+		Wait: 5 * time.Minute, Beat: shipwindow.DefaultWaitBeat, Position: 3, QueueLen: 4, OwnerPID: 96739, OwnerHeartbeatAt: "2026-12-04T03:23:31Z",
+	})
+	want := signalcenter.Event{
+		Cycle: 4, RunID: "run-4", Phase: "ship", Module: signalcenter.ModuleShip, Origin: "probe", Kind: signalcenter.KindShipWarning,
+		Code: signalcenter.CodeShipWindowWaiting, Severity: signalcenter.SeverityInfo,
+		Reason: "the recovery holder waits for the ship window behind a live holder",
+		Fields: map[string]string{
+			"holder": "recovery", "wait_ms": "300000", "beat_ms": "300000", "position": "3", "queue_len": "4",
+			"owner_pid": "96739", "owner_heartbeat_at": "2026-12-04T03:23:31Z",
+		},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("event = %+v, want %+v", got, want)
+	}
+}
+
+func TestHoldShipWindow_ARecoveryWaitEmitsTheWaitBeat(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	clock, beatsA, beatsB, probeB := shipwindowtest.NewClock(), shipwindowtest.NewBeats(), shipwindowtest.NewBeats(), shipwindowtest.NewProbe()
+	laneA := NewOrchestrator(&fakeStorage{}, &fakeLedger{}, buildRunners(nil), WithShipWindowOptions(windowFor(clock, beatsA, 101)))
+	optsB := windowFor(clock, beatsB, 202)
+	optsB.Alive = probeB.Alive
+	center := signalcenter.New()
+	waiting := make(chan signalcenter.Event, 8)
+	center.Subscribe(func(e signalcenter.Event) {
+		if e.Code == signalcenter.CodeShipWindowWaiting {
+			waiting <- e
+		}
+	})
+	laneB := NewOrchestrator(&fakeStorage{}, &fakeLedger{}, buildRunners(nil), WithSignalCenter(center), WithShipWindowOptions(optsB))
+	laneA.holdShipWindow(context.Background(), root, 1, "run-1")
+	entered := make(chan struct{})
+	probeB.Drain()
+	go func() {
+		laneB.holdShipWindow(context.Background(), root, 2, "run-2")
+		close(entered)
+	}()
+
+	probeB.WaitPolls(t, 1)
+	lanes := shipwindowtest.Lanes{Clock: clock, Holder: beatsA, Waiter: probeB}
+	lanes.Step(t, 5*time.Minute)
+
+	e := nextRecoveryWindowEvent(t, waiting)
+	if e.Cycle != 2 || e.Fields["holder"] != "recovery" || e.Fields["wait_ms"] != "300000" || e.Fields["position"] != "1" || e.Fields["owner_pid"] != "101" {
+		t.Errorf("wait beat = %+v, want cycle 2, holder recovery, wait_ms 300000, position 1, owner 101", e)
+	}
+	laneA.releaseShipWindow()
+	<-entered
+	laneB.releaseShipWindow()
+}
+
 func unstamped(e signalcenter.Event) signalcenter.Event {
 	e.Seq, e.PID, e.SchemaVersion, e.TS = 0, 0, "", ""
 	return e

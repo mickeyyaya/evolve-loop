@@ -50,6 +50,7 @@ type Cycle struct {
 	SpendLimit        string             `json:"spend_limit,omitempty"`
 	StartedAt         time.Time          `json:"-"`
 	EndedAt           time.Time          `json:"-"`
+	ShipWait          ShipWait           `json:"-"`
 	failAt            time.Time
 }
 
@@ -250,6 +251,7 @@ func applySignals(c *Cycle, path string) ([]string, error) {
 			c.Conflict = c.Conflict || shiperr.IsLandingConflict(e.Code)
 		}
 		applyStopSignals(c, e)
+		applyShipWait(c, e)
 		countMovedMainPath(c, e)
 		if failsCycle(e) {
 			c.FailureSignals++
@@ -258,6 +260,7 @@ func applySignals(c *Cycle, path string) ([]string, error) {
 			c.failAt = earliest(c.failAt, eventTime(e))
 		}
 	}
+	c.ShipWait = c.ShipWait.settled()
 	if chunk.Skipped > 0 {
 		return []string{fmt.Sprintf("cycle-%d: skipped %d malformed signal line(s) in %s", c.ID, chunk.Skipped, path)}, nil
 	}

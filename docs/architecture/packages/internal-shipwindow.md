@@ -81,6 +81,32 @@ The slow ship checks run before the lease: the repo-contract scanner pack, the e
 | `TestPushWithRepair_ALostShipWindowKeepsTheIntentResumable` | the abort leaves the landing intent `prepared` | there is no check |
 | `TestRootSignalCenter_ShipWindowBreaksReachTheProjectStream` | both codes reach `.evolve/signals.ndjson` | the run stream only |
 
+### Wait beat (2026-12-04)
+
+**F8** In wave 197, 4 of 5 `LOOP_ORCH_LANE_STALLED` lines named a lane that waited behind a live holder. The waits were 56.7, 103.3, 145.0 and 166.3 minutes. A waiter emitted no event until its wait ended, so the stall timer of 30 minutes read it as hung. Source: [lane-stall-waits-for-the-ship-window-2026-12.md](../../plans/lane-stall-waits-for-the-ship-window-2026-12.md), section 2.4.
+*Implication:* the waiter is the only party that knows that it waits, so the waiter must emit the proof.
+
+| Id | Decision | Because | Rejected options and why |
+|---|---|---|---|
+| D10 | The acquire loop calls `Options.OnWaiting` each `Options.WaitBeat` while it waits. A zero `WaitBeat` means `DefaultWaitBeat`, 5 minutes. A nil `OnWaiting` emits nothing. | F8 | A beat from the loop process: it cannot see the waiter. A policy key for the interval: a constant beside `DefaultTTL` is enough, and a test pins it against the stall limit. |
+| D11 | A due beat reads the lease record itself and emits only when the holder is live. A waiter that is not the head returns from `tryAcquire` before it reads the record, so the beat cannot reuse that read. | F8 | The read of `tryAcquire`: most waiters of wave 197 were not the head. |
+| D12 | `liveHolder` is the one function that tests a live holder. It reads the record once and returns the record that it tested. `tryAcquire` uses that same record for the stale break and for `OnStaleBreak`. The beat calls the same function. | D11 | Two copies of the test: a later change of the holder rule then reaches only one of them. A second read in `tryAcquire`: the test and the break can name different records. |
+| D13 | A beat that falls due while no live holder exists stays due. It is tried at the next poll. | A normal hand-off leaves a gap of one poll | A restart of the beat clock on a silent due beat: a hand-off then drops a beat. |
+| D14 | The position and the queue length come from a read-only scan that skips the ticket of a dead pid. The scan removes no ticket. | `queueHead` removes dead tickets, and a ticket holds only a pid | A call to `queueHead`: the beat then owns a side effect of the head scan. |
+
+*Consequence:* a hung holder with a live heartbeat goroutine keeps its waiters live. The holder lane gets its own stall line, and the hard cap (D6) bounds the loss at 60 minutes.
+
+**Red tests.** Each test fails without the beat for the reason that is stated.
+
+| Test | Pins |
+|---|---|
+| `TestShipWindowLease_AWaiterBeatsEachFiveMinutesWhileALiveHolderHoldsTheWindow` | no beat before 5 minutes, one beat at 5, and the next at 10 |
+| `TestShipWindowLease_AWaiterBehindTheHeadBeatsWhileALiveHolderHoldsTheWindow` | a waiter in position 2 beats |
+| `TestShipWindowLease_AWaiterStaysSilentWhileNoLiveHolderHoldsTheWindow` | no live holder gives no beat |
+| `TestShipWindowLease_ABeatDueDuringAHandOffIsEmittedAtTheFirstPollWithALiveHolder` | D13 |
+| `TestShipWindowLease_ABeatReadsTheQueueAndRemovesNoTicket` | D14 |
+| `TestLease_ALaneThatWaits45MinutesBehindALiveHolderIsNotStalled` | the real `Acquire`, the real stream sink and `RunsHeartbeat` on one fake clock give no stall line in 45 minutes |
+
 ## Design
 
 - **The lease follows the run-lease liveness pattern.** `runlease.OwnerLive` classifies a held lease. It lives at `<evolveDir>/ship-window.lock` as one JSON object. The writer creates it atomically (temporary file, then `link`), so a reader never sees a torn file. `link` is the mutual-exclusion point: it creates the file with its full content and fails with `EEXIST` if a sibling won.
@@ -102,6 +128,7 @@ The slow ship checks run before the lease: the repo-contract scanner pack, the e
 - **Options.** The zero value is ready for production. A zero TTL means `DefaultTTL`. A nil `Now` means `time.Now`.
 - A zero `MaxHold` means `DefaultMaxHold`. A nil `Ticker` means `time.NewTicker`. A nil `OnLost` means no report.
 - A nil `Alive` means the pid probe. A zero `Poll` means 500 ms. A zero `OwnerPID` means `os.Getpid()`.
+- A zero `WaitBeat` means `DefaultWaitBeat`. The two holders map `OnWaiting` to the signal `SHIP_WINDOW_WAITING`, an INFO event. [signal-codes.md](../signal-codes.md) lists its fields. The decision ids D10 to D14 of this note are its own; the plan numbers its decisions apart. `ticketLive` is the one test of which ticket counts, used by the acquire scan and by the read-only beat scan.
 
 ## Invariants
 

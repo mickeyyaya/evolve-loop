@@ -17,6 +17,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/orchestrator"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
+	"github.com/mickeyyaya/evolve-loop/go/internal/shipwindow"
 )
 
 const laneTimeWindow = 50
@@ -40,7 +41,14 @@ func newLaneLeases(projectRoot string, oc policy.OrchestratorConfig, publish orc
 		Stall:    time.Duration(oc.StallMinutes) * time.Minute,
 	}
 	fmt.Fprintf(warn, "[loop] orchestrator: lane lease (stage %s): deadline %s from %d lane time(s), stall %s, deadline_all=%s, deadline_shipped=%s\n", cfg.Stage, cfg.Deadline, len(laneRuns), cfg.Stall, deadlineAll, deadlineShipped)
+	warnStallUnderWaitBeats(warn, cfg.Stall)
 	return orchestrator.NewLeases(cfg, orchestrator.SystemClock{}, orchestrator.RunsHeartbeat(runs), publish), cfg
+}
+
+func warnStallUnderWaitBeats(warn io.Writer, stall time.Duration) {
+	if stall < shipwindow.SilentAfterBeats*shipwindow.DefaultWaitBeat {
+		fmt.Fprintf(warn, "[loop] WARN: orchestrator: stall limit %s is under two ship-window wait beats of %s; a lane that waits for the ship window can read as stalled\n", stall, shipwindow.DefaultWaitBeat)
+	}
 }
 
 func laneRunsDir(projectRoot string) string {
