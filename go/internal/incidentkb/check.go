@@ -51,6 +51,9 @@ func RecordPath(root, id string) string {
 }
 
 func CheckBytes(id string, raw []byte) []string {
+	if isRetroDoc(raw) {
+		return CheckRetroBytes(id, raw)
+	}
 	rec, err := Parse(raw)
 	if err != nil {
 		return []string{err.Error()}
@@ -154,6 +157,9 @@ func List(root, statusFilter, codeFilter string) ([]ListEntry, error) {
 			if statusFilter == "" && codeFilter == "" {
 				out = append(out, ListEntry{ID: id, Legacy: true})
 			}
+			return nil
+		}
+		if isRetroDoc(raw) {
 			return nil
 		}
 		rec, err := Parse(raw)

@@ -27,21 +27,7 @@ func splitFrontmatter(doc []byte) (string, string, bool, error) {
 }
 
 func Parse(doc []byte) (Record, error) {
-	front, body, ok, err := splitFrontmatter(doc)
-	if err != nil {
-		return Record{}, err
-	}
-	if !ok {
-		return Record{}, fmt.Errorf("missing frontmatter")
-	}
-	lines := tokenizeYAML(front)
-	if len(lines) == 0 {
-		return Record{}, fmt.Errorf("frontmatter is empty")
-	}
-	if lines[0].indent != 0 {
-		return Record{}, fmt.Errorf("frontmatter: unexpected indent at %q", lines[0].text)
-	}
-	m, err := parseYAMLMap(lines)
+	m, body, err := parseFrontmatterMap(doc)
 	if err != nil {
 		return Record{}, err
 	}
@@ -51,6 +37,28 @@ func Parse(doc []byte) (Record, error) {
 	}
 	rec.Body = body
 	return rec, nil
+}
+
+func parseFrontmatterMap(doc []byte) (map[string]any, string, error) {
+	front, body, ok, err := splitFrontmatter(doc)
+	if err != nil {
+		return nil, "", err
+	}
+	if !ok {
+		return nil, "", fmt.Errorf("missing frontmatter")
+	}
+	lines := tokenizeYAML(front)
+	if len(lines) == 0 {
+		return nil, "", fmt.Errorf("frontmatter is empty")
+	}
+	if lines[0].indent != 0 {
+		return nil, "", fmt.Errorf("frontmatter: unexpected indent at %q", lines[0].text)
+	}
+	m, err := parseYAMLMap(lines)
+	if err != nil {
+		return nil, "", err
+	}
+	return m, body, nil
 }
 
 type yamlLine struct {

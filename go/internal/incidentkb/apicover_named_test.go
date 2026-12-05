@@ -125,3 +125,28 @@ func TestAPICover_NamesEveryExportedSymbol(t *testing.T) {
 		t.Errorf("List = %+v, %v", rows, err)
 	}
 }
+
+func TestAPICover_NamesTheRetrospectiveSymbols(t *testing.T) {
+	t.Parallel()
+	retro, err := incidentkb.ParseRetro([]byte(retroFixtureDoc))
+	if err != nil {
+		t.Fatalf("ParseRetro: %v", err)
+	}
+	var (
+		window   incidentkb.RetroSpan    = retro.Window
+		trigger  incidentkb.RetroTrigger = retro.Trigger
+		counts   incidentkb.RetroCounts  = retro.Scope
+		parsed   incidentkb.Retro        = retro
+		scope    incidentkb.RetroScope   = incidentkb.RetroScope{Events: counts.Events}
+		amending                         = incidentkb.RetroTransition{From: "analyzed", To: "scoped", Amendment: true}
+		amendRow                         = incidentkb.KindAmendment
+		_        incidentkb.RetroWindow
+		_        incidentkb.RetroMapper
+	)
+	if window.From == "" || trigger.Kind != incidentkb.TriggerBrake || parsed.Wave != 194 || scope.Events != 11 || amendRow != "amendment" || !amending.Amendment {
+		t.Errorf("retrospective symbols do not bind: %+v %+v %+v", window, trigger, counts)
+	}
+	if err := incidentkb.AppendRetroAmendment(t.TempDir(), amending, time.Now()); err != nil {
+		t.Errorf("AppendRetroAmendment: %v", err)
+	}
+}

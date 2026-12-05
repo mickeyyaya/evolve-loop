@@ -4,10 +4,23 @@ const (
 	defaultIncidentEvidenceBudgetBytes     = 256 * 1024
 	defaultIncidentEvidenceSourceCapBytes  = 64 * 1024
 	defaultIncidentEvidenceArchiveCapBytes = 64 * 1024 * 1024
+
+	defaultIncidentRetroRepeatRecords      = 2
+	defaultIncidentRetroShareTrigger       = 0.20
+	defaultIncidentRetroEffectivenessWaves = 3
+	defaultIncidentRetroRetryRatioBudget   = 0.10
 )
 
 type IncidentPolicy struct {
 	Evidence *IncidentEvidencePolicy `json:"evidence,omitempty"`
+	Retro    *IncidentRetroPolicy    `json:"retro,omitempty"`
+}
+
+type IncidentRetroPolicy struct {
+	RepeatRecords      int     `json:"repeat_records,omitempty"`
+	ShareTrigger       float64 `json:"share_trigger,omitempty"`
+	EffectivenessWaves int     `json:"effectiveness_waves,omitempty"`
+	RetryRatioBudget   float64 `json:"retry_ratio_budget,omitempty"`
 }
 
 type IncidentEvidencePolicy struct {
@@ -35,4 +48,32 @@ func (p Policy) IncidentEvidenceArchiveCapBytes() int {
 		return defaultIncidentEvidenceArchiveCapBytes
 	}
 	return p.Incident.Evidence.ArchiveCapBytes
+}
+
+func (p Policy) IncidentRetroRepeatRecords() int {
+	if p.Incident == nil || p.Incident.Retro == nil || p.Incident.Retro.RepeatRecords <= 0 {
+		return defaultIncidentRetroRepeatRecords
+	}
+	return p.Incident.Retro.RepeatRecords
+}
+
+func (p Policy) IncidentRetroShareTrigger() float64 {
+	if p.Incident == nil || p.Incident.Retro == nil || p.Incident.Retro.ShareTrigger <= 0 {
+		return defaultIncidentRetroShareTrigger
+	}
+	return p.Incident.Retro.ShareTrigger
+}
+
+func (p Policy) IncidentRetroEffectivenessWaves() int {
+	if p.Incident == nil || p.Incident.Retro == nil || p.Incident.Retro.EffectivenessWaves <= 0 {
+		return defaultIncidentRetroEffectivenessWaves
+	}
+	return p.Incident.Retro.EffectivenessWaves
+}
+
+func (p Policy) IncidentRetroRetryRatioBudget() float64 {
+	if p.Incident == nil || p.Incident.Retro == nil || p.Incident.Retro.RetryRatioBudget <= 0 {
+		return defaultIncidentRetroRetryRatioBudget
+	}
+	return p.Incident.Retro.RetryRatioBudget
 }

@@ -19,6 +19,9 @@ var (
 )
 
 func checkRecordWith(root, id string, raw []byte, r Resolver) []string {
+	if isRetroDoc(raw) {
+		return CheckRetroBytes(id, raw)
+	}
 	rec, err := Parse(raw)
 	if err != nil {
 		return []string{err.Error()}
