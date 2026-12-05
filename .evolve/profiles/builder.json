@@ -83,6 +83,11 @@
     "read_only_repo": true,
     "deny_subpaths": [
       ".git",
+      ".claude",
+      ".mcp.json",
+      ".evolve/plugin",
+      "go/bin",
+      ".agents",
       ".claude-plugin",
       ".evolve/state.json",
       ".evolve/cycle-state.json",

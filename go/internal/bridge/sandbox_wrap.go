@@ -64,7 +64,7 @@ func defaultSandboxWrapWithProbe(deps Deps, probeFunc func() sandbox.ProbeResult
 			ReadOnlyRepo:    true,
 			WritePaths:      sandboxWritePaths(req),
 			AllowNetwork:    req.AllowNetwork,
-			DenyPaths:       req.DenyPaths,
+			DenyPaths:       withAgentConfigDenies(req, probe.OS, deps.Stderr),
 			DenyReadPaths:   req.DenyReadPaths,
 			OmitStoredLogin: req.HostIsolated,
 		}
@@ -76,6 +76,7 @@ func defaultSandboxWrapWithProbe(deps Deps, probeFunc func() sandbox.ProbeResult
 		cfg.DenyReadPaths = append(slices.Clone(cfg.DenyReadPaths), cred.read...)
 		cfg.DenyPaths = append(slices.Clone(cfg.DenyPaths), cred.write...)
 		cfg = withSeatHolderDeny(cfg, holders...)
+		cfg = withHomeAgentConfigDeny(cfg, home, probe.OS, deps.Stderr)
 		cfg.ExecDenyPaths, cfg.ExecDenyRoots, cfg.ExecDenyEnforce = deps.execDeny(req.CLI, probe.OS)
 		cfg.ReadIsolation = deps.readIsolation(req, home)
 		gitWrites, gitDenies, err := sandboxGitWritePaths(req.Worktree, probe.OS)
@@ -157,7 +158,8 @@ func osSandboxPrefix(goos string, deps Deps, req SandboxWrapRequest, cfg sandbox
 		}
 		return []string{"sandbox-exec", "-f", sbplPath}, WrapOutcome{Applied: true}
 	case "linux":
-		for _, path := range append(append([]string{}, req.DenyPaths...), req.DenyReadPaths...) {
+		_, mustExist := splitAgentConfigDenies(req)
+		for _, path := range append(mustExist, req.DenyReadPaths...) {
 			info, err := os.Stat(path)
 			if err != nil || (!info.IsDir() && slices.Contains(req.DenyReadPaths, path)) {
 				return deps.refuseWrap(CauseProfile, fmt.Sprintf("sandbox policy unavailable: Linux denial target %q must exist; read denials require directories (stat: %v)", path, err))

@@ -17,9 +17,9 @@
 
 | | Count |
 |---|---|
-| Incidents mapped | 94 |
-| Distinct failure modes (coverage-map rows) | 163 |
-| ✅ covered (a test fails if the bug comes back) | 108 |
+| Incidents mapped | 95 |
+| Distinct failure modes (coverage-map rows) | 165 |
+| ✅ covered (a test fails if the bug comes back) | 110 |
 | 🟡 partial (related test, doesn't pin the exact mode) | 11 |
 | ❌ none (no regression test) | 44 |
 | ⛔ untestable (external infra / live CLI) | 0 |
@@ -236,6 +236,8 @@ not the coverage map, which is the hand-maintained per-incident record.
 | [2026-12-01 — local batches 4 and 5 failed to land S1c-1](2026-12-01-local-batches-4-and-5-failed-to-land-s1c-1-on-a-loaded-host.md) | A zsh kill by an unquoted variable of many process ids missed an orphan `make` tree. | the console shell | ❌ | item `console-sop-zsh-kill-of-a-pid-list-needs-word-split` |
 | [2026-12-01 — local batches 4 and 5 failed to land S1c-1](2026-12-01-local-batches-4-and-5-failed-to-land-s1c-1-on-a-loaded-host.md) | `TestTrainRecordPropagatesHeadOIDErrorsAndWaitInterrupts` races a 1-second wait (`PullRefWait`) against a cancel, and it failed at load 89 in batch 4. | `integration/consolepr_record_test.go`, `integration/train.go` | ❌ | item `flaky-test-train-record-wait-interrupt-under-load` |
 | [2026-12-01 — local batches 4 and 5 failed to land S1c-1](2026-12-01-local-batches-4-and-5-failed-to-land-s1c-1-on-a-loaded-host.md) | Four `cmd/evolve` tests take 170 s to 330 s each under `-race`, so they use most of the 1200 s package limit. | `cmd/evolve/cmd_ratchet_test.go`, `cycle_kb_graph_test.go`, `cmd_router_dispatch_golden_test.go`, `cmd_integration_settle_test.go` | ❌ | item `cmd-evolve-four-long-tests-use-most-of-the-package-limit` |
+| [2026-12-05 — a seat can plant worktree agent config](2026-12-05-a-seat-can-plant-agent-config-that-a-later-seat-loads.md) | A seat can write `.claude`, `.mcp.json`, `.evolve/plugin`, `go/bin` and `.agents` in its worktree, which a later seat loads. | `.evolve/profiles/{builder,tdd-engineer,console-builder,cloud-builder,bug-reproduction,build-planner,test-amplification,tester}.json` | ✅ | `bridge/sandbox_agent_config_deny_test.go::TestProfiles_EveryProfileThatGrantsAWorktreeWriteDeniesTheAgentConfigPaths` + `::TestSandboxWrap_DarwinRulesDenyWritesToTheAgentConfigPathsOfWorktreeAndRoot` + `::TestSandboxWrap_LinuxRulesRoBindTheAgentConfigPathsOfWorktreeAndRoot` |
+| [2026-12-05 — a seat can plant home agent config](2026-12-05-a-seat-can-plant-agent-config-that-a-later-seat-loads.md) | A seat can write `~/.gemini/settings.json`, `~/.gemini/config`, `~/.gemini/antigravity/mcp_config.json`, `~/.gemini/antigravity-cli/settings.json` and `~/.config/git`, which later agy seats and host git load. | `go/internal/bridge/sandbox_agent_config.go` (`withHomeAgentConfigDeny`) | 🟡 Linux residual: a missing home path is not denied; WARN only; item MH9 | `bridge/sandbox_agent_config_deny_test.go::TestSandboxWrap_DarwinRulesDenyWritesToTheHomeAgentConfigForEverySeatProfile` + `::TestSandboxWrap_LinuxRulesRoBindTheExistingHomeAgentConfig` + `::TestSandboxWrap_LinuxSkipsHomeAgentConfigThatDoesNotExistSoBwrapStillStarts` + `::TestSandboxWrap_HomeAgentConfigDenyLeavesTheAgyLoginFilesWritable` |
 
 ## Prioritized gap backlog (13-agent sweep; agent confidence in parens)
 

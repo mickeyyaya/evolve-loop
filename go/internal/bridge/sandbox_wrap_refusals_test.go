@@ -59,9 +59,16 @@ func TestDefaultSandboxWrap_RefusesAProfileItCannotBuildSafely(t *testing.T) {
 			want: "sandbox path resolution failed",
 		},
 		{
-			name: "a Linux denial target that does not exist", os: "linux",
+			name: "a Linux write-denial target that does not exist", os: "linux",
 			req: func(t *testing.T) SandboxWrapRequest {
 				return SandboxWrapRequest{Phase: "build", Worktree: t.TempDir(), Workspace: t.TempDir(), DenyPaths: []string{filepath.Join(t.TempDir(), "absent")}}
+			},
+			want: "sandbox policy unavailable",
+		},
+		{
+			name: "a Linux read-denial target that does not exist", os: "linux",
+			req: func(t *testing.T) SandboxWrapRequest {
+				return SandboxWrapRequest{Phase: "build", Worktree: t.TempDir(), Workspace: t.TempDir(), DenyReadPaths: []string{filepath.Join(t.TempDir(), "absent")}}
 			},
 			want: "sandbox policy unavailable",
 		},

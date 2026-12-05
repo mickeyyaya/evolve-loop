@@ -1,0 +1,26 @@
+{
+  "schema": "incident-bundle/1",
+  "id": "2026-12-05-a-seat-can-plant-agent-config-that-a-later-seat-loads",
+  "entries": [
+    {
+      "id": "src-01",
+      "class": "evidence",
+      "kind": "log",
+      "path": "src-01-security-2026-12-05-worktree-agent-config-exposure.md",
+      "cycle": 0,
+      "attempt": 0,
+      "summary": "copy of security-2026-12-05-worktree-agent-config-exposure.md, 3900 bytes",
+      "bytes": 3900,
+      "tokens": 0,
+      "sha256": "7a6dfca974fff5a89e707700af804ff071b130a287ad32cc93dd258df762329b",
+      "layer": "",
+      "required": false,
+      "why": "",
+      "captured_at": "2026-12-04T17:57:48Z",
+      "source_address": "/private/tmp/claude-501/-Users-[ACCOUNT]-ai-claude-evolve-loop/f0748469-0221-4c12-b329-91782f1f5e57/scratchpad/console-queue/readings/security-2026-12-05-worktree-agent-config-exposure.md",
+      "source_sha256": "7a6dfca974fff5a89e707700af804ff071b130a287ad32cc93dd258df762329b",
+      "redactions": 0,
+      "state": "full"
+    }
+  ]
+}

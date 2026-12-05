@@ -103,9 +103,15 @@ func TestLinuxSandboxDenialsAndUnsupportedTargets(t *testing.T) {
 	if !strings.Contains(joined, "--ro-bind "+protected+" "+protected) || !strings.Contains(joined, "--tmpfs "+private) || !strings.Contains(joined, "--remount-ro "+private) {
 		t.Fatalf("missing restrictions: %v", args)
 	}
-	req.DenyPaths = []string{filepath.Join(root, "absent")}
+	absent := filepath.Join(root, "absent")
+	req.DenyPaths = []string{absent}
 	if _, ok := wrap(req); ok.Applied {
-		t.Fatal("missing target must not silently discard restriction")
+		t.Fatal("missing write-denied target must not silently discard restriction")
+	}
+	req.DenyPaths = nil
+	req.DenyReadPaths = []string{absent}
+	if _, ok := wrap(req); ok.Applied {
+		t.Fatal("missing read-denied target must not silently discard restriction")
 	}
 	file := filepath.Join(root, "file")
 	if err := os.WriteFile(file, []byte("fixture"), 0600); err != nil {
