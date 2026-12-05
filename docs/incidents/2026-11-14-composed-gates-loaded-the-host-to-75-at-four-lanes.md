@@ -60,7 +60,7 @@ Related documents: the package note [internal-lanebudget.md](../architecture/pac
 
 | Change | Regression test (red without the change) |
 |---|---|
-| D1 in `go/cmd/evolve/cmd_composition_wiring.go` (#1448, commit `9c5aafd5a`) | `TestRunComposedGates_ALaneGateGetsItsCPUShare`, `TestRunComposedGates_AConsoleGateGetsNoCPULimit` |
+| D1 in `go/cmd/evolve/cmd_composition_wiring.go` (#1448, commit `9c5aafd5a`) | `TestRunComposedGates_AGateAtAnyWidthGetsTheBatchShare` (it replaced the lane-share and console tests on 2026-12-04) |
 | D2 in `go/test/structure/lanebudget_guard_test.go` (#1448) | `TestEveryMakeRunGoesThroughTheLaneBudget` |
 | D3 in `go/Makefile` (#1448) | none: the measurement F2.1 gives the reason |
 

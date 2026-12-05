@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -59,17 +59,13 @@ func composedGateProbeEnv(t *testing.T, width string) string {
 	return strings.TrimSpace(string(raw))
 }
 
-func TestRunComposedGates_ALaneGateGetsItsCPUShare(t *testing.T) {
-	want := fmt.Sprintf("set=yes value=%d", max(1, runtime.NumCPU()/4))
+func TestRunComposedGates_AGateAtAnyWidthGetsTheBatchShare(t *testing.T) {
+	want := fmt.Sprintf("set=yes value=%d", (&consoleTokens{}).procs(t.TempDir(), io.Discard))
 
-	if got := composedGateProbeEnv(t, "4"); got != want {
-		t.Errorf("composed gate env = %q, want %q; a gate make must run go test inside the lane CPU budget", got, want)
-	}
-}
-
-func TestRunComposedGates_AConsoleGateGetsNoCPULimit(t *testing.T) {
-	if got := composedGateProbeEnv(t, ""); got != "set= value=" {
-		t.Errorf("composed gate env = %q, want no GOMAXPROCS outside a lane", got)
+	for _, width := range []string{"", "4", "10"} {
+		if got := composedGateProbeEnv(t, width); got != want {
+			t.Errorf("width %q: composed gate env = %q, want %q; the re-check takes the batch share at every width", width, got, want)
+		}
 	}
 }
 

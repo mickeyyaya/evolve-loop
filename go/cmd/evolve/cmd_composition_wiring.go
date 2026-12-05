@@ -113,8 +113,16 @@ func composedGatesShadowed(log io.Writer, shadow selectionShadow) func(ctx conte
 }
 
 func composedGatesWith(log io.Writer, shadow selectionShadow, record selectionRecorder) func(ctx context.Context, worktree string) map[string]ciparity.GateOutcome {
+	return composedGatesTokened(log, shadow, record, &consoleTokens{})
+}
+
+func composedGatesTokened(log io.Writer, shadow selectionShadow, record selectionRecorder, tokens *consoleTokens) func(ctx context.Context, worktree string) map[string]ciparity.GateOutcome {
 	return func(ctx context.Context, worktree string) map[string]ciparity.GateOutcome {
-		run := composedGateRun{log: log, worktree: worktree, tailCuts: map[string]bool{}, openLog: openComposedGateLog}
+		root := worktree
+		if site, ok := core.RecheckSiteFrom(ctx); ok {
+			root = site.ProjectRoot
+		}
+		run := composedGateRun{log: log, worktree: worktree, tailCuts: map[string]bool{}, openLog: openComposedGateLog, procs: tokens.procs(root, log)}
 		const base = "main"
 		scope := changedpkgs.GateScope(worktree, base)
 		results := make(map[string]ciparity.GateOutcome, len(ciparity.RequiredComposedGates))
@@ -134,6 +142,7 @@ type composedGateRun struct {
 	worktree string
 	tailCuts map[string]bool
 	openLog  func(context.Context, io.Writer, string) *composedGateLog
+	procs    int
 }
 
 type composedGateSpec struct {
@@ -160,13 +169,14 @@ func (r composedGateRun) gate(ctx context.Context, spec composedGateSpec) cipari
 	}
 	cmd := sysexec.Command(ctx, "make", args...)
 	cmd.Dir = r.worktree
-	cmd.Env = lanebudget.Env(ciparity.CIEnv(os.Environ()))
+	cmd.Env = lanebudget.EnvFor(r.procs, ciparity.CIEnv(os.Environ()))
 	sink := io.MultiWriter(tail, watcher)
 	gateLog := r.openLog(ctx, r.log, spec.name)
 	logPath := ""
 	if gateLog != nil {
 		logPath = gateLog.path
 		sink = io.MultiWriter(tail, watcher, gateLog)
+		gateLog.recordProcs(r.procs)
 	}
 	cmd.Stdout, cmd.Stderr = sink, sink
 	started := time.Now()
@@ -174,6 +184,7 @@ func (r composedGateRun) gate(ctx context.Context, spec composedGateSpec) cipari
 	elapsed := time.Since(started)
 	cpu := processCPU(cmd.ProcessState)
 	if gateLog != nil {
+		gateLog.recordCPU(cpu)
 		gateLog.close()
 	}
 	r.tailCuts[spec.name] = tail.dropped > 0

@@ -225,7 +225,7 @@ func makeLines(fset *token.FileSet, file *ast.File, unroutedOnly bool) []string 
 		if !ok {
 			continue
 		}
-		routed := pkg != "" && callsLaneBudget(fn, pkg, "Env")
+		routed := pkg != "" && callsLaneBudget(fn, pkg, "Env", "EnvFor")
 		ast.Inspect(fn, func(n ast.Node) bool {
 			if call, ok := n.(*ast.CallExpr); ok && runsMake(call) && (!unroutedOnly || !routed) {
 				lines = append(lines, strconv.Itoa(fset.Position(call.Pos()).Line))

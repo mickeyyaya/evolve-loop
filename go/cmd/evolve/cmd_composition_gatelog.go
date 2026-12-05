@@ -6,6 +6,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
+	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
@@ -30,6 +32,18 @@ func (g *composedGateLog) Write(p []byte) (int, error) {
 		}
 	}
 	return len(p), nil
+}
+
+func (g *composedGateLog) recordProcs(procs int) {
+	value := "unset"
+	if procs > 0 {
+		value = strconv.Itoa(procs)
+	}
+	fmt.Fprintf(g, "GOMAXPROCS=%s\n", value)
+}
+
+func (g *composedGateLog) recordCPU(cpu time.Duration) {
+	fmt.Fprintf(g, "cpu=%s\n", cpu)
 }
 
 func (g *composedGateLog) fail(err error) {
