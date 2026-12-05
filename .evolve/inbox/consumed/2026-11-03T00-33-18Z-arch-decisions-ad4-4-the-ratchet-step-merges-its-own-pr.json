@@ -5,6 +5,12 @@
     "The spec and package note of the changed package state the change in STE."
   ],
   "campaign": "architecture-decisions-2026-11",
+  "consumed": {
+    "at": "2026-12-05T04:51:18Z",
+    "via": "console-manual",
+    "cycle": "console",
+    "resolution": "already done, verified 2026-12-05 on main 48d25934ed at low load: `go test -count=1 -run \"RatchetRecord|RatchetLocal\" ./cmd/evolve \u0026\u0026 go test -count=1 ./internal/policy` rc=0; already-done static in local form: cmd_boundary_ratchet_local.go record/refusal/shadow, policy boundary.go RatchetMergeStage"
+  },
   "created_at": "2026-11-03T00:33:18Z",
   "files": [
     "go/cmd/evolve/cmd_boundary_ratchet.go",

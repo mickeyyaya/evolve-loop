@@ -7,6 +7,12 @@
     "A lane tree with a valid new research entry and a stale docs/research-index.md is either refused or regenerated, and the spec states which",
     "The package note of internal/researchindex names the gate"
   ],
+  "consumed": {
+    "at": "2026-12-05T03:08:42Z",
+    "via": "console-manual",
+    "cycle": "console",
+    "resolution": "already done, verified 2026-12-04 (operator verify-then-close at the boundary): already done, verified 2026-12-04: fixes 2026-11-14..26 (after the item); DerivedFloorChecks+LintFloorChecks wired cmd_cycle_config.go:51-52, refuseStaleDerived ship/verify.go:140, tests derived_floor_test.go, lint_floor_test.go, ship derived_gate_test.go (-tags integration); 3 mutants killed (darwi"
+  },
   "created_at": "2026-11-14T00:28:45Z",
   "files": [
     "go/internal/core/build_floor_reviewer.go",

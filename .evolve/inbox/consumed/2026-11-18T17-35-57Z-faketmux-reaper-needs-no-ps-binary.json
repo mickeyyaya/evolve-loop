@@ -4,6 +4,12 @@
     "go test -count=1 ./internal/faketmux passes inside a lane cell (the build floor of the cycle)",
     "TestClaimIn_ReapsOnlyTheMarkedRunsWhoseOwnerIsGone still fails when the reaper signals a group that the pane does not lead"
   ],
+  "consumed": {
+    "at": "2026-12-05T04:51:18Z",
+    "via": "console-manual",
+    "cycle": "console",
+    "resolution": "already done, verified 2026-12-05 on main 48d25934ed at low load: `go test -count=1 ./internal/faketmux` rc=0; already-done static: session.go:31,33 proctree.CommOf/StartOf; nops_test.go:21; fix eff5131f7e 2026-11-26 after the 11-18 routing"
+  },
   "created_at": "2026-11-18T17:35:57Z",
   "deps": [
     "proctree-reads-processes-without-ps"

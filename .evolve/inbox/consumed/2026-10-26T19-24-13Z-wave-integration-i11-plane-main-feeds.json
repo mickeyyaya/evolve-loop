@@ -3,6 +3,12 @@
     "After a batch merge, the plane's main equals origin/main",
     "At enforce, the ship and zero-ship counters count SHIP_INTEGRATION_MERGED"
   ],
+  "consumed": {
+    "at": "2026-12-05T04:51:18Z",
+    "via": "console-manual",
+    "cycle": "console",
+    "resolution": "already done, verified 2026-12-05 on main 48d25934ed at low load: `go test -count=1 -run \"TestLaneBatcher_AReComposition|TestPlaneOf_|TestShipsIn_AtEnforce\" ./internal/integration ./internal/wave \u0026\u0026 go test -count=1 -run TestProductionDriver_AtEnforceADeliveredLaneRecordReachesMainAndThePlaneEqualsOrigin ./cmd/evolve` rc=0; already-done static: enforce_actor.go:122 syncPlane, cmd_loop_driver.go:178, ships.go:34; absorbed by I14"
+  },
   "created_at": "2026-10-26T19:24:12Z",
   "deps": [
     "wave-integration-i5-batch-pr"
