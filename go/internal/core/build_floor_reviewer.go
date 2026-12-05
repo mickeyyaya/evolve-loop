@@ -355,7 +355,7 @@ func firstCoverPass(ctx context.Context, in ReviewInput, plan coverPlan) (coverP
 	plan.in = in
 	root := filepath.Dir(plan.moduleDir)
 	share := plan.share
-	observer := verifylock.Observer{Signals: in.Signals, Cycle: in.Cycle, RunID: in.RunID, Source: "build-floor", LongWaitAfter: in.LockLongWaitAfter}
+	observer := verifylock.Observer{Signals: in.Signals, Cycle: in.Cycle, RunID: in.RunID, Source: "build-floor", Tokens: lanebudget.ShareFor(true), LongWaitAfter: in.LockLongWaitAfter}
 	release, lerr := observer.Acquire(ctx, root, in.errOut())
 	switch {
 	case lerr == nil:

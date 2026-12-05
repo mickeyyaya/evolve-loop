@@ -17,6 +17,10 @@ func SystemRun(name string, args ...string) ([]byte, error) {
 	return sysexec.Command(ctx, name, args...).Output()
 }
 
+func SystemLoadReader() func() (Reading, error) {
+	return Reader{ReadFile: os.ReadFile, Run: SystemRun, CPUs: runtime.NumCPU}.ReadLoad
+}
+
 func SystemReader() func() (Reading, error) {
 	return Reader{ReadFile: os.ReadFile, Run: SystemRun, CPUs: runtime.NumCPU}.Read
 }

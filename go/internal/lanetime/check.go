@@ -13,6 +13,7 @@ const (
 	CodeQuotaPaused        = "ORCHESTRATOR_QUOTA_PAUSED"
 	CodeSupplyShort        = "LOOP_ORCH_SUPPLY_SHORT"
 	CodeHostVerifyLockWait = "HOST_VERIFY_LOCK_WAIT"
+	CallerGate             = "gate"
 	BrakeStopReason        = "loop_operator_brake"
 	kindLoopHalt           = "loop.halt"
 	BreachRunToAlarm       = 2
@@ -49,6 +50,8 @@ type Verdict struct {
 	LiveShare     float64  `json:"live_share"`
 	GateShare     float64  `json:"gate_share"`
 	LockWaitShare float64  `json:"lock_wait_share"`
+
+	LockWaitGateShare float64 `json:"lock_wait_gate_share"`
 }
 
 func (w WaveInput) owns(m Mark) bool {
@@ -104,8 +107,8 @@ func supplyShort(marks []Mark) bool {
 }
 
 type phaseTotals struct {
-	span, gate, lockWait, topGate time.Duration
-	topPhase                      string
+	span, gate, lockWait, lockWaitGate, topGate time.Duration
+	topPhase                                    string
 }
 
 func totalPhases(stats []PhaseStat) phaseTotals {
@@ -113,6 +116,7 @@ func totalPhases(stats []PhaseStat) phaseTotals {
 	for _, p := range stats {
 		t.span += p.Time
 		t.lockWait += p.LockWait
+		t.lockWaitGate += p.LockWaitGate
 		if p.Phase == phaseShip {
 			continue
 		}
@@ -160,6 +164,7 @@ func Check(w WaveInput, b Bounds) Verdict {
 	}
 	if span > 0 {
 		v.LockWaitShare = ratio(float64(lockWait), float64(span))
+		v.LockWaitGateShare = ratio(float64(t.lockWaitGate), float64(span))
 		v.GateShare = ratio(float64(gate), float64(span))
 		if v.GateShare > b.MaxGateShare {
 			breaches = append(breaches, fmt.Sprintf("host gate share %.1f%% (lock wait %.1f%%), above the ceiling of %.1f%%; largest gate time in the %s phase (%s)", v.GateShare*100, v.LockWaitShare*100, b.MaxGateShare*100, topPhase, topGate.Round(time.Second)))

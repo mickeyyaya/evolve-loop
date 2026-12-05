@@ -56,6 +56,7 @@ type signalLine struct {
 		UncHand    string `json:"uncacheable_hand_listed"`
 		UncImpure  string `json:"uncacheable_impure"`
 		UncUnknown string `json:"uncacheable_unknown"`
+		Caller     string `json:"caller"`
 	} `json:"fields"`
 }
 
@@ -100,7 +101,7 @@ func (b *spanBuilder) add(l signalLine) {
 	}
 	if l.Code == CodeHostVerifyLockWait {
 		if ms, err := strconv.ParseInt(l.Fields.WaitMS, 10, 64); err == nil && ms > 0 {
-			b.lockWaits = append(b.lockWaits, LockWait{At: l.TS, Wait: time.Duration(ms) * time.Millisecond})
+			b.lockWaits = append(b.lockWaits, LockWait{At: l.TS, Wait: time.Duration(ms) * time.Millisecond, Caller: l.Fields.Caller})
 		}
 	}
 	switch l.Kind {

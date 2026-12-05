@@ -30,6 +30,8 @@ var ErrAbandoned = errors.New("the context ended in the queue")
 type Claim struct {
 	Source        string
 	Cycle         int
+	Caller        string
+	Tree          string
 	LongWaitAfter time.Duration
 	OnLongWait    func(Standing)
 }
@@ -41,6 +43,7 @@ type Standing struct {
 	HolderPID    int
 	HolderSource string
 	HolderCycle  int
+	HolderCaller string
 	HeldFor      time.Duration
 }
 
@@ -88,7 +91,7 @@ type waiter struct {
 func (w *waiter) standing() Standing {
 	s := Standing{Position: w.position, QueueLen: w.queueLen, Waited: time.Since(w.start)}
 	if rec, ok := readHolder(w.lockPath); ok {
-		s.HolderPID, s.HolderSource, s.HolderCycle = rec.PID, rec.Source, rec.Cycle
+		s.HolderPID, s.HolderSource, s.HolderCycle, s.HolderCaller = rec.PID, rec.Source, rec.Cycle, rec.Caller
 		s.HeldFor = time.Since(rec.StartedAt)
 	}
 	return s

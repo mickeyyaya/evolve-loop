@@ -59,6 +59,8 @@ type waveStatusReport struct {
 	Health        *pipelinerates.WaveView `json:"health,omitempty"`
 	Host          *waveHostReading        `json:"host,omitempty"`
 	LockWaitMS    int64                   `json:"lock_wait_ms"`
+	LockGateMS    int64                   `json:"lock_wait_gate_ms"`
+	LockOutcomes  map[string]int          `json:"lock_outcomes,omitempty"`
 	Blockers      []waveBlocker           `json:"blockers"`
 	BlockerCounts map[string]int          `json:"blocker_counts"`
 }
@@ -136,7 +138,8 @@ func buildWaveStatus(env waveEnv, plane wavePlaneDirs, records []wave.Record) wa
 	read, warnings := readWaveOf(plane, cur)
 	cycles, loop := read.Cycles, read.Loop
 	report.Wave, report.RunID, report.PID, report.Focus = cur.Number, cur.RunID, cur.PID, cur.Focus
-	report.LockWaitMS = waveLockWaitMS(plane.evolveDir, cur, loop)
+	locks := waveLockTally(plane.evolveDir, cur, loop)
+	report.LockWaitMS, report.LockGateMS, report.LockOutcomes = locks.allMS, locks.gateMS, locks.outcomes
 	report.Warnings = append(report.Warnings, warnings...)
 	report.Warnings = append(report.Warnings, poolPreflightWarnings(loop, cur.StartedAt)...)
 	var startWarning string
@@ -210,7 +213,7 @@ func writeWaveStatusText(w io.Writer, r waveStatusReport) {
 		fmt.Fprintln(w, r.Health.Line())
 	}
 	writeWaveHostText(w, r.Host)
-	fmt.Fprintf(w, "lock wait: %s\n", time.Duration(r.LockWaitMS)*time.Millisecond)
+	fmt.Fprintf(w, "lock wait: %s (gate class %s)\n", time.Duration(r.LockWaitMS)*time.Millisecond, time.Duration(r.LockGateMS)*time.Millisecond)
 	if r.CyclesOmitted > 0 {
 		fmt.Fprintf(w, "  (%d older cycle(s) not shown)\n", r.CyclesOmitted)
 	}
@@ -568,12 +571,11 @@ type waitSignalKey struct {
 	seq uint64
 }
 
-func waveLockWaitMS(evolveDir string, cur wave.Record, global []signalcenter.Event) int64 {
+func waveLockTally(evolveDir string, cur wave.Record, global []signalcenter.Event) lockWaitTally {
 	seen := map[waitSignalKey]bool{}
-	var totalMS int64
+	var tally lockWaitTally
 	add := func(e signalcenter.Event) {
-		ms, ok := verifyLockWaitMS(e)
-		if !ok {
+		if e.Code != signalcenter.CodeHostVerifyLockWait {
 			return
 		}
 		if e.PID != 0 || e.Seq != 0 {
@@ -583,7 +585,7 @@ func waveLockWaitMS(evolveDir string, cur wave.Record, global []signalcenter.Eve
 			}
 			seen[k] = true
 		}
-		totalMS += ms
+		tally.add(e)
 	}
 	readRunLockWaitSignals(evolveDir, cur.CycleFloor, add)
 	from := wave.RunFrom(cur)
@@ -600,5 +602,5 @@ func waveLockWaitMS(evolveDir string, cur wave.Record, global []signalcenter.Eve
 		}
 		add(e)
 	}
-	return totalMS
+	return tally
 }

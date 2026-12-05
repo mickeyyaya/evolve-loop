@@ -82,7 +82,7 @@ func (c builderSelfCheck) beforeClose(ctx context.Context) (string, func(error))
 	if receipt == receiptGreen {
 		return "", nil
 	}
-	findings := c.floor.Failures(ctx, c.in)
+	findings := c.floor.Failures(LockClaimContext(ctx, c.in, signalcenter.LockCallerBeforeClose, c.signals), c.in)
 	if len(findings) == 0 || ctx.Err() != nil {
 		return "", nil
 	}

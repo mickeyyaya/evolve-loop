@@ -7,6 +7,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/deliverable"
+	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
 const codeBuildHandoffFloor = "build_handoff_floor"
@@ -43,6 +44,13 @@ func writeSelfCheckReceipt(in core.ReviewInput, green bool, stderr io.Writer) {
 	}
 }
 
+func seatSignals(workspace string) *signalcenter.Center {
+	if workspace == "" {
+		return nil
+	}
+	return signalcenter.NewWorkspace(workspace)
+}
+
 func contractHalf(in core.ReviewInput, unbound error) (deliverable.Result, error) {
 	roots := deliverable.RootsFor(in)
 	if unbound != nil {
@@ -56,7 +64,10 @@ func (s BuildSelfCheck) withFloor(res deliverable.Result, in core.ReviewInput, s
 		fmt.Fprintln(stderr, "build self-check: WARN no build handoff floor is wired into this command, so the floor did not run")
 		return res
 	}
-	for _, failure := range s.Floor(in.ProjectRoot).Failures(context.Background(), in) {
+	signals := seatSignals(in.Workspace)
+	defer signals.Flush()
+	ctx := core.LockClaimContext(context.Background(), in, signalcenter.LockCallerSeat, signals)
+	for _, failure := range s.Floor(in.ProjectRoot).Failures(ctx, in) {
 		res.Violations = append(res.Violations, deliverable.Violation{Code: codeBuildHandoffFloor, Message: failure})
 		res.OK = false
 	}

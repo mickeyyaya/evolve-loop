@@ -6,16 +6,17 @@ import (
 )
 
 type PhaseStat struct {
-	Phase      string        `json:"phase"`
-	Spans      int           `json:"spans"`
-	Time       time.Duration `json:"time"`
-	Share      float64       `json:"share"`
-	Model      time.Duration `json:"model"`
-	Host       time.Duration `json:"host"`
-	LockWait   time.Duration `json:"lock_wait"`
-	Gates      int           `json:"gates"`
-	GateTotal  time.Duration `json:"gate_total"`
-	GateMedian time.Duration `json:"gate_median"`
+	Phase        string        `json:"phase"`
+	Spans        int           `json:"spans"`
+	Time         time.Duration `json:"time"`
+	Share        float64       `json:"share"`
+	Model        time.Duration `json:"model"`
+	Host         time.Duration `json:"host"`
+	LockWait     time.Duration `json:"lock_wait"`
+	LockWaitGate time.Duration `json:"lock_wait_gate"`
+	Gates        int           `json:"gates"`
+	GateTotal    time.Duration `json:"gate_total"`
+	GateMedian   time.Duration `json:"gate_median"`
 }
 
 type PhaseReport struct {
@@ -70,6 +71,7 @@ func (a *phaseAccum) add(p PhaseSample) {
 	a.stat.Model += p.Model
 	a.stat.Host += p.Host
 	a.stat.LockWait += p.LockWait
+	a.stat.LockWaitGate += p.LockWaitGate
 	for _, g := range p.Gates {
 		a.gates = append(a.gates, g)
 		a.stat.GateTotal += g

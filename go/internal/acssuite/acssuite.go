@@ -171,7 +171,7 @@ func (o Options) lockContext() context.Context {
 
 func acquireSuiteLock(opts Options) (release func(), share int, err error) {
 	ctx := opts.lockContext()
-	observer := verifylock.Observer{Signals: opts.Signals, Cycle: opts.Cycle, Source: "acs-suite", LongWaitAfter: opts.LockLongWaitAfter}
+	observer := verifylock.Observer{Signals: opts.Signals, Cycle: opts.Cycle, Source: "acs-suite", Tokens: lanebudget.ShareFor(true), LongWaitAfter: opts.LockLongWaitAfter}
 	release, lockErr := observer.Acquire(ctx, opts.Root, os.Stderr)
 	if errors.Is(lockErr, verifylock.ErrAbandoned) {
 		return nil, 0, fmt.Errorf("acssuite: the context ended in the queue for the host verification lock, so the suite did not start: %w", lockErr)

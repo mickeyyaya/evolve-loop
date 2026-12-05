@@ -213,6 +213,31 @@ func verifyLockWaitMS(e signalcenter.Event) (int64, bool) {
 	return ms, err == nil && ms > 0
 }
 
+type lockWaitTally struct {
+	allMS, gateMS int64
+	outcomes      map[string]int
+}
+
+func (t *lockWaitTally) add(e signalcenter.Event) {
+	if e.Code != signalcenter.CodeHostVerifyLockWait {
+		return
+	}
+	if outcome := e.Fields["outcome"]; outcome != "" {
+		if t.outcomes == nil {
+			t.outcomes = map[string]int{}
+		}
+		t.outcomes[outcome]++
+	}
+	ms, ok := verifyLockWaitMS(e)
+	if !ok {
+		return
+	}
+	t.allMS += ms
+	if signalcenter.LockCaller(e.Fields["caller"]).IsGate() {
+		t.gateMS += ms
+	}
+}
+
 func parseRunCycleDir(name string) (int, bool) {
 	rest, ok := strings.CutPrefix(name, "cycle-")
 	if !ok || rest == "" {
@@ -248,17 +273,13 @@ func readRunLockWaitSignals(evolveDir string, minCycle int, visit func(signalcen
 
 func sumWindowLockWait(evolveDir string, window time.Duration, at time.Time) time.Duration {
 	from := at.Add(-window)
-	var totalMS int64
+	var tally lockWaitTally
 	readRunLockWaitSignals(evolveDir, -1, func(e signalcenter.Event) {
-		ms, ok := verifyLockWaitMS(e)
-		if !ok {
-			return
-		}
 		ts, err := time.Parse(time.RFC3339Nano, e.TS)
 		if err != nil || ts.Before(from) || ts.After(at) {
 			return
 		}
-		totalMS += ms
+		tally.add(e)
 	})
-	return time.Duration(totalMS) * time.Millisecond
+	return time.Duration(tally.allMS) * time.Millisecond
 }

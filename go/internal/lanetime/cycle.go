@@ -21,9 +21,12 @@ type Call struct {
 }
 
 type LockWait struct {
-	At   time.Time
-	Wait time.Duration
+	At     time.Time
+	Wait   time.Duration
+	Caller string
 }
+
+func (w LockWait) IsGate() bool { return w.Caller == "" || w.Caller == CallerGate }
 
 func (s Span) holds(at time.Time) bool { return !at.Before(s.Start) && !at.After(s.End) }
 

@@ -12,7 +12,10 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/acsrunner"
 	"github.com/mickeyyaya/evolve-loop/go/internal/acssuite"
+	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
+	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/verifylock"
 )
 
 var (
@@ -160,7 +163,10 @@ func runACSSuite(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "%s: %v\n", name, err)
 		return 1
 	}
-	v, err := acssuite.Run(acssuite.Options{Root: f.root, ProjectRoot: projectRoot, Cycle: f.cycle})
+	signals := acsSeatSignals(projectRoot, f.cycle)
+	defer signals.Flush()
+	claim := verifylock.WithCaller(context.Background(), signalcenter.LockCallerSeat, "")
+	v, err := acssuite.Run(acssuite.Options{Root: f.root, ProjectRoot: projectRoot, Cycle: f.cycle, Signals: signals, Context: claim})
 	if err != nil {
 		fmt.Fprintf(stderr, "%s: %v\n", name, err)
 		return 1
@@ -178,6 +184,13 @@ func runACSSuite(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	return 0
+}
+
+func acsSeatSignals(projectRoot string, cycle int) *signalcenter.Center {
+	if projectRoot == "" || cycle <= 0 {
+		return nil
+	}
+	return signalcenter.NewWorkspace(paths.RunWorkspace(projectRoot, cycle))
 }
 
 type acsFlags struct {

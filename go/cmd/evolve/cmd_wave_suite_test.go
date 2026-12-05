@@ -96,7 +96,7 @@ func TestWaveSuite_RunsAtTheConsoleKAndTheHeldEventReachesTheWaveCenterWithToken
 			held = line
 		}
 	}
-	for _, want := range []string{`"source":"wave-suite"`, `"tokens":"4"`, `"held_ms"`} {
+	for _, want := range []string{`"source":"wave-suite"`, `"tokens":"4"`, `"caller":"console"`, `"cpu_ms"`, `"held_ms"`} {
 		if !strings.Contains(held, want) {
 			t.Errorf("held event %q lacks %s", held, want)
 		}

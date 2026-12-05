@@ -98,7 +98,7 @@ func TestWaveLockWaitMS_CountsTheGlobalLogByCycleOrTimeAndOneWaitOnce(t *testing
 		lockWaitEvent(0, 0, 9, start.Add(time.Hour), "128"),
 		lockWaitEvent(60007, 7, 9, start.Add(time.Hour), "-5"),
 	}
-	if got, want := waveLockWaitMS(evolveDir, cur, global), int64(1000+2000+8000+128+128); got != want {
-		t.Errorf("waveLockWaitMS = %d, want %d", got, want)
+	if got, want := waveLockTally(evolveDir, cur, global).allMS, int64(1000+2000+8000+128+128); got != want {
+		t.Errorf("waveLockTally allMS = %d, want %d", got, want)
 	}
 }

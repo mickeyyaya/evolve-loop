@@ -13,6 +13,14 @@ func TestSystemRun_RunsARealCommandAndReportsAFailure(t *testing.T) {
 	}
 }
 
+func TestSystemLoadReader_ReadsTheRealLoadOrReportsWhy(t *testing.T) {
+	t.Parallel()
+	reading, err := SystemLoadReader()()
+	if err == nil && (reading.CPUs < 1 || reading.Load1 < 0) {
+		t.Fatalf("reading = %+v, want a core count and a load when the host is readable", reading)
+	}
+}
+
 func TestSystemReader_ReadsTheRealHostOrReportsWhy(t *testing.T) {
 	t.Parallel()
 	reading, err := SystemReader()()

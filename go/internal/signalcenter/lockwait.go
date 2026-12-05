@@ -36,6 +36,8 @@ type LockWait struct {
 	Outcome LockOutcome
 	Queue   *LockQueue
 	Tokens  int
+	Caller  LockCaller
+	Tree    string
 }
 
 func (w LockWait) Event() Event {
@@ -60,6 +62,12 @@ func (w LockWait) fields() map[string]string {
 	}
 	if w.Tokens > 0 {
 		fields["tokens"] = strconv.Itoa(w.Tokens)
+	}
+	if w.Caller != "" {
+		fields["caller"] = string(w.Caller)
+	}
+	if w.Tree != "" {
+		fields["tree"] = w.Tree
 	}
 	return fields
 }

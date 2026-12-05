@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxbatch"
+	"github.com/mickeyyaya/evolve-loop/go/internal/lanetime"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/wave"
 )
@@ -170,6 +172,31 @@ func TestWaveLatencyCheck_ReportsWhatItCannotRead(t *testing.T) {
 		if rc != exitIO || !strings.Contains(h.stderr.String(), wavePrefix) {
 			t.Errorf("%s: rc = %d stderr %q, want exitIO with the wave prefix", name, rc, h.stderr.String())
 		}
+	}
+}
+
+func TestWaveLatencyCheck_ReportsLockWaitAndItsGateClassShareAsDistinctFigures(t *testing.T) {
+	t.Parallel()
+	report := waveLatencyCheck{Waves: []lanetime.Verdict{{Wave: 7, Status: "ok", LiveShare: 0.9, GateShare: 0.1, LockWaitShare: 0.5, LockWaitGateShare: 0.2}}}
+
+	var text bytes.Buffer
+	writeWaveLatencyCheckText(&text, report)
+	if want := "lock wait 50.0% (gate class 20.0%)"; !strings.Contains(text.String(), want) {
+		t.Errorf("text = %q, want it to contain %q", text.String(), want)
+	}
+
+	var js, errOut bytes.Buffer
+	if rc := writeWaveJSON(report, &js, &errOut); rc != 0 {
+		t.Fatalf("rc = %d, stderr %s", rc, errOut.String())
+	}
+	var got struct {
+		Waves []map[string]any `json:"waves"`
+	}
+	if err := json.Unmarshal(js.Bytes(), &got); err != nil || len(got.Waves) != 1 {
+		t.Fatalf("json = %s, err = %v", js.String(), err)
+	}
+	if got.Waves[0]["lock_wait_share"] != 0.5 || got.Waves[0]["lock_wait_gate_share"] != 0.2 {
+		t.Errorf("json shares = %v, want lock_wait_share 0.5 and lock_wait_gate_share 0.2", got.Waves[0])
 	}
 }
 

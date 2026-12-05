@@ -23,7 +23,7 @@ func TestSamplesOf_GivesEachSpanItsOwnTimeModelHostLockWaitAndGateTimes(t *testi
 	got := SamplesOf([]Cycle{cycle})
 
 	want := []CycleSample{{Cycle: 9, Lane: 55 * time.Minute, Phases: []PhaseSample{
-		{Phase: "build", Start: at("10:00"), End: at("10:40"), Verdict: "PASS", Time: 40 * time.Minute, Model: 20 * time.Minute, Host: 20 * time.Minute, LockWait: 4 * time.Minute, Gates: []time.Duration{10 * time.Minute, 10 * time.Minute}},
+		{Phase: "build", Start: at("10:00"), End: at("10:40"), Verdict: "PASS", Time: 40 * time.Minute, Model: 20 * time.Minute, Host: 20 * time.Minute, LockWait: 4 * time.Minute, LockWaitGate: 4 * time.Minute, Gates: []time.Duration{10 * time.Minute, 10 * time.Minute}},
 		{Phase: "audit", Start: at("10:45"), End: at("10:55"), Time: 10 * time.Minute, Host: 10 * time.Minute, Gates: []time.Duration{}},
 	}}}
 	if !reflect.DeepEqual(got, want) {

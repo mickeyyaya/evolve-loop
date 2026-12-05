@@ -6,15 +6,16 @@ import (
 )
 
 type PhaseSample struct {
-	Phase    string          `json:"phase"`
-	Start    time.Time       `json:"start"`
-	End      time.Time       `json:"end"`
-	Verdict  string          `json:"verdict,omitempty"`
-	Time     time.Duration   `json:"time"`
-	Model    time.Duration   `json:"model"`
-	Host     time.Duration   `json:"host"`
-	LockWait time.Duration   `json:"lock_wait"`
-	Gates    []time.Duration `json:"gates"`
+	Phase        string          `json:"phase"`
+	Start        time.Time       `json:"start"`
+	End          time.Time       `json:"end"`
+	Verdict      string          `json:"verdict,omitempty"`
+	Time         time.Duration   `json:"time"`
+	Model        time.Duration   `json:"model"`
+	Host         time.Duration   `json:"host"`
+	LockWait     time.Duration   `json:"lock_wait"`
+	LockWaitGate time.Duration   `json:"lock_wait_gate"`
+	Gates        []time.Duration `json:"gates"`
 }
 
 type CycleSample struct {
@@ -36,9 +37,11 @@ func SamplesOf(cycles []Cycle) []CycleSample {
 	return out
 }
 
-func (c Cycle) recordsBySpan() ([][]Call, []time.Duration) {
+type spanWaits struct{ gate, all time.Duration }
+
+func (c Cycle) recordsBySpan() ([][]Call, []spanWaits) {
 	calls := make([][]Call, len(c.Spans))
-	waits := make([]time.Duration, len(c.Spans))
+	waits := make([]spanWaits, len(c.Spans))
 	for _, call := range c.Calls {
 		if i := c.SpanOfCall(call); i >= 0 {
 			calls[i] = append(calls[i], call)
@@ -46,7 +49,10 @@ func (c Cycle) recordsBySpan() ([][]Call, []time.Duration) {
 	}
 	for _, w := range c.LockWaits {
 		if i := c.SpanOfLockWait(w); i >= 0 {
-			waits[i] += w.Wait
+			waits[i].all += w.Wait
+			if w.IsGate() {
+				waits[i].gate += w.Wait
+			}
 		}
 	}
 	for _, in := range calls {
@@ -55,7 +61,7 @@ func (c Cycle) recordsBySpan() ([][]Call, []time.Duration) {
 	return calls, waits
 }
 
-func sampleOf(s Span, in []Call, wait time.Duration) PhaseSample {
+func sampleOf(s Span, in []Call, wait spanWaits) PhaseSample {
 	total := s.End.Sub(s.Start)
 	var model time.Duration
 	for _, call := range in {
@@ -66,7 +72,7 @@ func sampleOf(s Span, in []Call, wait time.Duration) PhaseSample {
 	return PhaseSample{
 		Phase: s.Phase, Start: s.Start, End: s.End, Verdict: s.Verdict,
 		Time: total, Model: model, Host: host,
-		LockWait: min(wait, host),
-		Gates:    append([]time.Duration{}, gatesAfter(s, in)...),
+		LockWait: min(wait.all, host), LockWaitGate: min(wait.gate, host),
+		Gates: append([]time.Duration{}, gatesAfter(s, in)...),
 	}
 }

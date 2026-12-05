@@ -35,6 +35,20 @@ func (r Reader) Read() (Reading, error) {
 	return r.readDarwin()
 }
 
+func (r Reader) ReadLoad() (Reading, error) {
+	text := ""
+	if raw, err := r.ReadFile(loadavgPath); err == nil {
+		text = string(raw)
+	} else if text, err = r.sysctl("vm.loadavg"); err != nil {
+		return Reading{}, err
+	}
+	load, err := parseLoad(text)
+	if err != nil {
+		return Reading{}, err
+	}
+	return Reading{Load1: load, CPUs: r.CPUs()}, nil
+}
+
 func (r Reader) readLinux(loadavg string) (Reading, error) {
 	load, err := parseLoad(loadavg)
 	if err != nil {
