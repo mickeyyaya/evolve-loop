@@ -149,7 +149,6 @@ Read the state of the pipeline: status, events, logs, ledger, tokens, health. Mo
 | [`context-fill`](#context-fill) | Compare context-window fill with the verdict | RO, WL | yes | CD-04, CD-05, CD-12 |
 | [`cycle-health`](#cycle-health) | Run integrity checks on a cycle workspace | RO | yes | CD-04, CD-05, CD-25, CD-33, CD-41 |
 | [`selfheal`](#selfheal) | Detect pipeline incidents and propose fixes | WL, LLM | no | CD-11, CD-12, CD-30 |
-| [`estimate-quota-reset`](#estimate-quota-reset) | Predict when a CLI quota wall resets | RO | yes | CD-04, CD-12, CD-41, CD-76 |
 | [`verdicts`](#verdicts) | Show or empty the verdict store | RO, WL | no | CD-06, CD-13, CD-30, CD-41, CD-62 |
 | [`swarm`](#swarm) | Inspect and kill leftover swarm sessions | RO, PROC | no | CD-12, CD-30, CD-51, CD-61 |
 | [`preflight-environment`](#preflight-environment) | Report what the host can do | RO, WL | yes | CD-04, CD-14, CD-76 |
@@ -215,9 +214,7 @@ Decide which LLM CLI and model each role uses, and manage the CLI seats, logins 
 | [`cli-routing`](#cli-routing) | Show, check and edit the CLI and model routing table | RO, WL | no | CD-04, CD-05, CD-30, CD-61 |
 | [`clihealth`](#clihealth) | Show or clear CLI bench state and read usage meters | RO, WL, PROC | yes | CD-05, CD-12, CD-33 |
 | [`models`](#models) | Refresh and show the live model catalog | RO, WL, LLM, PROC | no | CD-06, CD-12, CD-30, CD-61 |
-| [`resolve-llm`](#resolve-llm) | Say which CLI and tier a role uses | RO | yes | CD-04, CD-12, CD-41 |
 | [`detect-cli`](#detect-cli) | Say which AI CLI drives this session | RO | yes | CD-03, CD-04, CD-12 |
-| [`detect-nested-claude`](#detect-nested-claude) | Say if this runs inside a claude -p session | RO | yes | CD-03, CD-04, CD-16, CD-22, CD-50 |
 
 ### 9. Release
 
@@ -265,16 +262,11 @@ Verbs that other verbs or phases call. A person rarely types them. They are list
 | [`phases`](#phases) | List, validate and create phase definitions | RO, WL | no | CD-05, CD-06, CD-13, CD-14, CD-30 |
 | [`phase-inventory`](#phase-inventory) | Build the phase spec cache | WL | no | CD-04, CD-05, CD-12, CD-30 |
 | [`phase-observer`](#phase-observer) | Watch a running phase for stalls | WL, PROC | yes | CD-04, CD-05, CD-11, CD-15, CD-25 |
-| [`phase-order`](#phase-order) | Print the phase order | RO | yes | CD-04, CD-05, CD-41, CD-76 |
 | [`phase-watchdog`](#phase-watchdog) | Kill a stalled phase process group | PROC, WL | yes | CD-04, CD-05, CD-15, CD-25, CD-50 |
 | [`serve-phase`](#serve-phase) | Run a phase over the phaseproto protocol | LLM, WL | yes | CD-04, CD-12, CD-27 |
-| [`plan-and-execute`](#plan-and-execute) | Run a phase in plan mode, then in edit mode | LLM | yes | CD-03, CD-04, CD-27 |
 | [`subagent`](#subagent) | Low-level helpers to run a phase agent and its workers | LLM, WL | yes | CD-11, CD-15, CD-41, CD-76 |
 | [`aggregator`](#aggregator) | Merge the artifacts of fan-out workers | WL | yes | CD-03, CD-15, CD-25, CD-51 |
 | [`fanout-dispatch`](#fanout-dispatch) | Run worker commands in parallel | PROC, WL | yes | CD-03, CD-04, CD-12, CD-51 |
-| [`consensus-dispatch`](#consensus-dispatch) | Run one audit through several CLIs and merge the verdicts | LLM, PROC, WL | yes | CD-03, CD-04, CD-25, CD-76 |
-| [`build-invocation-context`](#build-invocation-context) | Print the fixed prompt prefix of a role | RO | yes | CD-03, CD-04, CD-12, CD-51 |
-| [`cycle-simulator`](#cycle-simulator) | Walk the cycle plumbing with no LLM | WL | yes | CD-04, CD-05, CD-15, CD-76 |
 | [`msg`](#msg) | Messages between phase agents of one cycle | WL | no | CD-12, CD-27, CD-30, CD-33, CD-76 |
 | [`handoff`](#handoff) | Check handoff between two phases | RO | yes | CD-20 |
 
@@ -365,7 +357,7 @@ The no-argument error lists only `run`, `resume`, `reset`, `retire`, `timing` an
 - **Output:** `--json` on `reset`, `resume`, `retire`, `timing`, `models`, `outputs` and `scope-delta`. `run` prints text.
 - **Exit codes:** `run`: 0, 2 final verdict FAIL, 3 routing refused, 4 system-failure halt, 5 deferred (quota wall), 10 usage. `reset`: 0, 1 nothing to reset, 3 refused, 10. `scope-delta`: 0 clean, 1 outside scope, 2 I/O, 10. Others: 0, 1, 10.
 - **Called by:** the loop and the fleet (each lane runs `cycle run`). The operator and console call the other sub-verbs.
-- **Policy conformance:** CD-12: `retire`, `reaudit` and `scope-delta` are unusual verbs. CD-05: flat siblings `cycle-health` and `cycle-simulator` sit beside this group. CD-52: `run` uses exit 2 for a FAIL verdict, where the table gives 2 to I/O.
+- **Policy conformance:** CD-12: `retire`, `reaudit` and `scope-delta` are unusual verbs. CD-05: the flat sibling `cycle-health` sits beside this group. CD-52: `run` uses exit 2 for a FAIL verdict, where the table gives 2 to I/O.
 
 #### `campaign`
 
@@ -1123,22 +1115,6 @@ evolve selfheal record-doc <incident-id> <path> [--json] [--project-root P]
 - **Called by:** the wave boundary (`selfheal incidents` and `selfheal propose`) and the operator.
 - **Policy conformance:** CD-30: not in `--help`. CD-12: `incidents`, `propose` and `record-doc` are not standard verbs. CD-11: `record-doc` has a hyphen. The bare form was not probed.
 
-#### `estimate-quota-reset`
-
-```
-evolve estimate-quota-reset [WORKSPACE]
-```
-
-It reads `EVOLVE_PROJECT_ROOT` from the environment.
-
-- **What it does:** Predicts when the quota wall of a CLI resets, so that a paused cycle knows when to wake.
-- **How it works:** `internal/quotareset.Compute` reads `quota-reset-hint.txt` in the workspace and the `quota_reset` settings of `policy.json`. It prints the time.
-- **Effect and safety:** READ-ONLY.
-- **Output:** Text on stdout. No `--json`.
-- **Exit codes:** 0, 1 fatal.
-- **Called by:** the checkpoint package calls the same function in-process. No script, skill or CI caller of the verb. Possible dead verb.
-- **Policy conformance:** CD-04: flat hyphenated name. CD-12: `estimate` is not a standard verb; proposed `quota show` (proposed, not built). CD-76: reads a control value from the environment. CD-41: no `--json`.
-
 #### `verdicts`
 
 ```
@@ -1743,20 +1719,6 @@ All sub-verbs share one flag set. `--source` has no effect on `list` and `perfor
 - **Called by:** the operator. `setup` points to `models refresh`.
 - **Policy conformance:** CD-30: not in `--help`. CD-06: plural group name. CD-12: `refresh` and `performance` are not standard verbs (proposed `models generate`, proposed, not built). CD-61: `refresh` has no `--dry-run`.
 
-#### `resolve-llm`
-
-```
-evolve resolve-llm <role>
-```
-
-- **What it does:** Says which CLI and model tier a phase role will use.
-- **How it works:** It loads the root router and calls `router.ResolveRole(role)`. It reads the profiles and the CLI routing from the policy and profile files.
-- **Effect and safety:** READ-ONLY. It refuses when no router exists.
-- **Output:** JSON always on stdout (`{"cli","model_tier","source"}`). Errors on stderr, tagged `[resolve-llm]`.
-- **Exit codes:** 0, 1 not found, unknown flag or error, and the routing-refused code when the role is not routed.
-- **Called by:** no script, CI or skill caller found. Docs only. Possible dead verb. `cli-routing explain` covers the same need.
-- **Policy conformance:** CD-04: flat hyphenated name. CD-12: `resolve` is not a standard verb (proposed `cli routing explain`, already built). CD-41: JSON is always on, with no `--json` flag.
-
 #### `detect-cli`
 
 ```
@@ -1770,20 +1732,6 @@ evolve detect-cli [--json] [--platform CLI]
 - **Exit codes:** 0, 10 (missing `--platform` value or unknown flag).
 - **Called by:** skills (the loop runtime notes) at session start.
 - **Policy conformance:** CD-04: flat hyphenated name. CD-12: `detect` is not a standard verb; proposed `cli detect` (proposed, not built). CD-03: flat verb outside the flat list.
-
-#### `detect-nested-claude`
-
-```
-evolve detect-nested-claude [--quiet|-q]
-```
-
-- **What it does:** Says if this process runs inside another `claude -p` session.
-- **How it works:** `internal/detectnested.Detect` checks environment and process markers and prints the result.
-- **Effect and safety:** READ-ONLY.
-- **Output:** The result on stdout unless `--quiet`. No `--json`.
-- **Exit codes:** Always 0, even for an unknown argument and when a nested session is found. The result is in the stdout text only.
-- **Called by:** no script, skill or Go caller found. Possible dead verb.
-- **Policy conformance:** CD-04: flat hyphenated name. CD-22: short flag `-q` (allowed only for `-h` and `-v`). CD-50: always exits 0, so a script cannot test the result. CD-16: an unknown argument does not fail. CD-03: flat verb outside the flat list.
 
 ### 9. Release
 
@@ -2137,7 +2085,7 @@ Names come from the registry: `audit`, `build`, `debugger`, `intent`, `retro`, `
 - **Effect and safety:** Phase run LAUNCHES-LLM and WRITES-LOCAL (workspace artifacts and ledger). `verify` and `lint` are READ-ONLY. It refuses with exit 3 when the routing does not allow the CLI. No dry-run. Agent class: run is by request, `verify` allowed, `lint` denied.
 - **Output:** A PhaseResponse JSON on stdout always. `verify --json`.
 - **Exit codes:** run: 0, 1 runner error, 3 routing refused, 10 unknown phase or usage, 11 bad stdin JSON. `verify`: 0 pass, 1 fail, 2 error, 10. `lint`: 0, 10.
-- **Called by:** the cycle orchestrator and `plan-and-execute`. 43 skill files name it.
+- **Called by:** the cycle orchestrator. 43 skill files name it.
 - **Policy conformance:** CD-08: the phase name is a catch-all sub-verb. CD-05: `phase`, `phases` and four `phase-*` flat verbs split one noun. CD-27: reads stdin without `-`. CD-13: `verify` is an avoided word. Help text differs: the help lists 8 phases and omits `debugger`, and omits `verify` and `lint`.
 
 #### `phases`
@@ -2189,20 +2137,6 @@ evolve phase-observer [--enforce] [--scope=cycle|phase] <workspace> <pgid> <cycl
 - **Called by:** no in-tree caller found. The orchestrator reference doc names it. The legacy shell launcher is gone. Possible dead verb.
 - **Policy conformance:** CD-04 and CD-05: flat hyphenated name beside `phase`. CD-15: agent noun; proposed `phase observe` (proposed, not built). CD-11: `--scope=VAL` accepts the equals form only. CD-25: five positional operands.
 
-#### `phase-order`
-
-```
-evolve phase-order
-```
-
-- **What it does:** Prints the phase names in order, from the phase registry.
-- **How it works:** `phaseorder.List` reads the registry path of the config. The root comes from `EVOLVE_PROJECT_ROOT`, or from `git rev-parse --show-toplevel`, or from the current directory.
-- **Effect and safety:** READ-ONLY.
-- **Output:** A list on stdout. No `--json`.
-- **Exit codes:** 0, 1 registry read error.
-- **Called by:** nobody. There is no caller and no doc mention (0 docs, 0 skills). Strongest candidate for a dead verb. `phases list` shows the same data.
-- **Policy conformance:** CD-04 and CD-05: flat hyphenated name beside `phase` and `phases`. CD-76: reads the root from the environment. CD-41: no `--json`. Proposed removal, or `phases list` (proposed, not built).
-
 #### `phase-watchdog`
 
 ```
@@ -2235,20 +2169,6 @@ The name is one of `audit`, `build`, `debugger`, `intent`, `retro`, `scout`, `sh
 - **Exit codes:** 0, 1 serve error, 10 missing or unknown name.
 - **Called by:** the other end of `phaseproto.SubprocessRunner`. It is internal.
 - **Policy conformance:** CD-04: flat hyphenated name. CD-12: `serve` is not a standard verb (proposed `phase serve`, proposed, not built). CD-27: it reads stdin without `-`.
-
-#### `plan-and-execute`
-
-```
-evolve plan-and-execute [--plan-output PATH] [--workspace DIR] [--skip-execute] <phase>      (PhaseRequest JSON on stdin)
-```
-
-- **What it does:** Runs a phase twice. The first pass is in plan mode. The second pass edits, with the plan.
-- **How it works:** It reads a PhaseRequest from stdin and calls `runPhase` in permission mode `plan`. It checks the plan file `<workspace>/<phase>-plan.md`. It then calls `runPhase` in mode `acceptEdits`.
-- **Effect and safety:** LAUNCHES-LLM (through the phase). `--skip-execute` stops after the plan pass.
-- **Output:** No `--json`. Progress on stdout.
-- **Exit codes:** 0, 1 pass A failed or bad stdin, 2 pass B failed, 10 usage or unknown phase, 11 plan file missing.
-- **Called by:** no caller in code or skills. Possible dead verb (experimental).
-- **Policy conformance:** CD-04: flat hyphenated name that joins two verbs. CD-03: flat verb outside the flat list. CD-27: reads stdin without `-`. Proposed `phase plan` and `phase run --plan` (proposed, not built). Help text differs: the help omits `--workspace`.
 
 #### `subagent`
 
@@ -2283,7 +2203,7 @@ Phases: `scout`, `research`, `discover`, `audit`, `learn`, `retrospective`, `pla
 - **Effect and safety:** WRITES-LOCAL. It overwrites the output path. No git, no LLM, no dry-run.
 - **Output:** No `--json`. Diagnostics go to stderr.
 - **Exit codes:** 0, 1 bad verdict, 2 usage.
-- **Called by:** the pipeline. `consensus-dispatch` starts it as a child. Skill `retro` also names it.
+- **Called by:** the pipeline. Skill `retro` also names it.
 - **Policy conformance:** CD-03: flat verb outside the flat list; proposed `phase aggregate` (proposed, not built). CD-15: agent noun as a verb. CD-51: usage error exits 2, not 10. CD-25: positional operands, three or more.
 
 #### `fanout-dispatch`
@@ -2297,54 +2217,8 @@ evolve fanout-dispatch [--cache-prefix-file PATH | --cache-prefix-file=PATH] <co
 - **Effect and safety:** KILLS/STARTS-PROCESSES (it starts and cancels workers) and WRITES-LOCAL. No dry-run.
 - **Output:** No `--json`. Logs on stderr.
 - **Exit codes:** 0, 1 a worker failed, 2 setup or usage error.
-- **Called by:** `consensus-dispatch`, as a child process.
+- **Called by:** no caller found in scripts, skills, agents or Go code.
 - **Policy conformance:** CD-04: flat hyphenated name. CD-03: flat verb outside the flat list. CD-51: usage exits 2. CD-12: `dispatch` is not a standard verb; proposed `phase fanout` (proposed, not built).
-
-#### `consensus-dispatch`
-
-```
-evolve consensus-dispatch        (inputs from the environment: CYCLE, WORKSPACE_PATH, PROFILE_PATH, PROMPT_FILE)
-```
-
-- **What it does:** Runs the same audit through several LLM CLIs and merges their verdicts into one consensus verdict.
-- **How it works:** `internal/consensusdispatch` writes a commands file, starts `evolve fanout-dispatch` and then `evolve aggregator` as child processes. The dispatch directory it names, `legacy/scripts/dispatch`, does not exist in this repository. It refuses when `workflow.consensus_audit_enabled` is false in the policy.
-- **Effect and safety:** LAUNCHES-LLM (several CLIs), STARTS-PROCESSES and WRITES-LOCAL.
-- **Output:** No `--json`.
-- **Exit codes:** 0, 1, 2, 10 (from the help text).
-- **Called by:** no caller found in scripts, skills, agents or Go. Possible dead or legacy verb.
-- **Policy conformance:** CD-04: hyphenated flat name. CD-76: all inputs come from the environment. CD-25: no flags at all. CD-03: flat verb outside the flat list.
-
-#### `build-invocation-context`
-
-```
-evolve build-invocation-context <role>
-```
-
-Roles: `scout`, `builder`, `auditor`, `retrospective`, `triage`, `plan-reviewer`, `tdd-engineer`, `intent`, `memo`, `inspirer`, `evaluator`, `orchestrator`.
-
-- **What it does:** Prints the fixed "bedrock" prompt prefix of an agent role, so that the LLM prompt cache gets byte-identical prefixes.
-- **How it works:** `internal/bedrock.Emit(role)` builds the prefix text and the verb prints it.
-- **Effect and safety:** READ-ONLY.
-- **Output:** Text on stdout. No `--json`.
-- **Exit codes:** 0, 1 fatal, 2 role missing or too many.
-- **Called by:** no script or Go caller found. Docs only. Possible dead verb. The error text still says `build-invocation-context.sh`.
-- **Policy conformance:** CD-04: flat hyphenated name. CD-03: flat verb outside the flat list. CD-12: not a verb word; proposed `context prefix` or removal (proposed, not built). CD-51: usage exits 2.
-
-#### `cycle-simulator`
-
-```
-evolve cycle-simulator <cycle> <workspace>
-```
-
-It reads `EVOLVE_PROJECT_ROOT` and `EVOLVE_PLUGIN_ROOT` from the environment.
-
-- **What it does:** Walks the whole cycle plumbing (artifacts, ledger, report) with no LLM call, to test the pipeline.
-- **How it works:** `internal/cyclesimulator` writes fake phase artifacts, a retrospective and a report in the workspace, and a ledger entry.
-- **Effect and safety:** WRITES-LOCAL (the workspace and the ledger). No LLM and no git. No dry-run.
-- **Output:** No `--json`.
-- **Exit codes:** 0, 1 runtime error or bad arguments, 2 gate refused.
-- **Called by:** no script or Go caller found. Possible dead verb: `cycle run --simulate` and `campaign run --simulate` cover the same need.
-- **Policy conformance:** CD-04 and CD-05: hyphenated name beside `cycle`; proposed `cycle simulate` (proposed, not built). CD-15: agent noun. CD-76: reads two control values from the environment.
 
 #### `msg`
 
@@ -2468,16 +2342,59 @@ The facts found no caller in scripts, CI, skills, agents, hooks or Go code. Only
 | Strong: no caller, and the target is gone or replaced | `build-invocation-context`, `consensus-dispatch` (its `legacy/scripts/dispatch` directory is absent), `cycle-simulator`, `detect-nested-claude`, `estimate-quota-reset`, `commit-prefix-gate`, `phase-order` (0 doc mentions), `plan-and-execute`, `phase-watchdog`, `phase-observer`, `fleet`, `resolve-llm`, `reachability`, `test-scoped` | 14 |
 | Weak: docs only, or a one-time use | `preflight-environment`, `phase-inventory`, `ladder`, `lessons`, `handoff`, `floor`, `postmortem`, `land`, `kb`, `issue`, `msg`, `soak-report`, `swarm`, `verdicts`, `tokens`, `stage`, `salvage`, `skill-inventory`, `convergence`, `carryover`, `apicover`, `comments` | 22 |
 
+Cycle 2797 audited the callers of all 36 verbs. Each row names the files that call the verb in each tree, or `none`. A `skills/` cell lists at most three callers. The decision rule: a verb retires when no tree calls it and its target is gone or replaced. A verb with no caller but a live target stays, because a person can still run it.
+
+| Verb | go/ | scripts/ | .github/ | skills/ | agents/ | Decision | Reason |
+|---|---|---|---|---|---|---|---|
+| `build-invocation-context` | none | none | none | none | none | retired | Retired. No tree calls it. `internal/bedrock` builds the prefix in process, and the verb error text still names a removed `.sh` script. |
+| `consensus-dispatch` | none | none | none | none | none | retired | Retired. No tree calls it. Its dispatch directory `legacy/scripts/dispatch` is absent, so the verb cannot run. |
+| `cycle-simulator` | none | none | none | none | none | retired | Retired. No tree calls it. `cycle run --simulate` and `campaign run --simulate` replace it. |
+| `detect-nested-claude` | none | none | none | none | none | retired | Retired. No tree calls it, and it always exits 0, so no script can test its result. |
+| `estimate-quota-reset` | none | none | none | none | none | retired | Retired. No tree calls it. The checkpoint package calls `quotareset.Compute` in process. |
+| `commit-prefix-gate` | none | none | none | none | none | kept | Kept. No tree calls it, but its package is under `internal/cli/guardcmd`, a protected path, and the commit gate uses the same code. A lane cannot edit it. |
+| `phase-order` | none | none | none | none | none | retired | Retired. No tree calls it and no document names it. `phases list` shows the same data. |
+| `plan-and-execute` | none | none | none | none | none | retired | Retired. No tree calls it. The experimental two-pass dispatch has no caller in code or skills. |
+| `phase-watchdog` | `go/internal/cli/phasecmd/phase_observer.go:43` | none | none | none | none | kept | Kept. No tree calls it, but the live package `internal/phasewatchdog` and its tests back it. The Go cell is a hint text, not a call. |
+| `phase-observer` | `go/internal/cli/phasecmd/phase_observer.go:43` | none | none | none | none | kept | Kept. No tree calls it, but the live package `internal/phaseobserver` and its tests back it. The Go cell is a hint text, not a call. |
+| `fleet` | none | none | none | none | none | kept | Kept. No tree calls it, but it is the operator entry point of the fleet soak, with its own command files and tests. |
+| `resolve-llm` | none | none | none | none | none | retired | Retired. No tree calls it. `cli-routing explain` gives the same answer. |
+| `reachability` | none | none | none | none | none | kept | Kept. No tree calls it. It is the operator check of the registry reach, with its own command file and tests. |
+| `test-scoped` | none | none | none | none | none | kept | Kept. No tree calls it. It is the operator entry point of the scoped test run, with its own command file and tests. |
+| `preflight-environment` | none | none | none | none | none | kept | Kept. No tree calls it. Its package is under `internal/cli/guardcmd`, a protected path. A lane cannot edit it. |
+| `phase-inventory` | `go/internal/cli/phasecmd/phases_create.go:164` | none | none | none | none | kept | Kept. No tree calls it. A Go warning tells the operator to run it, so a person still depends on it. |
+| `ladder` | none | none | none | none | none | kept | Kept. No tree calls it. It reports the retry ladder, and the signal center names its module. |
+| `lessons` | none | none | none | none | none | kept | Kept. No tree calls it. It reads the live lessons store that the loop writes. |
+| `handoff` | none | none | none | none | none | kept | Kept. No tree calls it. It backs the handoff ledger of ADR-0141, with its own command file and tests. |
+| `floor` | none | none | none | none | none | kept | Kept. No tree calls it. It lists the floor tiers that the build gate uses. |
+| `postmortem` | none | none | none | none | none | kept | Kept. No tree calls it. It is the operator entry point of the postmortem seat. |
+| `land` | none | none | none | none | none | kept | Kept. No tree calls it. It is the operator entry point of the landing step, with its own command file. |
+| `kb` | none | none | none | none | none | kept | Kept. No tree calls it. It is the operator entry point of the knowledge base, with its own command file and tests. |
+| `issue` | none | none | none | `skills/issue-analyze/SKILL.md:30`, `skills/issue-record/SKILL.md:55`, `skills/issue-record/SKILL.md:74` | none | kept | Kept. Skills call it: 50 lines in `skills/issue-record` and `skills/issue-analyze`. |
+| `msg` | none | none | none | none | none | kept | Kept. No tree calls it. It is for seats only and needs a token from the environment. |
+| `soak-report` | none | none | none | none | none | kept | Kept. No tree calls it. It is the operator report of the soak run. |
+| `swarm` | none | none | none | none | none | kept | Kept. No tree calls it. It is the operator entry point of the swarm run, with its own command file. |
+| `verdicts` | none | none | none | none | none | kept | Kept. No tree calls it. It reads the verdict cache that the pipeline writes. |
+| `tokens` | none | none | none | none | none | kept | Kept. No tree calls it. It reports token use from the live call records. |
+| `stage` | none | none | none | none | none | kept | Kept. No tree calls it. It is the operator entry point of the stage evidence. |
+| `salvage` | none | none | none | none | none | kept | Kept. No tree calls it. It is the operator entry point of the salvage step that the disposition gate names. |
+| `skill-inventory` | none | none | none | `skills/loop/phases.md:74`, `skills/loop/reference/phases-detail.md:89` | none | kept | Kept. Two skill files call it: `skills/loop/phases.md` and `skills/loop/reference/phases-detail.md`. |
+| `convergence` | none | none | none | none | none | kept | Kept. No tree calls it. It reports loop convergence and the signal center names its module. |
+| `carryover` | none | none | none | none | none | kept | Kept. No tree calls it. It manages the carryover store that the triage gate reads. |
+| `apicover` | none | none | none | none | none | kept | Kept. No tree calls it. CI uses the separate binary `go/cmd/apicover`, and the verb stays as the operator form. |
+| `comments` | none | none | none | none | none | kept | Kept. No tree calls it. CI uses the separate binary `go/cmd/commentaudit`, and the verb stays as the operator form. |
+
+The eight retired verbs left `go/cmd/evolve/registry.go`, this page and the lint baseline. Their Go code and backing packages stay until a follow-up removes them.
+
 `apicover` and `comments` duplicate the separate binaries `go/cmd/apicover` and `go/cmd/commentaudit`. CI uses the separate binaries. `msg` is for seats only and needs a token from the environment.
 
 ### 5.3 Single-dash flags
 
 The Go `flag` package accepts `-x` and `--x`. The policy asks for `--x` (CD-20). The facts show these cases:
 
-- 10 verbs show a single dash in their usage or help. They are `apicover`, `comments`, `eval`, `salvage`, `continuation`, `console-lease`, `dashboard`, `compose`, `detect-nested-claude` and `fleet`. The last one passes `-simulate` to `cycle run`.
+- 9 verbs show a single dash in their usage or help. They are `apicover`, `comments`, `eval`, `salvage`, `continuation`, `console-lease`, `dashboard`, `compose` and `fleet`. The last one passes `-simulate` to `cycle run`.
 - At least 43 verbs accept both forms. The group of verbs on `cmdutil.Flags` and the hand parsers accept `--x` only.
 - The dossier counts 11 literals of `"-json"` against 80 of `"--json"`, and 4 single-dash tokens in the top help out of 172.
-- Short flags exist only for `-h` and `-v`, except `-n` and `-q` in `comments` and `detect-nested-claude`.
+- Short flags exist only for `-h` and `-v`, except `-n` and `-q` in `comments`.
 
 ### 5.4 Inconsistent exit codes
 
@@ -2485,11 +2402,11 @@ The policy table gives 10 to a usage error (CD-51). The facts show these deviati
 
 | Deviation | Verbs | Count |
 |---|---|---|
-| Usage error exits 2 | `aggregator`, `apicover`, `audit`, `backups`, `build-invocation-context`, `campaign`, `comments`, `fanout-dispatch`, `floor`, `ratchet`, `rebuild`, `release-promote`, `selfcheck`, `solution`, `swarm`, and the top level (`evolve` alone, `evolve nosuchverb`) | 15 verbs and 2 top-level cases |
+| Usage error exits 2 | `aggregator`, `apicover`, `audit`, `backups`, `campaign`, `comments`, `fanout-dispatch`, `floor`, `ratchet`, `rebuild`, `release-promote`, `selfcheck`, `solution`, `swarm`, and the top level (`evolve` alone, `evolve nosuchverb`) | 14 verbs and 2 top-level cases |
 | Usage error exits 1 | `fleet`, `inbox-mover`, `phase-watchdog`, `release-consistency`, `release-verify-binaries`, `ship` (flag parse) | 6 |
 | Runtime error exits 10 | `tokens` | 1 |
 | Missing sub-verb exits 0 | `docs` | 1 |
-| Always exits 0 | `detect-nested-claude`, `postedit-validate` | 2 |
+| Always exits 0 | `postedit-validate` | 1 |
 | A refusal or a failed check uses another code | `guard` (deny is 2), `flags check` (drift is 2), `signals codes check` (2), `skills check` (2), `ledger verify` (broken chain is 2), `test audit --check` (3), `cycle run` (FAIL is 2) | 7 |
 | Private code sets | `commit-prefix-gate` (2, 3, 4), `code` (21 to 23), `agent` (12, 21), `bridge` (80 to 127), `ship` (127), `inbox-mover` (3, 4) | 6 |
 
@@ -2515,7 +2432,7 @@ A bare call of `loop`, `loop-stop` and `install` acts. It does not print help. D
 - Three spellings of "preview": `--dry-run`, `--dry-run=false` (`branches prune`) and `--apply` (`verdicts wipe`). `uninstall` uses `--ci` as a dry run.
 - Five flags name the project root: `--project-root`, `--root`, `--dir`, `--evolve-dir` and `--workspace`. Three verbs take it from the environment only.
 - `--json` has other meanings: `acs` (write a file), `dashboard` (`--snapshot`), `preflight-environment` (JSON is the default).
-- Control values come from the environment in 14 verbs (CD-76), among them `commit-gate`, `consensus-dispatch`, `msg`, `subagent` and `uninstall`.
+- Control values come from the environment in 13 verbs (CD-76), among them `commit-gate`, `msg`, `subagent` and `uninstall`.
 
 ## 6. Keeping this page true
 

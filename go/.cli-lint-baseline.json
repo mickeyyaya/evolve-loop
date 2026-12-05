@@ -2,10 +2,6 @@
  "entries": [
   {
    "rule": "CD-04",
-   "verb": "build-invocation-context"
-  },
-  {
-   "rule": "CD-04",
    "verb": "changelog-gen"
   },
   {
@@ -22,10 +18,6 @@
   },
   {
    "rule": "CD-04",
-   "verb": "consensus-dispatch"
-  },
-  {
-   "rule": "CD-04",
    "verb": "console-lease"
   },
   {
@@ -38,19 +30,7 @@
   },
   {
    "rule": "CD-04",
-   "verb": "cycle-simulator"
-  },
-  {
-   "rule": "CD-04",
    "verb": "detect-cli"
-  },
-  {
-   "rule": "CD-04",
-   "verb": "detect-nested-claude"
-  },
-  {
-   "rule": "CD-04",
-   "verb": "estimate-quota-reset"
   },
   {
    "rule": "CD-04",
@@ -78,15 +58,7 @@
   },
   {
    "rule": "CD-04",
-   "verb": "phase-order"
-  },
-  {
-   "rule": "CD-04",
    "verb": "phase-watchdog"
-  },
-  {
-   "rule": "CD-04",
-   "verb": "plan-and-execute"
   },
   {
    "rule": "CD-04",
@@ -123,10 +95,6 @@
   {
    "rule": "CD-04",
    "verb": "reset-sha"
-  },
-  {
-   "rule": "CD-04",
-   "verb": "resolve-llm"
   },
   {
    "rule": "CD-04",
