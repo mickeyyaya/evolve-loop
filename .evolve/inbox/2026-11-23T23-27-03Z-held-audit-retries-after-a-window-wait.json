@@ -9,7 +9,8 @@
   ],
   "files": [
     "go/internal/heldaudit/",
-    "go/cmd/evolve/"
+    "go/cmd/evolve/cmd_landing.go",
+    "go/cmd/evolve/cmd_wave_compose.go"
   ],
   "fix": "At the boundary (or the wave-end step), list held records whose audit report is WAIT ship_window_held or port_not_wired and run the same dispatch through `landing audit`, idempotent per tree.",
   "id": "held-audit-retries-after-a-window-wait",

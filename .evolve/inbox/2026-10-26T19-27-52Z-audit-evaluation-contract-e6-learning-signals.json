@@ -11,7 +11,7 @@
   "files": [
     "go/internal/core/",
     "go/internal/signalcenter/",
-    "go/cmd/evolve/",
+    "go/cmd/evolve/cmd_audit_calibration.go",
     "docs/architecture/signal-codes.md"
   ],
   "fix": "Register the four codes in go/internal/signalcenter, regenerate docs/architecture/signal-codes.md, and add the readout verb to go/cmd/evolve.",

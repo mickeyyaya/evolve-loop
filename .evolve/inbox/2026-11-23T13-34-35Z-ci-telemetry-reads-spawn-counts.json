@@ -14,7 +14,10 @@
   "created_at": "2026-11-23T13:34:35Z",
   "failure_count": 1,
   "files": [
-    "go/cmd/evolve"
+    "go/internal/citelemetry/parse.go",
+    "go/internal/citelemetry/citelemetry.go",
+    "go/internal/citelemetry/packages.go",
+    "go/internal/citelemetry/markdown.go"
   ],
   "fix": "Add the spawn-count reader to the CI telemetry report, next to the rusage and sampler readers, keyed by TESTRUSAGE_PKG.",
   "id": "ci-telemetry-reads-spawn-counts",

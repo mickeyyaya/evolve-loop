@@ -11,7 +11,9 @@
   "deps": [],
   "files": [
     "go/internal/inputindex/",
-    "go/cmd/evolve/",
+    "go/internal/core/task_recall.go",
+    "go/cmd/evolve/registry.go",
+    "go/internal/agentclass/table.go",
     "docs/architecture/cell-context-index.md"
   ],
   "fix": "Add an evolve verb (proposed: evolve board add, agent class A) that writes a declared cycle artifact with a type of FACT, FAIL, OBSERVED or PATCH_SUMMARY, a summary of 100 characters or fewer (300 for PATCH_SUMMARY), an optional detail, the item id, the cycle and the package cells. The pipeline validates each entry against a schema and appends it to a board store under .evolve/ that only the pipeline writes. The context index builder lists the recent entries of the cells of the item as L3 entries of kind board, and the FAIL entries of the item lineage as L2 entries on a retry. The pipeline copies the entries into the inputs of the cell, as it does for recalled-lessons, and a read verb searches that copy. CLAIM is out of scope (research \u00a74).",

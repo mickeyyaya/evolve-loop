@@ -9,7 +9,7 @@
     "selfheal-repair-cycle-path"
   ],
   "files": [
-    "go/cmd/evolve/",
+    "go/cmd/evolve/cmd_selfheal.go",
     "go/internal/selfheal/"
   ],
   "fix": "A read-only verb reads the decisions ledger and the repair records and prints both rates with Wilson intervals per tier.",
