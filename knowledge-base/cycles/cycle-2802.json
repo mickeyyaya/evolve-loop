@@ -1,0 +1,180 @@
+{
+  "schema_version": 2,
+  "cycle": 2802,
+  "run_id": "01M929EQS72E9M963MJ7J8D830",
+  "goal": "Wave 199.\n\nWork the highest-weight lane-eligible inbox items from start to end: claim, tdd, build, audit and ship. Keep full phase integrity.\n\nEvery cycle must:\n- commit to a claimed inbox item (an empty top_n must not run the spine);\n- bind its audit to the changes tree that it ships;\n- disposition its own defect ledger and the inherited ids;\n- record a terminal outcome on every exit;\n- never change a protected control-plane file with a tool;\n- leave no stale worktree.\n\nRouting:\n- An item whose declared fix surface is a protected file is console work. A pipeline-integrity item that the operator did not route to the lanes is also console work.\n- An item that has `route: lane` is lane work. ADR-0099 document deliverables are lane work.\n- A card on a protected surface is a route, not a verdict. The cycle ends as planned no-work, and the item goes to the console.\n\nCraft:\n- New and changed code has no comments. Names, types and tests give the intent.\n- Write each new document and each new log text in ASD-STE100.\n- A git-backed test fixture uses internal/gittest. It never uses a raw `git init`.\n- A lane never changes go/internal/sizeratchet/offenders.json or the deadline of a gate.\n\nEvidence:\n- To know what a cycle did, read the cycle state and the signals (`evolve wave status`). Do not read the text log.\n\nThe measure of this wave is the number of shipped cycles. Keep each cycle shipping.\n\nWave 198 facts (run 20261204T095427Z): 14 of 18 cycles shipped.\n- Cycle 2774: final verdict PASS. It shipped.\n- Cycle 2775: final verdict PASS. It shipped.\n- Cycle 2776: final verdict PASS. It shipped.\n- Cycle 2777: final verdict PASS. It shipped.\n- Cycle 2778: final verdict SKIPPED_UNKNOWN. Termination: triage-empty-commitment. Last phase: triage. It did not ship.\n- Cycle 2779: final verdict PASS. It shipped.\n- Cycle 2780: final verdict PASS. It shipped.\n- Cycle 2781: final verdict PASS. It shipped.\n- Cycle 2782: final verdict PASS. It shipped.\n- Cycle 2783: final verdict PASS. It shipped.\n- Cycle 2784: final verdict FAIL. Last phase: debugger. It did not ship.\n- Cycle 2785: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=refresh Build explanation after tdd: host explanation snapshot does not match the active cycle/run contract. Last phase: aborted. It did not ship.\n- Cycle 2786: final verdict PASS. It shipped.\n- Cycle 2787: final verdict PASS. It shipped.\n- Cycle 2788: final verdict PASS. It shipped.\n- Cycle 2789: final verdict PASS. It shipped.\n- Cycle 2790: final verdict PASS. It shipped.\n- Cycle 2791: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=…: the rule no-emit-site no longer holds         boundary.ratchet_merge.stage: the rule would-field-missing no longer holds --- FAIL: TestRegistryRatchet (3.36s). Last phase: aborted. It did not ship.\n- Pull requests merged at this boundary: none.\n\nEarlier waves:\n- Wave 195 (run 20261129T232209Z): 13 of 19 cycles shipped.\n- Wave 196 (run 20261203T000849Z): 17 of 20 cycles shipped.\n- Wave 197 (run 20261203T232248Z): 9 of 9 cycles shipped.",
+  "final_verdict": "FAIL",
+  "tasks": [
+    "split-cmd-evolve-wavecmd"
+  ],
+  "phases": [
+    {
+      "name": "scout",
+      "verdict": "PASS",
+      "duration_ms": 55228,
+      "started_at": "2026-12-05T05:05:50Z",
+      "ended_at": "2026-12-05T05:06:49Z",
+      "archetype": "plan",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 12,
+        "output": 4114,
+        "cache_read": 323692,
+        "cache_write": 68948
+      }
+    },
+    {
+      "name": "triage",
+      "verdict": "PASS",
+      "duration_ms": 51236,
+      "started_at": "2026-12-05T05:07:26Z",
+      "ended_at": "2026-12-05T05:08:20Z",
+      "archetype": "plan",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 14,
+        "output": 2554,
+        "cache_read": 539952,
+        "cache_write": 49679
+      }
+    },
+    {
+      "name": "tdd",
+      "verdict": "PASS",
+      "duration_ms": 113832,
+      "started_at": "2026-12-05T05:08:21Z",
+      "ended_at": "2026-12-05T05:19:19Z",
+      "archetype": "plan",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 22,
+        "output": 5680,
+        "cache_read": 887207,
+        "cache_write": 51846
+      }
+    },
+    {
+      "name": "build",
+      "verdict": "FAIL",
+      "duration_ms": 1850439,
+      "started_at": "2026-12-05T05:19:19Z",
+      "ended_at": "2026-12-05T08:40:03Z",
+      "archetype": "build",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 44,
+        "output": 11141,
+        "cache_read": 2068274,
+        "cache_write": 75871
+      }
+    },
+    {
+      "name": "retro",
+      "verdict": "PASS",
+      "duration_ms": 150880,
+      "started_at": "2026-12-05T08:40:03Z",
+      "ended_at": "2026-12-05T08:42:34Z",
+      "archetype": "control",
+      "model_source": "profile",
+      "resolved_model": "deep",
+      "tokens": {
+        "input": 36,
+        "output": 11535,
+        "cache_read": 1520888,
+        "cache_write": 64583
+      }
+    }
+  ],
+  "defects": [
+    {
+      "id": "audit-fail",
+      "severity": "HIGH",
+      "summary": "cycle did not pass audit; see audit-report.md + acs-verdict.json",
+      "fix": "address the audit findings recorded for this cycle"
+    }
+  ],
+  "failure": {
+    "fingerprint": "build|gate-block|f068d29b9eda",
+    "pre_class": "gate-block",
+    "reasons": [
+      "review gate: phase \"build\" deliverable rejected after 1 correction(s): build handoff floor: 3 deterministic check failure(s) — fix these exactly before handoff: the tests of the changed packages fai"
+    ]
+  },
+  "carryover": [
+    {
+      "id": "address-audit-findings",
+      "action": "resolve the audit findings that failed cycle 2802",
+      "priority": "high"
+    }
+  ],
+  "skipped_phases": [
+    {
+      "phase": "closeout",
+      "reason": "abnormal exit in phase retro"
+    }
+  ],
+  "timing": {
+    "total_ms": 2221615,
+    "phase_count": 5,
+    "retried_count": 0,
+    "longest_phase": "build",
+    "longest_ms": 1850439,
+    "by_archetype_ms": {
+      "build": 1850439,
+      "control": 150880,
+      "plan": 220296
+    },
+    "total_tokens": {
+      "input": 128,
+      "output": 35024,
+      "cache_read": 5340013,
+      "cache_write": 310927
+    },
+    "tokens_by_archetype": {
+      "build": {
+        "input": 44,
+        "output": 11141,
+        "cache_read": 2068274,
+        "cache_write": 75871
+      },
+      "control": {
+        "input": 36,
+        "output": 11535,
+        "cache_read": 1520888,
+        "cache_write": 64583
+      },
+      "plan": {
+        "input": 48,
+        "output": 12348,
+        "cache_read": 1750851,
+        "cache_write": 170473
+      }
+    },
+    "wasted_tokens": {
+      "input": 44,
+      "output": 11141,
+      "cache_read": 2068274,
+      "cache_write": 75871
+    },
+    "cache_hit_ratio": 0.9999760305954468,
+    "hot_phase_count": 5,
+    "hot_phases": [
+      "scout",
+      "triage",
+      "tdd",
+      "build",
+      "retro"
+    ]
+  },
+  "recalled_lessons": [
+    "cycle-1502-closure-citation-contract-never-reaches-the-auditor-it-grades",
+    "inst-L1549b",
+    "cycle-93-build-report-commit-sha-fabrication",
+    "cycle-75-builder-fabricated-ac-verification",
+    "cycle-1492-remedy-on-disk-in-four-places-reaches-no-agent-with-authority-to-apply-it"
+  ]
+}
