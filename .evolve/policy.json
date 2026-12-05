@@ -141,9 +141,6 @@
     "orchestrator": {
       "stage": "enforce",
       "admission": "enforce",
-      "file_cells": [
-        "cmd/evolve"
-      ],
       "window": {
         "start": 10,
         "min": 4,
