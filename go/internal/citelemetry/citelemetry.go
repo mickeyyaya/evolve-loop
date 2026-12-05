@@ -57,9 +57,11 @@ type job struct {
 }
 
 type artifacts struct {
-	testJSON []byte
-	rusage   []byte
-	samples  []byte
+	testJSON  []byte
+	rusage    []byte
+	samples   []byte
+	spawns    []byte
+	hasSpawns bool
 }
 
 type input struct {

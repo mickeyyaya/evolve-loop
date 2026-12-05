@@ -124,6 +124,11 @@ func loadArtifacts(dir string) (artifacts, error) {
 	if a.samples, err = readOptional(filepath.Join(dir, samplesFile)); err != nil {
 		return artifacts{}, err
 	}
+	if a.spawns, err = readOptional(filepath.Join(dir, spawnsFile)); err != nil {
+		return artifacts{}, err
+	}
+	_, statErr := os.Stat(filepath.Join(dir, spawnsFile))
+	a.hasSpawns = statErr == nil
 	return a, nil
 }
 

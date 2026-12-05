@@ -3,13 +3,18 @@
     "evolve ci telemetry reads spawns.ndjson from a CI run and reports pkg.spawns.git and pkg.spawns.go per package.",
     "A package with no spawn lines reports 0, and a run with no spawns.ndjson reports the fields as absent, not 0."
   ],
+  "consumed": {
+    "at": "2026-12-05T07:42:30Z",
+    "cycle": "",
+    "via": "ship"
+  },
   "continuation": {
-    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2678",
-    "branch": "cycle-cd3ae73e-2678",
-    "snapshot_sha": "1c4365f10ff90c52373d4076322babca9369898d",
     "base_sha": "cfc86a56097563ce4aae9856979ab6844793e910",
+    "branch": "cycle-cd3ae73e-2678",
+    "cycle": 2678,
     "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2678/audit-fail-reason.json",
-    "cycle": 2678
+    "snapshot_sha": "1c4365f10ff90c52373d4076322babca9369898d",
+    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2678"
   },
   "created_at": "2026-11-23T13:34:35Z",
   "failure_count": 1,

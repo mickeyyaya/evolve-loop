@@ -91,12 +91,13 @@ type event struct {
 }
 
 type Package struct {
-	Package string   `json:"package"`
-	Result  string   `json:"result"`
-	WallS   float64  `json:"wall_s"`
-	Limit   string   `json:"limit"`
-	Rusage  *Rusage  `json:"rusage,omitempty"`
-	Sampler *Sampler `json:"sampler,omitempty"`
+	Package string       `json:"package"`
+	Result  string       `json:"result"`
+	WallS   float64      `json:"wall_s"`
+	Limit   string       `json:"limit"`
+	Rusage  *Rusage      `json:"rusage,omitempty"`
+	Sampler *Sampler     `json:"sampler,omitempty"`
+	Spawns  *SpawnCounts `json:"spawns,omitempty"`
 }
 
 type testRun struct {
@@ -300,6 +301,10 @@ func withPackages(rep Report, bound artifacts, jobName string) (Report, error) {
 		return Report{}, err
 	}
 	runs := collectPackages(events)
+	spawned, err := spawnsByPackage(bound, records, runs)
+	if err != nil {
+		return Report{}, err
+	}
 	usage := joinRusage(records, runs)
 	var finished []*packageRun
 	for _, p := range runs {
@@ -312,7 +317,7 @@ func withPackages(rep Report, bound artifacts, jobName string) (Report, error) {
 		used := usageOf(usage, p)
 		rep.Packages = append(rep.Packages, Package{
 			Package: p.label(), Result: p.result, WallS: p.wall,
-			Limit: limitOf(used, sampler, runnerCPUs(jobName), p.floor()), Rusage: used, Sampler: sampler,
+			Limit: limitOf(used, sampler, runnerCPUs(jobName), p.floor()), Rusage: used, Sampler: sampler, Spawns: spawned.of(p),
 		})
 	}
 	slices.SortStableFunc(rep.Packages, func(a, b Package) int {
