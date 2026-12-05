@@ -43,7 +43,7 @@ func (a Attempt) Classify() Outcome {
 		msg += ": " + detail
 	}
 	sentinel := row.sentinel
-	if row.sentinelOnCancel && ctxErr == nil {
+	if (row.sentinelOnCancel && ctxErr == nil) || out.CauseCode == string(TimeoutStopReviewCap) {
 		sentinel = nil
 	}
 	out.Transient = errors.Is(sentinel, core.ErrTransientBridgeFailure)

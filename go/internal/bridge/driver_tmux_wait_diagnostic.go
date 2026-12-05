@@ -21,6 +21,7 @@ const (
 	artifactTimeoutReviewStop        = launchoutcome.TimeoutReviewStop
 	artifactTimeoutReviewPause       = launchoutcome.TimeoutReviewPause
 	artifactTimeoutIncomplete        = launchoutcome.TimeoutIncomplete
+	artifactTimeoutStopReviewCap     = launchoutcome.TimeoutStopReviewCap
 )
 
 type artifactTimeoutEvidence struct {
@@ -30,6 +31,7 @@ type artifactTimeoutEvidence struct {
 	submitWedged            bool
 	transient               bool
 	reviewAction            ReviewAction
+	stopReviewCapped        bool
 }
 
 func selectArtifactTimeoutCause(e artifactTimeoutEvidence) artifactTimeoutCause {
@@ -44,6 +46,8 @@ func selectArtifactTimeoutCause(e artifactTimeoutEvidence) artifactTimeoutCause 
 		return artifactTimeoutSubmitWedged
 	case e.transient:
 		return artifactTimeoutTransientUpstream
+	case e.stopReviewCapped:
+		return artifactTimeoutStopReviewCap
 	case e.reviewAction == ReviewStop:
 		return artifactTimeoutReviewStop
 	case e.reviewAction == ReviewPause:
@@ -80,6 +84,7 @@ func newArtifactTimeoutDiagnostic(w replWaiter, state *replWaitState, transient 
 		submitWedged:            state.submitWedged,
 		transient:               transient,
 		reviewAction:            state.lastVerdict.Action,
+		stopReviewCapped:        state.capRounds != nil,
 	}
 	reason := state.lastVerdict.Reason
 	if state.cancellationErr != nil {

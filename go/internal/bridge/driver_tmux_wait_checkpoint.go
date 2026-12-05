@@ -68,7 +68,7 @@ func (w replWaiter) reviewCheckpoint(state *replWaitState, elapsed int, curPane 
 	if preempted {
 		observeFatalPane(w.deps, fatalPaneObservation{cause: verdict.Cause, named: w.launch.named, intervalS: state.intervalS})
 	} else {
-		verdict = state.reviewer.Review(state.lastEvent)
+		verdict = w.reviewRound(state)
 	}
 	state.lastVerdict = verdict
 	fmt.Fprintf(w.deps.Stderr, "%s stop-review[%s] elapsed=%ds attempt=%d progressed=%v → %s: %s\n",

@@ -20,13 +20,14 @@ const (
 	TimeoutReviewPause       TimeoutCause = "review_pause"
 	TimeoutIncomplete        TimeoutCause = "incomplete"
 	TimeoutIdleOutput        TimeoutCause = "idle_output"
+	TimeoutStopReviewCap     TimeoutCause = "stop_review_cap"
 )
 
 func (c TimeoutCause) Known() bool {
 	switch c {
 	case TimeoutContextCancelled, TimeoutPaneLost, TimeoutDetectorError, TimeoutSubmitWedged,
 		TimeoutTransientUpstream, TimeoutReviewStop, TimeoutReviewPause,
-		TimeoutIncomplete, TimeoutIdleOutput:
+		TimeoutIncomplete, TimeoutIdleOutput, TimeoutStopReviewCap:
 		return true
 	}
 	return false

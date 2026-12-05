@@ -26,6 +26,8 @@ type replWaitState struct {
 
 	lastEvent               StopEvent
 	lastVerdict             ReviewVerdict
+	stopCap                 stopReviewCap
+	capRounds               []stopReviewRound
 	completed               bool
 	transientShortcircuit   bool
 	nudgeSent               bool

@@ -2,6 +2,7 @@ package bridge
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -52,24 +53,19 @@ type escalationReport struct {
 	Action    string `json:"action"`
 	Reason    string `json:"reason"`
 	FinalPane string `json:"final_pane"`
+
+	FailureClass string            `json:"failure_class,omitempty"`
+	Rounds       []stopReviewRound `json:"rounds,omitempty"`
+	Worktree     string            `json:"worktree,omitempty"`
+	ItemIDs      []string          `json:"item_ids,omitempty"`
 }
 
-func writeEscalationReport(workspace, phase string, cycle int, ev StopEvent, verdict ReviewVerdict) error {
-	report := escalationReport{
-		Phase:     phase,
-		Cycle:     cycle,
-		ElapsedS:  ev.ElapsedS,
-		IntervalS: ev.IntervalS,
-		Attempt:   ev.Attempt,
-		StopKind:  string(ev.Kind),
-		Action:    string(verdict.Action),
-		Reason:    verdict.Reason,
-		FinalPane: ev.StdoutTail,
-	}
-	data, err := json.MarshalIndent(report, "", "  ")
+func writeEscalationReportWith(workspace string, report escalationReport) error {
+	f, err := os.Create(filepath.Join(workspace, fmt.Sprintf("%s-escalation-report.json", report.Phase)))
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(workspace, fmt.Sprintf("%s-escalation-report.json", phase))
-	return os.WriteFile(path, data, 0o644)
+	enc := json.NewEncoder(f)
+	enc.SetIndent("", "  ")
+	return errors.Join(enc.Encode(report), f.Close())
 }

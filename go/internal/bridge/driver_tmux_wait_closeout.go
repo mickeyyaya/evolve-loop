@@ -18,7 +18,7 @@ func (w replWaiter) closeout(state *replWaitState) (replWaitResult, int) {
 	}
 
 	if state.lastVerdict.Action == ReviewPause || state.lastVerdict.Action == ReviewStop {
-		_ = writeEscalationReport(w.cfg.Workspace, w.phaseName, w.cfg.Cycle, state.lastEvent, state.lastVerdict)
+		_ = w.writeEscalation(state)
 	}
 
 	strippedPane := strippedForExhaustionScan(state.result.lastGoodPane, w.responder.injectedPrompt)
@@ -37,4 +37,20 @@ func waitEndOf(state *replWaitState) string {
 		return "the pane was lost"
 	}
 	return fmt.Sprintf("stop-review paused after %d interval(s) of %ds", state.attempt+1, state.intervalS)
+}
+
+func (w replWaiter) writeEscalation(state *replWaitState) error {
+	ev, verdict := state.lastEvent, state.lastVerdict
+	report := escalationReport{
+		Phase: w.phaseName, Cycle: w.cfg.Cycle, ElapsedS: ev.ElapsedS, IntervalS: ev.IntervalS,
+		Attempt: ev.Attempt, StopKind: string(ev.Kind), Action: string(verdict.Action),
+		Reason: verdict.Reason, FinalPane: ev.StdoutTail,
+	}
+	if state.capRounds != nil {
+		report.FailureClass = stopReviewCapClass
+		report.Rounds = state.capRounds
+		report.Worktree = w.cfg.Worktree
+		report.ItemIDs = laneItemIDs(w.cfg.Workspace)
+	}
+	return writeEscalationReportWith(w.cfg.Workspace, report)
 }

@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 )
 
 func TestFirstDiagnosticLine_PrefersCausalLine(t *testing.T) {
@@ -147,5 +149,35 @@ func TestTimeoutCause_KnownIsExactlyTheEightTokens(t *testing.T) {
 		if c.Known() {
 			t.Errorf("%q must not be Known", c)
 		}
+	}
+}
+
+func TestStopReviewCap_IsAKnownCauseThatIsNotAnInfraTeardown(t *testing.T) {
+	t.Parallel()
+	if !TimeoutStopReviewCap.Known() || string(TimeoutStopReviewCap) != "stop_review_cap" {
+		t.Fatal("stop_review_cap is not a Known timeout cause, so the marker would be dropped")
+	}
+	stderr := `[bridge] artifact-timeout: cause=stop_review_cap reason="3 rounds without a floor step" phase=build` + "\n"
+	out := Classify(ExitArtifactTimeout, nil, stderr)
+	if out.CauseCode != "stop_review_cap" {
+		t.Errorf("CauseCode = %q, want stop_review_cap", out.CauseCode)
+	}
+	if out.Err == nil {
+		t.Fatal("a capped build exit must still be a failure")
+	}
+	if core.IsInfraTeardownError(out.Err) {
+		t.Errorf("a capped build exit is a capability failure, not an infra teardown the loop retries: %v", out.Err)
+	}
+	if out.Transient {
+		t.Errorf("a capped build exit must not be transient")
+	}
+}
+
+func TestStopReviewCap_AnOrdinaryReviewStopStaysAnInfraTeardown(t *testing.T) {
+	t.Parallel()
+	stderr := `[bridge] artifact-timeout: cause=review_stop reason="stalled" phase=build` + "\n"
+	out := Classify(ExitArtifactTimeout, nil, stderr)
+	if out.CauseCode != "review_stop" || !core.IsInfraTeardownError(out.Err) {
+		t.Errorf("a plain review_stop changed: cause=%q err=%v", out.CauseCode, out.Err)
 	}
 }
