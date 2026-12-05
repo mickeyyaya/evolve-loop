@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/citelemetry"
+	"github.com/mickeyyaya/evolve-loop/go/internal/rusage"
 )
 
 const helperEnv = "TESTRUSAGE_HELPER"
@@ -235,7 +236,7 @@ func TestPeakRSSMB_NormalizesPerOS(t *testing.T) {
 		{"darwin", 0, 0},
 	}
 	for _, c := range cases {
-		if got := peakRSSMB(c.raw, c.goos); got != c.want {
+		if got := rusage.PeakRSSMB(c.raw, c.goos); got != c.want {
 			t.Errorf("%s %d: got %v want %v", c.goos, c.raw, got, c.want)
 		}
 	}

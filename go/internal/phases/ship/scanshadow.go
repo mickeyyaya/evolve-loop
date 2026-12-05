@@ -25,16 +25,32 @@ import (
 const (
 	CodeScanShadowEscape signalcenter.Code = "SHIP_SCAN_SHADOW_ESCAPE"
 	CodeScanShadowFault  signalcenter.Code = "SHIP_SCAN_SHADOW_FAULT"
+	CodeScanShadowTally  signalcenter.Code = "SHIP_SCAN_SHADOW_TALLY"
 
 	shipGateID   = "ship"
 	floorGateID  = "build-floor"
 	stageEnforce = "enforce"
 	stageOff     = "off"
+
+	missNone       = ""
+	missTags       = "tags"
+	missHandListed = "hand_listed"
+	missImpure     = "impure"
+	missUnknown    = "unknown"
+)
+
+type purityKind uint8
+
+const (
+	purityUnknown purityKind = iota
+	purityImpure
+	purityPure
 )
 
 func init() {
 	signalcenter.RegisterCode(signalcenter.ModuleShip, CodeScanShadowFault, "the scan shadow panicked and recovered; the ship scan and its verdict were not affected, and the shadow records for this scan are incomplete")
 	signalcenter.RegisterCode(signalcenter.ModuleShip, CodeScanShadowEscape, "the scan shadow found a stored green for a package content key that failed in the real run. The content key misses a test input; cache cannot enforce until closed")
+	signalcenter.RegisterCode(signalcenter.ModuleShip, CodeScanShadowTally, "the scan shadow or the floor recorder counted package cacheability. fields.gate is ship or build-floor, fields.packages is total packages, fields.uncacheable is uncacheable packages, and fields.uncacheable_tags, uncacheable_hand_listed, uncacheable_impure and uncacheable_unknown split the reasons")
 }
 
 type scanShadow struct {
@@ -56,17 +72,21 @@ type scanShadow struct {
 	faulted   bool
 	dropped   int
 
-	settled     map[string]bool
-	hits        []string
-	records     []stagescore.Record
-	pureFn      func(moduleDir string, pkgs []string) map[string]bool
-	pureCache   map[string]bool
-	packages    int
-	recorded    int
-	unkeyed     int
-	storeErrors int
-	skipped     int
-	uncacheable int
+	settled               map[string]bool
+	hits                  []string
+	records               []stagescore.Record
+	pureFn                func(moduleDir string, pkgs []string) map[string]bool
+	pureCache             map[string]purityKind
+	packages              int
+	recorded              int
+	unkeyed               int
+	storeErrors           int
+	skipped               int
+	uncacheable           int
+	uncacheableTags       int
+	uncacheableHandListed int
+	uncacheableImpure     int
+	uncacheableUnknown    int
 }
 
 func newScanShadow(store *testverdict.Store, run sysexec.RunFunc, signals *signalcenter.Center, cycle int, limits policy.ScanCacheConfig) *scanShadow {
@@ -184,8 +204,8 @@ func (s *scanShadow) observe(o packOutcome) {
 func (s *scanShadow) settle(r tierreuse.Result) {
 	defer s.guard("settle")
 	s.packages++
-	if !s.cacheable(r) {
-		s.uncacheable++
+	if reason := s.missReason(r); reason != missNone {
+		s.countUncacheable(reason)
 		return
 	}
 	key, err := s.keyOf(r)
@@ -220,10 +240,38 @@ func (s *scanShadow) recordGreen(r tierreuse.Result, key testkey.Key) {
 }
 
 func (s *scanShadow) cacheable(r tierreuse.Result) bool {
-	if len(r.Tags) != 0 || isHandListed(r.Package) {
-		return false
+	return s.missReason(r) == missNone
+}
+
+func (s *scanShadow) missReason(r tierreuse.Result) string {
+	switch {
+	case len(r.Tags) != 0:
+		return missTags
+	case isHandListed(r.Package):
+		return missHandListed
 	}
-	return s.isPure(r.Package)
+	switch s.purityOf(r.Package) {
+	case purityPure:
+		return missNone
+	case purityImpure:
+		return missImpure
+	default:
+		return missUnknown
+	}
+}
+
+func (s *scanShadow) countUncacheable(reason string) {
+	s.uncacheable++
+	switch reason {
+	case missTags:
+		s.uncacheableTags++
+	case missHandListed:
+		s.uncacheableHandListed++
+	case missImpure:
+		s.uncacheableImpure++
+	case missUnknown:
+		s.uncacheableUnknown++
+	}
 }
 
 func isHandListed(pkg string) bool {
@@ -232,7 +280,7 @@ func isHandListed(pkg string) bool {
 	})
 }
 
-func (s *scanShadow) isPure(pkg string) bool {
+func (s *scanShadow) purityOf(pkg string) purityKind {
 	if v, ok := s.pureCache[pkg]; ok {
 		return v
 	}
@@ -245,7 +293,7 @@ func (s *scanShadow) preloadPure(pkgs []string) {
 		return
 	}
 	if s.pureCache == nil {
-		s.pureCache = map[string]bool{}
+		s.pureCache = map[string]purityKind{}
 	}
 	var missing []string
 	for _, p := range pkgs {
@@ -265,7 +313,15 @@ func (s *scanShadow) preloadPure(pkgs []string) {
 	}
 	res := fn(repocontract.ModuleDir(s.root), missing)
 	for _, p := range missing {
-		s.pureCache[p] = res[p]
+		pure, known := res[p]
+		switch {
+		case !known:
+			s.pureCache[p] = purityUnknown
+		case pure:
+			s.pureCache[p] = purityPure
+		default:
+			s.pureCache[p] = purityImpure
+		}
 	}
 }
 
@@ -341,6 +397,25 @@ func (s *scanShadow) finish() {
 		Severity: signalcenter.SeverityInfo,
 		Reason:   fmt.Sprintf("scan shadow: %d package result(s), %d could have been skipped, %d escape(s)", s.packages, len(s.hits), tally.Escapes),
 		Fields:   fields,
+	})
+	s.emitTally()
+}
+
+func (s *scanShadow) emitTally() {
+	s.signals.Emit(signalcenter.Event{
+		Cycle: s.cycle, Phase: phaseName,
+		Module: signalcenter.ModuleShip, Origin: "scanShadow.tally", Kind: signalcenter.KindShipWarning,
+		Severity: signalcenter.SeverityInfo, Code: CodeScanShadowTally,
+		Reason: fmt.Sprintf("scan shadow tally (%s): %d uncacheable of %d package(s)", s.gate, s.uncacheable, s.packages),
+		Fields: map[string]string{
+			"gate":                    s.gate,
+			"packages":                strconv.Itoa(s.packages),
+			"uncacheable":             strconv.Itoa(s.uncacheable),
+			"uncacheable_tags":        strconv.Itoa(s.uncacheableTags),
+			"uncacheable_hand_listed": strconv.Itoa(s.uncacheableHandListed),
+			"uncacheable_impure":      strconv.Itoa(s.uncacheableImpure),
+			"uncacheable_unknown":     strconv.Itoa(s.uncacheableUnknown),
+		},
 	})
 }
 

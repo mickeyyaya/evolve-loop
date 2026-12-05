@@ -40,6 +40,22 @@ type signalLine struct {
 		RecheckMS  string `json:"recheck_ms"`
 		Holder     string `json:"holder"`
 		Outcome    string `json:"outcome"`
+		Site       string `json:"site"`
+		MS         string `json:"ms"`
+		Source     string `json:"source"`
+		Step       string `json:"step"`
+		WallMS     string `json:"wall_ms"`
+		UserS      string `json:"user_s"`
+		SysS       string `json:"sys_s"`
+		PeakRSSMB  string `json:"peak_rss_mb"`
+		Usage      string `json:"usage"`
+		Gate       string `json:"gate"`
+		Packages   string `json:"packages"`
+		Uncache    string `json:"uncacheable"`
+		UncTags    string `json:"uncacheable_tags"`
+		UncHand    string `json:"uncacheable_hand_listed"`
+		UncImpure  string `json:"uncacheable_impure"`
+		UncUnknown string `json:"uncacheable_unknown"`
 	} `json:"fields"`
 }
 

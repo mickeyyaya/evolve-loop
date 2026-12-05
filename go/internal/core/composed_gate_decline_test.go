@@ -83,7 +83,7 @@ func TestScopedMergeCarryForward_RealisticTails_EveryFailingGatesLastLineReaches
 			}
 			center := signalcenter.New()
 			var events []signalcenter.Event
-			center.Subscribe(func(e signalcenter.Event) { events = append(events, e) })
+			center.Subscribe(declineEventsOnly(&events))
 			o := declineOrchestrator(t, center, diff, patchID, outcomes)
 
 			if carryOnScopedRung(o, 42, CycleState{ActiveWorktree: worktree, RunID: "run-tails"}) {
@@ -117,7 +117,7 @@ func TestScopedMergeCarryForward_AbsentGateIsNamedInTheDeclineEvent(t *testing.T
 	delete(outcomes, "apicover")
 	center := signalcenter.New()
 	var events []signalcenter.Event
-	center.Subscribe(func(e signalcenter.Event) { events = append(events, e) })
+	center.Subscribe(declineEventsOnly(&events))
 	o := declineOrchestrator(t, center, diff, patchID, outcomes)
 
 	if carryOnScopedRung(o, 45, CycleState{ActiveWorktree: worktree, RunID: "run-absent"}) {
@@ -161,7 +161,7 @@ func TestIdentityCarryForward_GateDeclineEmitsOneCodedSignalEvent(t *testing.T) 
 	h.gates["acs"] = ciparity.GateOutcome{Status: "fail", Tail: acsTail}
 	h.signals = signalcenter.New()
 	var events []signalcenter.Event
-	h.signals.Subscribe(func(e signalcenter.Event) { events = append(events, e) })
+	h.signals.Subscribe(declineEventsOnly(&events))
 
 	var next Phase
 	var sink injectedStderr
@@ -209,7 +209,7 @@ func TestIdentityCarryForward_NonGateOutcomesEmitNoDeclineEvent(t *testing.T) {
 			tc.arrange(h)
 			h.signals = signalcenter.New()
 			var events []signalcenter.Event
-			h.signals.Subscribe(func(e signalcenter.Event) { events = append(events, e) })
+			h.signals.Subscribe(declineEventsOnly(&events))
 
 			next, _, _ := h.route(t, h.auditRow())
 

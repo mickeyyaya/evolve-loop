@@ -49,7 +49,7 @@ func TestScopedMergeCarryForward_HTMLEscapedTailsOfAllFourGatesFitOneEventLine(t
 	}
 	center := signalcenter.New()
 	var events []signalcenter.Event
-	center.Subscribe(func(e signalcenter.Event) { events = append(events, e) })
+	center.Subscribe(declineEventsOnly(&events))
 	o := declineOrchestrator(t, center, diff, patchID, outcomes)
 
 	if carryOnScopedRung(o, 9, CycleState{ActiveWorktree: worktree, RunID: "run-escaped"}) {

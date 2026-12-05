@@ -82,4 +82,5 @@ func (s *scanShadow) note(w io.Writer) {
 		line += "; degraded: " + s.degraded
 	}
 	fmt.Fprintln(w, line)
+	s.emitTally()
 }

@@ -56,6 +56,10 @@ func init() {
 	} {
 		RegisterCode(ModuleConvergence, c, doc)
 	}
+	registerHostAndOpsCodes()
+}
+
+func registerHostAndOpsCodes() {
 	RegisterCode(ModuleLoop, CodeLoopLost, "a reader saw a loop process end without its loop.exit event. A reader makes this record, and no log holds it. Fields: fields.pid, run_id, exit (crash or unknown), historical (true if the loop stopped before the reader looked)")
 	RegisterCode(ModuleLatency, CodeLatencyBudgetExceeded, "two waves in a row breached a bound of the wave latency check. fields.waves lists them, fields.reasons names the breached rules, and fields.item the filed item")
 	RegisterCode(ModuleLatency, CodeLatencySpan, "a timed unit closed. fields.span, parent, layer (L0 to L4), name, api, class (work or wait), wait (the kind of a wait), mode (sync or async), start, ms, clock (mono, wall or virtual) and source name the span")
@@ -68,6 +72,8 @@ func init() {
 	RegisterCode(ModuleHost, CodeHostVerifyLockWait, "a verification run asked for the host verification lock. fields.source names the caller, fields.wait_ms the time that it waited, fields.position and queue_len give its place in the queue at entry, and fields.outcome is acquired, abandoned (the context of the caller ended in the queue, so the run did not start) or unserialized (the lock was unusable, so the run went on without the lock). fields.tokens is the CPU share k of the run, only when the caller declares it. fields.gate names the audit gate, only when an audit gate asks. LockWait is the one builder of this event")
 	RegisterCode(ModuleHost, CodeHostVerifyLockLongWait, "a verification run has waited past the long-wait mark at the host verification lock. The run keeps its place in the queue and does not run unserialized. fields.source names the caller, position and queue_len its place, and holder_pid, holder_source, holder_cycle and held_ms the holder. fields.tokens is the CPU share k of the run, only when the caller declares it. A WARN, not an abnormal event")
 	RegisterCode(ModuleHost, CodeHostVerifyLockHeld, "a verification run released the host verification lock. fields.source names the caller and fields.held_ms the time that it held the lock. fields.tokens is the CPU share k of the run, only when the caller declares it")
+	RegisterCode(ModuleHost, CodeHostComposedVerify, "the composed verify of ship recovery ended. fields.site is identity or scoped, fields.ms is gate time, and fields.outcome is green, red, infra, main_red or fence_broken. fields.carried is true or false, fields.gates lists red gates, fields.causes lists gate causes, and fields.attribution_ms is main rerun time")
+	RegisterCode(ModuleHost, CodeHostTestRusage, "a test process ended with resource usage. fields.source is the caller, fields.step is the step name, fields.wall_ms is wall time, and fields.exit is the exit code. fields.user_s, sys_s and peak_rss_mb give CPU and memory when fields.usage is measured instead of unavailable")
 	RegisterCode(ModuleShip, CodeShipWindowAcquired, "a lane asked for the ship window and the request ended. fields.holder is ship or recovery, fields.wait_ms is the time from the request to the result, and fields.outcome is acquired, cancelled or error. A shadow measure: no step reads it")
 	RegisterCode(ModuleShip, CodeShipWindowReleased, "a lane released the ship window. fields.holder is ship or recovery, fields.hold_ms is the time from the grant to the release, and fields.outcome is released or lost (the heartbeat lost the lease). A shadow measure: no step reads it")
 	RegisterCode(ModuleFixProof, CodeFixProofMissing, "a manual fix commit has no usable Fix-Journey trailer. fields.subject is the commit subject and fields.problem is missing, malformed, unknown_journey, missing_test or registry_unreadable. A shadow signal: it blocks nothing")

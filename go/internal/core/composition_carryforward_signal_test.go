@@ -95,7 +95,7 @@ func TestScopedMergeCarryForward_MultiGateFailure_NamesAllInOneEvent(t *testing.
 	worktree, diff, patchID := divergedCompositionFixture(t)
 	center := signalcenter.New()
 	var events []signalcenter.Event
-	center.Subscribe(func(e signalcenter.Event) { events = append(events, e) })
+	center.Subscribe(declineEventsOnly(&events))
 
 	o := NewOrchestrator(&fakeStorage{}, &fakeLedger{}, buildRunners(nil),
 		WithSignalCenter(center),
@@ -139,7 +139,7 @@ func TestScopedMergeCarryForward_AllGatesGreen_NoDeclineEvent(t *testing.T) {
 	worktree, diff, patchID := divergedCompositionFixture(t)
 	center := signalcenter.New()
 	var events []signalcenter.Event
-	center.Subscribe(func(e signalcenter.Event) { events = append(events, e) })
+	center.Subscribe(declineEventsOnly(&events))
 
 	o := NewOrchestrator(&fakeStorage{}, &fakeLedger{}, buildRunners(nil),
 		WithSignalCenter(center),

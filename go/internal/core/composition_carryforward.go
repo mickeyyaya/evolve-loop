@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/ciparity"
@@ -31,15 +32,86 @@ func publishGateOutcomes(ctx context.Context, outcomes map[string]ciparity.GateO
 	}
 }
 
-func (o *Orchestrator) runGateSet(ctx context.Context, worktree string) (map[string]string, map[string]ciparity.GateOutcome) {
-	sink := new(map[string]ciparity.GateOutcome)
-	statuses := o.compositionGateRunner(context.WithValue(ctx, gateOutcomeSinkKey{}, sink), worktree)
-	return statuses, *sink
+const (
+	composedSiteIdentity = "identity"
+	composedSiteScoped   = "scoped"
+
+	composedOutcomeGreen       = "green"
+	composedOutcomeRed         = "red"
+	composedOutcomeInfra       = "infra"
+	composedOutcomeMainRed     = "main_red"
+	composedOutcomeFenceBroken = "fence_broken"
+)
+
+type composedVerifyKey struct{}
+
+type composedVerifyRecord struct {
+	site    string
+	ms      int64
+	outcome string
+	carried bool
+	gates   string
+	causes  string
+	attrMS  int64
+	ready   bool
 }
 
-func (o *Orchestrator) declineComposedGates(ctx context.Context, projectRoot string, cycle int, cs CycleState, origin, label string, missing []string, outcomes map[string]ciparity.GateOutcome) {
-	if o.parkComposedRed(ctx, projectRoot, cs, missing, outcomes) {
-		return
+func (r *composedVerifyRecord) setDeclined(missing []string, outcomes map[string]ciparity.GateOutcome, outcome string, attrMS int64) {
+	r.outcome = outcome
+	r.gates = strings.Join(missing, ",")
+	r.causes = composedGateCauses(missing, outcomes)
+	r.attrMS = attrMS
+}
+
+func composedVerifyFrom(ctx context.Context) *composedVerifyRecord {
+	rec, _ := ctx.Value(composedVerifyKey{}).(*composedVerifyRecord)
+	return rec
+}
+
+func (o *Orchestrator) beginComposedVerify(ctx context.Context, site string, cycle int, runID, origin string) (context.Context, *composedVerifyRecord, func()) {
+	rec := &composedVerifyRecord{site: site}
+	return context.WithValue(ctx, composedVerifyKey{}, rec), rec, func() {
+		if rec.ready {
+			o.emitComposedVerify(cycle, runID, origin, *rec)
+		}
+	}
+}
+
+func (o *Orchestrator) emitComposedVerify(cycle int, runID, origin string, rec composedVerifyRecord) {
+	o.signals.Emit(signalcenter.Event{
+		Cycle:    cycle,
+		RunID:    runID,
+		Module:   signalcenter.ModuleHost,
+		Origin:   origin,
+		Kind:     signalcenter.KindLoopWarning,
+		Severity: signalcenter.SeverityInfo,
+		Code:     signalcenter.CodeHostComposedVerify,
+		Reason:   "composed verify (" + rec.site + "): " + rec.outcome,
+		Fields: map[string]string{
+			"site":           rec.site,
+			"ms":             strconv.FormatInt(rec.ms, 10),
+			"outcome":        rec.outcome,
+			"carried":        strconv.FormatBool(rec.carried),
+			"gates":          rec.gates,
+			"causes":         rec.causes,
+			"attribution_ms": strconv.FormatInt(rec.attrMS, 10),
+		},
+	})
+}
+
+func (o *Orchestrator) runTimedGateSet(ctx context.Context, worktree string) (map[string]string, map[string]ciparity.GateOutcome, int64) {
+	start := o.now()
+	sink := new(map[string]ciparity.GateOutcome)
+	statuses := o.compositionGateRunner(context.WithValue(ctx, gateOutcomeSinkKey{}, sink), worktree)
+	return statuses, *sink, o.now().Sub(start).Milliseconds()
+}
+
+func (o *Orchestrator) declineComposedGates(ctx context.Context, projectRoot string, cycle int, cs CycleState, origin, label string, missing []string, outcomes map[string]ciparity.GateOutcome) (string, int64) {
+	attrStart := o.now()
+	parked := o.parkComposedRed(ctx, projectRoot, cs, missing, outcomes)
+	attrMS := o.now().Sub(attrStart).Milliseconds()
+	if parked {
+		return composedOutcomeMainRed, attrMS
 	}
 	gates := strings.Join(missing, ",")
 	fields := map[string]string{"gates": gates}
@@ -60,6 +132,30 @@ func (o *Orchestrator) declineComposedGates(ctx context.Context, projectRoot str
 		Code: CodeComposedGateDeclined, Reason: "composed-tree gates not green (" + gates + ")", Fields: fields,
 	})
 	fmt.Fprintf(os.Stderr, "[orchestrator] cycle %d %s: composed-tree gates not green (%s), %s; falling back to full re-audit\n", cycle, label, gates, CodeComposedGateDeclined)
+	return composedRedClass(missing, outcomes), attrMS
+}
+
+func composedRedClass(missing []string, outcomes map[string]ciparity.GateOutcome) string {
+	for _, gate := range missing {
+		switch outcomes[gate].Cause {
+		case ciparity.CauseTimeout, ciparity.CauseCancelled, ciparity.CauseStart:
+		default:
+			return composedOutcomeRed
+		}
+	}
+	return composedOutcomeInfra
+}
+
+func composedGateCauses(missing []string, outcomes map[string]ciparity.GateOutcome) string {
+	parts := make([]string, len(missing))
+	for i, gate := range missing {
+		cause := outcomes[gate].Cause
+		if cause == "" {
+			cause = ciparity.CauseExit
+		}
+		parts[i] = gate + ":" + cause
+	}
+	return strings.Join(parts, ",")
 }
 
 func boundedTail(tail string, maxJSONBytes int) string {
@@ -79,13 +175,16 @@ func boundedTail(tail string, maxJSONBytes int) string {
 	return marker + string(runes[keep:])
 }
 
-func (o *Orchestrator) runComposedGates(ctx context.Context, projectRoot string, cycle int, cs CycleState, worktree, origin, label string) (map[string]string, bool) {
-	gateResults, outcomes := o.runGateSet(ctx, worktree)
+func (o *Orchestrator) runComposedGates(ctx context.Context, projectRoot string, cycle int, cs CycleState, worktree, origin, label string, rec *composedVerifyRecord) (map[string]string, bool) {
+	gateResults, outcomes, gateMS := o.runTimedGateSet(ctx, worktree)
+	rec.ms, rec.ready = gateMS, true
 	missing := ciparity.MissingComposedGates(gateResults)
 	if missing == nil {
+		rec.outcome = composedOutcomeGreen
 		return gateResults, true
 	}
-	o.declineComposedGates(ctx, projectRoot, cycle, cs, origin, label, missing, outcomes)
+	outcome, attrMS := o.declineComposedGates(ctx, projectRoot, cycle, cs, origin, label, missing, outcomes)
+	rec.setDeclined(missing, outcomes, outcome, attrMS)
 	return nil, false
 }
 
@@ -188,10 +287,16 @@ func (o *Orchestrator) scopedMergeCarryForward(ctx context.Context, cycle int, c
 		fmt.Fprintf(o.errOut(), "[orchestrator] scoped merge review: resolution patch-id does not match audited change (unverified); falling back to full re-audit\n")
 		return false
 	}
-	gateResults, ok := o.runComposedGates(WithRecheckSite(ctx, RecheckSite{ProjectRoot: projectRoot, Cycle: cycle, AuditedBase: snap.AuditedBase}), projectRoot, cycle, cs, worktree, "Orchestrator.scopedMergeCarryForward", "scoped merge review")
+	vctx, rec, finish := o.beginComposedVerify(ctx, composedSiteScoped, cycle, cs.RunID, "Orchestrator.scopedMergeCarryForward")
+	defer finish()
+	gateResults, ok := o.runComposedGates(WithRecheckSite(vctx, RecheckSite{ProjectRoot: projectRoot, Cycle: cycle, AuditedBase: snap.AuditedBase}), projectRoot, cycle, cs, worktree, "Orchestrator.scopedMergeCarryForward", "scoped merge review", rec)
 	if !ok {
 		return false
 	}
+	return o.commitScopedCarry(ctx, cycle, cs, projectRoot, worktree, snap, resolution, gateResults, rec)
+}
+
+func (o *Orchestrator) commitScopedCarry(ctx context.Context, cycle int, cs CycleState, projectRoot, worktree string, snap CompositionAuditSnapshot, resolution []byte, gateResults map[string]string, rec *composedVerifyRecord) bool {
 	gitHead, _, _ := gitCapture(ctx, worktree, "rev-parse", "HEAD")
 	in := CompositionVerdictInput{
 		Cycle:        cycle,
@@ -210,6 +315,7 @@ func (o *Orchestrator) scopedMergeCarryForward(ctx context.Context, cycle int, c
 		fmt.Fprintf(o.errOut(), "[orchestrator] scoped merge review: writer failed (fail-closed): %v; falling back to full re-audit\n", err)
 		return false
 	}
+	rec.carried = true
 	fmt.Fprintf(o.errOut(), "[orchestrator] scoped merge review: wrote scoped-review composition-verdict for cycle %d; skipping re-audit\n", cycle)
 	return true
 }

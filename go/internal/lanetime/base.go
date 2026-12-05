@@ -55,7 +55,11 @@ type ShipWindow struct {
 }
 
 type Base struct {
-	ShipWindow ShipWindow `json:"ship_window"`
+	ShipWindow     ShipWindow     `json:"ship_window"`
+	ComposedVerify ComposedVerify `json:"composed_verify"`
+	Floor          CPUMeasure     `json:"floor"`
+	Scan           CPUMeasure     `json:"scan"`
+	Cache          CacheMeasure   `json:"cache"`
 }
 
 type windowKey struct {
@@ -76,6 +80,7 @@ func windowLineOf(holder, outcome, millis string) windowLine {
 }
 
 type windowCycle struct {
+	t0        t0Cycle
 	id        int
 	shipPass  bool
 	grants    []windowLine
@@ -87,6 +92,7 @@ type windowCycle struct {
 }
 
 type windowCollector struct {
+	t0       t0Collector
 	splits   []holdSample
 	spans    spanBuilder
 	grants   []windowLine
@@ -106,6 +112,7 @@ func newWindowCollector() *windowCollector {
 
 func (c *windowCollector) add(l signalLine) {
 	c.spans.add(l)
+	c.t0.add(l)
 	c.noteScopeEnd(l)
 	switch l.Code {
 	case CodeIdenticalRebaseShadow:
@@ -159,7 +166,7 @@ func (c *windowCollector) release(l signalLine) {
 }
 
 func (c *windowCollector) cycle(id int) windowCycle {
-	w := windowCycle{id: id, grants: c.grants, releases: c.releases, orphans: c.orphans, splits: c.splits}
+	w := windowCycle{t0: c.t0.cycle(), id: id, grants: c.grants, releases: c.releases, orphans: c.orphans, splits: c.splits}
 	for _, s := range c.spans.spans {
 		w.shipPass = w.shipPass || (s.Phase == "ship" && s.Verdict == "PASS")
 	}
@@ -205,7 +212,7 @@ func BaseOf(evolveDir string, floor, ceiling int) (Base, error) {
 		cycles = append(cycles, w)
 	}
 	sort.Slice(cycles, func(i, j int) bool { return cycles[i].id < cycles[j].id })
-	return Base{ShipWindow: shipWindowOf(cycles)}, nil
+	return Base{ShipWindow: shipWindowOf(cycles), ComposedVerify: composedVerifyOf(cycles), Floor: cpuOf(cycles, sourceFloor), Scan: cpuOf(cycles, sourceScan), Cache: cacheOf(cycles)}, nil
 }
 
 func shipWindowOf(cycles []windowCycle) ShipWindow {

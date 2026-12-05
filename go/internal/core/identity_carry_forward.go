@@ -64,28 +64,38 @@ func (o *Orchestrator) identityCarryForward(ctx context.Context, cycle int, cs C
 		return decline("the pended change is not byte for byte the audited one (err=%v)", err)
 	}
 	trees := identicalTrees{base0: base0, tree0: tree0, base1: base1, tree1: tree1}
-	gates, outcomes, ok := o.recheckAndDecide(ctx, cycle, cs, projectRoot, trees)
+	vctx, rec, finish := o.beginComposedVerify(ctx, composedSiteIdentity, cycle, cs.RunID, "Orchestrator.identityCarryForward")
+	defer finish()
+	gates, outcomes, ok := o.recheckAndDecide(vctx, cycle, cs, projectRoot, trees)
 	if !ok {
+		rec.outcome = composedOutcomeFenceBroken
 		return decline("the composed-tree gates did not leave the tree as they found it")
 	}
 	if missing := ciparity.MissingComposedGates(gates); missing != nil {
-		o.declineComposedGates(ctx, projectRoot, cycle, cs, "Orchestrator.identityCarryForward", "identity carry", missing, outcomes)
+		outcome, attrMS := o.declineComposedGates(ctx, projectRoot, cycle, cs, "Orchestrator.identityCarryForward", "identity carry", missing, outcomes)
+		rec.setDeclined(missing, outcomes, outcome, attrMS)
 		return false
 	}
+	rec.outcome = composedOutcomeGreen
+	return o.commitIdentityCarry(cycle, &cs, projectRoot, audited, composed, audit, trees, gates, rec, decline)
+}
+
+func (o *Orchestrator) commitIdentityCarry(cycle int, cs *CycleState, projectRoot string, audited, composed []byte, audit auditledger.Entry, trees identicalTrees, gates map[string]string, rec *composedVerifyRecord, decline func(string, ...any) bool) bool {
 	patchID, err := identityPatchID(audited)
 	if err != nil {
 		return decline("patch-id: %v", err)
 	}
 	in := CompositionVerdictInput{
 		Cycle: cycle, Method: identicalRebaseMethod, LaneAuditRef: audit.ArtifactSHA256, PatchID: patchID,
-		AuditedBase: base0, GitHead: base1, TreeStateSHA: tree1, AuditedTreeSHA: tree0, GateResults: gates,
+		AuditedBase: trees.base0, GitHead: trees.base1, TreeStateSHA: trees.tree1, AuditedTreeSHA: trees.tree0, GateResults: gates,
 		AuditedDiff: audited, ComposedDiff: composed,
 	}
 	if err := o.compositionVerdictWriter(filepath.Join(projectRoot, ".evolve", "ledger.jsonl"), in); err != nil {
 		return decline("carry record: %v", err)
 	}
+	rec.carried = true
 	if cs.Carry != nil {
-		cs.Carry.Tree = tree1
+		cs.Carry.Tree = trees.tree1
 	}
 	fmt.Fprintf(o.errOut(), "[orchestrator] cycle %d rebase is byte-identical: the audited verdict carries, shipping without a second audit (ADR-0105 B3)\n", cycle)
 	return true
@@ -120,7 +130,10 @@ func (o *Orchestrator) carriedAudit(ctx context.Context, runID, base0 string) (a
 
 func (o *Orchestrator) gatesOnIntactTree(ctx context.Context, worktree, tree string) (map[string]string, map[string]ciparity.GateOutcome, bool) {
 	fence := treefence.Begin(ctx, worktree, true)
-	gates, outcomes := o.runGateSet(ctx, worktree)
+	gates, outcomes, gateMS := o.runTimedGateSet(ctx, worktree)
+	if rec := composedVerifyFrom(ctx); rec != nil {
+		rec.ms, rec.ready = gateMS, true
+	}
 	outcome := fence.End(ctx)
 	if outcome.TakeErr != nil || outcome.RestoreErr != nil || len(outcome.Restored) > 0 {
 		return nil, nil, false

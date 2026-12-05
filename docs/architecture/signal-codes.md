@@ -267,6 +267,7 @@ the ship phase's own `ship-error.json` and ledger entries keep the unprefixed sp
 
 | Code | Meaning |
 |---|---|
+| `HOST_COMPOSED_VERIFY` | the composed verify of ship recovery ended. fields.site is identity or scoped, fields.ms is gate time, and fields.outcome is green, red, infra, main_red or fence_broken. fields.carried is true or false, fields.gates lists red gates, fields.causes lists gate causes, and fields.attribution_ms is main rerun time |
 | `HOST_DISK_LOW` | free disk space on the host volume is below the pause line, so the cycle start waits before it dispatches. fields.free_pct, pause_pct and path give the reading, and fields.outcome is paused (the first wait) or gave_up (the maximum pause from preflight.disk_guard.max_pause_s passed and the cycle start stopped) |
 | `HOST_GOCACHE_OVER` | the host sentinel measured the go build cache over gc.go_cache_max_gb; WARN. Fields: fields.cache_bytes, limit_bytes |
 | `HOST_GOCACHE_TRIMMED` | the go build cache trim removed at least one entry. fields.bytes_removed gives the removed byte count, and fields.reason is ttl or cap |
@@ -279,6 +280,7 @@ the ship phase's own `ship-error.json` and ledger entries keep the unprefixed sp
 | `HOST_SENTINEL_BLIND` | the host sentinel could not read the host for 3 samples in a row; WARN. Fields: fields.reason |
 | `HOST_SENTINEL_DISK_FLOOR` | the host sentinel read free disk under disk.floor_gb during a wave; WARN. Fields: fields.free_bytes, floor_bytes, warn_bytes, path |
 | `HOST_SENTINEL_DISK_WARN` | the host sentinel read free disk under disk.warn_gb and over the floor during a wave; INFO. Fields: fields.free_bytes, warn_bytes, path |
+| `HOST_TEST_RUSAGE` | a test process ended with resource usage. fields.source is the caller, fields.step is the step name, fields.wall_ms is wall time, and fields.exit is the exit code. fields.user_s, sys_s and peak_rss_mb give CPU and memory when fields.usage is measured instead of unavailable |
 | `HOST_VERIFY_LOCK_HELD` | a verification run released the host verification lock. fields.source names the caller and fields.held_ms the time that it held the lock. fields.tokens is the CPU share k of the run, only when the caller declares it |
 | `HOST_VERIFY_LOCK_LONG_WAIT` | a verification run has waited past the long-wait mark at the host verification lock. The run keeps its place in the queue and does not run unserialized. fields.source names the caller, position and queue_len its place, and holder_pid, holder_source, holder_cycle and held_ms the holder. fields.tokens is the CPU share k of the run, only when the caller declares it. A WARN, not an abnormal event |
 | `HOST_VERIFY_LOCK_WAIT` | a verification run asked for the host verification lock. fields.source names the caller, fields.wait_ms the time that it waited, fields.position and queue_len give its place in the queue at entry, and fields.outcome is acquired, abandoned (the context of the caller ended in the queue, so the run did not start) or unserialized (the lock was unusable, so the run went on without the lock). fields.tokens is the CPU share k of the run, only when the caller declares it. fields.gate names the audit gate, only when an audit gate asks. LockWait is the one builder of this event |
@@ -623,6 +625,7 @@ the ship phase's own `ship-error.json` and ledger entries keep the unprefixed sp
 | `SHIP_REPO_CONTRACT_INFRA` | atomic-ship: the repo-contract scanner toolchain died twice without a test-level failure (re-dispatchable) |
 | `SHIP_SCAN_SHADOW_ESCAPE` | the scan shadow found a stored green for a package content key that failed in the real run. The content key misses a test input; cache cannot enforce until closed |
 | `SHIP_SCAN_SHADOW_FAULT` | the scan shadow panicked and recovered; the ship scan and its verdict were not affected, and the shadow records for this scan are incomplete |
+| `SHIP_SCAN_SHADOW_TALLY` | the scan shadow or the floor recorder counted package cacheability. fields.gate is ship or build-floor, fields.packages is total packages, fields.uncacheable is uncacheable packages, and fields.uncacheable_tags, uncacheable_hand_listed, uncacheable_impure and uncacheable_unknown split the reasons |
 | `SHIP_SELF_SHA_IO` | verify-self-sha: the SHA pin failed to read or write |
 | `SHIP_SELF_SHA_TAMPERED` | verify-self-sha: the ship binary's SHA does not match the pinned one (tamper or unpinned rebuild) |
 | `SHIP_STALE_INDEX_LOCK_CLEARED` | the ship stage removed a stale git index.lock of the cycle worktree before it staged. No process held the file, and it was older than the minimum age. fields.path, fields.size_bytes and fields.age_seconds name the removed lock. A killed git call leaves such a lock |

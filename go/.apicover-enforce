@@ -960,3 +960,4 @@
 ./internal/latverdict
 ./internal/layerreport
 ./internal/latledger
+./internal/rusage

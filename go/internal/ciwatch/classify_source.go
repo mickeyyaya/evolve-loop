@@ -346,8 +346,6 @@ func logText(line string) (job, step, text string, ok bool) {
 	return job, step, strings.TrimSpace(rest), true
 }
 
-const timeoutPanicPrefix = "panic: test timed out after "
-
 type failureParse struct {
 	found     map[string]*FailingTest
 	pending   map[string][]string
@@ -417,7 +415,7 @@ func (p *failureParse) line(job, step, text string) {
 		p.appendUniqueTest(p.pending, job, name)
 		return
 	}
-	if strings.HasPrefix(text, timeoutPanicPrefix) {
+	if strings.HasPrefix(text, ciparity.TimeoutPanicPrefix) {
 		p.timedOut[job] = true
 		p.inRunning[job] = false
 		return

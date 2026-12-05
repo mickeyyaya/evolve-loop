@@ -239,6 +239,8 @@ const CodeHostVerifyLockHeld Code = "HOST_VERIFY_LOCK_HELD"
 const CodeFixProofMissing Code = "FIX_PROOF_MISSING"
 const CodeShipWindowAcquired Code = "SHIP_WINDOW_ACQUIRED"
 const CodeShipWindowReleased Code = "SHIP_WINDOW_RELEASED"
+const CodeHostComposedVerify Code = "HOST_COMPOSED_VERIFY"
+const CodeHostTestRusage Code = "HOST_TEST_RUSAGE"
 
 var codeRE = regexp.MustCompile(`^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$`)
 

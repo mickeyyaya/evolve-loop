@@ -153,6 +153,7 @@ func (r composedGateRun) scoped(ctx context.Context, gate, target string, scope 
 
 func (r composedGateRun) gate(ctx context.Context, spec composedGateSpec) ciparity.GateOutcome {
 	tail := newTailWriter(64 * 1024)
+	watcher := &timeoutPrefixWatcher{}
 	args := []string{"-C", "go", spec.target}
 	if spec.override != "" {
 		args = append(args, spec.override)
@@ -160,12 +161,12 @@ func (r composedGateRun) gate(ctx context.Context, spec composedGateSpec) cipari
 	cmd := sysexec.Command(ctx, "make", args...)
 	cmd.Dir = r.worktree
 	cmd.Env = lanebudget.Env(ciparity.CIEnv(os.Environ()))
-	var sink io.Writer = tail
+	sink := io.MultiWriter(tail, watcher)
 	gateLog := r.openLog(ctx, r.log, spec.name)
 	logPath := ""
 	if gateLog != nil {
 		logPath = gateLog.path
-		sink = io.MultiWriter(tail, gateLog)
+		sink = io.MultiWriter(tail, watcher, gateLog)
 	}
 	cmd.Stdout, cmd.Stderr = sink, sink
 	started := time.Now()
@@ -182,7 +183,32 @@ func (r composedGateRun) gate(ctx context.Context, spec composedGateSpec) cipari
 	fmt.Fprintf(r.log, "[orchestrator] composed-tree gate %s (make %s) failed in %s: %v; its output tail rides in the %s event\n", spec.name, spec.target, r.worktree, err, core.CodeComposedGateDeclined)
 	reds := baseattr.ParseGoTest(gateLog.output(tail))
 	reds.Flags = composedGateFlags[spec.name]
-	return ciparity.GateOutcome{Status: "fail", Tail: tail.lastLines(20), Reds: reds, Elapsed: elapsed, CPU: cpu, LogPath: logPath}
+	return ciparity.GateOutcome{Status: "fail", Cause: ciparity.GateCause(ctx, err, watcher.seen()), Tail: tail.lastLines(20), Reds: reds, Elapsed: elapsed, CPU: cpu, LogPath: logPath}
+}
+
+type timeoutPrefixWatcher struct {
+	buf      []byte
+	timedOut bool
+}
+
+func (w *timeoutPrefixWatcher) Write(p []byte) (int, error) {
+	w.buf = append(w.buf, p...)
+	for {
+		nl := bytes.IndexByte(w.buf, '\n')
+		if nl < 0 {
+			break
+		}
+		line := strings.TrimSuffix(string(w.buf[:nl]), "\r")
+		if strings.HasPrefix(line, ciparity.TimeoutPanicPrefix) {
+			w.timedOut = true
+		}
+		w.buf = w.buf[nl+1:]
+	}
+	return len(p), nil
+}
+
+func (w *timeoutPrefixWatcher) seen() bool {
+	return w.timedOut || strings.HasPrefix(strings.TrimSuffix(string(w.buf), "\r"), ciparity.TimeoutPanicPrefix)
 }
 
 func processCPU(state *os.ProcessState) time.Duration {

@@ -1,8 +1,12 @@
 package ciparity
 
 import (
+	"context"
+	"errors"
+	"os/exec"
 	"reflect"
 	"testing"
+	"time"
 )
 
 func TestMissingComposedGates_FullNativeGateSet(t *testing.T) {
@@ -43,5 +47,39 @@ func TestGateStatuses_ProjectsStatusOnly(t *testing.T) {
 	}
 	if got := GateStatuses(nil); len(got) != 0 {
 		t.Fatalf("GateStatuses(nil) = %v, want empty", got)
+	}
+}
+
+func TestGateCause_FollowsPrecedenceOrder(t *testing.T) {
+	t.Parallel()
+	if TimeoutPanicPrefix != "panic: test timed out after " {
+		t.Fatalf("TimeoutPanicPrefix = %q", TimeoutPanicPrefix)
+	}
+	deadlineCtx, cancelDeadline := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer cancelDeadline()
+	canceledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	exitErr := exec.Command("sh", "-c", "exit 1").Run()
+	cases := []struct {
+		name     string
+		ctx      context.Context
+		err      error
+		timedOut bool
+		want     string
+	}{
+		{"deadline", deadlineCtx, exitErr, false, CauseTimeout},
+		{"cancelled", canceledCtx, exitErr, true, CauseCancelled},
+		{"panic prefix", context.Background(), exitErr, true, CauseTimeout},
+		{"exit", context.Background(), exitErr, false, CauseExit},
+		{"start", context.Background(), errors.New("not found"), false, CauseStart},
+	}
+	for _, tc := range cases {
+		if got := GateCause(tc.ctx, tc.err, tc.timedOut); got != tc.want {
+			t.Errorf("%s: GateCause = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+	o := GateOutcome{Status: "fail", Cause: CauseTimeout}
+	if o.Cause != CauseTimeout {
+		t.Fatalf("GateOutcome.Cause = %q", o.Cause)
 	}
 }

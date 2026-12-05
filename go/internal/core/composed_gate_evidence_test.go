@@ -24,7 +24,7 @@ func TestScopedMergeCarryForward_ARedGateEventNamesItsLogFileAndItsRedPackage(t 
 	}
 	center := signalcenter.New()
 	var events []signalcenter.Event
-	center.Subscribe(func(e signalcenter.Event) { events = append(events, e) })
+	center.Subscribe(declineEventsOnly(&events))
 	o := declineOrchestrator(t, center, diff, patchID, outcomes)
 
 	if carryOnScopedRung(o, 9, CycleState{ActiveWorktree: worktree, RunID: "run-evidence"}) {
@@ -106,7 +106,7 @@ func TestScopedMergeCarryForward_DeclineKeysEachLogByItsGateAndOmitsEmptyEvidenc
 	outcomes["compile"] = ciparity.GateOutcome{Status: "fail", Tail: "FAIL"}
 	center := signalcenter.New()
 	var events []signalcenter.Event
-	center.Subscribe(func(e signalcenter.Event) { events = append(events, e) })
+	center.Subscribe(declineEventsOnly(&events))
 	o := declineOrchestrator(t, center, diff, patchID, outcomes)
 
 	if carryOnScopedRung(o, 9, CycleState{ActiveWorktree: worktree, RunID: "run-evidence"}) {

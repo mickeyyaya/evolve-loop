@@ -6,7 +6,6 @@
 ./cmd/evolve
 ./cmd/hostsampler
 ./cmd/testlatency
-./cmd/testrusage
 ./internal/adapters/sandbox
 ./internal/bedrock
 ./internal/bridge
@@ -22,6 +21,7 @@
 ./internal/preflight
 ./internal/proctree
 ./internal/reportdoc
+./internal/rusage
 ./internal/term
 ./internal/term/termtest
 ./internal/testhost

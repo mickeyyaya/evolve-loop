@@ -11,11 +11,11 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
-	"runtime"
 	"syscall"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/citelemetry"
+	"github.com/mickeyyaya/evolve-loop/go/internal/rusage"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
 
@@ -24,10 +24,6 @@ const (
 	exitStartFailure  = 127
 	exitWaitFailure   = 1
 	exitUsage         = 2
-	signalExitOffset  = 128
-	bytesPerMB        = 1 << 20
-	kilobytesPerMB    = 1 << 10
-	secondsPerMicro   = 1e-6
 	modeAppendCreate  = os.O_WRONLY | os.O_APPEND | os.O_CREATE
 	recordPermissions = 0o644
 )
@@ -52,11 +48,6 @@ type Record struct {
 	CtxInvoluntary int64   `json:"ctx_involuntary"`
 	ExitCode       int     `json:"exit_code"`
 	Note           string  `json:"note,omitempty"`
-}
-
-type usage struct {
-	UserS, SystemS, PeakRSSMB                       float64
-	BlockIn, BlockOut, CtxVoluntary, CtxInvoluntary int64
 }
 
 func main() {
@@ -86,7 +77,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, sig <-chan os
 		fmt.Fprintf(stderr, "testrusage: %v\n", waitErr)
 		return exitWaitFailure
 	}
-	code := exitCodeOf(cmd.ProcessState)
+	code := rusage.ExitCode(cmd.ProcessState)
 	if path := os.Getenv(outEnv); path != "" {
 		if err := appendRecord(path, buildRecord(cmd.ProcessState, wall, code)); err != nil {
 			fmt.Fprintf(stderr, "testrusage: %v\n", err)
@@ -109,17 +100,10 @@ func forward(p *os.Process, sig <-chan os.Signal, done <-chan struct{}) {
 	}
 }
 
-func exitCodeOf(ps *os.ProcessState) int {
-	if ws, ok := ps.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
-		return signalExitOffset + int(ws.Signal())
-	}
-	return ps.ExitCode()
-}
-
 func buildRecord(ps *os.ProcessState, wall time.Duration, code int) Record {
 	cwd, _ := os.Getwd()
 	r := Record{Package: packageName(cwd), WallS: wall.Seconds(), ExitCode: code}
-	u, ok := usageOf(ps, runtime.GOOS)
+	u, ok := rusage.Of(ps)
 	if !ok {
 		r.Note = citelemetry.UnavailableNote
 		return r
@@ -127,13 +111,6 @@ func buildRecord(ps *os.ProcessState, wall time.Duration, code int) Record {
 	r.UserS, r.SystemS, r.PeakRSSMB = u.UserS, u.SystemS, u.PeakRSSMB
 	r.BlockIn, r.BlockOut, r.CtxVoluntary, r.CtxInvoluntary = u.BlockIn, u.BlockOut, u.CtxVoluntary, u.CtxInvoluntary
 	return r
-}
-
-func peakRSSMB(raw int64, goos string) float64 {
-	if goos == "darwin" {
-		return float64(raw) / bytesPerMB
-	}
-	return float64(raw) / kilobytesPerMB
 }
 
 func packageName(dir string) string {
