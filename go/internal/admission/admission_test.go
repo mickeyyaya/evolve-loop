@@ -107,15 +107,15 @@ func TestAdmit_TheModuleRootFilesMapToTheHubCell(t *testing.T) {
 	}
 }
 
-func TestAdmit_FilesOutsideGoMapToNoCellAndConflictWithNothing(t *testing.T) {
+func TestAdmit_FilesOutsideGoHoldOneCellEachAndConflictOnlyOnASharedFile(t *testing.T) {
 	a := admitter(t, nil)
-	candidates := []fleet.Todo{todo("docs", "docs/a.md", "scripts/x.sh"), todo("docs2", "docs/a.md"), todo("mixed", "go/internal/sysexec/README.txt", "go/notes.txt")}
+	candidates := []fleet.Todo{todo("docs", "docs/a.md", "scripts/x.sh"), todo("docs2", "docs/a.md"), todo("docs3", "docs/b.md"), todo("mixed", "go/internal/sysexec/README.txt", "go/notes.txt")}
 	admitted, waiting := a.Admit(nil, candidates, 32)
-	if got := ids(admitted); !reflect.DeepEqual(got, []string{"docs", "docs2", "mixed"}) || len(waiting) != 0 {
-		t.Fatalf("admitted = %v, waiting = %v, want every non-Go todo admitted: known limit, no cell to conflict on", got, ids(waiting))
+	if got := ids(admitted); !reflect.DeepEqual(got, []string{"docs", "docs3", "mixed"}) || len(waiting) != 1 || waiting[0].ID != "docs2" || waiting[0].BlockedBy != "docs" {
+		t.Fatalf("admitted = %v, waiting = %+v, want docs2 held behind docs on docs/a.md and the rest admitted", got, waiting)
 	}
-	if len(admitted[0].Cells) != 0 {
-		t.Errorf("cells = %v, want none", admitted[0].Cells)
+	if want := []string{"docs/a.md", "scripts/x.sh"}; !reflect.DeepEqual(admitted[0].Cells, want) {
+		t.Errorf("cells = %v, want %v", admitted[0].Cells, want)
 	}
 }
 
@@ -167,15 +167,16 @@ func TestAdmit_ATodoWithNoFilesTakesItsPackageCell(t *testing.T) {
 	}
 }
 
-func TestAdmit_ATodoOutsideGoIsAlwaysAdmitted(t *testing.T) {
+func TestAdmit_ATodoOutsideGoHoldsACellForEachDeclaredFile(t *testing.T) {
 	a := admitter(t, nil)
 	held := []admission.Holding{
 		{Lane: "lane-1", Todo: todo("e", "go/internal/sysexec/command.go")},
 		{Lane: "lane-2", Todo: todo("a", "go/internal/inboxrank/inboxrank.go")},
 	}
 	admitted, waiting := a.Admit(held, []fleet.Todo{todo("f", "docs/operations/wave-operations.md", "skills/docs-write/SKILL.md")}, 32)
-	if len(waiting) != 0 || len(admitted) != 1 || len(admitted[0].Cells) != 0 {
-		t.Fatalf("admitted = %+v, waiting = %+v: a todo outside go/ holds no cell", admitted, waiting)
+	want := []string{"docs/operations/wave-operations.md", "skills/docs-write/SKILL.md"}
+	if len(waiting) != 0 || len(admitted) != 1 || !reflect.DeepEqual(admitted[0].Cells, want) {
+		t.Fatalf("admitted = %+v, waiting = %+v: a todo outside go/ holds one cell for each declared file, want %v", admitted, waiting, want)
 	}
 }
 
@@ -269,6 +270,8 @@ func oracleFootprint(files []string) (edits map[string]bool, hub bool) {
 			if pkg == "internal/sysexec" {
 				hub = true
 			}
+		case !strings.HasPrefix(f, "go/"):
+			edits[f] = true
 		}
 	}
 	return edits, hub

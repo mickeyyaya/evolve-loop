@@ -62,6 +62,7 @@ type footprint struct {
 	edits  map[string]bool
 	files  map[string]bool
 	filePk map[string]bool
+	paths  map[string]bool
 	reach  map[string]bool
 	hub    bool
 	family string
@@ -188,7 +189,7 @@ func conflict(x, y footprint) bool {
 }
 
 func sharedEdit(x, y footprint) bool {
-	return (x.hub && y.hub) || meets(x.edits, y.edits) || meets(x.files, y.files) || meets(x.edits, y.filePk) || meets(y.edits, x.filePk) || sameFamily(x, y)
+	return (x.hub && y.hub) || meets(x.edits, y.edits) || meets(x.files, y.files) || meets(x.paths, y.paths) || meets(x.edits, y.filePk) || meets(y.edits, x.filePk) || sameFamily(x, y)
 }
 
 func (a Admitter) heldWithoutFamily(holders []holder, fp footprint) bool {
@@ -218,7 +219,7 @@ func meets(x, y map[string]bool) bool {
 func (a Admitter) footprintOf(td fleet.Todo) footprint {
 	whole, fileKeys, hub := a.edited(td)
 	hubs := a.Graph.Hubs()
-	fp := footprint{edits: map[string]bool{}, files: map[string]bool{}, filePk: map[string]bool{}, reach: map[string]bool{}, hub: hub, family: idFamily(td.ID)}
+	fp := footprint{edits: map[string]bool{}, files: map[string]bool{}, filePk: map[string]bool{}, paths: a.looseFiles(td), reach: map[string]bool{}, hub: hub, family: idFamily(td.ID)}
 	for _, p := range whole {
 		fp.edits[p] = true
 		fp.hub = fp.hub || hubs[p]
@@ -289,6 +290,16 @@ func (a Admitter) edited(td fleet.Todo) (whole []string, fileKeys map[string]str
 	return a.Graph.Packages(rest), fileKeys, slices.ContainsFunc(files, globalZone)
 }
 
+func (a Admitter) looseFiles(td fleet.Todo) map[string]bool {
+	paths := map[string]bool{}
+	for _, f := range fileList(td) {
+		if len(a.Graph.Packages([]string{f})) == 0 && !globalZone(f) {
+			paths[filepath.ToSlash(filepath.Clean(f))] = true
+		}
+	}
+	return paths
+}
+
 func (a Admitter) fileCell(file string) (string, bool) {
 	lg, leafAware := a.Graph.(leafGraph)
 	if !leafAware || len(a.FileCells) == 0 || !strings.HasSuffix(file, ".go") {
@@ -344,8 +355,8 @@ func kernelMinted(id string) bool {
 }
 
 func (fp footprint) cells() []string {
-	out := make([]string, 0, len(fp.edits)+len(fp.files)+2)
-	for _, keys := range []map[string]bool{fp.edits, fp.files} {
+	out := make([]string, 0, len(fp.edits)+len(fp.files)+len(fp.paths)+2)
+	for _, keys := range []map[string]bool{fp.edits, fp.files, fp.paths} {
 		for k := range keys {
 			out = append(out, strings.TrimPrefix(k, ModulePath+"/"))
 		}

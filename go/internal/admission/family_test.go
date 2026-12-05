@@ -62,8 +62,10 @@ func TestAdmit_TodosOfDifferentIDFamiliesAreUnaffected(t *testing.T) {
 		t.Fatalf("admitted = %v, waiting = %+v: disjoint families and ids without a family run together", got, waiting)
 	}
 	for _, d := range admitted[2:] {
-		if len(d.Cells) != 0 {
-			t.Errorf("%s has no family token, cells = %v, want none", d.ID, d.Cells)
+		for _, cell := range d.Cells {
+			if strings.HasPrefix(cell, admission.FamilyCellPrefix) {
+				t.Errorf("%s has no family token, cells = %v, want no family cell", d.ID, d.Cells)
+			}
 		}
 	}
 }

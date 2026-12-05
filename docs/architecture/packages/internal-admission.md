@@ -14,7 +14,7 @@ Built on 2026-10-17 as O3 of the wave-orchestrator plan, in the `shadow` stage. 
 - **One `go list` for each plan.** `LoadModuleGraph` runs `go list -f '{{.ImportPath}}|{{join .Deps " "}}' ./...` once in the module directory. On this module it takes 0.8 s for 303 packages (2026-10-17). The loop gives it a deadline of 30 s.
   - The shadow runs in a goroutine with a recover. The loop joins it after the launch. A slow `go list` or a panic thus cannot delay or fail a launch.
   - `NewModuleGraph` parses the lines. It keeps only the module packages, so the standard library is never a cell.
-- **Paths to packages.** A `.go` file under `go/` maps to its directory package. Another path under `go/` (a package directory, or package data such as `testdata/`) maps to the nearest enclosing known package. A path outside `go/` maps to no package. The module root is not a package, so `go/.cover-strict` maps to no package.
+- **Paths to packages.** A `.go` file under `go/` maps to its directory package. Another path under `go/` (a package directory, or package data such as `testdata/`) maps to the nearest enclosing known package. A path outside `go/` maps to no package, and the footprint keeps it as a path cell. The module root is not a package, so `go/.cover-strict` maps to no package.
   - The files `go/go.mod`, `go/go.sum` and `go/Makefile` map to no package, but each holds the hub cell. `go.mod` and `go.sum` are global-zone files (`fleet.GlobalZoneFiles`). The package names the Makefile.
 - **The hub set.** A package is a hub when at least `hub_min_importers` module packages import it, directly or transitively. The count is the transitive importer count, because it reproduces the ADR-0134 research F2.16 numbers (§Findings).
 - **The footprint of a todo.** `E(t)` is the set of packages that the todo edits. `D(E)` is the union of the module-internal transitive deps of those packages, minus the hubs. A leaf package has no importer, so nothing compiles against it: it adds nothing to `D(E)`. `cmd/evolve` is the main leaf.
@@ -38,7 +38,7 @@ Built on 2026-10-17 as O3 of the wave-orchestrator plan, in the `shadow` stage. 
 
 ## Known limits
 
-- **Todos outside `go/`.** A todo whose files are all outside `go/` (docs, scripts), or that has non-Go files that no known package encloses, maps to no cell. It conflicts with nothing and `Admit` always admits it (`TestAdmit_FilesOutsideGoMapToNoCellAndConflictWithNothing`). Two such todos can edit the same file; only the landing proof of ADR-0128 catches it.
+- **Todos outside `go/`.** A todo holds one path cell for each declared file that is outside `go/` (docs, scripts, notes). A non-Go file that no known package encloses gets the same cell. Two todos on one file conflict under both rules, so the second waits (`TestAdmit_FilesOutsideGoHoldOneCellEachAndConflictOnlyOnASharedFile`, `TestNotesFile_TwoPendingTodosOnOneNotesFileAreNeverAdmittedAtOnce`). Todos on different files run together; a global-zone file keeps the hub cell, with no path cell.
 
 ## Invariants
 
@@ -46,7 +46,7 @@ Built on 2026-10-17 as O3 of the wave-orchestrator plan, in the `shadow` stage. 
 - The hub cell admits one todo (`TestAdmit_TheGlobalCellAdmitsOne`). The module-root files `go/go.mod`, `go/go.sum` and `go/Makefile` hold it (`TestAdmit_TheModuleRootFilesMapToTheHubCell`).
 - An import of a hub never conflicts (`TestAdmit_ImportingAHubNeverConflicts`).
 - An edited package that the other todo imports conflicts, in both directions (`TestAdmit_AnEditedPackageThatTheOtherImportsConflicts`).
-- A todo outside `go/` is always admitted (`TestAdmit_ATodoOutsideGoIsAlwaysAdmitted`).
+- A todo outside `go/` conflicts only with a todo that declares the same file (`TestAdmit_ATodoOutsideGoHoldsACellForEachDeclaredFile`).
 - The package has 100% statement coverage in `go/.cover-strict` and is listed in `go/.apicover-enforce`.
 
 ## Findings
