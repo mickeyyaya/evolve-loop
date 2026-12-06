@@ -10,7 +10,15 @@ import (
 	"time"
 )
 
-const DefaultMaxHold = 60 * time.Minute
+const (
+	DefaultMaxHold   = 60 * time.Minute
+	DefaultLandGrace = 10 * time.Minute
+)
+
+const (
+	StepHold = "hold"
+	StepLand = "land"
+)
 
 const (
 	lostForeignToken = "the lease file is gone or names another holder"
@@ -21,12 +29,19 @@ var renameLease = os.Rename
 
 type Ticker func(d time.Duration) (<-chan time.Time, func())
 
-type LostError struct{ Reason string }
+type LostError struct {
+	Reason string
+	Step   string
+}
 
 func (e *LostError) Error() string { return "shipwindow: lease lost: " + e.Reason }
 
 func (e *LostError) Fields() map[string]string {
-	return map[string]string{"role": "holder", "reason": e.Reason}
+	f := map[string]string{"role": "holder", "reason": e.Reason}
+	if e.Step != "" {
+		f["step"] = e.Step
+	}
+	return f
 }
 
 func realTicker(d time.Duration) (<-chan time.Time, func()) {
@@ -37,10 +52,25 @@ func realTicker(d time.Duration) (<-chan time.Time, func()) {
 type beat struct {
 	opts       Options
 	acquiredAt time.Time
+	landing    atomic.Bool
 	lost       atomic.Pointer[LostError]
 	stopOnce   sync.Once
 	stopCh     chan struct{}
 	exited     chan struct{}
+}
+
+func (b *beat) cap() time.Duration {
+	if b.landing.Load() {
+		return b.opts.MaxHold + b.opts.LandGrace
+	}
+	return b.opts.MaxHold
+}
+
+func (b *beat) step() string {
+	if b.landing.Load() {
+		return StepLand
+	}
+	return StepHold
 }
 
 func newBeat(o Options) *beat {
@@ -71,7 +101,7 @@ func (l *Lease) beatLoop(ctx context.Context, ticks <-chan time.Time, stopTicker
 }
 
 func (l *Lease) pulse() bool {
-	if l.beat.opts.Now().Sub(l.beat.acquiredAt) >= l.beat.opts.MaxHold {
+	if l.beat.opts.Now().Sub(l.beat.acquiredAt) >= l.beat.cap() {
 		_ = l.removeIfOwned()
 		l.markLost(lostHardCap)
 		return false
@@ -104,7 +134,7 @@ func (l *Lease) rewriteHeartbeat() error {
 }
 
 func (l *Lease) markLost(reason string) {
-	e := &LostError{Reason: reason}
+	e := &LostError{Reason: reason, Step: l.beat.step()}
 	if l.beat.lost.CompareAndSwap(nil, e) && l.beat.opts.OnLost != nil {
 		l.beat.opts.OnLost(e)
 	}
@@ -145,4 +175,12 @@ func HeldErr(ctx context.Context) error {
 		return nil
 	}
 	return l.Err()
+}
+
+func MarkLanding(ctx context.Context) {
+	l, _ := ctx.Value(heldKey{}).(*Lease)
+	if l == nil || l.beat == nil || l.Err() != nil {
+		return
+	}
+	l.beat.landing.Store(true)
 }

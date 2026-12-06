@@ -83,6 +83,8 @@ var serialTests = map[string]string{
 	"ship.TestRunRepoContractPack_AGoOnlyChangeLeavesOutTheDataSet":                  seamGoTestJSON,
 	"ship.TestRunRepoContractGate_AGoOnlyChangeLogsAndRunsTheAlwaysSet":              seamGoTestJSON,
 	"ship.TestRunRepoContractGate_ADiscoveryFailureRefusesBeforeThePackRuns":         seamGoTestJSON,
+	"ship.TestLandLostLease_ALeaseLostBeforeTheLandStepDeliversNoRecord":             "TDD-authored integration test without t.Parallel()",
+	"ship.TestLandLostLease_ALiveLeaseDeliversAndTheLandStepSparesItAtTheCap":        "TDD-authored integration test without t.Parallel()",
 }
 
 func TestEveryTopLevelTestIsParallelOrListedSerial(t *testing.T) {

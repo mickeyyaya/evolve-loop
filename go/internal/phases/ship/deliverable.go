@@ -58,6 +58,9 @@ func (s *worktreeShip) deliver(commit, pending string) (bool, error) {
 	if s.opts.Integration == nil {
 		return false, nil
 	}
+	if err := requireShipWindow(s.ctx, s.result); err != nil {
+		return false, err
+	}
 	enforce := s.opts.deliverEnforced()
 	rec, path, err := s.writeDeliverable(commit)
 	if err != nil {

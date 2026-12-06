@@ -40,6 +40,7 @@ type Options struct {
 	OwnerPID     int
 	OnStaleBreak func(StaleHolder)
 	MaxHold      time.Duration
+	LandGrace    time.Duration
 	Ticker       Ticker
 	OnLost       func(*LostError)
 	OnAcquired   func(Acquired)
@@ -119,6 +120,9 @@ func (o Options) normalized() Options {
 	}
 	if o.MaxHold <= 0 {
 		o.MaxHold = DefaultMaxHold
+	}
+	if o.LandGrace <= 0 {
+		o.LandGrace = DefaultLandGrace
 	}
 	if o.Ticker == nil {
 		o.Ticker = realTicker

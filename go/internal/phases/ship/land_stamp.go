@@ -1,6 +1,7 @@
 package ship
 
 import (
+	"github.com/mickeyyaya/evolve-loop/go/internal/shipwindow"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
@@ -11,6 +12,7 @@ func init() {
 }
 
 func (s *worktreeShip) stampLandStart() {
+	shipwindow.MarkLanding(s.ctx)
 	s.opts.Signals.Emit(signalcenter.Event{
 		Cycle: s.opts.CycleID, RunID: s.opts.RunID, Phase: "ship", Module: signalcenter.ModuleShip, Origin: "land",
 		Kind: signalcenter.KindShipWarning, Severity: signalcenter.SeverityInfo, Code: codeLandStarted,
