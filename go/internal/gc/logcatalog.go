@@ -33,9 +33,10 @@ type logPlanner struct {
 
 func (lp logPlanner) planCatalog(evolveDir string, cats []gcpolicy.LogCategory) {
 	current := currentLogRunDir(evolveDir)
+	holds := loadHolds(evolveDir, lp.warn)
 	for _, cat := range cats {
 		entries := lp.collect(evolveDir, cat.Homes)
-		lp.planCategory(cat, markPinned(entries, lp.strategyFor(cat.Pin)(pinInput{entries: entries, current: current})))
+		lp.planCategory(cat, markPinned(entries, lp.strategyFor(cat.Pin)(pinInput{entries: entries, current: current, holds: holds})))
 		lp.planOrphanMarkers(evolveDir, cat)
 	}
 }

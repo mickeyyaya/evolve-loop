@@ -10,6 +10,7 @@ import (
 type pinInput struct {
 	entries []logEntry
 	current string
+	holds   holdSet
 }
 
 type pinStrategy func(pinInput) map[string]bool
@@ -54,8 +55,12 @@ func pinTailSegment(in pinInput) map[string]bool {
 			tailBase, tail = base, e.path
 		}
 	}
-	if tail != "" {
-		out[tail] = true
+	if tail == "" {
+		return out
+	}
+	out[tail] = true
+	for path, held := range in.holds.pinned(filepath.Base(filepath.Dir(tail)), in.entries) {
+		out[path] = out[path] || held
 	}
 	return out
 }
