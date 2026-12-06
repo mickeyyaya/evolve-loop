@@ -19,6 +19,7 @@ type Record struct {
 	Reason      string   `json:"reason,omitempty"`
 	Packages    []string `json:"packages,omitempty"`
 	Escapes     []Escape `json:"escapes,omitempty"`
+	Toolchain   string   `json:"toolchain,omitempty"`
 }
 
 func Append(plane string, r Record) (string, error) {

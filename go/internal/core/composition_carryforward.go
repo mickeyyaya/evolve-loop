@@ -155,7 +155,7 @@ func composedRedClass(missing []string, outcomes map[string]ciparity.GateOutcome
 	for _, gate := range missing {
 		o := outcomes[gate]
 		switch o.Cause {
-		case ciparity.CauseTimeout, ciparity.CauseCancelled, ciparity.CauseStart:
+		case ciparity.CauseTimeout, ciparity.CauseCancelled, ciparity.CauseStart, ciparity.CauseEnv:
 			sawInfra = true
 		default:
 			if ciparity.IsMissingGoToolchainTail(o.Tail) {

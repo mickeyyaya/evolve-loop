@@ -17,6 +17,7 @@ const (
 	CauseTimeout   = "timeout"
 	CauseCancelled = "cancelled"
 	CauseStart     = "start"
+	CauseEnv       = "env"
 )
 
 var RequiredComposedGates = []string{"compile", "test", "acs", "apicover"}

@@ -42,6 +42,12 @@ func (g *composedGateLog) recordProcs(procs int) {
 	fmt.Fprintf(g, "GOMAXPROCS=%s\n", value)
 }
 
+func (g *composedGateLog) recordToolchain(version string) {
+	if version != "" {
+		fmt.Fprintf(g, "toolchain=%s\n", version)
+	}
+}
+
 func (g *composedGateLog) recordCPU(cpu time.Duration) {
 	fmt.Fprintf(g, "cpu=%s\n", cpu)
 }

@@ -98,6 +98,8 @@ type GatesPolicy struct {
 	CPUTokenPool *int `json:"cpu_token_pool,omitempty"`
 
 	CPUTokenConsole *int `json:"cpu_token_console,omitempty"`
+
+	ToolchainPin bool `json:"toolchain_pin,omitempty"`
 }
 
 var ErrCPUTokenBelowOne = errors.New("a CPU token value is below 1")
@@ -150,6 +152,8 @@ type GatesConfig struct {
 	MainCIPoll time.Duration
 
 	PhaseIO string
+
+	ToolchainPin bool
 }
 
 func defaultGatesConfig() GatesConfig {
@@ -212,6 +216,7 @@ func (p Policy) GatesConfig() GatesConfig {
 	c.applyFloorRetake(p.Gates)
 	c.applyMainRedStop(p.Gates)
 	c.PhaseIO = p.Gates.PhaseIO
+	c.ToolchainPin = p.Gates.ToolchainPin
 	c.applyCPUTokens(p.Gates)
 	return c
 }

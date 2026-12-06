@@ -186,7 +186,7 @@ func TestRecordScopedShadow_ANamedRedOfAnUnnamedGateIsRecordedAsAnEscape(t *test
 	plane := t.TempDir()
 	ctx := core.WithRecheckSite(context.Background(), core.RecheckSite{ProjectRoot: plane, Cycle: 11, AuditedBase: base})
 
-	recordScopedShadow(ctx, &bytes.Buffer{}, repo.Dir, map[string]ciparity.GateOutcome{"compile": {Status: "fail"}, "test": {Status: "pass"}})
+	recordScopedShadow(ctx, &bytes.Buffer{}, repo.Dir, map[string]ciparity.GateOutcome{"compile": {Status: "fail"}, "test": {Status: "pass"}}, "")
 
 	recs := shadowRecords(t, plane)
 	if len(recs) != 1 || !reflect.DeepEqual(recs[0].Escapes, []scopedset.Escape{{Gate: "compile"}}) {
@@ -199,7 +199,7 @@ func TestRecordScopedShadow_AWorktreeThatIsNoRepositorySelectsTheFullSet(t *test
 	plane := t.TempDir()
 	ctx := core.WithRecheckSite(context.Background(), core.RecheckSite{ProjectRoot: plane, Cycle: 12, AuditedBase: "x"})
 
-	recordScopedShadow(ctx, &bytes.Buffer{}, t.TempDir(), nil)
+	recordScopedShadow(ctx, &bytes.Buffer{}, t.TempDir(), nil, "")
 
 	recs := shadowRecords(t, plane)
 	if len(recs) != 1 || !recs[0].All || recs[0].Reason == "" {

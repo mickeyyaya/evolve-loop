@@ -17,12 +17,12 @@ import (
 
 const shadowStage = "shadow"
 
-func recordScopedShadow(ctx context.Context, log io.Writer, worktree string, results map[string]ciparity.GateOutcome) {
+func recordScopedShadow(ctx context.Context, log io.Writer, worktree string, results map[string]ciparity.GateOutcome, toolchain string) {
 	site, ok := core.RecheckSiteFrom(ctx)
 	if !ok {
 		return
 	}
-	rec := scopedset.Record{Stage: shadowStage, Cycle: site.Cycle, AuditedBase: site.AuditedBase}
+	rec := scopedset.Record{Stage: shadowStage, Cycle: site.Cycle, AuditedBase: site.AuditedBase, Toolchain: toolchain}
 	lane, laneOK := laneFiles(worktree)
 	main, mainOK := mainFiles(ctx, worktree, site.AuditedBase)
 	rec.Lane, rec.Main = lane, main

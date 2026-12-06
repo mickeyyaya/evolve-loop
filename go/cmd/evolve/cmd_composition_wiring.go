@@ -20,7 +20,9 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/ciparity"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/lanebudget"
+	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phasecontract"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/verdictcache"
 )
@@ -105,7 +107,38 @@ func gateOverride(gate string, scope changedpkgs.Scope, worktree string) (overri
 }
 
 func composedGatesTo(log io.Writer) func(ctx context.Context, worktree string) map[string]ciparity.GateOutcome {
-	return composedGatesShadowed(log, newSelectionShadow())
+	shadow := newSelectionShadow()
+	return composedGatesPinned(log, shadow, shadow.record, &consoleTokens{}, waveToolchainPin(log))
+}
+
+func waveToolchainPin(log io.Writer) *core.ToolchainPin {
+	pin, err := core.NewToolchainPin(context.Background(), core.GoVersionReader, "")
+	if err != nil {
+		fmt.Fprintf(log, "[orchestrator] the Go toolchain of the wave cannot be recorded, so the gates run unpinned: %v\n", err)
+		return nil
+	}
+	return pin
+}
+
+func toolchainDir(worktree string) string {
+	dir := filepath.Join(worktree, "go")
+	if info, err := os.Stat(dir); err == nil && info.IsDir() {
+		return dir
+	}
+	return worktree
+}
+
+func refuseComposedGates(log io.Writer, err error) (map[string]ciparity.GateOutcome, bool) {
+	outcome, refused := core.ToolchainRefusal(err)
+	if !refused {
+		return nil, false
+	}
+	fmt.Fprintf(log, "[orchestrator] composed-tree gates refused, class ENV: %v\n", err)
+	results := make(map[string]ciparity.GateOutcome, len(ciparity.RequiredComposedGates))
+	for _, gate := range ciparity.RequiredComposedGates {
+		results[gate] = outcome
+	}
+	return results, true
 }
 
 func composedGatesShadowed(log io.Writer, shadow selectionShadow) func(ctx context.Context, worktree string) map[string]ciparity.GateOutcome {
@@ -117,12 +150,24 @@ func composedGatesWith(log io.Writer, shadow selectionShadow, record selectionRe
 }
 
 func composedGatesTokened(log io.Writer, shadow selectionShadow, record selectionRecorder, tokens *consoleTokens) func(ctx context.Context, worktree string) map[string]ciparity.GateOutcome {
+	return composedGatesPinned(log, shadow, record, tokens, nil)
+}
+
+func composedGatesPinned(log io.Writer, shadow selectionShadow, record selectionRecorder, tokens *consoleTokens, pin *core.ToolchainPin) func(ctx context.Context, worktree string) map[string]ciparity.GateOutcome {
 	return func(ctx context.Context, worktree string) map[string]ciparity.GateOutcome {
 		root := worktree
 		if site, ok := core.RecheckSiteFrom(ctx); ok {
 			root = site.ProjectRoot
 		}
 		run := composedGateRun{log: log, worktree: worktree, tailCuts: map[string]bool{}, openLog: openComposedGateLog, procs: tokens.procs(root, log)}
+		if pin != nil {
+			pinned := policy.LoadOrDefaults(filepath.Join(paths.EvolveDirOf(root), "policy.json"), io.Discard).GatesConfig().ToolchainPin
+			admission, err := pin.Admit(ctx, toolchainDir(worktree), pinned)
+			if refused, ok := refuseComposedGates(log, err); ok {
+				return refused
+			}
+			run.toolchain, run.toolchainEnv = admission.Version, admission.Env
+		}
 		const base = "main"
 		scope := changedpkgs.GateScope(worktree, base)
 		results := make(map[string]ciparity.GateOutcome, len(ciparity.RequiredComposedGates))
@@ -131,7 +176,7 @@ func composedGatesTokened(log io.Writer, shadow selectionShadow, record selectio
 				results[gate] = run.scoped(ctx, gate, target, scope)
 			}
 		}
-		recordScopedShadow(ctx, log, worktree, results)
+		recordScopedShadow(ctx, log, worktree, results, run.toolchain)
 		shadow.guard(log, record, selectionRun{ctx: ctx, worktree: worktree, base: base, scope: scope, results: maps.Clone(results), tailCuts: maps.Clone(run.tailCuts)})
 		return results
 	}
@@ -143,6 +188,9 @@ type composedGateRun struct {
 	tailCuts map[string]bool
 	openLog  func(context.Context, io.Writer, string) *composedGateLog
 	procs    int
+
+	toolchain    string
+	toolchainEnv []string
 }
 
 type composedGateSpec struct {
@@ -169,7 +217,7 @@ func (r composedGateRun) gate(ctx context.Context, spec composedGateSpec) cipari
 	}
 	cmd := sysexec.Command(ctx, "make", args...)
 	cmd.Dir = r.worktree
-	cmd.Env = lanebudget.EnvFor(r.procs, ciparity.CIEnv(os.Environ()))
+	cmd.Env = append(lanebudget.EnvFor(r.procs, ciparity.CIEnv(os.Environ())), r.toolchainEnv...)
 	sink := io.MultiWriter(tail, watcher)
 	gateLog := r.openLog(ctx, r.log, spec.name)
 	logPath := ""
@@ -177,6 +225,7 @@ func (r composedGateRun) gate(ctx context.Context, spec composedGateSpec) cipari
 		logPath = gateLog.path
 		sink = io.MultiWriter(tail, watcher, gateLog)
 		gateLog.recordProcs(r.procs)
+		gateLog.recordToolchain(r.toolchain)
 	}
 	cmd.Stdout, cmd.Stderr = sink, sink
 	started := time.Now()

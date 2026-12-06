@@ -104,3 +104,16 @@ func TestIsMissingGoToolchainTail_DistinguishesToolchainFromRealFaults(t *testin
 		}
 	}
 }
+
+func TestCauseEnv_IsDistinctFromEveryOtherGateCause(t *testing.T) {
+	t.Parallel()
+	others := []string{CauseExit, CauseTimeout, CauseCancelled, CauseStart}
+	for _, other := range others {
+		if CauseEnv == other {
+			t.Errorf("CauseEnv %q collides with %q", CauseEnv, other)
+		}
+	}
+	if CauseEnv != "env" {
+		t.Errorf("CauseEnv = %q, want env", CauseEnv)
+	}
+}
