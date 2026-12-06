@@ -96,16 +96,33 @@ func (p Pool) carryReachHolder(td fleet.Todo, spec fleet.CycleSpec) fleet.CycleS
 }
 
 func RecordOptimisticFailure(todo, holder string, gateOf func(signalcenter.Event) (string, bool), publish Publish) signalcenter.Listener {
-	var once sync.Once
+	var mu sync.Mutex
+	var emittedEnv, emittedReal bool
 	return func(e signalcenter.Event) {
 		gate, failed := gateOf(e)
 		if !failed {
 			return
 		}
-		once.Do(func() {
-			publish.emit("RecordOptimisticFailure", CodeOptimisticAdmissionFailed, signalcenter.SeverityWarn,
-				fmt.Sprintf("lane %s, admitted beside %s only by the optimistic rule, failed %s", todo, holder, gate),
-				map[string]string{"todo": todo, "held_by": holder, "gate": gate})
-		})
+		fields := map[string]string{"todo": todo, "held_by": holder, "gate": gate}
+		gateClass := e.Fields["gate_class"]
+		if gateClass != "" {
+			fields["gate_class"] = gateClass
+		}
+		mu.Lock()
+		emit := !emittedReal && (gateClass != "env" || !emittedEnv)
+		if emit {
+			if gateClass == "env" {
+				emittedEnv = true
+			} else {
+				emittedReal = true
+			}
+		}
+		mu.Unlock()
+		if !emit {
+			return
+		}
+		publish.emit("RecordOptimisticFailure", CodeOptimisticAdmissionFailed, signalcenter.SeverityWarn,
+			fmt.Sprintf("lane %s, admitted beside %s only by the optimistic rule, failed %s", todo, holder, gate),
+			fields)
 	}
 }

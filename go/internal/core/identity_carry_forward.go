@@ -129,18 +129,28 @@ func (o *Orchestrator) carriedAudit(ctx context.Context, runID, base0 string) (a
 }
 
 func (o *Orchestrator) gatesOnIntactTree(ctx context.Context, worktree, tree string) (map[string]string, map[string]ciparity.GateOutcome, bool) {
-	fence := treefence.Begin(ctx, worktree, true)
-	gates, outcomes, gateMS := o.runTimedGateSet(ctx, worktree)
+	gates, outcomes, gateMS, ok := retryGateSetOnEnv(func() (map[string]string, map[string]ciparity.GateOutcome, int64, bool) {
+		return o.gatesOnceOnIntactTree(ctx, worktree, tree)
+	})
 	if rec := composedVerifyFrom(ctx); rec != nil {
 		rec.ms, rec.ready = gateMS, true
 	}
-	outcome := fence.End(ctx)
-	if outcome.TakeErr != nil || outcome.RestoreErr != nil || len(outcome.Restored) > 0 {
-		return nil, nil, false
-	}
-	after, err := gitStdout(ctx, gitCapture, worktree, "write-tree")
-	if err != nil || after != tree {
+	if !ok {
 		return nil, nil, false
 	}
 	return gates, outcomes, true
+}
+
+func (o *Orchestrator) gatesOnceOnIntactTree(ctx context.Context, worktree, tree string) (map[string]string, map[string]ciparity.GateOutcome, int64, bool) {
+	fence := treefence.Begin(ctx, worktree, true)
+	gates, outcomes, gateMS := o.runTimedGateSet(ctx, worktree)
+	outcome := fence.End(ctx)
+	if outcome.TakeErr != nil || outcome.RestoreErr != nil || len(outcome.Restored) > 0 {
+		return nil, nil, gateMS, false
+	}
+	after, err := gitStdout(ctx, gitCapture, worktree, "write-tree")
+	if err != nil || after != tree {
+		return nil, nil, gateMS, false
+	}
+	return gates, outcomes, gateMS, true
 }

@@ -87,6 +87,22 @@ func TestRecordOptimisticFailure_PublishesOneSignalWithTheTodoTheHolderAndTheGat
 	}
 }
 
+func TestRecordOptimisticFailure_EnvDoesNotSuppressLaterRealFailure(t *testing.T) {
+	events := &eventLog{}
+	gateOf := func(e signalcenter.Event) (string, bool) { return e.Fields["gate"], e.Code == "SHIP_TEST_FAILED" }
+	listen := RecordOptimisticFailure("router-todo", "core-todo", gateOf, events.publish)
+
+	listen(signalcenter.Event{Code: "SHIP_TEST_FAILED", Fields: map[string]string{"gate": "compile", "gate_class": "env"}})
+	listen(signalcenter.Event{Code: "SHIP_TEST_FAILED", Fields: map[string]string{"gate": "compile", "gate_class": "env"}})
+	listen(signalcenter.Event{Code: "SHIP_TEST_FAILED", Fields: map[string]string{"gate": "test", "gate_class": "real"}})
+	listen(signalcenter.Event{Code: "SHIP_TEST_FAILED", Fields: map[string]string{"gate": "acs", "gate_class": "real"}})
+
+	got := events.withCode(CodeOptimisticAdmissionFailed)
+	if len(got) != 2 || got[0].Fields["gate_class"] != "env" || got[1].Fields["gate_class"] != "real" {
+		t.Fatalf("failures = %+v, want one env and one real failure", got)
+	}
+}
+
 func TestOptimisticCodes_AreRegisteredToTheLoopModule(t *testing.T) {
 	for code, name := range map[signalcenter.Code]string{
 		CodeAdmissionOptimistic:       "LOOP_ORCH_ADMISSION_OPTIMISTIC",

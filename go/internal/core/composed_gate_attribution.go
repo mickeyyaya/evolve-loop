@@ -15,6 +15,8 @@ type composedParkKey struct{}
 type composedPark struct {
 	Verdict baseattr.Verdict
 	parked  bool
+	env     bool
+	gates   string
 }
 
 func withComposedPark(ctx context.Context) (context.Context, *composedPark) {
@@ -30,6 +32,10 @@ func composedParkOf(ctx context.Context) *composedPark {
 func (p *composedPark) Parked() bool { return p != nil && p.parked }
 
 func (p *composedPark) shipError() *ShipError {
+	if p.env {
+		return NewShipError(shiperr.CodeRepoContractInfra, ShipClassTransient, StageAtomicShip,
+			"composed-tree gates failed because the go toolchain is missing (env): "+p.gates)
+	}
 	return NewShipError(shiperr.CodeMainRedPark, shiperr.ShipClassPrecondition, shiperr.StageAtomicShip,
 		"the red composed-tree gate tests are red on main too; the lane is not blamed and waits for a green main: "+baseattr.Names(p.Verdict.BaseRed),
 		p.Verdict.Debug()...)

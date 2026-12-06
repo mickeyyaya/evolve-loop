@@ -166,6 +166,29 @@ func TestComposedPark_TheCycleEndsWithTheMainRedParkError(t *testing.T) {
 	}
 }
 
+func TestComposedPark_AnEnvParkEndsWithTransientRepoContractInfraError(t *testing.T) {
+	t.Parallel()
+	for name, version := range map[string]int{"the identity carry": 1, "the scoped merge review": 0} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			fx := newShippedLane(t, "lane.txt", addLaneFile, addPeerFile)
+			cr := composedCycleRun(t, fx, version, &composedBaseScript{})
+			WithCompositionGateRunner(func(context.Context, string) map[string]ciparity.GateOutcome {
+				return toolchainMissingGates()
+			})(cr.o)
+			raised := NewShipError(CodeGitFleetRebaseNeeded, ShipClassTransient, StageAtomicShip, "peer moved main")
+
+			recovered := cr.recoverShipError(PhaseShip, raised, PhaseResponse{}, 1)
+			err := cr.parkedOr(raised)
+
+			var se *ShipError
+			if recovered || !errors.As(err, &se) || se.Code != shiperr.CodeRepoContractInfra || se.Class != ShipClassTransient || se.Stage != StageAtomicShip {
+				t.Fatalf("recovered=%v err=%v, want transient CodeRepoContractInfra at StageAtomicShip", recovered, err)
+			}
+		})
+	}
+}
+
 func composedCycleRun(t *testing.T, fx *shippedLane, version int, script *composedBaseScript) *cycleRun {
 	t.Helper()
 	mirrorMain(t, fx)

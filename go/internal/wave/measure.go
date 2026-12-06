@@ -89,7 +89,7 @@ func countAdmissionKind(run loopRun, events []signalcenter.Event, admitCode sign
 		switch todo := e.Fields[todoField]; {
 		case e.Code == admitCode && run.holds(e):
 			admitted[todo] = true
-		case e.Code == orchestrator.CodeOptimisticAdmissionFailed && run.spans(eventTime(e)):
+		case e.Code == orchestrator.CodeOptimisticAdmissionFailed && run.spans(eventTime(e)) && e.Fields["gate_class"] != "env":
 			failed[todo] = true
 		}
 	}

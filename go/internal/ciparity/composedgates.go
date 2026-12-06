@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os/exec"
+	"strings"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/baseattr"
@@ -62,4 +63,45 @@ func GateCause(ctx context.Context, err error, timedOut bool) string {
 		return CauseExit
 	}
 	return CauseStart
+}
+
+func IsMissingGoToolchainTail(tail string) bool {
+	sawMissing := false
+	for _, raw := range strings.Split(tail, "\n") {
+		line := strings.TrimSpace(raw)
+		switch {
+		case line == "":
+		case isMissingGoToolLine(line):
+			sawMissing = true
+		case isBenignGoMakeLine(line):
+		default:
+			return false
+		}
+	}
+	return sawMissing
+}
+
+func isMissingGoToolLine(line string) bool {
+	if strings.HasPrefix(line, "fork/exec ") && strings.HasSuffix(line, ": no such file or directory") {
+		bin := strings.TrimSuffix(strings.TrimPrefix(line, "fork/exec "), ": no such file or directory")
+		return strings.Contains(bin, "/pkg/tool/") || strings.HasSuffix(bin, "/bin/go")
+	}
+	if strings.HasPrefix(line, "make:") || strings.HasPrefix(line, "make[") {
+		return strings.Contains(strings.ToLower(line), ": go: no such file or directory")
+	}
+	return false
+}
+
+func isBenignGoMakeLine(line string) bool {
+	switch {
+	case strings.HasPrefix(line, "# "):
+		return true
+	case strings.HasPrefix(line, "FAIL\t") && (strings.HasSuffix(line, " [build failed]") || strings.HasSuffix(line, " [setup failed]")):
+		return true
+	case strings.HasPrefix(line, "make:") || strings.HasPrefix(line, "make["):
+		return true
+	case strings.HasPrefix(line, "go build ") || strings.HasPrefix(line, "go test ") || strings.HasPrefix(line, "go list ") || strings.HasPrefix(line, "go run "):
+		return true
+	}
+	return false
 }

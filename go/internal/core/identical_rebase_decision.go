@@ -69,6 +69,9 @@ func (c identicalRebaseCase) fields(outcomes map[string]ciparity.GateOutcome, st
 		if c.decision.WouldSkip {
 			fields["resolution"] = treeidentity.ResolutionUnresolved
 		}
+		if missing := ciparity.MissingComposedGates(statuses); len(missing) > 0 {
+			fields["gate_class"] = composedGateClass(missing, outcomes)
+		}
 	}
 	var total, cpuTotal int64
 	for _, gate := range ciparity.RequiredComposedGates {

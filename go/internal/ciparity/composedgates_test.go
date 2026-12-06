@@ -83,3 +83,24 @@ func TestGateCause_FollowsPrecedenceOrder(t *testing.T) {
 		t.Fatalf("GateOutcome.Cause = %q", o.Cause)
 	}
 }
+
+func TestIsMissingGoToolchainTail_DistinguishesToolchainFromRealFaults(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name string
+		tail string
+		want bool
+	}{
+		{"compile tool", "# example.com/p\nfork/exec /opt/homebrew/Cellar/go/1.27.2/libexec/pkg/tool/darwin_arm64/compile: no such file or directory\nFAIL\texample.com/p [build failed]\nmake: *** [test] Error 1\n", true},
+		{"bin go", "go build -o bin/evolve ./cmd/evolve\nfork/exec /opt/homebrew/bin/go: no such file or directory\nmake: *** [build] Error 2\n", true},
+		{"make missing go", "make: go: No such file or directory\nmake: *** [test] Error 127\n", true},
+		{"mixed real error", "# example.com/p\nfork/exec /opt/homebrew/Cellar/go/1.27.2/libexec/pkg/tool/darwin_arm64/compile: no such file or directory\np/a.go:3:1: undefined: x\nFAIL\texample.com/p [build failed]\n", false},
+		{"fixture binary", "fork/exec ./testdata/prog: no such file or directory\nFAIL\texample.com/p [build failed]\n", false},
+		{"empty", "", false},
+	}
+	for _, tc := range cases {
+		if got := IsMissingGoToolchainTail(tc.tail); got != tc.want {
+			t.Errorf("%s: IsMissingGoToolchainTail = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}

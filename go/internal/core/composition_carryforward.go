@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -19,7 +18,7 @@ const CodeComposedGateDeclined signalcenter.Code = "ORCHESTRATOR_COMPOSED_GATE_D
 
 func init() {
 	signalcenter.RegisterCode(signalcenter.ModuleOrchestrator, CodeComposedGateDeclined,
-		"a composed-tree gate did not report pass at a MissingComposedGates site (RUNG 2 scopedMergeCarryForward or ADR-0105 B3 identityCarryForward). fields.tail_<gate> holds each failing gate tail. The cycle falls back to full re-audit")
+		"a composed-tree gate did not report pass at a MissingComposedGates site (RUNG 2 scopedMergeCarryForward or ADR-0105 B3 identityCarryForward). fields.tail_<gate> holds each failing gate tail, and fields.gate_class names env, real, timeout, or infra. The cycle falls back to full re-audit")
 }
 
 const signalFieldRunes = 512
@@ -39,8 +38,11 @@ const (
 	composedOutcomeGreen       = "green"
 	composedOutcomeRed         = "red"
 	composedOutcomeInfra       = "infra"
+	composedOutcomeEnv         = "env"
 	composedOutcomeMainRed     = "main_red"
 	composedOutcomeFenceBroken = "fence_broken"
+
+	gateClassReal = "real"
 )
 
 type composedVerifyKey struct{}
@@ -107,14 +109,22 @@ func (o *Orchestrator) runTimedGateSet(ctx context.Context, worktree string) (ma
 }
 
 func (o *Orchestrator) declineComposedGates(ctx context.Context, projectRoot string, cycle int, cs CycleState, origin, label string, missing []string, outcomes map[string]ciparity.GateOutcome) (string, int64) {
-	attrStart := o.now()
-	parked := o.parkComposedRed(ctx, projectRoot, cs, missing, outcomes)
-	attrMS := o.now().Sub(attrStart).Milliseconds()
-	if parked {
-		return composedOutcomeMainRed, attrMS
+	redClass := composedRedClass(missing, outcomes)
+	var attrMS int64
+	if redClass != composedOutcomeEnv {
+		attrStart := o.now()
+		parked := o.parkComposedRed(ctx, projectRoot, cs, missing, outcomes)
+		attrMS = o.now().Sub(attrStart).Milliseconds()
+		if parked {
+			return composedOutcomeMainRed, attrMS
+		}
+	} else if sink := composedParkOf(ctx); sink != nil {
+		sink.parked = true
+		sink.env = true
+		sink.gates = strings.Join(missing, ",")
 	}
 	gates := strings.Join(missing, ",")
-	fields := map[string]string{"gates": gates}
+	fields := map[string]string{"gates": gates, "gate_class": composedGateClass(missing, outcomes)}
 	for _, gate := range missing {
 		if tail := outcomes[gate].Tail; tail != "" {
 			fields["tail_"+gate] = boundedTail(tail, signalcenter.MaxLineBytes/2/len(missing))
@@ -131,19 +141,66 @@ func (o *Orchestrator) declineComposedGates(ctx context.Context, projectRoot str
 		Origin: origin, Kind: signalcenter.KindGateRejected, Severity: signalcenter.SeverityWarn,
 		Code: CodeComposedGateDeclined, Reason: "composed-tree gates not green (" + gates + ")", Fields: fields,
 	})
-	fmt.Fprintf(os.Stderr, "[orchestrator] cycle %d %s: composed-tree gates not green (%s), %s; falling back to full re-audit\n", cycle, label, gates, CodeComposedGateDeclined)
-	return composedRedClass(missing, outcomes), attrMS
+	if redClass == composedOutcomeEnv {
+		fmt.Fprintf(o.errOut(), "[orchestrator] cycle %d %s: composed-tree gates not green (%s), %s (env); parking lane without re-audit\n", cycle, label, gates, CodeComposedGateDeclined)
+	} else {
+		fmt.Fprintf(o.errOut(), "[orchestrator] cycle %d %s: composed-tree gates not green (%s), %s; falling back to full re-audit\n", cycle, label, gates, CodeComposedGateDeclined)
+	}
+	return redClass, attrMS
 }
 
 func composedRedClass(missing []string, outcomes map[string]ciparity.GateOutcome) string {
+	sawEnv := false
+	sawInfra := false
 	for _, gate := range missing {
-		switch outcomes[gate].Cause {
+		o := outcomes[gate]
+		switch o.Cause {
 		case ciparity.CauseTimeout, ciparity.CauseCancelled, ciparity.CauseStart:
+			sawInfra = true
 		default:
-			return composedOutcomeRed
+			if ciparity.IsMissingGoToolchainTail(o.Tail) {
+				sawEnv = true
+			} else {
+				return composedOutcomeRed
+			}
 		}
 	}
+	if sawEnv && !sawInfra {
+		return composedOutcomeEnv
+	}
 	return composedOutcomeInfra
+}
+
+func composedGateClass(missing []string, outcomes map[string]ciparity.GateOutcome) string {
+	switch composedRedClass(missing, outcomes) {
+	case composedOutcomeEnv:
+		return composedOutcomeEnv
+	case composedOutcomeRed:
+		return gateClassReal
+	}
+	fallback := composedOutcomeInfra
+	for _, gate := range missing {
+		switch cause := outcomes[gate].Cause; {
+		case cause == ciparity.CauseTimeout:
+			return ciparity.CauseTimeout
+		case cause != "" && fallback == composedOutcomeInfra:
+			fallback = cause
+		}
+	}
+	return fallback
+}
+
+func retryGateSetOnEnv(run func() (map[string]string, map[string]ciparity.GateOutcome, int64, bool)) (map[string]string, map[string]ciparity.GateOutcome, int64, bool) {
+	gates, outcomes, ms, ok := run()
+	if !ok {
+		return gates, outcomes, ms, false
+	}
+	missing := ciparity.MissingComposedGates(gates)
+	if len(missing) > 0 && composedRedClass(missing, outcomes) == composedOutcomeEnv {
+		gates2, outcomes2, ms2, ok2 := run()
+		return gates2, outcomes2, ms + ms2, ok2
+	}
+	return gates, outcomes, ms, true
 }
 
 func composedGateCauses(missing []string, outcomes map[string]ciparity.GateOutcome) string {
@@ -176,7 +233,10 @@ func boundedTail(tail string, maxJSONBytes int) string {
 }
 
 func (o *Orchestrator) runComposedGates(ctx context.Context, projectRoot string, cycle int, cs CycleState, worktree, origin, label string, rec *composedVerifyRecord) (map[string]string, bool) {
-	gateResults, outcomes, gateMS := o.runTimedGateSet(ctx, worktree)
+	gateResults, outcomes, gateMS, _ := retryGateSetOnEnv(func() (map[string]string, map[string]ciparity.GateOutcome, int64, bool) {
+		g, out, ms := o.runTimedGateSet(ctx, worktree)
+		return g, out, ms, true
+	})
 	rec.ms, rec.ready = gateMS, true
 	missing := ciparity.MissingComposedGates(gateResults)
 	if missing == nil {
