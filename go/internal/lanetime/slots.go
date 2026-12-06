@@ -27,12 +27,12 @@ func within(samples []Sample, from, to time.Time) []Sample {
 	return in
 }
 
-func SlotUse(samples []Sample, from, to time.Time) Slots {
+func SlotUse(samples []Sample, from, to, now time.Time) Slots {
 	in := within(samples, from, to)
 	if len(in) == 0 {
 		return Slots{}
 	}
-	end := windowEnd(in, to)
+	end := windowEnd(in, to, now)
 	var used, capacity float64
 	for i, s := range in {
 		hours := holdHours(in, i, end)
@@ -63,11 +63,15 @@ func WaveSamples(samples []Sample, pid int, from, to time.Time) ([]Sample, time.
 	return samples, from, to
 }
 
-func windowEnd(in []Sample, to time.Time) time.Time {
-	if to.IsZero() {
-		return in[len(in)-1].At
+func windowEnd(in []Sample, to, now time.Time) time.Time {
+	if !to.IsZero() {
+		return to
 	}
-	return to
+	last := in[len(in)-1].At
+	if now.After(last) {
+		return now
+	}
+	return last
 }
 
 func holdHours(in []Sample, i int, end time.Time) float64 {

@@ -190,7 +190,7 @@ func TestReadSamples_AMissingFileIsAnError(t *testing.T) {
 
 func TestSlotUse_WeightsLiveAndTargetByTime(t *testing.T) {
 	samples, _, _ := ReadSamples(filepath.Join(fixture, "signals.ndjson"))
-	got := SlotUse(samples, time.Time{}, time.Time{})
+	got := SlotUse(samples, time.Time{}, time.Time{}, time.Time{})
 	want := Slots{Window: 90 * time.Minute, UsedSlotHours: 3.0, CapacitySlotHours: 6.0, AvgLive: 2.0, Utilization: 0.5}
 	if got != want {
 		t.Errorf("slots = %+v, want %+v", got, want)
@@ -199,7 +199,7 @@ func TestSlotUse_WeightsLiveAndTargetByTime(t *testing.T) {
 
 func TestSlotUse_AWindowClipsTheSamplesAndHoldsTheLastLiveToItsEnd(t *testing.T) {
 	samples, _, _ := ReadSamples(filepath.Join(fixture, "signals.ndjson"))
-	got := SlotUse(samples, at("10:30"), at("12:00"))
+	got := SlotUse(samples, at("10:30"), at("12:00"), time.Time{})
 	want := Slots{Window: 90 * time.Minute, UsedSlotHours: 2.5, CapacitySlotHours: 6.0, AvgLive: 2.5 / 1.5, Utilization: 2.5 / 6.0}
 	if got != want {
 		t.Errorf("slots = %+v, want %+v", got, want)
@@ -208,13 +208,13 @@ func TestSlotUse_AWindowClipsTheSamplesAndHoldsTheLastLiveToItsEnd(t *testing.T)
 
 func TestSlotUse_NoSampleInTheWindowIsZero(t *testing.T) {
 	samples, _, _ := ReadSamples(filepath.Join(fixture, "signals.ndjson"))
-	if got := SlotUse(samples, at("13:00"), at("14:00")); got != (Slots{}) {
+	if got := SlotUse(samples, at("13:00"), at("14:00"), time.Time{}); got != (Slots{}) {
 		t.Errorf("slots = %+v, want zero", got)
 	}
-	if got := SlotUse(nil, time.Time{}, time.Time{}); got != (Slots{}) {
+	if got := SlotUse(nil, time.Time{}, time.Time{}, time.Time{}); got != (Slots{}) {
 		t.Errorf("slots = %+v, want zero", got)
 	}
-	if got := SlotUse(samples[:1], time.Time{}, time.Time{}); got != (Slots{}) {
+	if got := SlotUse(samples[:1], time.Time{}, time.Time{}, time.Time{}); got != (Slots{}) {
 		t.Errorf("a single sample spans no time: %+v", got)
 	}
 }

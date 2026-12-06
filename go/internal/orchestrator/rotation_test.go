@@ -349,7 +349,7 @@ func TestRotation_TheRecordChangesNoSlotSampleAndNoIdleReading(t *testing.T) {
 	}
 	from, to := a.Samples[0].At, a.Samples[len(a.Samples)-1].At.Add(time.Minute)
 	if !reflect.DeepEqual(lanetime.IdleUse(a.Samples, from, to), lanetime.IdleUse(b.Samples, from, to)) ||
-		!reflect.DeepEqual(lanetime.SlotUse(a.Samples, from, to), lanetime.SlotUse(b.Samples, from, to)) {
+		!reflect.DeepEqual(lanetime.SlotUse(a.Samples, from, to, time.Time{}), lanetime.SlotUse(b.Samples, from, to, time.Time{})) {
 		t.Fatal("IdleUse or SlotUse changed with the rotation record")
 	}
 }

@@ -143,7 +143,7 @@ func Check(w WaveInput, b Bounds) Verdict {
 		return leftOut(reasons...)
 	}
 	samples, from, to := WaveSamples(w.Samples, w.PID, w.Start, w.End)
-	slots := SlotUse(samples, from, to)
+	slots := SlotUse(samples, from, to, time.Time{})
 	phases := Phases(w.Cycles)
 	t := totalPhases(phases.Phases)
 	span, gate, lockWait, topGate, topPhase := t.span, t.gate, t.lockWait, t.topGate, t.topPhase

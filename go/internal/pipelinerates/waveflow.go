@@ -80,7 +80,7 @@ func flowOf(records []waverec.Record, i int, cycles []lanetime.Cycle, samples []
 		to = *rec.EndedAt
 	}
 	own, from, to := lanetime.WaveSamples(samples, rec.PID, rec.StartedAt, to)
-	return WaveFlow{Wave: rec.Number, Slots: lanetime.SlotUse(own, from, to), Phases: lanetime.Phases(in), IdleHours: lanetime.IdleUse(own, from, to)}
+	return WaveFlow{Wave: rec.Number, Slots: lanetime.SlotUse(own, from, to, time.Time{}), Phases: lanetime.Phases(in), IdleHours: lanetime.IdleUse(own, from, to)}
 }
 
 func SlotUtilization(flows []WaveFlow) []qualitypanel.Reading {

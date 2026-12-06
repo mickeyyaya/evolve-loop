@@ -22,7 +22,7 @@ func IdleUse(samples []Sample, from, to time.Time) map[string]float64 {
 	if len(in) == 0 {
 		return out
 	}
-	end := windowEnd(in, to)
+	end := windowEnd(in, to, time.Time{})
 	for i, s := range in {
 		free, hours := s.Target-s.Live, holdHours(in, i, end)
 		if idleCodes[s.Code] && free > 0 && hours > 0 {

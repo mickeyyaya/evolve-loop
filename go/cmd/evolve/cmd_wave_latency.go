@@ -138,7 +138,7 @@ func runWaveLatency(env waveEnv, args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return waveUsageError(stderr, err)
 	}
-	report, in, err := buildWaveLatency(plane, scope)
+	report, in, err := buildWaveLatency(plane, scope, env.now())
 	if err != nil {
 		fmt.Fprintf(stderr, "%s%v\n", wavePrefix, err)
 		return exitIO
@@ -167,7 +167,7 @@ func withCycleSamples(report waveLatencyReport, scope latencyScope, in []lanetim
 	return report
 }
 
-func buildWaveLatency(plane wavePlaneDirs, scope latencyScope) (waveLatencyReport, []lanetime.Cycle, error) {
+func buildWaveLatency(plane wavePlaneDirs, scope latencyScope, now time.Time) (waveLatencyReport, []lanetime.Cycle, error) {
 	base, err := lanetime.BaseOf(plane.evolveDir, scope.floor, scope.ceiling)
 	if err != nil {
 		return waveLatencyReport{}, nil, err
@@ -200,7 +200,7 @@ func buildWaveLatency(plane wavePlaneDirs, scope latencyScope) (waveLatencyRepor
 		from, to = lanetime.SpanOf(in)
 	}
 	poolSamples, from, to = lanetime.WaveSamples(poolSamples, scope.pid, from, to)
-	report.Slots = lanetime.SlotUse(poolSamples, from, to)
+	report.Slots = lanetime.SlotUse(poolSamples, from, to, now)
 	return report, in, nil
 }
 

@@ -36,6 +36,7 @@ type layersQuery struct {
 	req   latencyRequest
 	refs  []int
 	scope latencyScope
+	now   time.Time
 }
 
 type waveLayersReport struct {
@@ -102,7 +103,7 @@ func runWaveLayers(env waveEnv, args []string, stdout, stderr io.Writer) int {
 		return waveIOError(stderr, err)
 	}
 	source := waveSource{read: lanetime.ReadCycles, plane: plane, records: records}
-	return writeWaveLayers(layersQuery{waveSource: source, req: req, refs: refs}, asJSON, stdout, stderr)
+	return writeWaveLayers(layersQuery{waveSource: source, req: req, refs: refs, now: env.now()}, asJSON, stdout, stderr)
 }
 
 func writeWaveLayers(q layersQuery, asJSON bool, stdout, stderr io.Writer) int {
@@ -181,7 +182,7 @@ func ledgerStoreOf(plane wavePlaneDirs) latledger.Store {
 }
 
 func buildWaveLayers(q layersQuery) (waveLayersReport, error) {
-	base, in, err := buildWaveLatency(q.plane, q.scope)
+	base, in, err := buildWaveLatency(q.plane, q.scope, q.now)
 	if err != nil {
 		return waveLayersReport{}, err
 	}
