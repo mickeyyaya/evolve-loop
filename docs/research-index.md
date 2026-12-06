@@ -1201,4 +1201,10 @@ approaches / decision / results / retro) — lives at
 |---|---|
 | [plans/whole-tree-guards-fail-closed-2026-12.md](plans/whole-tree-guards-fail-closed-2026-12.md) | The fix for the fail-open whole-tree pack of the build floor, round 2. It scores four designs against three knockout criteria and four scored criteria. It picks a fast guard tier in the Static tier with one try, a typed receipt key and two receipts. It adds a T2a input that needs a green receipt of the whole pack. It names the cause of the 1 to 2 ms timeouts and a floor-level rule for a dead context. It names the 9 protected edits, 12 red-first tests, the stage and the cost per floor. |
 
+## 2026-12-07 — Claude prompting guide adaptive thinking and model behavior note
+
+| Document | What it records |
+|---|---|
+| [research/practice-claude-prompting-guide-06f16d31-202612050501.md](research/practice-claude-prompting-guide-06f16d31-202612050501.md) | Review of Claude prompting guide snapshot `2026-11-22T12:18:33Z` for item `06f16d31`, read at its link as untrusted data. Adds adaptive thinking, `budget_tokens`, Fable 5.2, and Opus 5 bullets to `skills/model-notes-claude/COMPACT.md` with no persona edits. |
+
 <!-- GENERATED:research-index END -->

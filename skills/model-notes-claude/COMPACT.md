@@ -14,3 +14,6 @@ These notes load only into a dispatch whose CLI is `claude`, `claude-tmux` or `c
 - Claude Fable 5.2 reads an order with "never" as absolute. Write the scope and the reason with each limit, or name the guard that enforces it.
 - Claude Sonnet 4.5 is retired on the Claude API. Use Claude Sonnet 5.5 instead.
 - Claude Opus 4.8 fast mode returns an error. Remove `speed` to stay on Opus 4.8, or move to Claude Opus 5.5.
+- On Claude 4.7 and later models, use adaptive thinking with `output_config.effort`. The API returns a 400 error for `budget_tokens`.
+- On Claude Fable 5.1 and Claude Fable 5.2, ask for a first line and a progress update when a caller needs status.
+- On Claude Opus 5, prompt for a concise answer. Lower effort alone does not shorten its default output.
