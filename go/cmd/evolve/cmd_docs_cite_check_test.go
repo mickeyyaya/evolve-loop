@@ -78,3 +78,18 @@ func TestRunDocs_ListsCiteCheckBesideSteLint(t *testing.T) {
 		t.Fatalf("code %d, stdout %q; want both verbs listed", code, stdout)
 	}
 }
+
+func TestRunDocs_CiteCheckCommaListExitCodeAndFailOutput(t *testing.T) {
+	t.Parallel()
+	badRoot := citeCheckRoot(t, "# plan\n\nThe call is at `go/a.go:1-2,9999`.\n")
+	code, stdout, stderr := runDocsCLI("cite-check", "--project-root", badRoot, "docs/plans/p.md")
+	if code != 1 || stdout != "" || !strings.Contains(stderr, "FAIL ") || !strings.Contains(stderr, "line-out-of-range") || !strings.Contains(stderr, "go/a.go:1-2,9999") {
+		t.Fatalf("bad comma list: code %d, stdout %q, stderr %q; want exit 1 with FAIL line-out-of-range", code, stdout, stderr)
+	}
+
+	goodRoot := citeCheckRoot(t, "# plan\n\nThe call is at `go/a.go:1-2,3`.\n")
+	code, stdout, stderr = runDocsCLI("cite-check", "--project-root", goodRoot, "docs/plans/p.md")
+	if code != 0 || stderr != "" || !strings.Contains(stdout, "0 finding") {
+		t.Fatalf("good comma list: code %d, stdout %q, stderr %q; want exit 0 with 0 findings", code, stdout, stderr)
+	}
+}

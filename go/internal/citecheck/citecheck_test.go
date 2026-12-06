@@ -169,3 +169,59 @@ func TestCiteCheck_TwoCitationsOnOneLineAreTwoFindings(t *testing.T) {
 		}
 	}
 }
+
+func TestCiteCheck_CommaListCitations(t *testing.T) {
+	t.Parallel()
+	for _, cite := range []string{"go/a.go:1-2,3", "go/a.go:3,1-2", "go/a.go:1,2,3", "go/a.go:2,1", "go/a.go:1-3,2-3"} {
+		t.Run("valid/"+cite, func(t *testing.T) {
+			t.Parallel()
+			root := tree(t, map[string]string{
+				"go/a.go": threeLineSource,
+				docRel:    "# plan\n\nThe call is at `" + cite + "`.\n",
+			})
+			findings, err := citecheck.Check(root, docRel)
+			if err != nil || len(findings) != 0 {
+				t.Fatalf("findings = %+v, err = %v; want none", findings, err)
+			}
+		})
+	}
+	for _, cite := range []string{
+		"go/a.go:1-2,9999",
+		"go/a.go:1,9999",
+		"go/a.go:9999,1",
+		"go/a.go:1-2,3-9999",
+		"go/a.go:1,2,3,4",
+		"go/a.go:1,0",
+		"go/a.go:2-3,3-1",
+	} {
+		t.Run("out_of_range/"+cite, func(t *testing.T) {
+			t.Parallel()
+			root := tree(t, map[string]string{
+				"go/a.go": threeLineSource,
+				docRel:    "# plan\n\nThe call is at `" + cite + "`.\n",
+			})
+			findings, err := citecheck.Check(root, docRel)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(findings) != 1 {
+				t.Fatalf("findings = %+v, want exactly one", findings)
+			}
+			got := findings[0]
+			if got.Kind != citecheck.KindLineOutOfRange || got.Cite != cite || got.Doc != docRel || got.Line != 3 {
+				t.Fatalf("finding = %+v, want kind %q, cite %q, doc %q, line 3", got, citecheck.KindLineOutOfRange, cite, docRel)
+			}
+		})
+	}
+	t.Run("absent_path", func(t *testing.T) {
+		t.Parallel()
+		root := tree(t, map[string]string{docRel: "Missing `go/none.go:1,2`.\n"})
+		findings, err := citecheck.Check(root, docRel)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(findings) != 1 || findings[0].Kind != citecheck.KindPathAbsent || findings[0].Cite != "go/none.go:1,2" {
+			t.Fatalf("findings = %+v, want one %q", findings, citecheck.KindPathAbsent)
+		}
+	})
+}

@@ -26,7 +26,7 @@ type Finding struct {
 
 var (
 	codeSpanRE = regexp.MustCompile("`([^`\n]+)`")
-	citeSpanRE = regexp.MustCompile("^([^`\\s:]+):(\\d+)(?:-(\\d+))?$")
+	citeSpanRE = regexp.MustCompile("^([^`\\s:]+):(\\d+(?:-\\d+)?(?:,\\d+(?:-\\d+)?)*)$")
 	linkRE     = regexp.MustCompile(`\]\(([^)\s]+)`)
 )
 
@@ -117,14 +117,17 @@ func checkCodeCite(root, relDoc string, lineNum int, span string, lineCounts map
 	if nLines < 0 {
 		return Finding{Doc: relDoc, Line: lineNum, Cite: span, Kind: KindPathAbsent}, true
 	}
-	startLine, err1 := strconv.Atoi(m[2])
-	endLine := startLine
-	var err2 error
-	if m[3] != "" {
-		endLine, err2 = strconv.Atoi(m[3])
-	}
-	if err1 != nil || err2 != nil || startLine < 1 || endLine < startLine || endLine > nLines {
-		return Finding{Doc: relDoc, Line: lineNum, Cite: span, Kind: KindLineOutOfRange}, true
+	for _, part := range strings.Split(m[2], ",") {
+		startStr, endStr, hasRange := strings.Cut(part, "-")
+		startLine, err1 := strconv.Atoi(startStr)
+		endLine := startLine
+		var err2 error
+		if hasRange {
+			endLine, err2 = strconv.Atoi(endStr)
+		}
+		if err1 != nil || err2 != nil || startLine < 1 || endLine < startLine || endLine > nLines {
+			return Finding{Doc: relDoc, Line: lineNum, Cite: span, Kind: KindLineOutOfRange}, true
+		}
 	}
 	return Finding{}, false
 }
