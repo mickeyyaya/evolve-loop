@@ -22,6 +22,7 @@ type waveLatencyCheck struct {
 	Waves    []lanetime.Verdict `json:"waves"`
 	Exceeded bool               `json:"exceeded"`
 	Item     string             `json:"item,omitempty"`
+	Alert    *latencyAlert      `json:"alert,omitempty"`
 	Warnings []string           `json:"warnings,omitempty"`
 }
 
@@ -101,7 +102,7 @@ func latencyBreachItem(run []lanetime.Verdict) latencyItem {
 		Origin:        inboxbatch.OriginCycle,
 		Title:         fmt.Sprintf("Wave latency budget exceeded in waves %s", list),
 		Summary:       fmt.Sprintf("evolve wave latency --check found waves %s in breach in a row: %s. A wave with a quota pause, a loop stop_reason or an operator brake does not count. The bounds are wave_latency.min_live_share and wave_latency.max_gate_share in policy.json.", list, strings.Join(run[len(run)-1].Reasons, "; ")),
-		Fix:           fmt.Sprintf("Run evolve wave latency --wave %s, find where the live lanes or the host gate time went, and fix the cause at its source.", waves[len(waves)-1]),
+		Fix:           latencyNextAction(run),
 		Files:         []string{"go/internal/lanetime/check.go", "go/cmd/evolve/cmd_wave_latency_check.go"},
 		Acceptance: []string{
 			"evolve wave latency --check reports the newest wave ok or left out",
@@ -111,22 +112,22 @@ func latencyBreachItem(run []lanetime.Verdict) latencyItem {
 	}
 }
 
-func fileLatencyBreach(env waveEnv, plane wavePlaneDirs, run []lanetime.Verdict, stderr io.Writer) (string, error) {
+func fileLatencyBreach(env waveEnv, plane wavePlaneDirs, alertID string, run []lanetime.Verdict, stderr io.Writer) error {
 	item := latencyBreachItem(run)
 	raw, _ := json.Marshal(item)
 	res, err := inboxfile.Mint(filepath.Join(plane.evolveDir, "inbox"), raw, env.now)
 	if err != nil || res.Skipped {
-		return item.ID, err
+		return err
 	}
 	signals, closeSignals := newRoleSignalCenter("latency", plane.root, plane.evolveDir, stderr)
 	defer closeSignals()
 	signals.Emit(signalcenter.Event{
 		Module: signalcenter.ModuleLatency, Origin: "fileLatencyBreach", Kind: signalcenter.KindLoopWarning,
 		Severity: signalcenter.SeverityWarn, Code: signalcenter.CodeLatencyBudgetExceeded, Reason: item.Title,
-		Fields: map[string]string{"waves": strings.Join(breachWaves(run), ","), "item": item.ID, "reasons": strings.Join(run[len(run)-1].Reasons, "; ")},
+		Fields: map[string]string{"waves": strings.Join(breachWaves(run), ","), "item": item.ID, "alert": alertID, "reasons": strings.Join(run[len(run)-1].Reasons, "; ")},
 	})
 	signals.Flush()
-	return item.ID, nil
+	return nil
 }
 
 func runWaveLatencyCheck(env waveEnv, plane wavePlaneDirs, asJSON bool, stdout, stderr io.Writer) int {
@@ -144,11 +145,28 @@ func runWaveLatencyCheck(env waveEnv, plane wavePlaneDirs, asJSON bool, stdout, 
 	pol := policy.LoadOrDefaults(filepath.Join(plane.evolveDir, "policy.json"), stderr)
 	bounds := lanetime.Bounds{MinLiveShare: pol.WaveLatencyMinLiveShare(), MaxGateShare: pol.WaveLatencyMaxGateShare()}
 	report := waveLatencyCheck{Waves: checkWaves(records, cycles, stream, bounds), Warnings: warnings}
-	if run := lanetime.BreachRun(report.Waves); len(run) >= lanetime.BreachRunToAlarm {
-		report.Exceeded = true
-		if report.Item, err = fileLatencyBreach(env, plane, run, stderr); err != nil {
+	run := lanetime.BreachRun(report.Waves)
+	prev, err := loadLatencyAlert(plane.evolveDir)
+	if err != nil {
+		fmt.Fprintf(stderr, "%s%v\n", wavePrefix, err)
+		return exitIO
+	}
+	alert, opened := settleLatencyAlert(prev, run)
+	if opened {
+		if err = fileLatencyBreach(env, plane, alert.ID, run, stderr); err != nil {
 			fmt.Fprintf(stderr, "%sfile the latency item: %v\n", wavePrefix, err)
 			return exitIO
+		}
+	}
+	if alert != nil {
+		if err = saveLatencyAlert(plane.evolveDir, alert); err != nil {
+			fmt.Fprintf(stderr, "%ssave the latency alert: %v\n", wavePrefix, err)
+			return exitIO
+		}
+		report.Alert = alert
+		report.Exceeded = alert.State == latencyAlertOpen
+		if report.Exceeded {
+			report.Item = alert.Item
 		}
 	}
 	if asJSON {
@@ -168,6 +186,9 @@ func writeWaveLatencyCheckText(w io.Writer, r waveLatencyCheck) {
 	}
 	if r.Exceeded {
 		fmt.Fprintf(w, "%s: two waves in a row breached; item %s\n", signalcenter.CodeLatencyBudgetExceeded, r.Item)
+	}
+	if a := r.Alert; a != nil {
+		fmt.Fprintf(w, "alert %s: %s, %d waves from wave %d to wave %d, trend %s, owner %s; next: %s\n", a.ID, a.State, a.Count, a.FirstWave, a.LastWave, a.Trend, a.Owner, a.NextAction)
 	}
 	for _, warning := range r.Warnings {
 		fmt.Fprintf(w, "warning: %s\n", warning)
