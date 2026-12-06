@@ -1,15 +1,19 @@
 package main
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"sync"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/admission"
 	"github.com/mickeyyaya/evolve-loop/go/internal/clihealth"
+	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/events/reader"
 	"github.com/mickeyyaya/evolve-loop/go/internal/events/wake"
 	"github.com/mickeyyaya/evolve-loop/go/internal/fleet"
@@ -90,13 +94,14 @@ func (b *loopBatchCoordinator) dispatchBenched() bool {
 }
 
 func (b *loopBatchCoordinator) orchestratorPool(fc policy.FleetConfig, launch fleet.LaunchFn, iteration int) orchestrator.Pool {
-	holders, families := orchestrator.NewReachHolders(), orchestrator.NewFamilyHolds()
+	holders, families, phases := orchestrator.NewReachHolders(), orchestrator.NewFamilyHolds(), orchestrator.NewLanePhases()
 	return orchestrator.Pool{
 		Target: fc.Count, Concurrency: fc.Concurrency, MaxLanes: fc.Orchestrator.RunMaxLanes,
 		MinLanes:      fc.MinLanes,
-		Admit:         b.cellAdmissionWithFileGrain(fc.Orchestrator, iteration, holders.Record, holders.RecordFileGrain, families.Record),
+		Admit:         b.cellAdmissionWithFileGrain(fc.Orchestrator, iteration, holders.Record, holders.RecordFileGrain, families.Record, phases),
 		Holders:       holders,
 		FamilyHolds:   families,
+		Phases:        phases,
 		Freshen:       b.wave().Freshen(),
 		Launch:        launch,
 		Leases:        b.laneLeases(fc.Orchestrator),
@@ -115,20 +120,21 @@ func (b *loopBatchCoordinator) orchestratorPool(fc policy.FleetConfig, launch fl
 }
 
 func (b *loopBatchCoordinator) cellAdmission(oc policy.OrchestratorConfig, iteration int, onOptimistic func(admission.ShadowAdmission), onWait func(admission.Decision)) orchestrator.Admit {
-	return b.cellAdmissionWithFileGrain(oc, iteration, onOptimistic, nil, onWait)
+	return b.cellAdmissionWithFileGrain(oc, iteration, onOptimistic, nil, onWait, nil)
 }
 
-func (b *loopBatchCoordinator) cellAdmissionWithFileGrain(oc policy.OrchestratorConfig, iteration int, onOptimistic, onFileGrain func(admission.ShadowAdmission), onWait func(admission.Decision)) orchestrator.Admit {
+func (b *loopBatchCoordinator) cellAdmissionWithFileGrain(oc policy.OrchestratorConfig, iteration int, onOptimistic, onFileGrain func(admission.ShadowAdmission), onWait func(admission.Decision), phases *orchestrator.LanePhases) orchestrator.Admit {
 	graph, err := b.moduleGraph(oc, iteration)
 	if err != nil {
 		fmt.Fprintf(b.stderr, "[loop] WARN: orchestrator: pool %d admits by the file rule; the module graph did not load: %v\n", iteration, err)
 		return nil
 	}
-	return orchestrator.AdmitByCell(admission.Admitter{
+	return orchestrator.AdmitByCellPhased(admission.Admitter{
 		Graph: graph, Text: b.wave().InboxText(iteration),
 		Optimistic: oc.OptimisticAdmission(), FileCells: oc.FileCells(), OnShadow: orchestrator.RecordShadow(b.deps.Signals.Emit),
 		OnOptimistic: onOptimistic, OnFileGrain: onFileGrain, OnWait: onWait,
-	})
+		OnRelease: orchestrator.RecordRelease(b.deps.Signals.Emit),
+	}, phases)
 }
 
 func (b *loopBatchCoordinator) orchestratedRun(fc policy.FleetConfig, launch fleet.LaunchFn, iteration int) poolRunFn {
@@ -154,14 +160,16 @@ func (b *loopBatchCoordinator) startOversight(ctx context.Context, fc policy.Fle
 		return func() {}
 	}
 	over := &orchestrator.Oversight{
-		Stage:   fc.Orchestrator.Stage,
-		Events:  src,
-		Leases:  pool.Leases,
-		Intake:  intake,
-		Landing: pool.Window,
-		Locate:  pool.Locate,
-		Resize:  b.oversightResize(fc),
-		Publish: b.deps.Signals.Emit,
+		Stage:     fc.Orchestrator.Stage,
+		Events:    src,
+		Leases:    pool.Leases,
+		Intake:    intake,
+		Phases:    pool.Phases,
+		FinalDiff: b.laneFinalDiff(pool.Locate),
+		Landing:   pool.Window,
+		Locate:    pool.Locate,
+		Resize:    b.oversightResize(fc),
+		Publish:   b.deps.Signals.Emit,
 	}
 	overCtx, cancel := context.WithCancel(ctx)
 	var wg sync.WaitGroup
@@ -174,6 +182,42 @@ func (b *loopBatchCoordinator) startOversight(ctx context.Context, fc policy.Fle
 		cancel()
 		wg.Wait()
 	}
+}
+
+const laneFinalDiffTimeout = 5 * time.Second
+
+func (b *loopBatchCoordinator) laneFinalDiff(locate func(orchestrator.Lane) (int, bool)) func(orchestrator.Lane) []string {
+	return func(lane orchestrator.Lane) []string {
+		if locate == nil {
+			return nil
+		}
+		cycle, ok := locate(lane)
+		if !ok {
+			return nil
+		}
+		cs, ok := readLaneCycleState(paths.RunWorkspace(b.cfg.ProjectRoot, cycle))
+		if !ok || cs.ActiveWorktree == "" {
+			return nil
+		}
+		base := cmp.Or(cs.WorktreeBaseSHA, cs.PreCycleHEAD)
+		ctx, cancel := context.WithTimeout(b.ctx, laneFinalDiffTimeout)
+		defer cancel()
+		return core.ChangedWorktreePathsSinceBase(ctx, cs.ActiveWorktree, base)
+	}
+}
+
+func readLaneCycleState(workspace string) (core.CycleState, bool) {
+	for _, name := range []string{core.CycleStateFile, core.RunStateFile} {
+		raw, err := os.ReadFile(filepath.Join(workspace, name))
+		if err != nil {
+			continue
+		}
+		var cs core.CycleState
+		if json.Unmarshal(raw, &cs) == nil {
+			return cs, true
+		}
+	}
+	return core.CycleState{}, false
 }
 
 func (b *loopBatchCoordinator) openOversightSource() (orchestrator.Source, error) {

@@ -49,6 +49,8 @@ const (
 	CodeHostPressure              signalcenter.Code = "LOOP_ORCH_HOST_PRESSURE"
 	CodeHostBlind                 signalcenter.Code = "LOOP_HOST_PRESSURE_BLIND"
 	CodeHaltDraining              signalcenter.Code = "LOOP_ORCH_HALT_DRAINING"
+	CodeCellReleased              signalcenter.Code = "LOOP_ORCH_CELL_RELEASED"
+	CodeCellReleaseSkipped        signalcenter.Code = "LOOP_ORCH_CELL_RELEASE_SKIPPED"
 )
 
 const (
@@ -85,6 +87,8 @@ func init() {
 	signalcenter.RegisterCode(signalcenter.ModuleLoop, CodeHostPressure, "the host-pressure controller (fleet.orchestrator.window.adaptive) decided an admission cap from host load, memory and swap. One event per change of the cap; shadow sets applied false and leaves the window alone; INFO. Fields: fields.old, new, sized, cause (pressure_high, pressure_low or hold), load1, cpus, load_per_core, mem_available_pct, swap_used_mb, score, stage, applied")
 	signalcenter.RegisterCode(signalcenter.ModuleLoop, CodeHaltDraining, "a lane exited with the ADR-0072 system-failure halt code, so the pool stops its backfill and drains: the running lanes seal and the wave ends. INCIDENT. Fields: fields.todo, rc, cause (system_halt), live")
 	signalcenter.RegisterCode(signalcenter.ModuleLoop, CodeHostBlind, "the host-pressure reader failed smooth_samples times in a row, so the controller holds the cap and cannot see the host. Published once per failed streak; WARN. Fields: fields.error, os")
+	signalcenter.RegisterCode(signalcenter.ModuleLoop, CodeCellReleased, "a ship-queued lane released its bare package, hub and family cells while keeping its final diff files, so the pool admitted a pending todo; INFO. Fields: fields.holder, cell, todo")
+	signalcenter.RegisterCode(signalcenter.ModuleLoop, CodeCellReleaseSkipped, "oversight could not resolve a non-empty final diff for a ship-queued lane, so the lane stays in build phase and keeps all cells; WARN. Fields: fields.lane, cycle")
 }
 
 type Publish func(signalcenter.Event)

@@ -16,6 +16,11 @@ const HubCell = "hub"
 
 const FamilyCellPrefix = "family:"
 
+const (
+	PhaseBuild = "build"
+	PhaseShip  = "ship"
+)
+
 type Graph interface {
 	Packages(files []string) []string
 	Deps(pkg string) []string
@@ -27,8 +32,16 @@ type leafGraph interface {
 }
 
 type Holding struct {
-	Lane string
-	Todo fleet.Todo
+	Lane      string
+	Todo      fleet.Todo
+	Phase     string
+	FinalDiff []string
+}
+
+type Release struct {
+	Holder string
+	Cells  []string
+	Todo   string
 }
 
 type Decision struct {
@@ -56,6 +69,7 @@ type Admitter struct {
 	OnOptimistic func(ShadowAdmission)
 	OnFileGrain  func(ShadowAdmission)
 	OnWait       func(Decision)
+	OnRelease    func(Release)
 }
 
 type footprint struct {
@@ -69,8 +83,11 @@ type footprint struct {
 }
 
 type holder struct {
-	lane string
-	fp   footprint
+	lane      string
+	fp        footprint
+	ship      bool
+	shipFiles map[string]bool
+	fullFP    footprint
 }
 
 var namedPackagePath = regexp.MustCompile(`go/internal/[A-Za-z0-9_./-]+`)
@@ -78,7 +95,7 @@ var namedPackagePath = regexp.MustCompile(`go/internal/[A-Za-z0-9_./-]+`)
 func (a Admitter) Admit(inFlight []Holding, candidates []fleet.Todo, scanK int) (admitted, waiting []Decision) {
 	holders := make([]holder, 0, len(inFlight)+len(candidates))
 	for _, h := range inFlight {
-		holders = append(holders, holder{lane: h.Lane, fp: a.footprintOf(h.Todo)})
+		holders = append(holders, a.newHolder(h))
 	}
 	for rank, td := range candidates {
 		if len(admitted) == scanK {
@@ -86,10 +103,12 @@ func (a Admitter) Admit(inFlight []Holding, candidates []fleet.Todo, scanK int) 
 		}
 		fp := a.footprintOf(td)
 		d := Decision{ID: td.ID, Rank: rank, Cells: fp.cells()}
-		if blocker, busy := a.firstConflict(holders, fp); busy {
+		if blocker, busy := a.firstConflict(holders, td, fp); busy {
 			d.BlockedBy = blocker.lane
-			d.FamilyHold = sameFamily(blocker.fp, fp) && !a.heldWithoutFamily(holders, fp)
-			a.recordShadow(holders, fp, d, blocker)
+			if !blocker.ship {
+				d.FamilyHold = sameFamily(blocker.fp, fp) && !a.heldWithoutFamily(holders, td, fp)
+				a.recordShadow(holders, fp, d, blocker)
+			}
 			a.recordWait(d)
 			waiting = append(waiting, d)
 			continue
@@ -97,23 +116,104 @@ func (a Admitter) Admit(inFlight []Holding, candidates []fleet.Todo, scanK int) 
 		if !a.recordOptimistic(holders, fp, d) {
 			a.recordFileGrain(holders, fp, d)
 		}
+		a.recordRelease(holders, fp, td.ID)
 		holders = append(holders, holder{lane: td.ID, fp: fp})
 		admitted = append(admitted, d)
 	}
 	return admitted, waiting
 }
 
-func (a Admitter) firstConflict(holders []holder, fp footprint) (holder, bool) {
-	rule := conflict
-	if a.Optimistic {
-		rule = sharedEdit
+func (a Admitter) newHolder(h Holding) holder {
+	fp := a.footprintOf(h.Todo)
+	if h.Phase != PhaseShip {
+		return holder{lane: h.Lane, fp: fp}
 	}
+	shipFiles := shipFileSet(h.FinalDiff)
+	if len(shipFiles) == 0 {
+		return holder{lane: h.Lane, fp: fp}
+	}
+	return holder{lane: h.Lane, ship: true, shipFiles: shipFiles, fullFP: fp}
+}
+
+func shipFileSet(files []string) map[string]bool {
+	out := make(map[string]bool, len(files))
+	for _, f := range files {
+		if strings.TrimSpace(f) != "" {
+			out[filepath.ToSlash(filepath.Clean(f))] = true
+		}
+	}
+	return out
+}
+
+func (a Admitter) firstConflict(holders []holder, td fleet.Todo, fp footprint) (holder, bool) {
 	for _, h := range holders {
-		if rule(h.fp, fp) {
+		if h.conflictsWith(a, td, fp) {
 			return h, true
 		}
 	}
 	return holder{}, false
+}
+
+func (a Admitter) blocks(x, y footprint) bool {
+	if a.Optimistic {
+		return sharedEdit(x, y)
+	}
+	return conflict(x, y)
+}
+
+func (h holder) conflictsWith(a Admitter, td fleet.Todo, fp footprint) bool {
+	if h.ship {
+		return h.conflictsShip(a, td, fp)
+	}
+	return a.blocks(h.fp, fp)
+}
+
+func (h holder) conflictsShip(a Admitter, td fleet.Todo, fp footprint) bool {
+	files := fileList(td)
+	if len(files) == 0 {
+		for pkg := range fp.edits {
+			for sf := range h.shipFiles {
+				if slices.Contains(a.Graph.Packages([]string{sf}), pkg) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	for _, f := range files {
+		clean := filepath.ToSlash(filepath.Clean(f))
+		if h.shipFiles[clean] {
+			return true
+		}
+		dir := strings.TrimSuffix(clean, "/") + "/"
+		for sf := range h.shipFiles {
+			if strings.HasPrefix(sf, dir) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (a Admitter) recordRelease(holders []holder, fp footprint, todo string) {
+	if a.OnRelease == nil {
+		return
+	}
+	for _, h := range holders {
+		if h.ship && a.blocks(h.fullFP, fp) {
+			a.OnRelease(Release{Holder: h.lane, Cells: freedCells(h.fullFP, h.shipFiles), Todo: todo})
+		}
+	}
+}
+
+func freedCells(fullFP footprint, kept map[string]bool) []string {
+	var freed []string
+	for _, c := range fullFP.cells() {
+		if !kept[c] && !kept["go/"+c] {
+			freed = append(freed, c)
+		}
+	}
+	return freed
 }
 
 func (a Admitter) recordShadow(holders []holder, fp footprint, d Decision, blocker holder) {
@@ -192,11 +292,17 @@ func sharedEdit(x, y footprint) bool {
 	return (x.hub && y.hub) || meets(x.edits, y.edits) || meets(x.files, y.files) || meets(x.paths, y.paths) || meets(x.edits, y.filePk) || meets(y.edits, x.filePk) || sameFamily(x, y)
 }
 
-func (a Admitter) heldWithoutFamily(holders []holder, fp footprint) bool {
+func (a Admitter) heldWithoutFamily(holders []holder, td fleet.Todo, fp footprint) bool {
 	fp.family = ""
 	for _, h := range holders {
+		if h.ship {
+			if h.conflictsShip(a, td, fp) {
+				return true
+			}
+			continue
+		}
 		h.fp.family = ""
-		if (a.Optimistic && sharedEdit(h.fp, fp)) || (!a.Optimistic && conflict(h.fp, fp)) {
+		if a.blocks(h.fp, fp) {
 			return true
 		}
 	}

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/admission"
 	"github.com/mickeyyaya/evolve-loop/go/internal/cyclestate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/events/filter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/events/reader"
@@ -42,15 +43,17 @@ type Source interface {
 }
 
 type Oversight struct {
-	Stage   string
-	Events  Source
-	Leases  *Leases
-	Intake  *Intake
-	Landing LandingObserver
-	Locate  func(Lane) (int, bool)
-	Resize  func() (target int, paused []string)
-	Brief   func(lane, text string) error
-	Publish Publish
+	Stage     string
+	Events    Source
+	Leases    *Leases
+	Intake    *Intake
+	Phases    *LanePhases
+	FinalDiff func(Lane) []string
+	Landing   LandingObserver
+	Locate    func(Lane) (int, bool)
+	Resize    func() (target int, paused []string)
+	Brief     func(lane, text string) error
+	Publish   Publish
 
 	cycles    map[int]Lane
 	delivered map[int]Lane
@@ -110,6 +113,8 @@ func (o *Oversight) Run(ctx context.Context) error {
 
 func (o *Oversight) handle(e signalcenter.Event) {
 	switch {
+	case e.Code == signalcenter.CodeShipWindowWaiting:
+		o.shipWaiting(e)
 	case e.Code == CodePhaseStalled:
 		o.stalled(e)
 	case shiperr.IsLandingConflict(e.Code):
@@ -205,7 +210,7 @@ func (o *Oversight) sealed(e signalcenter.Event) {
 	a := action{names: []string{"record_verdict"}, lane: h.lane.Key, fields: map[string]string{"verdict": verdict}}
 	if verdict == cyclestate.VerdictFAIL && h.live {
 		a.names = append(a.names, "free_cells")
-		a.apply = func() { o.Intake.Free(h.lane.Key) }
+		a.apply = func() { o.Intake.Free(h.lane.Key); o.Phases.delete(h.lane.Key) }
 	}
 	o.do(e, a)
 }
@@ -236,7 +241,11 @@ func (o *Oversight) ejected(e signalcenter.Event) {
 		a.add("lane_left", nil)
 	default:
 		a.lane = h.lane.Key
-		a.add("brief_lane", func() { o.Intake.Hold(h.lane.Key); o.sendBrief(h.lane.Key, e) })
+		a.add("brief_lane", func() {
+			o.Intake.Hold(h.lane.Key)
+			o.Phases.Set(h.lane.Key, admission.PhaseBuild, nil)
+			o.sendBrief(h.lane.Key, e)
+		})
 		a.add("hold_cells", nil)
 	}
 	if len(a.names) > 0 {
@@ -257,7 +266,7 @@ func (o *Oversight) merged(e signalcenter.Event) {
 		a.lane = h.lane.Key
 	}
 	if ok && h.live {
-		a.add("free_cells", func() { o.Intake.Free(h.lane.Key) })
+		a.add("free_cells", func() { o.Intake.Free(h.lane.Key); o.Phases.delete(h.lane.Key) })
 	}
 	a.add("count_clean_landing", func() { o.countLanding(false) })
 	if ok && h.live {
@@ -330,8 +339,42 @@ func (o *Oversight) landed(e signalcenter.Event) {
 		o.countLanding(conflict)
 		if h.live {
 			o.Intake.Free(h.lane.Key)
+			o.Phases.delete(h.lane.Key)
 		}
 	}})
+}
+
+func (o *Oversight) shipWaiting(e signalcenter.Event) {
+	h, ok := o.laneOf(e.Cycle)
+	if !ok || !h.live || o.Phases == nil || o.Phases.isPhase(h.lane.Key, admission.PhaseShip) {
+		return
+	}
+	o.do(e, action{
+		names: []string{"release_cell"},
+		lane:  h.lane.Key,
+		apply: func() {
+			var diff []string
+			if o.FinalDiff != nil {
+				diff = o.FinalDiff(h.lane)
+			}
+			if !hasNonEmptyPath(diff) {
+				o.Publish.emit("Oversight.shipWaiting", CodeCellReleaseSkipped, signalcenter.SeverityWarn,
+					"final diff for lane "+h.lane.Key+" could not be resolved; lane stays in build phase and keeps all cells",
+					o.stamped(map[string]string{"lane": h.lane.Key, "cycle": strconv.Itoa(e.Cycle)}))
+				return
+			}
+			o.Phases.Set(h.lane.Key, admission.PhaseShip, diff)
+		},
+	})
+}
+
+func hasNonEmptyPath(paths []string) bool {
+	for _, p := range paths {
+		if strings.TrimSpace(p) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func (o *Oversight) countLanding(conflict bool) {

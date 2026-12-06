@@ -50,6 +50,7 @@ type Pool struct {
 	Resupply      func(held []fleet.Todo) []fleet.Todo
 	Holders       *ReachHolders
 	FamilyHolds   *FamilyHolds
+	Phases        *LanePhases
 	Benched       func() bool
 	Hold          fleet.Hold
 	LiveWidthFile string
@@ -86,6 +87,9 @@ func (p Pool) Run(ctx context.Context, backlog []fleet.Todo) []fleet.Result {
 	}
 	if next != nil {
 		next = in.Gate(next)
+	}
+	if p.Phases != nil {
+		p.Phases.bind(in)
 	}
 	p.sysHalt = new(atomic.Bool)
 	p.tracker = new(poolrotation.Tracker)
@@ -181,6 +185,9 @@ func (p Pool) transition(t fleet.PoolTransition) {
 	if t.Kind == fleet.PoolLaunched || t.Kind == fleet.PoolBackfilled {
 		p.FamilyHolds.forget(t.Todo)
 	}
+	if t.Kind == fleet.PoolExited {
+		p.Phases.delete(t.Todo)
+	}
 	if idleOrHeld && cause != CauseHostPressure && cause != CauseSystemHalt && cause != CauseDiskFloor && p.MinLanes > 0 && t.Live < p.MinLanes && (p.Halted == nil || !p.Halted()) {
 		uFields := map[string]string{
 			"live":      strconv.Itoa(t.Live),
@@ -259,11 +266,35 @@ func RecordShadow(publish Publish) func(admission.ShadowAdmission) {
 	}
 }
 
+func RecordRelease(publish Publish) func(admission.Release) {
+	var mu sync.Mutex
+	seen := map[[2]string]bool{}
+	return func(r admission.Release) {
+		key := [2]string{r.Holder, r.Todo}
+		mu.Lock()
+		fresh := !seen[key]
+		seen[key] = true
+		mu.Unlock()
+		if !fresh {
+			return
+		}
+		cell := strings.Join(r.Cells, ",")
+		publish.emit("admission.Release", CodeCellReleased, signalcenter.SeverityInfo,
+			fmt.Sprintf("ship-queued lane %s released cell %s and admitted %s", r.Holder, cell, r.Todo),
+			map[string]string{"holder": r.Holder, "cell": cell, "todo": r.Todo})
+	}
+}
+
 func AdmitByCell(a admission.Admitter) Admit {
+	return AdmitByCellPhased(a, nil)
+}
+
+func AdmitByCellPhased(a admission.Admitter, phases *LanePhases) Admit {
 	return func(inFlight, pending []fleet.Todo) int {
 		holdings := make([]admission.Holding, len(inFlight))
 		for i, td := range inFlight {
-			holdings[i] = admission.Holding{Lane: td.ID, Todo: td}
+			phase, diff := phases.get(td.ID)
+			holdings[i] = admission.Holding{Lane: td.ID, Todo: td, Phase: phase, FinalDiff: diff}
 		}
 		admitted, _ := a.Admit(holdings, pending, 1)
 		if len(admitted) == 0 {
