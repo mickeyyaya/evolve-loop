@@ -20,7 +20,7 @@ var (
 
 func checkRecordWith(root, id string, raw []byte, r Resolver) []string {
 	if isRetroDoc(raw) {
-		return CheckRetroBytes(id, raw)
+		return append(CheckRetroBytes(id, raw), checkRetroActions(raw, r)...)
 	}
 	rec, err := Parse(raw)
 	if err != nil {

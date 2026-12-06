@@ -9,7 +9,8 @@ fingerprint: ""
 signals: []
 prs: [1849]
 items: [inboxcmd-tests-never-leak-an-empty-deps-into-the-package-host, repair-inc-2026-10-27-6f89f94c]
-actions: []
+actions:
+  - {id: A1, type: prevent, owner: lane, item: inboxcmd-tests-never-leak-an-empty-deps-into-the-package-host, commit: ae3a35b30, done: "Run and RunMover restore the previous host on return", state: done}
 effectiveness:
   metric: {code: "", filters: [], unit: "", since: ""}
   baseline: {value: 0, units: 0}
@@ -81,7 +82,9 @@ The panic was a defect in the tests, not a flake of the runner. A package global
 ## Actions
 
 <!-- GENERATED:actions BEGIN -->
-_No actions._
+| ID | Type | Owner | Item | PR | Done | State |
+|---|---|---|---|---|---|---|
+| A1 | prevent | lane | inboxcmd-tests-never-leak-an-empty-deps-into-the-package-host | ae3a35b30 | Run and RunMover restore the previous host on return | done |
 <!-- GENERATED:actions END -->
 
 - Fixed by commit `ae3a35b30` (cycle 2662, item `inboxcmd-tests-never-leak-an-empty-deps-into-the-package-host`). `Run` and `RunMover` call `defer pushHost(deps)()`, and `pushHost` restores the previous host on return (`go/internal/cli/inboxcmd/deps.go`). `runInbox` passes `testDeps()`.

@@ -10,7 +10,8 @@ signals: []
 prs: []
 commits: [9b5a74829c]
 items: [local-batch-runs-affected-package-tests-serially]
-actions: []
+actions:
+  - {id: A1, type: prevent, owner: console, item: local-batch-runs-affected-package-tests-serially, commit: 9b5a74829c, done: "local integration batch verifies the tip once with acs-durable", state: done}
 effectiveness:
   metric: {code: "", filters: [], unit: "", since: ""}
   baseline: {value: 0, units: 0}
@@ -90,7 +91,9 @@ The one-time step for the base: after S1c-1, the record of the base `378204b3ec`
 ## Actions
 
 <!-- GENERATED:actions BEGIN -->
-_No actions._
+| ID | Type | Owner | Item | PR | Done | State |
+|---|---|---|---|---|---|---|
+| A1 | prevent | console | local-batch-runs-affected-package-tests-serially | 9b5a74829c | local integration batch verifies the tip once with acs-durable | done |
 <!-- GENERATED:actions END -->
 
 - `localPorts` builds no batch test. Pinned by `TestTrainForChoosesThePortsOfTheMainSource` and `TestIntegrationBatchLocalTestsTheTipOnce`.

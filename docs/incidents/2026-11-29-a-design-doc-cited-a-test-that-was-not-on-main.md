@@ -9,7 +9,8 @@ fingerprint: ""
 signals: []
 prs: [1946]
 items: []
-actions: []
+actions:
+  - {id: A1, type: prevent, owner: console, item: "", pr: 1946, done: "issue-retro cites PR #1929 instead of an unmerged test name", state: done}
 effectiveness:
   metric: {code: "", filters: [], unit: "", since: ""}
   baseline: {value: 0, units: 0}
@@ -90,7 +91,9 @@ docsofrecord_test.go:17: skills/issue-retro/SKILL.md cites <the test of PR #1929
 ## Actions
 
 <!-- GENERATED:actions BEGIN -->
-_No actions._
+| ID | Type | Owner | Item | PR | Done | State |
+|---|---|---|---|---|---|---|
+| A1 | prevent | console |  | #1946 | issue-retro cites PR #1929 instead of an unmerged test name | done |
 <!-- GENERATED:actions END -->
 
 - The fix ships on the branch of PR #1946.

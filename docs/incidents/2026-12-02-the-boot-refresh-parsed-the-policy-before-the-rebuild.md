@@ -10,7 +10,8 @@ signals: []
 prs: []
 commits: [0c71f30de5]
 items: []
-actions: []
+actions:
+  - {id: A1, type: prevent, owner: console, item: "", commit: 0c71f30de5, done: "boot refresh uses mainsource.DeclaredSource without parsing full policy", state: done}
 effectiveness:
   metric: {code: "", filters: [], unit: "", since: ""}
   baseline: {value: 0, units: 0}
@@ -78,7 +79,9 @@ This section describes the code of the branch before the fix.
 ## Actions
 
 <!-- GENERATED:actions BEGIN -->
-_No actions._
+| ID | Type | Owner | Item | PR | Done | State |
+|---|---|---|---|---|---|---|
+| A1 | prevent | console |  | 0c71f30de5 | boot refresh uses mainsource.DeclaredSource without parsing full policy | done |
 <!-- GENERATED:actions END -->
 
 - `mainsource.DeclaredSource`, `mainsource.TolerantSource` and their tests, among them `TestDeclaredSourceAgreesWithResolveOnEachSourceDecision` and `TestDeclaredSourceReadsAPlanePolicyHoldingAKeyTheBinaryDoesNotKnow`.

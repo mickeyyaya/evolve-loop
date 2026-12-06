@@ -11,18 +11,21 @@ const (
 )
 
 const (
-	CodeNoBundle        = "no-bundle"
-	CodeNoAction        = "no-action"
-	CodeInexactTime     = "inexact-time"
-	CodeNoIndexRow      = "no-index-row"
-	CodeAbsentEntry     = "absent-entry"
-	CodeUnknownCommit   = "unknown-commit"
-	CodeUnknownPR       = "unknown-pr"
-	CodeUnknownTest     = "unknown-test"
-	CodeUnknownItem     = "unknown-item"
-	CodeUncitedRow      = "uncited-row"
-	CodeUncitedLog      = "uncited-log"
-	CodeSchema2Required = "schema-2-required"
+	CodeNoBundle            = "no-bundle"
+	CodeNoAction            = "no-action"
+	CodeInexactTime         = "inexact-time"
+	CodeNoIndexRow          = "no-index-row"
+	CodeAbsentEntry         = "absent-entry"
+	CodeUnknownCommit       = "unknown-commit"
+	CodeUnknownPR           = "unknown-pr"
+	CodeUnknownTest         = "unknown-test"
+	CodeUnknownItem         = "unknown-item"
+	CodeUncitedRow          = "uncited-row"
+	CodeUncitedLog          = "uncited-log"
+	CodeSchema2Required     = "schema-2-required"
+	CodeWeakCause           = "weak-cause"
+	CodeNoGuard             = "no-guard"
+	CodeUnboundedWeakAction = "unbounded-weak-action"
 )
 
 type Resolver struct {

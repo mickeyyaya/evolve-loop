@@ -10,7 +10,8 @@ signals: []
 prs: []
 commits: [378204b3ec]
 items: []
-actions: []
+actions:
+  - {id: A1, type: prevent, owner: console, item: "", commit: 378204b3ec, done: "evolve integration rerun added and keepOutput preserves failure lines", state: done}
 effectiveness:
   metric: {code: "", filters: [], unit: "", since: ""}
   baseline: {value: 0, units: 0}
@@ -81,7 +82,9 @@ This section describes the code at `4c7b5fe4b0`, before the fix.
 ## Actions
 
 <!-- GENERATED:actions BEGIN -->
-_No actions._
+| ID | Type | Owner | Item | PR | Done | State |
+|---|---|---|---|---|---|---|
+| A1 | prevent | console |  | 378204b3ec | evolve integration rerun added and keepOutput preserves failure lines | done |
 <!-- GENERATED:actions END -->
 
 - The sub-verb `evolve integration rerun [--tip SHA] [--project-root P]`. Its tests are `TestIntegrationRerunOfARedMainAtLocalRunsTheRedTierAgainAndGoesGreen`, `TestIntegrationRerunThatStaysRedExitsOneAndNamesTheTier`, `TestIntegrationRerunOfAGreenRecordPrintsGreenAndRunsNothing`, `TestIntegrationRerunWithNoRecordExitsTwoAndNamesTheBatchVerb` and `TestIntegrationRerunAtGitHubRefusesAndNamesGhRunRerun`.

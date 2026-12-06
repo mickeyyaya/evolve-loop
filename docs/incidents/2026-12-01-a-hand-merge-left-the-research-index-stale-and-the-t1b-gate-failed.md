@@ -10,7 +10,8 @@ signals: []
 prs: []
 commits: [f522773689]
 items: [patch-rebuild-runs-no-generator-for-derived-files]
-actions: []
+actions:
+  - {id: A1, type: mitigate, owner: console, item: patch-rebuild-runs-no-generator-for-derived-files, commit: f522773689, done: "docs/research-index.md regenerated with evolve docs index generate", state: done}
 effectiveness:
   metric: {code: "", filters: [], unit: "", since: ""}
   baseline: {value: 0, units: 0}
@@ -95,7 +96,9 @@ Source: `go/cmd/evolve/cmd_pr_refresh_integration_test.go:95`. The message print
 ## Actions
 
 <!-- GENERATED:actions BEGIN -->
-_No actions._
+| ID | Type | Owner | Item | PR | Done | State |
+|---|---|---|---|---|---|---|
+| A1 | mitigate | console | patch-rebuild-runs-no-generator-for-derived-files | f522773689 | docs/research-index.md regenerated with evolve docs index generate | done |
 <!-- GENERATED:actions END -->
 
 - The console regenerated `docs/research-index.md` in `dev/cl-10x-t1b-wave-suite-cap` with `evolve docs index generate`.

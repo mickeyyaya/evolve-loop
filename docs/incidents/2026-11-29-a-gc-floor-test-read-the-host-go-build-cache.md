@@ -9,7 +9,8 @@ fingerprint: ""
 signals: [SHIP_REPO_CONTRACT_GATE, BUILD_FLOOR_RETAKE_RED, AUDIT_CIPARITY_GATE_FAILED]
 prs: [1929]
 items: []
-actions: []
+actions:
+  - {id: A1, type: prevent, owner: console, item: "", pr: 1929, done: "readFloorThroughGC redirects GOCACHE via gccmd.SetGoCacheDir", state: done}
 effectiveness:
   metric: {code: "", filters: [], unit: "", since: ""}
   baseline: {value: 0, units: 0}
@@ -79,7 +80,9 @@ This section describes the code at `ade365123`, before the fix.
 ## Actions
 
 <!-- GENERATED:actions BEGIN -->
-_No actions._
+| ID | Type | Owner | Item | PR | Done | State |
+|---|---|---|---|---|---|---|
+| A1 | prevent | console |  | #1929 | readFloorThroughGC redirects GOCACHE via gccmd.SetGoCacheDir | done |
 <!-- GENERATED:actions END -->
 
 - The seam `gccmd.SetGoCacheDir` and the test `TestSetGoCacheDir_TheCacheStepReadsTheNamedDirUntilTheRestore`.

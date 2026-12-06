@@ -31,6 +31,9 @@ func TestAPICover_NamesEveryExportedSymbol(t *testing.T) {
 		incidentkb.CodeUncitedRow,
 		incidentkb.CodeUncitedLog,
 		incidentkb.CodeSchema2Required,
+		incidentkb.CodeWeakCause,
+		incidentkb.CodeNoGuard,
+		incidentkb.CodeUnboundedWeakAction,
 	} {
 		if code == "" {
 			t.Fatal("finding code must be non-empty")

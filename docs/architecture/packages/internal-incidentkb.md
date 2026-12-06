@@ -1,6 +1,6 @@
 # internal/incidentkb
 
-> Plan: [incident knowledge base](../../plans/incident-knowledge-base-2026-11.md) (I2, D1, D2, D11) and [incident retrospective](../../plans/incident-retrospective-2026-11.md) (I16, D23, D24, I17, D26 to D30, I18, D32).
+> Plan: [incident knowledge base](../../plans/incident-knowledge-base-2026-11.md) (I2, D1, D2, D11) and [incident retrospective](../../plans/incident-retrospective-2026-11.md) (I16, D23, D24, I17, D26 to D30, I18, D32, I19, D33).
 
 ## Purpose
 
@@ -17,6 +17,7 @@
 - **List.** `List` reads all record and legacy files, skips index and session-log files and retrospectives, and filters by `--status` and `--code`.
 - **Retrospective record.** A file with `schema: incident-retro/1` (`RetroSchema`) is a wave retrospective. `ParseRetro` reads its frontmatter and `CheckRetroBytes` validates it. `Check`, `CheckAll` and their `With` forms route it to `CheckRetroBytes`. The check covers the id, the title, the status, the trigger kind, the window, the scope counts and each cause entry.
 - **Causes and proofs.** Each `RetroCause` entry carries `status` (`hypothesis`, `inconclusive`, `confirmed`, `refuted`), `ruled_out` alternatives and `proof` runs. A cause with an empty `ruled_out` list fails the check. A `confirmed` cause requires a `red-first` proof of three runs (red, green, red) or a `controlled-rerun` proof with a factor and a red-to-green transition. `UpdateRetroCauseProof` rewrites the status and proof of one cause in frontmatter while it keeps all other fields.
+- **Action strength (D33).** From status `actions-filed`, each non-refuted cause needs one action at `engineer`, `substitute`, or `eliminate` (`CodeWeakCause`, `weak-cause`). Each strong action needs a guard (`CodeNoGuard`, `no-guard`), and a test guard resolves through `Resolver.Test` (`CodeUnknownTest`). Each `administrative` or `weakest` action needs a `YYYY-MM-DD` `expires` date and a `paired_with` id of a stronger action (`CodeUnboundedWeakAction`, `unbounded-weak-action`).
 - **Scope collector.** `CollectRetro` reads each `RetroSource` for one `RetroWindow` and writes `scope.ndjson` and `timeline.ndjson` in the bundle directory of the retrospective. Each event is one scope row. An event with run output is three rows, which are `<id>/stdout`, `<id>/stderr` and `<id>/exit`.
 - **Mapping.** A source that fails to read adds one `source-unreadable` event. That event stays unmapped (D28). The `RetroMapper` maps each event to a record, a session-log row or an exclusion (`MapRecord`, `MapSessionLog`, `MapExclusion`). An exclusion needs a reason from `ExclusionReasons`. `RetroScope.Summary` prints `events=E mapped=M excluded=X unmapped=U`.
 - **Append-only ledgers.** Each ledger line holds the previous hash, its own hash and one row. The hash is the SHA-256 of the previous hash and the row bytes.

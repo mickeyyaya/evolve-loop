@@ -9,7 +9,8 @@ fingerprint: ""
 signals: []
 prs: [1857, 1872, 1873]
 items: []
-actions: []
+actions:
+  - {id: A1, type: prevent, owner: console, item: "", pr: 1873, done: "focus tests assert dispatchOrder from published pool events", state: done}
 effectiveness:
   metric: {code: "", filters: [], unit: "", since: ""}
   baseline: {value: 0, units: 0}
@@ -76,7 +77,9 @@ The pool was correct. The oracle of the test was wrong: it observed execution, n
 ## Actions
 
 <!-- GENERATED:actions BEGIN -->
-_No actions._
+| ID | Type | Owner | Item | PR | Done | State |
+|---|---|---|---|---|---|---|
+| A1 | prevent | console |  | #1873 | focus tests assert dispatchOrder from published pool events | done |
 <!-- GENERATED:actions END -->
 
 - Fixed by PR #1873 (branch `cl/focus-test-race`). `laneMeter.publish` records the `todo` field of each `LOOP_ORCH_LANE_LAUNCHED` and `LOOP_ORCH_LANE_BACKFILLED` event through `orchestrator.Pool.Publish`. `dispatchOrder()` returns a copy under the mutex. Both focus tests assert the dispatch order. The channel receives stay as the point of synchronisation.

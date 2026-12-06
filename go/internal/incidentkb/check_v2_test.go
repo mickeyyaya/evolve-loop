@@ -256,9 +256,18 @@ func TestCheckV2_TheHostCacheRecordFailsWithItsFindings(t *testing.T) {
 	if flipped == committed {
 		t.Fatalf("%s no longer carries schema 1; the replay needs the record as commit 5a2c4acaf wrote it", hostCacheRecordRel)
 	}
+	if before, after, ok := strings.Cut(flipped, "\nactions:\n"); ok {
+		if _, rest, ok2 := strings.Cut(after, "\neffectiveness:\n"); ok2 {
+			flipped = before + "\nactions: []\neffectiveness:\n" + rest
+		}
+	}
+	replayed, err := incidentkb.Render([]byte(flipped))
+	if err != nil {
+		t.Fatalf("render replay: %v", err)
+	}
 	root := t.TempDir()
 	put(t, root, indexRel, "# index\n")
-	got := byCode(incidentkb.CheckV2(root, hostCacheRecordID, []byte(flipped), resolvesEverything()))
+	got := byCode(incidentkb.CheckV2(root, hostCacheRecordID, replayed, resolvesEverything()))
 	wantCodes(t, got, map[string]int{
 		incidentkb.CodeNoBundle:    1,
 		incidentkb.CodeNoAction:    1,

@@ -9,7 +9,8 @@ fingerprint: ""
 signals: []
 prs: [1940]
 items: []
-actions: []
+actions:
+  - {id: A1, type: prevent, owner: console, item: "", pr: 1940, done: "testDeps refuses host gh and TestMain fails on any refusal", state: done}
 effectiveness:
   metric: {code: "", filters: [], unit: "", since: ""}
   baseline: {value: 0, units: 0}
@@ -140,7 +141,9 @@ This section describes the code at `c84504636`, before the fix.
 ## Actions
 
 <!-- GENERATED:actions BEGIN -->
-_No actions._
+| ID | Type | Owner | Item | PR | Done | State |
+|---|---|---|---|---|---|---|
+| A1 | prevent | console |  | #1940 | testDeps refuses host gh and TestMain fails on any refusal | done |
 <!-- GENERATED:actions END -->
 
 - The fix, the guard and the loud check ship in one console PR from branch `cl/gc-check-test-calls-no-real-gh`.

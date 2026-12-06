@@ -10,7 +10,8 @@ signals: []
 prs: []
 commits: [198cdf1545]
 items: [flaky-test-train-record-wait-interrupt-under-load, cmd-evolve-four-long-tests-use-most-of-the-package-limit, console-sop-zsh-kill-of-a-pid-list-needs-word-split]
-actions: []
+actions:
+  - {id: A1, type: prevent, owner: console, item: "", commit: 198cdf1545, done: "local floor runs capped at k = 6 CPU tokens (T1a)", state: done}
 effectiveness:
   metric: {code: "", filters: [], unit: "", since: ""}
   baseline: {value: 0, units: 0}
@@ -128,7 +129,9 @@ Source: the verdict record of `7bee2c019db3`, two of its seven tiers, with the `
 ## Actions
 
 <!-- GENERATED:actions BEGIN -->
-_No actions._
+| ID | Type | Owner | Item | PR | Done | State |
+|---|---|---|---|---|---|---|
+| A1 | prevent | console |  | 198cdf1545 | local floor runs capped at k = 6 CPU tokens (T1a) | done |
 <!-- GENERATED:actions END -->
 
 - T1a landed in `198cdf1545`. A console run of the local floor uses half of `gates.cpu_token_pool` as `GOMAXPROCS`, and as `-p` and `-parallel` of a direct `go test` (`docs/architecture/control-flags.md`). On this host that is 6 tokens.
