@@ -140,11 +140,19 @@ func TestAPICover_NamesTheRetrospectiveSymbols(t *testing.T) {
 		scope    incidentkb.RetroScope   = incidentkb.RetroScope{Events: counts.Events}
 		amending                         = incidentkb.RetroTransition{From: "analyzed", To: "scoped", Amendment: true}
 		amendRow                         = incidentkb.KindAmendment
+		cause    incidentkb.RetroCause   = incidentkb.RetroCause{ID: "C1", Status: incidentkb.CauseHypothesis, RuledOut: []incidentkb.RetroRuledOut{{Alt: "alt", Ev: "src-01"}}, Proof: incidentkb.RetroProof{Kind: incidentkb.ProofRedFirst, Runs: []incidentkb.RetroProofRun{{Tree: "abc1234", Cmd: "true", Exit: 1, OutSHA256: strings.Repeat("a", 64), Ev: "src-02"}}}}
+		_        []incidentkb.RetroCause = retro.Causes
 		_        incidentkb.RetroWindow
 		_        incidentkb.RetroMapper
 	)
-	if window.From == "" || trigger.Kind != incidentkb.TriggerBrake || parsed.Wave != 194 || scope.Events != 11 || amendRow != "amendment" || !amending.Amendment {
+	if window.From == "" || trigger.Kind != incidentkb.TriggerBrake || parsed.Wave != 194 || scope.Events != 11 || amendRow != "amendment" || !amending.Amendment ||
+		cause.Status != incidentkb.CauseHypothesis || incidentkb.CauseInconclusive == "" || incidentkb.CauseConfirmed == "" || incidentkb.CauseRefuted == "" ||
+		incidentkb.ProofControlledRerun == "" || len(cause.RuledOut) != 1 || len(cause.Proof.Runs) != 1 {
 		t.Errorf("retrospective symbols do not bind: %+v %+v %+v", window, trigger, counts)
+	}
+	docWithCause := strings.Replace(retroFixtureDoc, "\n---\n", "\ncauses:\n  - id: C1\n    status: hypothesis\n    ruled_out: [{alt: \"x\", ev: src-01}]\n---\n", 1)
+	if updated, err := incidentkb.UpdateRetroCauseProof([]byte(docWithCause), "C1", incidentkb.CauseConfirmed, cause.Proof); err != nil || !strings.Contains(string(updated), "status: confirmed") {
+		t.Errorf("UpdateRetroCauseProof: %v", err)
 	}
 	if err := incidentkb.AppendRetroAmendment(t.TempDir(), amending, time.Now()); err != nil {
 		t.Errorf("AppendRetroAmendment: %v", err)

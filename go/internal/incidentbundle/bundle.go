@@ -101,6 +101,21 @@ func Add(root, id, source string, lim Limits, now time.Time) (Result, error) {
 	if err != nil {
 		return Result{}, fmt.Errorf("read source: %w", err)
 	}
+	return addRaw(root, id, source, filepath.Base(source), raw, lim, now)
+}
+
+func AddBytes(root, id, sourceName string, raw []byte, lim Limits, now time.Time) (Result, error) {
+	if !ValidID(id) {
+		return Result{}, fmt.Errorf("incident id %q must look like yyyy-mm-dd-slug", id)
+	}
+	base := filepath.Base(sourceName)
+	if base == "" || base == "." || base == string(filepath.Separator) {
+		return Result{}, fmt.Errorf("invalid source name %q", sourceName)
+	}
+	return addRaw(root, id, base, base, raw, lim, now)
+}
+
+func addRaw(root, id, sourceAddress, baseName string, raw []byte, lim Limits, now time.Time) (Result, error) {
 	dir := Dir(root, id)
 	manifest, err := loadOrNew(dir, id)
 	if err != nil {
@@ -116,7 +131,7 @@ func Add(root, id, source string, lim Limits, now time.Time) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	entry, body, err := newEntry(len(manifest.Entries)+1, source, raw, sum, lim.SourceCapBytes, now)
+	entry, body, err := newEntry(len(manifest.Entries)+1, sourceAddress, baseName, raw, sum, lim.SourceCapBytes, now)
 	if err != nil {
 		return Result{}, err
 	}
@@ -210,9 +225,9 @@ func CheckAll(root string) (map[string][]string, error) {
 	return out, nil
 }
 
-func newEntry(seq int, source string, raw []byte, sum string, sourceCapBytes int, now time.Time) (Entry, []byte, error) {
+func newEntry(seq int, sourceAddress, baseName string, raw []byte, sum string, sourceCapBytes int, now time.Time) (Entry, []byte, error) {
 	redacted, findings := redact.Scan(string(raw))
-	address, _ := redact.Scan(source)
+	address, _ := redact.Scan(sourceAddress)
 	body := []byte(redacted)
 	state := StateFull
 	if len(raw) > sourceCapBytes {
@@ -230,8 +245,8 @@ func newEntry(seq int, source string, raw []byte, sum string, sourceCapBytes int
 			ID:      id,
 			Class:   "evidence",
 			Kind:    "log",
-			Path:    id + "-" + filepath.Base(source),
-			Summary: fmt.Sprintf("copy of %s, %d bytes", filepath.Base(source), len(body)),
+			Path:    id + "-" + baseName,
+			Summary: fmt.Sprintf("copy of %s, %d bytes", baseName, len(body)),
 			Bytes:   int64(len(body)),
 			SHA256:  copySum,
 		},

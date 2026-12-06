@@ -1,6 +1,6 @@
 # internal/incidentkb
 
-> Plan: [incident knowledge base](../../plans/incident-knowledge-base-2026-11.md) (I2, D1, D2, D11) and [incident retrospective](../../plans/incident-retrospective-2026-11.md) (I16, D23, D24, I17, D26 to D30).
+> Plan: [incident knowledge base](../../plans/incident-knowledge-base-2026-11.md) (I2, D1, D2, D11) and [incident retrospective](../../plans/incident-retrospective-2026-11.md) (I16, D23, D24, I17, D26 to D30, I18, D32).
 
 ## Purpose
 
@@ -15,7 +15,8 @@
 - **Key logs and resolvers.** Each fenced block under `## Key logs` needs an `ev:` citation above its open fence (`CodeUncitedLog`). A `Resolver` checks commits, PRs, items, and test names offline (`CodeUnknownCommit`, `CodeUnknownPR`, `CodeUnknownItem`, `CodeUnknownTest`).
 - **Cutoffs.** Files without frontmatter that have no date prefix or a date before `incidentkb.LegacyCutoff` are legacy (`IsLegacy`). Records of `incident-record/1` dated before `incidentkb.CitationCutoff` keep schema 1 rules in `CheckWith` and `CheckAllWith`. Records of `incident-record/1` dated on or after `CitationCutoff` fail with `CodeSchema2Required`.
 - **List.** `List` reads all record and legacy files, skips index and session-log files and retrospectives, and filters by `--status` and `--code`.
-- **Retrospective record.** A file with `schema: incident-retro/1` (`RetroSchema`) is a wave retrospective. `ParseRetro` reads its frontmatter and `CheckRetroBytes` validates it. `Check`, `CheckAll` and their `With` forms route it to `CheckRetroBytes`. The check covers the id, the title, the status, the trigger kind, the window and the scope counts. `ParseRetro` ignores the later keys (themes, causes, actions), which belong to later plan items.
+- **Retrospective record.** A file with `schema: incident-retro/1` (`RetroSchema`) is a wave retrospective. `ParseRetro` reads its frontmatter and `CheckRetroBytes` validates it. `Check`, `CheckAll` and their `With` forms route it to `CheckRetroBytes`. The check covers the id, the title, the status, the trigger kind, the window, the scope counts and each cause entry.
+- **Causes and proofs.** Each `RetroCause` entry carries `status` (`hypothesis`, `inconclusive`, `confirmed`, `refuted`), `ruled_out` alternatives and `proof` runs. A cause with an empty `ruled_out` list fails the check. A `confirmed` cause requires a `red-first` proof of three runs (red, green, red) or a `controlled-rerun` proof with a factor and a red-to-green transition. `UpdateRetroCauseProof` rewrites the status and proof of one cause in frontmatter while it keeps all other fields.
 - **Scope collector.** `CollectRetro` reads each `RetroSource` for one `RetroWindow` and writes `scope.ndjson` and `timeline.ndjson` in the bundle directory of the retrospective. Each event is one scope row. An event with run output is three rows, which are `<id>/stdout`, `<id>/stderr` and `<id>/exit`.
 - **Mapping.** A source that fails to read adds one `source-unreadable` event. That event stays unmapped (D28). The `RetroMapper` maps each event to a record, a session-log row or an exclusion (`MapRecord`, `MapSessionLog`, `MapExclusion`). An exclusion needs a reason from `ExclusionReasons`. `RetroScope.Summary` prints `events=E mapped=M excluded=X unmapped=U`.
 - **Append-only ledgers.** Each ledger line holds the previous hash, its own hash and one row. The hash is the SHA-256 of the previous hash and the row bytes.
@@ -29,6 +30,7 @@
 - The enforced `apicover` gate lists `./internal/incidentkb`, and `apicover_named_test.go` executes every exported symbol.
 - `evolve issue check`, `evolve issue render` and `evolve issue list` in `go/cmd/evolve/cmd_issue.go` are the production callers.
 - `evolve issue retro` in `go/cmd/evolve/cmd_issue_retro.go` is the production caller of the collector, the check, the signal index and the triggers.
+- `evolve issue prove` in `go/cmd/evolve/cmd_issue_prove.go` is the production caller of `ParseRetro` and `UpdateRetroCauseProof`.
 - The verb reads three sources. The signal stream holds gate refusals and floor retakes as WARN signals. The self-heal incidents of the window and the loop brake file are the other two. Each source joins through the `RetroSource` interface. A `RetroEvent` can carry a `Ref` to a record that its source already names.
 - The verb maps an event in this order: a record, then a session-log row that names the code, then an exclusion. The flag `--exclude CODE=reason` gives the exclusion. The reason must be one of `ExclusionReasons`, or the verb exits 10 and writes no ledger.
 - A source that fails once leaves an unmapped event in the ledger. The ledger is append-only, so the operator starts a new retrospective id to clear it.

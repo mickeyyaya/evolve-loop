@@ -30,7 +30,7 @@ const issueUsage = `Usage:
   evolve issue check [--project-root P] [<incident-id>]
   evolve issue render [--project-root P] <incident-id>
   evolve issue list [--project-root P] [--status S] [--code C] [--json]
-` + retroUsage
+` + retroUsage + "\n" + proveUsage
 
 func runIssue(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 	switch {
@@ -44,8 +44,10 @@ func runIssue(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 		return runIssueList(args[1:], stdout, stderr)
 	case len(args) >= 1 && args[0] == "retro":
 		return runIssueRetro(args[1:], stdout, stderr)
+	case len(args) >= 1 && args[0] == "prove":
+		return runIssueProve(args[1:], stdout, stderr)
 	}
-	fmt.Fprintln(stderr, "evolve issue: expected `evidence add`, `check`, `render`, `list`, or `retro`\n"+issueUsage)
+	fmt.Fprintln(stderr, "evolve issue: expected `evidence add`, `check`, `render`, `list`, `retro`, or `prove`\n"+issueUsage)
 	return 10
 }
 

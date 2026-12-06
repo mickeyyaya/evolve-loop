@@ -104,9 +104,17 @@ func collectChildLines(lines []yamlLine, start, parentIndent int) ([]yamlLine, i
 }
 
 func splitKeyValue(s string) (string, string, bool) {
-	var inSingle, inDouble bool
+	var inSingle, inDouble, escaped bool
 	for i := 0; i < len(s); i++ {
 		c := s[i]
+		if escaped {
+			escaped = false
+			continue
+		}
+		if c == '\\' && inDouble {
+			escaped = true
+			continue
+		}
 		if c == '\'' && !inDouble {
 			inSingle = !inSingle
 		} else if c == '"' && !inSingle {
@@ -191,8 +199,11 @@ func parseYAMLSeqItem(rest string, sub []yamlLine) (any, error) {
 		if rest != "" {
 			merged = append(merged, yamlLine{indent: 0, text: rest})
 		}
-		for _, s := range sub {
-			merged = append(merged, yamlLine{indent: 0, text: s.text})
+		if len(sub) > 0 {
+			subBase := sub[0].indent
+			for _, s := range sub {
+				merged = append(merged, yamlLine{indent: max(0, s.indent-subBase), text: s.text})
+			}
 		}
 		return parseYAMLMap(merged)
 	}

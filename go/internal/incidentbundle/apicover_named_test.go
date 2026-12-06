@@ -72,6 +72,17 @@ func TestAdd_RejectsAnInvalidID(t *testing.T) {
 	if _, err := incidentbundle.Add(t.TempDir(), "../escape", writeSource(t, "a.log", "x"), testLimits(1<<20), fixedNow); err == nil {
 		t.Errorf("Add must refuse an id that escapes the bundle root")
 	}
+	if _, err := incidentbundle.AddBytes(t.TempDir(), "../escape", "a.log", []byte("x"), testLimits(1<<20), fixedNow); err == nil {
+		t.Errorf("AddBytes must refuse an id that escapes the bundle root")
+	}
+	for _, bad := range []string{"", ".", "/"} {
+		if _, err := incidentbundle.AddBytes(t.TempDir(), bundleID, bad, []byte("x"), testLimits(1<<20), fixedNow); err == nil {
+			t.Errorf("AddBytes(%q) must refuse an empty or root source name", bad)
+		}
+	}
+	if res, err := incidentbundle.AddBytes(t.TempDir(), bundleID, "sub/run.log", []byte("output\n"), testLimits(1<<20), fixedNow); err != nil || res.Entry.SourceAddress != "run.log" {
+		t.Errorf("AddBytes = %+v, %v", res, err)
+	}
 	if _, err := incidentbundle.Check(t.TempDir(), "../escape"); err == nil {
 		t.Errorf("Check must refuse an id that escapes the bundle root")
 	}

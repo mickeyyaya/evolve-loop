@@ -41,6 +41,7 @@ type Retro struct {
 	Status  string
 	Records []string
 	Scope   RetroCounts
+	Causes  []RetroCause
 }
 
 func ParseRetro(doc []byte) (Retro, error) {
@@ -87,6 +88,8 @@ func decodeRetro(m map[string]any) (Retro, error) {
 			r.Trigger, err = decodeRetroTrigger(v)
 		case "scope":
 			r.Scope, err = decodeRetroCounts(v)
+		case "causes":
+			r.Causes, err = decodeRetroCauses(v)
 		}
 		if err != nil {
 			return Retro{}, err
@@ -167,5 +170,6 @@ func validateRetro(r Retro, id string) []string {
 	if errFrom != nil || errTo != nil || to.Before(from) {
 		problems = append(problems, fmt.Sprintf("invalid window %q to %q (want UTC times, from not after to)", r.Window.From, r.Window.To))
 	}
+	problems = append(problems, validateRetroCauses(r.Causes)...)
 	return problems
 }
