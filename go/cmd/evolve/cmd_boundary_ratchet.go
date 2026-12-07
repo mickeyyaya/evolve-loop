@@ -22,6 +22,7 @@ import (
 const (
 	boundaryRatchetVerb   = "ratchet-tighten"
 	boundaryRatchetDesc   = "propose the tightened size-ratchet allowances as a pull request"
+	boundaryRatchetLocal  = "land the tightened size-ratchet allowances on local main"
 	ratchetTightenTitle   = "chore: tighten the size-ratchet allowances"
 	ratchetTightenMessage = ratchetTightenTitle + "\n\nCloses-Inbox: none"
 	ratchetTightenBody    = "The boundary step ratchet-tighten wrote this list from origin/main. It lands at a wave boundary through the integration batch like every other pull request.\n\nCloses-Inbox: none\n\n"
@@ -35,6 +36,13 @@ var (
 	ratchetWrite                 = os.WriteFile
 	ratchetRead                  = os.ReadFile
 )
+
+func boundaryRatchetDescFor(root string) string {
+	if main, err := mainsource.Resolve(context.Background(), root); err == nil && main.Source == policy.MainSourceLocal {
+		return boundaryRatchetLocal
+	}
+	return boundaryRatchetDesc
+}
 
 func runBoundaryRatchetTighten(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 	var projectRoot string

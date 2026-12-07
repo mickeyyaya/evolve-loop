@@ -234,7 +234,7 @@ func boundaryHaltSteps(a boundaryArgs, root string) []boundaryStep {
 	if len(a.prs) > 0 {
 		steps = append(steps, boundaryStep{verb: "pr", args: append(append([]string{"merge"}, a.prs...), at...)})
 	}
-	return append(steps, boundaryStep{verb: boundaryRatchetVerb, args: at, desc: boundaryRatchetDesc},
+	return append(steps, boundaryStep{verb: boundaryRatchetVerb, args: at, desc: boundaryRatchetDescFor(root)},
 		boundaryStep{verb: "sync-main", args: at},
 		boundaryStep{verb: queueApplyVerb, args: at, desc: queueApplyDesc}, waveBuildStep(root),
 		boundaryStep{verb: "inbox", args: append([]string{"curate", "--apply"}, at...)},
