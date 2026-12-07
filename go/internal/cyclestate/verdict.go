@@ -1,5 +1,7 @@
 package cyclestate
 
+import "strings"
+
 const (
 	VerdictPASS    = "PASS"
 	VerdictFAIL    = "FAIL"
@@ -30,8 +32,21 @@ const CycleTerminationLaneDeadline = "stopped: lane deadline"
 const (
 	CycleOutcomeShippedViaBuild      = "SHIPPED_VIA_BUILD"
 	CycleOutcomeSkippedAuditAdvisory = "SKIPPED_AUDIT_ADVISORY"
+	CycleOutcomeSkippedProtected     = "SKIPPED_PROTECTED"
 	CycleOutcomeSkippedUnknown       = "SKIPPED_UNKNOWN"
 )
+
+func SkippedOutcome(dropReasons []string) string {
+	if len(dropReasons) == 0 {
+		return CycleOutcomeSkippedUnknown
+	}
+	for _, reason := range dropReasons {
+		if !strings.HasPrefix(reason, "protected-surface") {
+			return CycleOutcomeSkippedUnknown
+		}
+	}
+	return CycleOutcomeSkippedProtected
+}
 
 func IsVerdict(s string) bool {
 	switch s {

@@ -30,8 +30,7 @@ func (b *loopBatchCoordinator) completeSequentialCycle(iteration int, cycle sequ
 			cycle.cycle, state.consecutiveFails, state.maxConsecutiveFails)
 	}
 
-	emptyOrBlocked := cycle.result.FinalVerdict == core.CycleOutcomeSkippedUnknown ||
-		cycle.result.FinalVerdict == core.CycleOutcomeSkippedAuditAdvisory
+	emptyOrBlocked := isEmptyOrBlockedOutcome(cycle.result.FinalVerdict)
 	if escalation := state.goalStall.observe(emptyOrBlocked, cycle.result.FinalVerdict, state.stallCfg.threshold); escalation != nil {
 		handleGoalStall(goalStallKind, b.cfg.EvolveDir, b.cfg.GoalHash, cycle.workspace, cycle.cycle, escalation, state.stallCfg.threshold, state.stallCfg.weight, b.stderr)
 	}
@@ -69,4 +68,8 @@ func (b *loopBatchCoordinator) applyCycleFailureOutcome(cycle int) {
 	if err := applyCycleFailureOutcome(b.cfg.ProjectRoot, b.cfg.EvolveDir, cycle, b.stderr, b.deps.Ledger, b.deps.Signals); err != nil {
 		fmt.Fprintf(b.stderr, "[loop] WARN: could not apply cycle %d failure outcome to the inbox: %v\n", cycle, err)
 	}
+}
+
+func isEmptyOrBlockedOutcome(verdict string) bool {
+	return verdict == core.CycleOutcomeSkippedUnknown || verdict == core.CycleOutcomeSkippedProtected || verdict == core.CycleOutcomeSkippedAuditAdvisory
 }

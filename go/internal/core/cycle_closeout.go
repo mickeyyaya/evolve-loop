@@ -1,7 +1,10 @@
 package core
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/committedset"
@@ -53,8 +56,24 @@ func (cr *cycleRun) recordPlannedNoWorkOutcome() {
 		!phasesEndAtTriageWithoutImplementation(cr.result.PhasesRun) {
 		return
 	}
-	cr.result.FinalVerdict = VerdictSKIPPED
+	cr.result.FinalVerdict = cyclestate.SkippedOutcome(triageDropReasons(cr.cs.WorkspacePath))
 	cr.recordTriageEnding(VerdictSKIPPED, CycleTerminationTriageNoWork, nil)
+}
+
+func triageDropReasons(workspace string) []string {
+	raw, err := os.ReadFile(filepath.Join(workspace, committedset.DecisionFile))
+	if err != nil {
+		return nil
+	}
+	var decision committedset.DroppedBucket
+	if json.Unmarshal(raw, &decision) != nil || len(decision.Dropped) == 0 {
+		return nil
+	}
+	reasons := make([]string, len(decision.Dropped))
+	for i, d := range decision.Dropped {
+		reasons[i] = d.Reason
+	}
+	return reasons
 }
 
 func (cr *cycleRun) recordTriageEnding(verdict, reason string, diags []Diagnostic) {

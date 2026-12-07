@@ -99,7 +99,7 @@ func phasesEndAtTriageWithoutImplementation(phases []Phase) bool {
 }
 
 func IsTriageNoWorkResult(result CycleResult) bool {
-	return result.FinalVerdict == CycleOutcomeSkippedUnknown &&
+	return (result.FinalVerdict == CycleOutcomeSkippedUnknown || result.FinalVerdict == CycleOutcomeSkippedProtected) &&
 		result.TerminationReason == CycleTerminationTriageNoWork &&
 		phasesEndAtTriageWithoutImplementation(result.PhasesRun)
 }

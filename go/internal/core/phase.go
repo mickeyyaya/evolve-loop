@@ -38,6 +38,7 @@ const (
 const (
 	CycleOutcomeShippedViaBuild       = cyclestate.CycleOutcomeShippedViaBuild
 	CycleOutcomeSkippedAuditAdvisory  = cyclestate.CycleOutcomeSkippedAuditAdvisory
+	CycleOutcomeSkippedProtected      = cyclestate.CycleOutcomeSkippedProtected
 	CycleOutcomeSkippedUnknown        = cyclestate.CycleOutcomeSkippedUnknown
 	CycleTerminationTriageNoWork      = cyclestate.CycleTerminationTriageNoWork
 	CycleTerminationTddProtectedRoute = cyclestate.CycleTerminationTddProtectedRoute
