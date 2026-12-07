@@ -55,6 +55,7 @@ const (
 	LastFailureRungField         = "last_failure_rung"
 	LastFailureCycleField        = "last_failure_cycle"
 	LastFailureFindingsField     = "last_failure_findings"
+	LastPrebuildCauseField       = "last_prebuild_cause"
 	RetryPlanField               = "retry_plan"
 	ContinuationField            = "continuation"
 	ReleasedContinuationsField   = "released_continuations"
@@ -117,6 +118,7 @@ var fieldRoles = map[string]FieldRole{
 	LastFailureRungField:        loopStamp,
 	LastFailureCycleField:       loopStamp,
 	LastFailureFindingsField:    loopStamp,
+	LastPrebuildCauseField:      loopStamp,
 	RetryPlanField:              loopStamp,
 	ContinuationField:           loopStamp,
 	ReleasedContinuationsField:  loopStamp,

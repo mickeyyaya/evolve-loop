@@ -43,6 +43,8 @@ type FailureInputs struct {
 	Defer           core.RecordedDefer
 	PriorityClasses []string
 	Reasons         []string
+	PrebuildCause   string
+	PrebuildBrake   policy.PrebuildBrakeConfig
 }
 
 func (in FailureInputs) WithLedger(l inboxmover.LedgerAppender) FailureInputs {
@@ -73,6 +75,8 @@ func ApplyFailure(in FailureInputs) (inboxmover.OutcomeResult, error) {
 	if !routed {
 		routedIDs = routeDeferral(opts, in, committed, stderr)
 	}
+	eligible := unroutedCommitted(committed, routed, routedIDs)
+	brake := evaluatePrebuildBrake(in, eligible)
 	res, err := inboxmover.ApplyCycleOutcome(opts, inboxmover.CycleOutcome{
 		Cycle:        in.Cycle,
 		Passed:       false,
@@ -80,7 +84,7 @@ func ApplyFailure(in FailureInputs) (inboxmover.OutcomeResult, error) {
 		Reason:       in.Reason,
 		Ceiling:      in.Ceiling,
 		OnCeiling:    in.OnCeiling,
-		SystemLevel:  in.SystemLevel,
+		SystemLevel:  in.SystemLevel || brake.fired,
 		Routed:       routed,
 		RoutedIDs:    routedIDs,
 		FailureClass: string(in.FailureClass),
@@ -91,6 +95,7 @@ func ApplyFailure(in FailureInputs) (inboxmover.OutcomeResult, error) {
 	if err != nil {
 		return res, fmt.Errorf("apply cycle %d failure outcome: %w", in.Cycle, err)
 	}
+	applyPrebuildStampsAndSignal(in, eligible, brake, stderr)
 	return res, nil
 }
 
@@ -130,13 +135,14 @@ func FailureInputsFor(projectRoot, evolveDir, workspace string, cycle int, stder
 		fmt.Fprintf(stderr, "[cycle-outcome] WARN: failure policy unreadable (%v); the compiled retry ceiling applies\n", err)
 	}
 	cls := cycleclassify.Classify(workspace)
+	systemLevel := !IsTaskLevelResult(cls)
 	in := FailureInputs{
 		ProjectRoot:     projectRoot,
 		Workspace:       workspace,
 		Cycle:           cycle,
 		Ceiling:         failPol.Thresholds.TaskRetryCeiling,
 		OnCeiling:       failPol.OnTaskRetryCeiling,
-		SystemLevel:     !IsTaskLevelResult(cls),
+		SystemLevel:     systemLevel,
 		Reason:          "cycle-failure-release",
 		FailureClass:    failureClassOf(cls),
 		Fingerprint:     retryladder.Fingerprint(firstFailureReason(workspace)),
@@ -144,6 +150,8 @@ func FailureInputsFor(projectRoot, evolveDir, workspace string, cycle int, stder
 		Stderr:          stderr,
 		PriorityClasses: pol.InboxPriorityConfig().ClassOrder,
 		Reasons:         failureReasons(workspace),
+		PrebuildCause:   prebuildCauseFor(workspace, cls, systemLevel),
+		PrebuildBrake:   pol.PrebuildBrakeConfig(),
 	}
 	if cls.Class == cycleclassify.ClassPhaseRefusal {
 		in.Refusal, in.RefusalDetail, in.RefusalSubject = cls.Marker, cls.Detail, cls.Subject

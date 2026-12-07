@@ -45,6 +45,9 @@ func (p Policy) validate() error {
 	if err := p.Healing.validate(); err != nil {
 		return fmt.Errorf("healing.%w", err)
 	}
+	if err := p.validatePrebuildBrake(); err != nil {
+		return err
+	}
 	if err := p.ExpectedSignal.validate(); err != nil {
 		return fmt.Errorf("expected_signal: %w", err)
 	}
