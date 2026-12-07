@@ -99,3 +99,7 @@ func (f checkpointFlags) emitJSON(stdout, stderr io.Writer, v any) bool {
 	}
 	return true
 }
+
+func init() {
+	registerVerb(subcommand{Name: "checkpoint", Summary: "Save uncommitted work as checkpoint refs: save|list|restore|prune", Group: "ship", Subverbs: []string{"save", "list", "restore", "prune"}, Run: runCheckpoint})
+}

@@ -217,3 +217,7 @@ func paneTailLine(scrollback string) string {
 	}
 	return strings.Join(strings.Fields(strings.ReplaceAll(tail, "\n", " | ")), " ")
 }
+
+func init() {
+	registerVerb(subcommand{Name: "cli", Summary: "Update the LLM CLIs and lint the CLI surface (cli update | cli lint)", Group: "agents", Run: runCLICommand})
+}

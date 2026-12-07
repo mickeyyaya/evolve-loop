@@ -940,3 +940,7 @@ func laneMenuOf(forbidden func(string) bool, companions policy.FixabilityConfig)
 		return inboxmover.PartitionLaneMenu(inboxmover.Options{InboxDir: inboxRoot, Stderr: io.Discard, Companions: companions}, items, forbidden).Ready
 	}
 }
+
+func init() {
+	registerVerb(subcommand{Name: "cycle", Summary: "Run one full cycle", Group: "run", Run: runCycle})
+}

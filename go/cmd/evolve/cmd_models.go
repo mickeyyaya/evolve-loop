@@ -199,3 +199,7 @@ func sortedCLIs(cat modelcatalog.Catalog) []string {
 	sort.Strings(out)
 	return out
 }
+
+func init() {
+	registerVerb(subcommand{Name: "models", Summary: "Model catalog and attempt performance: refresh | list | performance", Group: "agents", Run: runModels})
+}

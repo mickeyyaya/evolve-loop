@@ -81,3 +81,7 @@ func resolveRepoRoot(explicit string) (string, error) {
 	}
 	return strings.TrimSpace(string(out)), nil
 }
+
+func init() {
+	registerVerb(subcommand{Name: "names", Summary: "Guard naming after a rename: names check | names fix", Group: "check", Run: runNames})
+}

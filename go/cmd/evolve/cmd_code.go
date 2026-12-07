@@ -343,3 +343,7 @@ func underHub(hubRoot, p string) string {
 	}
 	return filepath.Join(hubRoot, p)
 }
+
+func init() {
+	registerVerb(subcommand{Name: "code", Summary: "Read-only code index: code callers | api | find | map | usage", Group: "inspect", Subverbs: []string{"callers", "api", "find", "map", "usage"}, Run: runCodeCommand})
+}

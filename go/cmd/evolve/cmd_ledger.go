@@ -286,3 +286,7 @@ func runLedgerTail(args []string, stdout, stderr io.Writer) int {
 	}
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "ledger", Summary: "Verify or tail the ledger", Group: "inspect", Subverbs: []string{"verify", "tail"}, Run: runLedger})
+}

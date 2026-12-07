@@ -348,3 +348,7 @@ func steDisplay(root, abs string) string {
 	}
 	return filepath.ToSlash(abs)
 }
+
+func init() {
+	registerVerb(subcommand{Name: "docs", Summary: "Documentation tools: docs ste-lint | docs index", Group: "check", Subverbs: []string{"ste-lint", "index"}, Help: docsUsage, Run: runDocs})
+}

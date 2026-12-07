@@ -99,3 +99,7 @@ func runTreewalkCheck(args []string, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "treewalk: clean, no path appeared under %s\n", *root)
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "treewalk", Summary: "Guard test tiers against leaked files: treewalk snapshot | check", Group: "check", Run: runTreewalk})
+}

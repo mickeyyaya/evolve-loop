@@ -86,3 +86,7 @@ func clihealthClear(store *clihealth.Store, family string, stderr io.Writer) int
 	}
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "clihealth", Aliases: []string{"cli-health"}, Summary: "CLI quota and credential benches: clihealth list | clear | usage", Group: "agents", Run: runClihealth})
+}

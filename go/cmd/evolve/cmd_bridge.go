@@ -666,3 +666,7 @@ func envMap() map[string]string {
 	}
 	return m
 }
+
+func init() {
+	registerVerb(subcommand{Name: "bridge", Summary: "Native-Go multi-CLI agent bridge (launch|probe)", Group: "agents", Run: runBridge})
+}

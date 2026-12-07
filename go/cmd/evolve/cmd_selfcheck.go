@@ -58,3 +58,8 @@ func selfcheckGreen(dir string, unbound error) string {
 	}
 	return fmt.Sprintf("[selfcheck] GREEN: build handoff floor checks pass for %s — safe to hand off", dir)
 }
+
+func init() {
+	registerVerb(subcommand{Name: "phase", Summary: "Run a single phase in-process", Group: "run", Run: runPhase})
+	registerVerb(subcommand{Name: "selfcheck", Summary: "Build self-check of the deliverable contract and handoff floor", Group: "check", Run: runSelfcheck})
+}

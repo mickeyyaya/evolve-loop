@@ -48,6 +48,7 @@ var serialTests = map[string]string{
 	"main.TestPrepareIteration_ABrakeStopRecordsALoopHaltSignalWithTheStopReason":                                     "swaps seams chainBoundaryAheadFn and chainRunningCommitFn",
 	"main.TestLoopHaltKind_IsAProjectStreamKindSoTheLatencyCheckCanReadTheBrakeAndTheStopReason":                      "TDD-owned test that does not call t.Parallel",
 	"main.TestBoundaryMergedPolicy_TheBoundaryRunPlanReadsTheMergedPolicyWithTheBinaryTheBuildLeavesOnDisk":           "TDD-owned test that does not call t.Parallel",
+	"main.TestHelpOutputIsUnchangedWhenVerbsRegisterThemselves":                                                       "TDD-owned test that does not call t.Parallel",
 	"main.TestRunCIWatch_AFailedRunLookupExitsIOAndNamesTheWorkflow":                                                  "swaps seam attachRootEventsFn and sets PATH",
 	"main.TestRunCIWatch_AWorkingDirectoryFaultExitsIOWhenNoRootIsGiven":                                              "swaps seam processGetwd",
 	"main.TestCIWatchVerb_ARedRunReachesTheErrorsChannelWithItsCode":                                                  "swaps seam attachRootEventsFn",
@@ -970,4 +971,6 @@ var serialTests = map[string]string{
 	"main.TestX13Review_TheBoundaryChainRunsTheReviewOnceAfterGCAndBeforeTheLaunch":                                        "TDD-owned test that does not call t.Parallel",
 	"main.TestX13Review_AFailingReviewStepNeverStopsTheChainBeforeTheLaunch":                                               "TDD-owned test that does not call t.Parallel",
 	"main.TestRunTokensReport_WarnsWhenTheProjectRootCannotBeResolved":                                                     "swaps the tokensAbsoluteRoot seam",
+	"main.TestRegistry_RegisterVerbSortsUnlistedVerbsAlphabeticallyAfterOrdered":                                           "mutates package-level commands, helpRegistry, and usage via registerVerb",
+	"main.TestRegistry_RegisterVerbPanicsOnDuplicate":                                                                      "calls registerVerb against package-level commands",
 }

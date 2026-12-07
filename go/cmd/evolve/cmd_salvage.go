@@ -203,3 +203,7 @@ func runSalvageReport(args []string, stdout, stderr io.Writer) int {
 	}
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "salvage", Summary: "Report and list salvaged bad-verdict work (salvage report | list)", Group: "ship", Run: runSalvage})
+}

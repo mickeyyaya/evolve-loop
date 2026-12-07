@@ -29,8 +29,7 @@ var (
 )
 
 func init() {
-	helpRegistry = commands
-	usage = renderHelp(commands)
+	registerVerb(subcommand{Name: "help", Aliases: []string{"--help", "-h"}, Summary: "Show usage", Group: "setup", Run: runHelp})
 }
 
 func renderHelp(cmds []subcommand) string {
@@ -80,17 +79,14 @@ func renderVerbHelp(c subcommand) string {
 	return b.String()
 }
 
-func withVerbHelp(cmds []subcommand) []subcommand {
-	for i := range cmds {
-		c := cmds[i]
-		run := c.Run
-		cmds[i].Run = func(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-			if len(args) > 0 && isHelpFlag(args[0]) {
-				fmt.Fprint(stdout, renderVerbHelp(c))
-				return 0
-			}
-			return run(args, stdin, stdout, stderr)
+func wrapVerbHelp(c subcommand) subcommand {
+	run := c.Run
+	c.Run = func(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+		if len(args) > 0 && isHelpFlag(args[0]) {
+			fmt.Fprint(stdout, renderVerbHelp(c))
+			return 0
 		}
+		return run(args, stdin, stdout, stderr)
 	}
-	return cmds
+	return c
 }

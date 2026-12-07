@@ -259,3 +259,7 @@ func previewFailuresPrune(statePath string, now time.Time, stdout, stderr io.Wri
 	}
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "failures", Summary: "Inspect and clear failed approaches: failures list | reset | prune", Group: "backlog", Run: runFailures})
+}

@@ -212,3 +212,7 @@ func readJSONArtifact(path string, v any) bool {
 	}
 	return json.Unmarshal(buf, v) == nil
 }
+
+func init() {
+	registerVerb(subcommand{Name: "routing", Summary: "Explain a recorded routing decision, or ask the advisor for a plan", Group: "agents", Run: runRouting})
+}

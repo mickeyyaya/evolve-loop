@@ -105,3 +105,7 @@ func runRebuild(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "rebuild: %s -> %s\n", oldSHA, newSHA)
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "rebuild", Summary: "Rebuild the plane binary from HEAD (rebuild [--project-root P] [--repin])", Group: "setup", Run: runRebuild})
+}

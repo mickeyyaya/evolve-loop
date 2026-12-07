@@ -310,3 +310,7 @@ func verifyDossierFile(path string) error {
 	}
 	return nil
 }
+
+func init() {
+	registerVerb(subcommand{Name: "dossier", Summary: "Read and verify cycle dossiers (dossier verify)", Group: "inspect", Subverbs: []string{"verify", "show", "publish", "sweep"}, Run: runDossier})
+}

@@ -139,3 +139,7 @@ func collectDefectRows(rows []retryladder.ReportRow) []defectRow {
 	})
 	return out
 }
+
+func init() {
+	registerVerb(subcommand{Name: "ladder", Summary: "Retry ladder telemetry: ladder report [--json] [--project-root P]", Group: "inspect", Run: runLadderCommand})
+}

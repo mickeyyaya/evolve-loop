@@ -183,3 +183,7 @@ func releaseLoopStop(brake string, stdout, stderr io.Writer) int {
 	}
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "loop-stop", Summary: "Stop a running loop after its current wave (loop-stop [--release])", Group: "run", Run: runLoopStop})
+}

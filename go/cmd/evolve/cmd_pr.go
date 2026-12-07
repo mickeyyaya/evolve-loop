@@ -23,3 +23,7 @@ func landDeps() landcmd.Deps {
 func runPR(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return landcmd.RunPR(args, stdin, stdout, stderr, landDeps())
 }
+
+func init() {
+	registerVerb(subcommand{Name: "pr", Summary: "Merge reviewed PRs at a wave boundary: pr merge | window | refresh", Group: "ship", Run: runPR})
+}

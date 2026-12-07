@@ -235,3 +235,7 @@ func errIsNotExist(err error) bool {
 	}
 	return strings.Contains(err.Error(), "no such file or directory") || os.IsNotExist(err)
 }
+
+func init() {
+	registerVerb(subcommand{Name: "worktree", Summary: "Manage per-cycle worktrees", Group: "ship", Run: runWorktree})
+}

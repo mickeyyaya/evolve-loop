@@ -60,3 +60,7 @@ func runFanoutDispatch(args []string, _ io.Reader, stdout, stderr io.Writer) int
 	cfg.CachePrefixFile = cachePrefix
 	return fanoutdispatch.Run(cfg, stderr)
 }
+
+func init() {
+	registerVerb(subcommand{Name: "fanout-dispatch", Summary: "Bounded-concurrency parallel dispatcher", Group: "run", Run: runFanoutDispatch})
+}

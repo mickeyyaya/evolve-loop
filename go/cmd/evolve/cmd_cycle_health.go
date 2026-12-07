@@ -70,3 +70,7 @@ func cycleHealthRoot(workspace string, stderr io.Writer) string {
 		fmt.Fprintf(stderr, "evolve cycle-health: WARN: %s\n", m)
 	})
 }
+
+func init() {
+	registerVerb(subcommand{Name: "cycle-health", Summary: "11-signal cycle integrity fingerprint", Group: "inspect", Run: runCycleHealth})
+}

@@ -429,3 +429,7 @@ func msgPrintMessages(w io.Writer, messages []envelope.Envelope, asJSON bool) er
 	}
 	return nil
 }
+
+func init() {
+	registerVerb(subcommand{Name: "msg", Summary: "Agent messaging of one cycle: msg send | wait | reply (ADR-0129)", Group: "backlog", Run: runMsg})
+}

@@ -87,3 +87,7 @@ func dispatchLogTTLDays(projectRoot string, stderr io.Writer) int {
 	}
 	return gcPol.WithDefaults().LogsTTLDays
 }
+
+func init() {
+	registerVerb(subcommand{Name: "prune-ephemeral", Summary: "TTL retention for .ephemeral/", Group: "setup", Run: runPruneEphemeral})
+}

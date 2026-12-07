@@ -49,3 +49,7 @@ func runSkillInventoryBuild(args []string, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "[skill-inventory] built %d skills → %s\n", res.SkillCount, res.OutputPath)
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "skill-inventory", Summary: "Build skill inventory cache", Group: "setup", Run: runSkillInventory})
+}

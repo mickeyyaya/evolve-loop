@@ -517,3 +517,7 @@ func readSubagentRunFlags() subagentRunFlags {
 		legacyAgentDispatch: envchain.Bool("LEGACY_AGENT_DISPATCH", nil, false),
 	}
 }
+
+func init() {
+	registerVerb(subcommand{Name: "subagent", Summary: "Subagent helpers", Group: "run", Run: runSubagent})
+}

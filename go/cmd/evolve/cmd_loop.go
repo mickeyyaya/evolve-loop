@@ -257,3 +257,7 @@ func finalizeCompletedCycle(cfg loopConfig, stderr io.Writer) {
 		fmt.Fprintf(stderr, "[loop] cleared completed cycle-state.json marker (clean exit) — no `evolve cycle reset` needed before the next launch\n")
 	}
 }
+
+func init() {
+	registerVerb(subcommand{Name: "loop", Summary: "Drive the dispatcher loop", Group: "run", Run: runLoop})
+}

@@ -134,3 +134,7 @@ func printCoverVerdict(w io.Writer, v covchanged.Verdict, in coverChangedArgs) e
 	_, err := fmt.Fprintf(w, "cover changed: %d changed, %d full, %d refused, %d exempt\n", v.Changed, v.Full, len(v.Refused), len(v.Exempt))
 	return err
 }
+
+func init() {
+	registerVerb(subcommand{Name: "cover", Summary: "Coverage gate over a change: cover changed | cover strict", Group: "check", Run: runCover})
+}

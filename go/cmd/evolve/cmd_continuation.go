@@ -156,3 +156,7 @@ func continuationLaneIsLive(root string, c continuation.Continuation, now time.T
 	}
 	return ok && runlease.Fresh(lease, now, 0)
 }
+
+func init() {
+	registerVerb(subcommand{Name: "continuation", Summary: "Inspect, release or adopt continuation bindings", Group: "run", Run: runContinuation})
+}

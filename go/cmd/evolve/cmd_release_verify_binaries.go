@@ -146,3 +146,7 @@ func reportBinaryVerification(cfg releasetargets.Config, tag string, list releas
 	fmt.Fprintf(stdout, "release-verify-binaries: all %d prebuilt binaries + checksums present on release %s\n", len(cfg.Targets), tag)
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "release-verify-binaries", Summary: "Verify every prebuilt binary + checksums is published on a release tag", Group: "release", Run: runReleaseVerifyBinaries})
+}

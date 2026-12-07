@@ -1,0 +1,826 @@
+evolve — autonomous improvement loop (Go port)
+
+Usage: evolve <command> [arguments]
+
+Run waves and cycles:
+  phase                    Run a single phase in-process
+  phases                   List/validate/scaffold phase definitions (the phase catalog)
+  serve-phase              Envelope-framed phase subprocess
+  cycle                    Run one full cycle
+  fleet                    Launch N concurrent cycles (ADR-0049 S6)
+  campaign                 Multi-cycle campaign planner (study|replan|run|status)
+  continuation             Inspect, release or adopt continuation bindings
+  swarm                    Inspect/reap swarm worker sessions (ADR-0032)
+  loop                     Drive the dispatcher loop
+  loop-stop                Stop a running loop after its current wave (loop-stop [--release])
+  boundary                 Run the low-level wave boundary chain (boundary run); prefer wave next
+  wave                     Waves for the operator and LLM: wave next|status|supply|checkin|watch|note
+  convergence              The convergence policy (ADR-0126): convergence decide | metrics
+  phase-watchdog           Activity-based stall watchdog
+  aggregator               Merge fan-out worker artifacts
+  fanout-dispatch          Bounded-concurrency parallel dispatcher
+  phase-observer           Stream-json tail + stall detect
+  subagent                 Subagent helpers
+  phase-inventory          Build phase inventory cache (the advisor's phase index)
+  compose                  Ad-hoc phase composition
+
+Ship and land work:
+  console-lease            Time-bounded operator lease for runtime-tree paths (ADR-0080 S4)
+  salvage                  Report and list salvaged bad-verdict work (salvage report | list)
+  archive                  Restore a failed cycle from its archive leaf (archive restore)
+  worktree                 Manage per-cycle worktrees
+  land                     Land a patch or a salvage on a dev worktree; never commits or pushes
+  branches                 Audit/prune superseded orphan cycle-* branches (branches audit|prune)
+  checkpoint               Save uncommitted work as checkpoint refs: save|list|restore|prune
+  verdicts                 Read or empty the shared verdict store: verdicts stats | wipe
+  pr                       Merge reviewed PRs at a wave boundary: pr merge | window | refresh
+  landing                  Decide on a held proposal: landing list | approve | reject
+  integration              Console PR train: integration watch | record-pr | batch
+  ci                       Classify red CI runs and watch a CI run: ci classify | watch | darwin-set
+  ship                     Atomic commit + push
+  reset-sha                Re-pin the ship-gate binary SHA to the running binary (provenance-gated)
+  sync-main                Reconcile a diverged local main with origin by merge only
+  commit-gate              Pre-commit quality gate (lint + targeted tests + attestation)
+  scan                     Scan the staged diff or a ref range for secrets (scan secrets)
+  commit-prefix-gate       Conventional-commits prefix check
+
+Backlog, lessons and incidents:
+  msg                      Agent messaging of one cycle: msg send | wait | reply (ADR-0129)
+  inbox                    Operate the backlog: inbox list|show|add|edit|verify|withdraw|consume
+  carryover                Apply reviewed decisions to carried-over todos (carryover apply-decisions)
+  kb                       Query the read-only knowledge-base graph and recall scorer
+  issue                    Check, render and list incident records: issue evidence|check|render|list
+  failures                 Inspect and clear failed approaches: failures list | reset | prune
+  postmortem               Attempt postmortem of a phase dispatch: postmortem collect | show
+  handoff                  Phase handoff exit check, read-only: handoff check | show
+  guidance                 The rule registry under guidance/rules: guidance build | check | index
+  inbox-mover              Inbox lifecycle ops
+  lessons                  Lesson analytics: lessons recurrence (the recurrence ledger by count)
+  practice                 CLI practice watch: practice watch [--dry-run] [--json]
+
+Agents, CLIs and models:
+  agent                    Run one phase agent with no cycle: agent run | list | capabilities
+  cloud                    List the cloud sessions of cloud seats (cloud list [--json])
+  auth                     The Claude Code login: auth store-times | seat-token set|clear
+  bridge                   Native-Go multi-CLI agent bridge (launch|probe)
+  detect-cli               Identify driving AI CLI
+  routing                  Explain a recorded routing decision, or ask the advisor for a plan
+  cli-routing              CLI routing: show|check|explain; init|set|unset|migrate write policy.json
+  models                   Model catalog and attempt performance: refresh | list | performance
+  tokens                   Token-usage telemetry: report [--last N] (ranked per-phase consumers)
+  clihealth                CLI quota and credential benches: clihealth list | clear | usage
+  cli                      Update the LLM CLIs and lint the CLI surface (cli update | cli lint)
+  context                  The cell context index of a phase agent: context index | open
+
+Inspect and report:
+  ledger                   Verify or tail the ledger
+  dossier                  Read and verify cycle dossiers (dossier verify)
+  audit                    Analyze auditor calibration evidence (audit calibration)
+  soak-report              Render the EVOLVE_PHASE_RECOVERY soak evidence table (read-only)
+  dashboard                Serve the read-only live pipeline dashboard (--addr, --snapshot)
+  logs                     Read the logs of one cycle: logs digest|events|failures|index|show
+  events                   Read the event channels: events channels | kinds | watch
+  status                   Read-only report: loop, cycles, ship streak, open PRs, failing CI jobs
+  quality                  Quality index readings of a scope: quality report | compare
+  selfheal                 The incident detector (selfheal incidents); it never acts, it only records
+  signals                  Signal Center: signals codes generate | check (signal-codes.md)
+  cycle-health             11-signal cycle integrity fingerprint
+  code                     Read-only code index: code callers | api | find | map | usage
+  ladder                   Retry ladder telemetry: ladder report [--json] [--project-root P]
+  context-fill             Context-window fill telemetry: correlate (peak fill band vs cycle final verdict)
+  stage                    Shadow stage verification: stage verify | report
+
+Check and test:
+  guard                    Run a trust-kernel guard
+  names                    Guard naming after a rename: names check | names fix
+  acs                      Run ACS predicates
+  apicover                 Measure public-API coverage of Go packages
+  treewalk                 Guard test tiers against leaked files: treewalk snapshot | check
+  comments                 Comment-campaign proof tools: comments rank|check|verify|history|strip
+  preflight-environment    Probe host capabilities
+  postedit-validate        PostToolUse validator
+  eval                     Eval-quality + verify subcommands
+  docs                     Documentation tools: docs ste-lint | docs index
+  solution                 Document deliverable contract: solution check <solutions/slug>
+  selfcheck                Build self-check of the deliverable contract and handoff floor
+  reachability             Import-cycle-safety probe for structural test pins (reachability check-pin)
+  ratchet                  Size and raw-git ratchets: check [size|rawgit] | tighten [--check]
+  test                     Audit test quality against baseline shards (test audit [--check])
+  floor                    Run the CI floor, tier by tier
+  yaml                     YAML and workflow check of the working tree: yaml check [--root DIR]
+  test-scoped              Run tests of changed packages and their importers (test-scoped)
+  cover                    Coverage gate over a change: cover changed | cover strict
+
+Release:
+  changelog-gen            Generate changelog from git log
+  version-bump             Atomic version bump
+  marketplace-poll         Verify marketplace propagation
+  release-preflight        Pre-publish 5-step gate
+  rollback                 Auto-revert failed release
+  release                  Self-healing release pipeline
+  release-consistency      Verify version markers
+  release-verify-clis      Verify the release installs + performs for every LLM CLI
+  release-verify-binaries  Verify every prebuilt binary + checksums is published on a release tag
+  release-promote          Re-promote a demoted release after the workflow and assets check
+  backups                  Verify backup bundles/patches already exist elsewhere (backups verify [--dir D])
+
+Set up and maintain:
+  version                  Print build version
+  help                     Show usage
+  rebuild                  Rebuild the plane binary from HEAD (rebuild [--project-root P] [--repin])
+  doctor                   Probe environment
+  setup                    Onboarding: detect CLIs, validate per-phase models, mark first-run
+  install                  Manual install of agents + loop skill into ~/.claude (install [--ci])
+  uninstall                Remove manually-installed agents + loop skill from ~/.claude (uninstall [--ci])
+  gc                       Release the sessions, processes, worktrees and run dirs of finished cycles
+  prune-ephemeral          TTL retention for .ephemeral/
+  skill-inventory          Build skill inventory cache
+  skills                   Project phase facts into skill docs (skills generate|check|publish)
+  flags                    Project the EVOLVE_* flag registry into control-flags.md (generate|check)
+
+Guards: ship | phase | role | docdelete | chain | triage-floors
+Run evolve <command> --help for the flags of one command.
+
+=== verb acs ===
+evolve acs — Run ACS predicates
+
+Usage: evolve acs [arguments]
+
+=== verb agent ===
+evolve agent — Run one phase agent with no cycle: agent run | list | capabilities
+
+Usage: evolve agent <subverb> [arguments]
+
+Subverbs:
+  run
+  list
+  capabilities
+
+=== verb aggregator ===
+evolve aggregator — Merge fan-out worker artifacts
+
+Usage: evolve aggregator [arguments]
+
+=== verb apicover ===
+evolve apicover — Measure public-API coverage of Go packages
+
+Usage: evolve apicover [arguments]
+
+=== verb archive ===
+evolve archive — Restore a failed cycle from its archive leaf (archive restore)
+
+Usage: evolve archive [arguments]
+
+=== verb audit ===
+evolve audit — Analyze auditor calibration evidence (audit calibration)
+
+Usage: evolve audit [arguments]
+
+=== verb auth ===
+evolve auth — The Claude Code login: auth store-times | seat-token set|clear
+
+Usage: evolve auth [arguments]
+
+=== verb backups ===
+evolve backups — Verify backup bundles/patches already exist elsewhere (backups verify [--dir D])
+
+Usage: evolve backups [arguments]
+
+=== verb boundary ===
+evolve boundary — Run the low-level wave boundary chain (boundary run); prefer wave next
+
+Usage: evolve boundary [arguments]
+
+=== verb branches ===
+evolve branches — Audit/prune superseded orphan cycle-* branches (branches audit|prune)
+
+Usage: evolve branches [arguments]
+
+=== verb bridge ===
+evolve bridge — Native-Go multi-CLI agent bridge (launch|probe)
+
+Usage: evolve bridge [arguments]
+
+=== verb campaign ===
+evolve campaign — Multi-cycle campaign planner (study|replan|run|status)
+
+Usage: evolve campaign [arguments]
+
+=== verb carryover ===
+evolve carryover — Apply reviewed decisions to carried-over todos (carryover apply-decisions)
+
+Usage: evolve carryover [arguments]
+
+=== verb changelog-gen ===
+evolve changelog-gen — Generate changelog from git log
+
+Usage: evolve changelog-gen [arguments]
+
+=== verb checkpoint ===
+evolve checkpoint — Save uncommitted work as checkpoint refs: save|list|restore|prune
+
+Usage: evolve checkpoint <subverb> [arguments]
+
+Subverbs:
+  save
+  list
+  restore
+  prune
+
+=== verb ci ===
+evolve ci — Classify red CI runs and watch a CI run: ci classify | watch | darwin-set
+
+Usage: evolve ci [arguments]
+
+=== verb cli ===
+evolve cli — Update the LLM CLIs and lint the CLI surface (cli update | cli lint)
+
+Usage: evolve cli [arguments]
+
+=== verb cli-routing ===
+evolve cli-routing — CLI routing: show|check|explain; init|set|unset|migrate write policy.json
+
+Usage: evolve cli-routing <subverb> [arguments]
+
+Subverbs:
+  show
+  check
+  explain
+  set
+  unset
+  init
+  migrate
+
+=== verb clihealth ===
+evolve clihealth — CLI quota and credential benches: clihealth list | clear | usage
+
+Usage: evolve clihealth [arguments]
+
+Aliases: cli-health
+alias cli-health -> clihealth
+
+=== verb cloud ===
+evolve cloud — List the cloud sessions of cloud seats (cloud list [--json])
+
+Usage: evolve cloud [arguments]
+
+=== verb code ===
+evolve code — Read-only code index: code callers | api | find | map | usage
+
+Usage: evolve code <subverb> [arguments]
+
+Subverbs:
+  callers
+  api
+  find
+  map
+  usage
+
+=== verb comments ===
+evolve comments — Comment-campaign proof tools: comments rank|check|verify|history|strip
+
+Usage: evolve comments [arguments]
+
+=== verb commit-gate ===
+evolve commit-gate — Pre-commit quality gate (lint + targeted tests + attestation)
+
+Usage: evolve commit-gate [arguments]
+
+=== verb commit-prefix-gate ===
+evolve commit-prefix-gate — Conventional-commits prefix check
+
+Usage: evolve commit-prefix-gate [arguments]
+
+=== verb compose ===
+evolve compose — Ad-hoc phase composition
+
+Usage: evolve compose [arguments]
+
+=== verb console-lease ===
+evolve console-lease — Time-bounded operator lease for runtime-tree paths (ADR-0080 S4)
+
+Usage: evolve console-lease [arguments]
+
+=== verb context ===
+evolve context — The cell context index of a phase agent: context index | open
+
+Usage: evolve context [arguments]
+
+=== verb context-fill ===
+evolve context-fill — Context-window fill telemetry: correlate (peak fill band vs cycle final verdict)
+
+Usage: evolve context-fill [arguments]
+
+=== verb continuation ===
+evolve continuation — Inspect, release or adopt continuation bindings
+
+Usage: evolve continuation [arguments]
+
+=== verb convergence ===
+evolve convergence — The convergence policy (ADR-0126): convergence decide | metrics
+
+Usage: evolve convergence [arguments]
+
+=== verb cover ===
+evolve cover — Coverage gate over a change: cover changed | cover strict
+
+Usage: evolve cover [arguments]
+
+=== verb cycle ===
+evolve cycle — Run one full cycle
+
+Usage: evolve cycle [arguments]
+
+=== verb cycle-health ===
+evolve cycle-health — 11-signal cycle integrity fingerprint
+
+Usage: evolve cycle-health [arguments]
+
+=== verb dashboard ===
+evolve dashboard — Serve the read-only live pipeline dashboard (--addr, --snapshot)
+
+Usage: evolve dashboard [arguments]
+
+=== verb detect-cli ===
+evolve detect-cli — Identify driving AI CLI
+
+Usage: evolve detect-cli [arguments]
+
+=== verb docs ===
+usage: evolve docs <verb>
+
+verbs:
+  ste-lint   check text against the ASD-STE100 house rules in docs/conventions/ste100-writing.md
+             ( docs ste-lint [--json] [--strict] [--go] [--changed <base-ref> [--added]] [--project-root P] [paths...] )
+             The findings are a WARN: the exit code is 0, or 1 with --strict.
+  cite-check check offline path:line citations and relative links in a Markdown document
+             ( docs cite-check [--project-root P] <file> )
+  index      write or check the dated entries of docs/research-index.md from docs/research-index/
+             ( docs index <generate|check> [--project-root P] )
+
+=== verb doctor ===
+evolve doctor — Probe environment
+
+Usage: evolve doctor [arguments]
+
+=== verb dossier ===
+evolve dossier — Read and verify cycle dossiers (dossier verify)
+
+Usage: evolve dossier <subverb> [arguments]
+
+Subverbs:
+  verify
+  show
+  publish
+  sweep
+
+=== verb eval ===
+evolve eval — Eval-quality + verify subcommands
+
+Usage: evolve eval [arguments]
+
+=== verb events ===
+evolve events — Read the event channels: events channels | kinds | watch
+
+Usage: evolve events [arguments]
+
+=== verb failures ===
+evolve failures — Inspect and clear failed approaches: failures list | reset | prune
+
+Usage: evolve failures [arguments]
+
+=== verb fanout-dispatch ===
+evolve fanout-dispatch — Bounded-concurrency parallel dispatcher
+
+Usage: evolve fanout-dispatch [arguments]
+
+=== verb flags ===
+evolve flags — Project the EVOLVE_* flag registry into control-flags.md (generate|check)
+
+Usage: evolve flags [arguments]
+
+=== verb fleet ===
+evolve fleet — Launch N concurrent cycles (ADR-0049 S6)
+
+Usage: evolve fleet [arguments]
+
+=== verb floor ===
+evolve floor — Run the CI floor, tier by tier
+
+Usage: evolve floor [arguments]
+
+=== verb gc ===
+evolve gc — Release the sessions, processes, worktrees and run dirs of finished cycles
+
+Usage: evolve gc [arguments]
+
+=== verb guard ===
+evolve guard — Run a trust-kernel guard
+
+Usage: evolve guard <subverb> [arguments]
+
+Subverbs:
+  ship
+  phase
+  role
+  docdelete
+  chain
+  triage-floors
+
+=== verb guidance ===
+evolve guidance — The rule registry under guidance/rules: guidance build | check | index
+
+Usage: evolve guidance [arguments]
+
+=== verb handoff ===
+evolve handoff — Phase handoff exit check, read-only: handoff check | show
+
+Usage: evolve handoff [arguments]
+
+=== verb help ===
+evolve help — Show usage
+
+Usage: evolve help [arguments]
+
+Aliases: --help, -h
+alias --help -> help
+alias -h -> help
+
+=== verb inbox ===
+evolve inbox — Operate the backlog: inbox list|show|add|edit|verify|withdraw|consume
+
+Usage: evolve inbox <subverb> [arguments]
+
+Subverbs:
+  list
+  show
+  rank
+  add
+  edit
+  verify
+  withdraw
+  consume
+
+=== verb inbox-mover ===
+evolve inbox-mover — Inbox lifecycle ops
+
+Usage: evolve inbox-mover [arguments]
+
+=== verb install ===
+evolve install — Manual install of agents + loop skill into ~/.claude (install [--ci])
+
+Usage: evolve install [arguments]
+
+=== verb integration ===
+evolve integration — Console PR train: integration watch | record-pr | batch
+
+Usage: evolve integration [arguments]
+
+=== verb issue ===
+evolve issue — Check, render and list incident records: issue evidence|check|render|list
+
+Usage: evolve issue [arguments]
+
+=== verb kb ===
+evolve kb — Query the read-only knowledge-base graph and recall scorer
+
+Usage: evolve kb [arguments]
+
+=== verb ladder ===
+evolve ladder — Retry ladder telemetry: ladder report [--json] [--project-root P]
+
+Usage: evolve ladder [arguments]
+
+=== verb land ===
+evolve land — Land a patch or a salvage on a dev worktree; never commits or pushes
+
+Usage: evolve land [arguments]
+
+=== verb landing ===
+evolve landing — Decide on a held proposal: landing list | approve | reject
+
+Usage: evolve landing [arguments]
+
+=== verb ledger ===
+evolve ledger — Verify or tail the ledger
+
+Usage: evolve ledger <subverb> [arguments]
+
+Subverbs:
+  verify
+  tail
+
+=== verb lessons ===
+evolve lessons — Lesson analytics: lessons recurrence (the recurrence ledger by count)
+
+Usage: evolve lessons [arguments]
+
+=== verb logs ===
+evolve logs — Read the logs of one cycle: logs digest|events|failures|index|show
+
+Usage: evolve logs [arguments]
+
+=== verb loop ===
+evolve loop — Drive the dispatcher loop
+
+Usage: evolve loop [arguments]
+
+=== verb loop-stop ===
+evolve loop-stop — Stop a running loop after its current wave (loop-stop [--release])
+
+Usage: evolve loop-stop [arguments]
+
+=== verb marketplace-poll ===
+evolve marketplace-poll — Verify marketplace propagation
+
+Usage: evolve marketplace-poll [arguments]
+
+=== verb models ===
+evolve models — Model catalog and attempt performance: refresh | list | performance
+
+Usage: evolve models [arguments]
+
+=== verb msg ===
+evolve msg — Agent messaging of one cycle: msg send | wait | reply (ADR-0129)
+
+Usage: evolve msg [arguments]
+
+=== verb names ===
+evolve names — Guard naming after a rename: names check | names fix
+
+Usage: evolve names [arguments]
+
+=== verb phase ===
+evolve phase — Run a single phase in-process
+
+Usage: evolve phase [arguments]
+
+=== verb phase-inventory ===
+evolve phase-inventory — Build phase inventory cache (the advisor's phase index)
+
+Usage: evolve phase-inventory [arguments]
+
+=== verb phase-observer ===
+evolve phase-observer — Stream-json tail + stall detect
+
+Usage: evolve phase-observer [arguments]
+
+=== verb phase-watchdog ===
+evolve phase-watchdog — Activity-based stall watchdog
+
+Usage: evolve phase-watchdog [arguments]
+
+=== verb phases ===
+evolve phases — List/validate/scaffold phase definitions (the phase catalog)
+
+Usage: evolve phases [arguments]
+
+=== verb postedit-validate ===
+evolve postedit-validate — PostToolUse validator
+
+Usage: evolve postedit-validate [arguments]
+
+=== verb postmortem ===
+evolve postmortem — Attempt postmortem of a phase dispatch: postmortem collect | show
+
+Usage: evolve postmortem [arguments]
+
+=== verb pr ===
+evolve pr — Merge reviewed PRs at a wave boundary: pr merge | window | refresh
+
+Usage: evolve pr [arguments]
+
+=== verb practice ===
+evolve practice — CLI practice watch: practice watch [--dry-run] [--json]
+
+Usage: evolve practice [arguments]
+
+=== verb preflight-environment ===
+evolve preflight-environment — Probe host capabilities
+
+Usage: evolve preflight-environment [arguments]
+
+=== verb prune-ephemeral ===
+evolve prune-ephemeral — TTL retention for .ephemeral/
+
+Usage: evolve prune-ephemeral [arguments]
+
+=== verb quality ===
+evolve quality — Quality index readings of a scope: quality report | compare
+
+Usage: evolve quality [arguments]
+
+=== verb ratchet ===
+evolve ratchet — Size and raw-git ratchets: check [size|rawgit] | tighten [--check]
+
+Usage: evolve ratchet [arguments]
+
+=== verb reachability ===
+evolve reachability — Import-cycle-safety probe for structural test pins (reachability check-pin)
+
+Usage: evolve reachability [arguments]
+
+=== verb rebuild ===
+evolve rebuild — Rebuild the plane binary from HEAD (rebuild [--project-root P] [--repin])
+
+Usage: evolve rebuild [arguments]
+
+=== verb release ===
+evolve release — Self-healing release pipeline
+
+Usage: evolve release [arguments]
+
+Aliases: release-pipeline
+alias release-pipeline -> release
+
+=== verb release-consistency ===
+evolve release-consistency — Verify version markers
+
+Usage: evolve release-consistency [arguments]
+
+=== verb release-preflight ===
+evolve release-preflight — Pre-publish 5-step gate
+
+Usage: evolve release-preflight [arguments]
+
+=== verb release-promote ===
+evolve release-promote — Re-promote a demoted release after the workflow and assets check
+
+Usage: evolve release-promote [arguments]
+
+=== verb release-verify-binaries ===
+evolve release-verify-binaries — Verify every prebuilt binary + checksums is published on a release tag
+
+Usage: evolve release-verify-binaries [arguments]
+
+=== verb release-verify-clis ===
+evolve release-verify-clis — Verify the release installs + performs for every LLM CLI
+
+Usage: evolve release-verify-clis [arguments]
+
+=== verb reset-sha ===
+evolve reset-sha — Re-pin the ship-gate binary SHA to the running binary (provenance-gated)
+
+Usage: evolve reset-sha [arguments]
+
+=== verb rollback ===
+evolve rollback — Auto-revert failed release
+
+Usage: evolve rollback [arguments]
+
+=== verb routing ===
+evolve routing — Explain a recorded routing decision, or ask the advisor for a plan
+
+Usage: evolve routing [arguments]
+
+=== verb salvage ===
+evolve salvage — Report and list salvaged bad-verdict work (salvage report | list)
+
+Usage: evolve salvage [arguments]
+
+=== verb scan ===
+evolve scan — Scan the staged diff or a ref range for secrets (scan secrets)
+
+Usage: evolve scan [arguments]
+
+=== verb selfcheck ===
+evolve selfcheck — Build self-check of the deliverable contract and handoff floor
+
+Usage: evolve selfcheck [arguments]
+
+=== verb selfheal ===
+evolve selfheal — The incident detector (selfheal incidents); it never acts, it only records
+
+Usage: evolve selfheal [arguments]
+
+=== verb serve-phase ===
+evolve serve-phase — Envelope-framed phase subprocess
+
+Usage: evolve serve-phase [arguments]
+
+=== verb setup ===
+evolve setup — Onboarding: detect CLIs, validate per-phase models, mark first-run
+
+Usage: evolve setup [arguments]
+
+=== verb ship ===
+evolve ship — Atomic commit + push
+
+Usage: evolve ship [arguments]
+
+=== verb signals ===
+evolve signals — Signal Center: signals codes generate | check (signal-codes.md)
+
+Usage: evolve signals [arguments]
+
+=== verb skill-inventory ===
+evolve skill-inventory — Build skill inventory cache
+
+Usage: evolve skill-inventory [arguments]
+
+=== verb skills ===
+evolve skills — Project phase facts into skill docs (skills generate|check|publish)
+
+Usage: evolve skills [arguments]
+
+=== verb soak-report ===
+evolve soak-report — Render the EVOLVE_PHASE_RECOVERY soak evidence table (read-only)
+
+Usage: evolve soak-report [arguments]
+
+=== verb solution ===
+evolve solution — Document deliverable contract: solution check <solutions/slug>
+
+Usage: evolve solution [arguments]
+
+=== verb stage ===
+evolve stage — Shadow stage verification: stage verify | report
+
+Usage: evolve stage [arguments]
+
+=== verb status ===
+evolve status — Read-only report: loop, cycles, ship streak, open PRs, failing CI jobs
+
+Usage: evolve status [arguments]
+
+=== verb subagent ===
+evolve subagent — Subagent helpers
+
+Usage: evolve subagent [arguments]
+
+=== verb swarm ===
+evolve swarm — Inspect/reap swarm worker sessions (ADR-0032)
+
+Usage: evolve swarm [arguments]
+
+=== verb sync-main ===
+evolve sync-main — Reconcile a diverged local main with origin by merge only
+
+Usage: evolve sync-main [arguments]
+
+=== verb test ===
+evolve test — Audit test quality against baseline shards (test audit [--check])
+
+Usage: evolve test [arguments]
+
+=== verb test-scoped ===
+evolve test-scoped — Run tests of changed packages and their importers (test-scoped)
+
+Usage: evolve test-scoped [arguments]
+
+=== verb tokens ===
+evolve tokens — Token-usage telemetry: report [--last N] (ranked per-phase consumers)
+
+Usage: evolve tokens [arguments]
+
+=== verb treewalk ===
+evolve treewalk — Guard test tiers against leaked files: treewalk snapshot | check
+
+Usage: evolve treewalk [arguments]
+
+=== verb uninstall ===
+evolve uninstall — Remove manually-installed agents + loop skill from ~/.claude (uninstall [--ci])
+
+Usage: evolve uninstall [arguments]
+
+=== verb verdicts ===
+evolve verdicts — Read or empty the shared verdict store: verdicts stats | wipe
+
+Usage: evolve verdicts [arguments]
+
+=== verb version ===
+evolve version — Print build version
+
+Usage: evolve version [arguments]
+
+Aliases: --version, -v
+alias --version -> version
+alias -v -> version
+
+=== verb version-bump ===
+evolve version-bump — Atomic version bump
+
+Usage: evolve version-bump [arguments]
+
+=== verb wave ===
+evolve wave — Waves for the operator and LLM: wave next|status|supply|checkin|watch|note
+
+Usage: evolve wave <subverb> [arguments]
+
+Subverbs:
+  next
+  status
+  supply
+  checkin
+  watch
+  note
+
+=== verb worktree ===
+evolve worktree — Manage per-cycle worktrees
+
+Usage: evolve worktree [arguments]
+
+=== verb yaml ===
+evolve yaml — YAML and workflow check of the working tree: yaml check [--root DIR]
+
+Usage: evolve yaml [arguments]

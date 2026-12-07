@@ -55,3 +55,7 @@ func dashboardProjectRoot(flagRoot string, stderr io.Writer) string {
 	}
 	return paths.AbsoluteRoot("--project-root", flagRoot, func(msg string) { fmt.Fprintln(stderr, "evolve dashboard: WARN:", msg) })
 }
+
+func init() {
+	registerVerb(subcommand{Name: "dashboard", Summary: "Serve the read-only live pipeline dashboard (--addr, --snapshot)", Group: "inspect", Run: runDashboard})
+}

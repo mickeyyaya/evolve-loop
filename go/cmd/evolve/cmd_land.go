@@ -440,3 +440,7 @@ func restoreEntry(r io.Reader, hdr *tar.Header, dir string) error {
 	_, err = io.Copy(out, r)
 	return errors.Join(err, out.Close())
 }
+
+func init() {
+	registerVerb(subcommand{Name: "land", Summary: "Land a patch or a salvage on a dev worktree; never commits or pushes", Group: "ship", Run: runLand})
+}

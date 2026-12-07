@@ -32,3 +32,7 @@ func runSkills(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 func skillsRun(project string, write bool, stdout, stderr io.Writer) int {
 	return skillcheck.Run(project, write, stdout, stderr)
 }
+
+func init() {
+	registerVerb(subcommand{Name: "skills", Summary: "Project phase facts into skill docs (skills generate|check|publish)", Group: "setup", Run: runSkills})
+}

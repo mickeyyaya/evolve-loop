@@ -316,3 +316,7 @@ func sessionUnder(projects, session string) string {
 	}
 	return ""
 }
+
+func init() {
+	registerVerb(subcommand{Name: "postmortem", Summary: "Attempt postmortem of a phase dispatch: postmortem collect | show", Group: "backlog", Run: runPostmortem})
+}

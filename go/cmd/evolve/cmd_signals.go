@@ -99,3 +99,7 @@ func registeredCodeCount() int {
 	}
 	return n
 }
+
+func init() {
+	registerVerb(subcommand{Name: "signals", Summary: "Signal Center: signals codes generate | check (signal-codes.md)", Group: "inspect", Run: runSignals})
+}

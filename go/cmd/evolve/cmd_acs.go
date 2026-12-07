@@ -290,3 +290,7 @@ func runACSRun(args []string, stdout, stderr io.Writer) int {
 	}
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "acs", Summary: "Run ACS predicates", Group: "check", Run: runACS})
+}

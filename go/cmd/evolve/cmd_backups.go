@@ -106,3 +106,7 @@ func verifyPatch(ctx context.Context, g gitexec.Git, w io.Writer, name, path str
 	fmt.Fprintf(w, "PATCH\t%s\t-\tUNAPPLIED\n", name)
 	return []string{fmt.Sprintf("patch %s is not applied to origin/main", name)}, nil
 }
+
+func init() {
+	registerVerb(subcommand{Name: "backups", Summary: "Verify backup bundles/patches already exist elsewhere (backups verify [--dir D])", Group: "release", Run: runBackups})
+}

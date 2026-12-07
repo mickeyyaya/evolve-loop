@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"io"
 	"strings"
 	"testing"
 )
@@ -125,5 +126,55 @@ func TestRegistry_AgentRunsTheStandaloneAgentCommand(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if code := cmd.Run([]string{"help"}, nil, &stdout, &stderr); code != 0 || !strings.Contains(stdout.String(), "evolve agent run <profile>") {
 		t.Errorf("agent help: exit %d stdout %q", code, stdout.String())
+	}
+}
+
+func saveRegistryState(t *testing.T) {
+	t.Helper()
+	origCommands := append([]subcommand(nil), commands...)
+	origHelpRegistry := append([]subcommand(nil), helpRegistry...)
+	origUsage := usage
+	t.Cleanup(func() {
+		commands = origCommands
+		helpRegistry = origHelpRegistry
+		usage = origUsage
+	})
+}
+
+func TestRegistry_RegisterVerbSortsUnlistedVerbsAlphabeticallyAfterOrdered(t *testing.T) {
+	saveRegistryState(t)
+	origLen := len(commands)
+	noop := func(_ []string, _ io.Reader, _, _ io.Writer) int { return 0 }
+	registerVerb(subcommand{Name: "zz-beta", Summary: "beta unlisted", Group: "setup", Run: noop})
+	registerVerb(subcommand{Name: "zz-alpha", Summary: "alpha unlisted", Group: "setup", Run: noop})
+	if len(commands) != origLen+2 {
+		t.Fatalf("len(commands) = %d, want %d", len(commands), origLen+2)
+	}
+	if commands[origLen].Name != "zz-alpha" || commands[origLen+1].Name != "zz-beta" {
+		t.Fatalf("tail of commands = [%s, %s], want [zz-alpha, zz-beta]", commands[origLen].Name, commands[origLen+1].Name)
+	}
+	if lookupCommand("zz-alpha") == nil || lookupCommand("zz-beta") == nil {
+		t.Fatalf("unlisted verbs not resolvable via lookupCommand")
+	}
+	if !strings.Contains(usage, "zz-alpha") || !strings.Contains(usage, "zz-beta") {
+		t.Fatalf("usage missing newly registered unlisted verbs")
+	}
+}
+
+func TestRegistry_RegisterVerbPanicsOnDuplicate(t *testing.T) {
+	saveRegistryState(t)
+	origLen := len(commands)
+	var recovered any
+	func() {
+		defer func() {
+			recovered = recover()
+		}()
+		registerVerb(subcommand{Name: "help", Summary: "duplicate", Group: "setup", Run: runHelp})
+	}()
+	if recovered == nil {
+		t.Fatal("registerVerb did not panic on duplicate verb name")
+	}
+	if len(commands) != origLen {
+		t.Fatalf("len(commands) = %d after duplicate panic, want %d", len(commands), origLen)
 	}
 }

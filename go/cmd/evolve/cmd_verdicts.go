@@ -109,3 +109,7 @@ func byGate(counts map[string]int) string {
 	}
 	return strings.Join(parts, ", ")
 }
+
+func init() {
+	registerVerb(subcommand{Name: "verdicts", Summary: "Read or empty the shared verdict store: verdicts stats | wipe", Group: "ship", Run: runVerdicts})
+}

@@ -91,3 +91,7 @@ func readYAMLFiles(root string, paths []string) ([]workflowlint.File, []workflow
 	}
 	return files, unreadable
 }
+
+func init() {
+	registerVerb(subcommand{Name: "yaml", Summary: "YAML and workflow check of the working tree: yaml check [--root DIR]", Group: "check", Run: runYAML})
+}

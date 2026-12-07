@@ -338,3 +338,7 @@ func requireStateFile(statePath string) error {
 	}
 	return nil
 }
+
+func init() {
+	registerVerb(subcommand{Name: "carryover", Summary: "Apply reviewed decisions to carried-over todos (carryover apply-decisions)", Group: "backlog", Run: runCarryover})
+}

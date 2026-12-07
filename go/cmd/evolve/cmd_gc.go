@@ -23,3 +23,7 @@ func gcDeps() gccmd.Deps {
 func runGC(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return gccmd.Run(args, stdin, stdout, stderr, gcDeps())
 }
+
+func init() {
+	registerVerb(subcommand{Name: "gc", Summary: "Release the sessions, processes, worktrees and run dirs of finished cycles", Group: "setup", Run: runGC})
+}

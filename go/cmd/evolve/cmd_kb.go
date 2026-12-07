@@ -243,3 +243,7 @@ func printNeighbors(sub kbgraph.Subgraph, asJSON bool, stdout, stderr io.Writer)
 	}
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "kb", Summary: "Query the read-only knowledge-base graph and recall scorer", Group: "backlog", Run: runKB})
+}

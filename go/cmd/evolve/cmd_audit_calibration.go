@@ -86,3 +86,7 @@ func requireOutputParent(path string) error {
 	}
 	return nil
 }
+
+func init() {
+	registerVerb(subcommand{Name: "audit", Summary: "Analyze auditor calibration evidence (audit calibration)", Group: "inspect", Run: runAudit})
+}

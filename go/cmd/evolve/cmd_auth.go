@@ -203,3 +203,7 @@ func runAuthAt(getHome func() (string, error), stdin io.Reader, args []string, s
 func runAuth(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return runAuthAt(os.UserHomeDir, stdin, args, stdout, stderr)
 }
+
+func init() {
+	registerVerb(subcommand{Name: "auth", Summary: "The Claude Code login: auth store-times | seat-token set|clear", Group: "agents", Run: runAuth})
+}

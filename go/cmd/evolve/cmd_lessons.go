@@ -109,3 +109,7 @@ func renderRecurrenceReport(w io.Writer, led *recurrence.Ledger) {
 		fmt.Fprintf(w, "%d  %s  fix=%s\n", e.Count, e.Pattern, fix)
 	}
 }
+
+func init() {
+	registerVerb(subcommand{Name: "lessons", Summary: "Lesson analytics: lessons recurrence (the recurrence ledger by count)", Group: "backlog", Run: runLessons})
+}

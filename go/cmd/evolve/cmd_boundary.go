@@ -350,3 +350,7 @@ func writeStderrTail(w io.Writer, tail []string) {
 		fmt.Fprintf(w, "  | %s\n", line)
 	}
 }
+
+func init() {
+	registerVerb(subcommand{Name: "boundary", Summary: "Run the low-level wave boundary chain (boundary run); prefer wave next", Group: "run", Run: runBoundary})
+}

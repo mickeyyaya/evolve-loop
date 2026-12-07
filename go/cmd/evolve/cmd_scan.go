@@ -134,3 +134,7 @@ func maskSecret(match string) string {
 	}
 	return string(runes[:maskKeepRunes]) + strings.Repeat("*", len(runes)-maskKeepRunes)
 }
+
+func init() {
+	registerVerb(subcommand{Name: "scan", Summary: "Scan the staged diff or a ref range for secrets (scan secrets)", Group: "ship", Run: runScan})
+}

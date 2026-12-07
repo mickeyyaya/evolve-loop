@@ -24,3 +24,8 @@ func runInbox(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 func runInboxMover(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return inboxcmd.RunMover(args, stdin, stdout, stderr, inboxDeps())
 }
+
+func init() {
+	registerVerb(subcommand{Name: "inbox", Summary: "Operate the backlog: inbox list|show|add|edit|verify|withdraw|consume", Group: "backlog", Subverbs: []string{"list", "show", "rank", "add", "edit", "verify", "withdraw", "consume"}, Run: runInbox})
+	registerVerb(subcommand{Name: "inbox-mover", Summary: "Inbox lifecycle ops", Group: "backlog", Run: runInboxMover})
+}

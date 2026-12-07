@@ -220,3 +220,7 @@ func envPairs(overlay map[string]string) []string {
 	}
 	return out
 }
+
+func init() {
+	registerVerb(subcommand{Name: "fleet", Summary: "Launch N concurrent cycles (ADR-0049 S6)", Group: "run", Run: runFleet})
+}

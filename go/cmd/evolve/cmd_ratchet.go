@@ -157,3 +157,7 @@ func selectRatchets(positional []string) ([]string, error) {
 	}
 	return positional, nil
 }
+
+func init() {
+	registerVerb(subcommand{Name: "ratchet", Summary: "Size and raw-git ratchets: check [size|rawgit] | tighten [--check]", Group: "check", Run: runRatchet})
+}

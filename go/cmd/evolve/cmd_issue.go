@@ -313,3 +313,7 @@ func runIssueList(args []string, stdout, stderr io.Writer) int {
 	}
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "issue", Summary: "Check, render and list incident records: issue evidence|check|render|list", Group: "backlog", Run: runIssue})
+}

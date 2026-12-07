@@ -146,3 +146,7 @@ func declaredLogAccess(root, phase string) *phasespec.LogAccess {
 	}
 	return spec.LogAccess
 }
+
+func init() {
+	registerVerb(subcommand{Name: "logs", Summary: "Read the logs of one cycle: logs digest|events|failures|index|show", Group: "inspect", Run: runLogs})
+}

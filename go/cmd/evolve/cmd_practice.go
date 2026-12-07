@@ -133,3 +133,7 @@ func printPracticeReport(rep practicewatch.Report, asJSON bool, stdout io.Writer
 	}
 	_ = tw.Flush()
 }
+
+func init() {
+	registerVerb(subcommand{Name: "practice", Summary: "CLI practice watch: practice watch [--dry-run] [--json]", Group: "backlog", Run: runPracticeCommand})
+}

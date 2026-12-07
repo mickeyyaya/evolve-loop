@@ -192,3 +192,7 @@ func runReleaseVerifyCLIs(_ []string, _ io.Reader, stdout, stderr io.Writer) int
 	fmt.Fprintln(stdout, "release-verify-clis: all CLIs install and the binary answers all core subcommands")
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "release-verify-clis", Summary: "Verify the release installs + performs for every LLM CLI", Group: "release", Run: runReleaseVerifyCLIs})
+}

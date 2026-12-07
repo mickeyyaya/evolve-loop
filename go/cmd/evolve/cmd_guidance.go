@@ -247,3 +247,7 @@ func guidanceIndexRun(a guidanceArgs, parseErr error) (guidanceSelection, int, s
 	selected := guidance.Select(rules, guidance.Filter{Audience: a.audience, Phase: a.phase, Family: filter.Family})
 	return guidanceSelection{filter: filter, rules: selected}, 0, ""
 }
+
+func init() {
+	registerVerb(subcommand{Name: "guidance", Summary: "The rule registry under guidance/rules: guidance build | check | index", Group: "backlog", Run: runGuidance})
+}

@@ -167,3 +167,7 @@ func watchIntegrationTip(gh integration.GhFunc, settle func(context.Context) err
 	}
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "integration", Summary: "Console PR train: integration watch | record-pr | batch", Group: "ship", Run: runIntegration})
+}

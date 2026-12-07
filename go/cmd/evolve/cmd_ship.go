@@ -219,3 +219,7 @@ func splitShipPaths(raw string) []string {
 	}
 	return out
 }
+
+func init() {
+	registerVerb(subcommand{Name: "ship", Summary: "Atomic commit + push", Group: "ship", Run: runShipCmd})
+}

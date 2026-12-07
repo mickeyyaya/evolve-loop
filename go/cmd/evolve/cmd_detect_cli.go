@@ -40,3 +40,7 @@ func runDetectCLI(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 	}
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "detect-cli", Summary: "Identify driving AI CLI", Group: "agents", Run: runDetectCLI})
+}

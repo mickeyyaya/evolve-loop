@@ -64,3 +64,7 @@ func flagsRun(docPath string, write bool, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "flags: index in sync (%d flags)\n", len(flagregistry.All))
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "flags", Summary: "Project the EVOLVE_* flag registry into control-flags.md (generate|check)", Group: "setup", Run: runFlags})
+}

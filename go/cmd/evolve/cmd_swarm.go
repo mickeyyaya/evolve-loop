@@ -139,3 +139,7 @@ func runSwarmReap(args []string, stdout, stderr io.Writer) int {
 	}
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "swarm", Summary: "Inspect/reap swarm worker sessions (ADR-0032)", Group: "run", Run: runSwarm})
+}

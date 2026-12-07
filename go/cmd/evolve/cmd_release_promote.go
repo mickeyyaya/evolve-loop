@@ -141,3 +141,7 @@ func verifiedReleaseID(gh ghFunc, cfg releasetargets.Config, tag string, stdout,
 	}
 	return rel.ID, 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "release-promote", Summary: "Re-promote a demoted release after the workflow and assets check", Group: "release", Run: runReleasePromote})
+}

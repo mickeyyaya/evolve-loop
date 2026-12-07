@@ -199,3 +199,7 @@ func raiseText(t convergence.TierEffort) string {
 	}
 	return fmt.Sprintf("%s %s (%s)", t.Family, t.Tier, strings.TrimSpace(t.Model+" "+t.Effort))
 }
+
+func init() {
+	registerVerb(subcommand{Name: "convergence", Summary: "The convergence policy (ADR-0126): convergence decide | metrics", Group: "run", Run: runConvergence})
+}

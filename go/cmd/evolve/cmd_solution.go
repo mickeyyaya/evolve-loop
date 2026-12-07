@@ -75,3 +75,7 @@ func parseInterspersedArgs(fs *flag.FlagSet, args []string) ([]string, bool) {
 	}
 	return pos, true
 }
+
+func init() {
+	registerVerb(subcommand{Name: "solution", Summary: "Document deliverable contract: solution check <solutions/slug>", Group: "check", Run: runSolution})
+}

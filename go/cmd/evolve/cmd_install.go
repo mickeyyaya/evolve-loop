@@ -189,3 +189,8 @@ func confirmYes(r io.Reader) bool {
 	resp := strings.TrimSpace(sc.Text())
 	return resp == "y" || resp == "Y"
 }
+
+func init() {
+	registerVerb(subcommand{Name: "install", Summary: "Manual install of agents + loop skill into ~/.claude (install [--ci])", Group: "setup", Run: runInstall})
+	registerVerb(subcommand{Name: "uninstall", Summary: "Remove manually-installed agents + loop skill from ~/.claude (uninstall [--ci])", Group: "setup", Run: runUninstall})
+}

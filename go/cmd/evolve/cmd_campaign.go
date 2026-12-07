@@ -414,3 +414,7 @@ func campaignBeforeWave(simulate bool, projectRoot string, stderr io.Writer) fun
 		return runPreWaveProbes(ctx, projectRoot, filepath.Join(projectRoot, ".evolve"), nil, stderr)
 	}
 }
+
+func init() {
+	registerVerb(subcommand{Name: "campaign", Summary: "Multi-cycle campaign planner (study|replan|run|status)", Group: "run", Run: runCampaign})
+}

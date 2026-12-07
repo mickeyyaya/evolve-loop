@@ -326,3 +326,7 @@ func renderTripwires(w io.Writer, r TokensReport) {
 	}
 	fmt.Fprintln(w)
 }
+
+func init() {
+	registerVerb(subcommand{Name: "tokens", Summary: "Token-usage telemetry: report [--last N] (ranked per-phase consumers)", Group: "agents", Run: runTokens})
+}

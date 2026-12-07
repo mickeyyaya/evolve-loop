@@ -330,3 +330,7 @@ func formatQualityValue(q dashboard.QualityReading, unit string) string {
 	}
 	return fmt.Sprintf("%.1f%s", *q.Value*scale, suffix)
 }
+
+func init() {
+	registerVerb(subcommand{Name: "status", Summary: "Read-only report: loop, cycles, ship streak, open PRs, failing CI jobs", Group: "inspect", Run: runStatus})
+}

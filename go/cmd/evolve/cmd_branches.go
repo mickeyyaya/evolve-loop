@@ -149,3 +149,7 @@ func hasGitRemote(dir string) bool {
 	}
 	return strings.TrimSpace(string(out)) != ""
 }
+
+func init() {
+	registerVerb(subcommand{Name: "branches", Summary: "Audit/prune superseded orphan cycle-* branches (branches audit|prune)", Group: "ship", Run: runBranches})
+}

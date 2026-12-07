@@ -80,3 +80,7 @@ func resetSHAProjectRoot(projectRoot string, stderr io.Writer) (string, error) {
 		fmt.Fprintf(stderr, "evolve reset-sha: WARN: %s\n", m)
 	}), nil
 }
+
+func init() {
+	registerVerb(subcommand{Name: "reset-sha", Summary: "Re-pin the ship-gate binary SHA to the running binary (provenance-gated)", Group: "ship", Run: runResetSHA})
+}

@@ -138,3 +138,7 @@ func eventCatalog(ev policy.EventsPolicy, cat filter.Catalog) ([]reader.Channel,
 	}
 	return out, nil
 }
+
+func init() {
+	registerVerb(subcommand{Name: "events", Summary: "Read the event channels: events channels | kinds | watch", Group: "inspect", Run: runEvents})
+}

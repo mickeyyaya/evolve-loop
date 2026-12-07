@@ -275,3 +275,7 @@ func runSetupComplete(args []string, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "[setup complete] marker stamped at %s (v%d)\n", stamp, setup.Version)
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "setup", Summary: "Onboarding: detect CLIs, validate per-phase models, mark first-run", Group: "setup", Run: runSetup})
+}

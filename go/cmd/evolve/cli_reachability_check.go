@@ -60,3 +60,7 @@ func runReachabilityCheckPin(args []string, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "reachability check-pin: no import-cycle violation pinning %s.%s( inside %s\n", referencedPkg, symbol, pinningPkg)
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "reachability", Summary: "Import-cycle-safety probe for structural test pins (reachability check-pin)", Group: "check", Run: runReachability})
+}

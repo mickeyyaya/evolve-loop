@@ -308,3 +308,7 @@ func parseMergedPRs(log string) []string {
 	}
 	return prs
 }
+
+func init() {
+	registerVerb(subcommand{Name: "wave", Summary: "Waves for the operator and LLM: wave next|status|supply|checkin|watch|note", Group: "run", Subverbs: []string{"next", "status", "supply", "checkin", "watch", "note"}, Run: runWave})
+}

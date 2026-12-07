@@ -339,3 +339,7 @@ func sortedKeysOf(set map[string]bool) []string {
 	sort.Strings(out)
 	return out
 }
+
+func init() {
+	registerVerb(subcommand{Name: "cli-routing", Summary: "CLI routing: show|check|explain; init|set|unset|migrate write policy.json", Group: "agents", Subverbs: []string{"show", "check", "explain", "set", "unset", "init", "migrate"}, Run: runCLIRouting})
+}

@@ -60,3 +60,7 @@ func parseCycleRange(s string) ([]int, error) {
 	}
 	return out, nil
 }
+
+func init() {
+	registerVerb(subcommand{Name: "soak-report", Summary: "Render the EVOLVE_PHASE_RECOVERY soak evidence table (read-only)", Group: "inspect", Run: runSoakReport})
+}

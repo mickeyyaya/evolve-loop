@@ -403,3 +403,7 @@ func reportAbsorbed(w io.Writer, prefix string, absorbed []inboxmover.Absorbed) 
 		fmt.Fprintf(w, "%s: removed the root copy of %s, which equals the claim of cycle-%d\n", prefix, a.ID, a.Cycle)
 	}
 }
+
+func init() {
+	registerVerb(subcommand{Name: "sync-main", Summary: "Reconcile a diverged local main with origin by merge only", Group: "ship", Run: runSyncMain})
+}

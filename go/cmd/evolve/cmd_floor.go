@@ -272,3 +272,7 @@ func runFloorWith(run floorExecFunc, args []string, stdout, stderr io.Writer) in
 	}
 	return runFloorTiers(run, tiers, *root, stdout)
 }
+
+func init() {
+	registerVerb(subcommand{Name: "floor", Summary: "Run the CI floor, tier by tier", Group: "check", Run: runFloor})
+}

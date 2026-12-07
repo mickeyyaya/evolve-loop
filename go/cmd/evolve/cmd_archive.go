@@ -63,3 +63,7 @@ func splitLeadingArg(args []string) (string, []string) {
 	}
 	return "", args
 }
+
+func init() {
+	registerVerb(subcommand{Name: "archive", Summary: "Restore a failed cycle from its archive leaf (archive restore)", Group: "ship", Run: runArchive})
+}

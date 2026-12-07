@@ -268,3 +268,7 @@ func handoffResultOf(cycle int, ev site.Evaluation) handoffResult {
 	res.FailedEvidence = append(res.FailedEvidence, ev.FailedEvidence...)
 	return res
 }
+
+func init() {
+	registerVerb(subcommand{Name: "handoff", Summary: "Phase handoff exit check, read-only: handoff check | show", Group: "backlog", Run: runHandoff})
+}

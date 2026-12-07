@@ -29,3 +29,7 @@ func runAggregator(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 		Workers: pos[2:],
 	}, stderr)
 }
+
+func init() {
+	registerVerb(subcommand{Name: "aggregator", Summary: "Merge fan-out worker artifacts", Group: "run", Run: runAggregator})
+}

@@ -98,3 +98,7 @@ func printTestScoped(stdout io.Writer, res changedpkgs.ShadowTestResult, asJSON 
 	}
 	return nil
 }
+
+func init() {
+	registerVerb(subcommand{Name: "test-scoped", Summary: "Run tests of changed packages and their importers (test-scoped)", Group: "check", Run: runTestScoped})
+}

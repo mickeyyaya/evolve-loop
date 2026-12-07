@@ -126,3 +126,7 @@ func runTestAuditList(in testAuditArgs, cfg testaudit.Config, stdout, stderr io.
 	}
 	return cliExitOK
 }
+
+func init() {
+	registerVerb(subcommand{Name: "test", Summary: "Audit test quality against baseline shards (test audit [--check])", Group: "check", Run: runTest})
+}

@@ -324,3 +324,7 @@ func runQualityShow(env qualityEnv, args []string, stdout, stderr io.Writer) int
 	fmt.Fprintf(stdout, "quality show: scope %s: %d reading(s), %d breach(es), %d warning(s)\n", a.scope, t.readings, t.breaches, t.warnings)
 	return cliExitOK
 }
+
+func init() {
+	registerVerb(subcommand{Name: "quality", Summary: "Quality index readings of a scope: quality report | compare", Group: "inspect", Run: runQuality})
+}

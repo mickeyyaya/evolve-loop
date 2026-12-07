@@ -140,3 +140,7 @@ func refuseComposePhases(phases []string, projectRoot string, shipAnyway bool, s
 	}
 	return 0
 }
+
+func init() {
+	registerVerb(subcommand{Name: "compose", Summary: "Ad-hoc phase composition", Group: "run", Run: runCompose})
+}
