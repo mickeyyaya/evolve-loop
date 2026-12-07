@@ -20,7 +20,7 @@ func TestCapturePaneArgs(t *testing.T) {
 		{"joined with scrollback", 200, true, []string{"capture-pane", "-p", "-J", "-S", "-200", "-t", target}},
 	}
 	for _, c := range cases {
-		if got := capturePaneArgs("s", c.scrollback, c.joined); !reflect.DeepEqual(got, c.want) {
+		if got := CapturePaneArgs("s", c.scrollback, c.joined); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
 		}
 	}

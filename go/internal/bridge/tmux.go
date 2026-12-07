@@ -324,7 +324,7 @@ func (t execTmux) SendKeys(ctx context.Context, session, keys string, enter bool
 	return err
 }
 
-func capturePaneArgs(session string, scrollback int, joined bool) []string {
+func CapturePaneArgs(session string, scrollback int, joined bool) []string {
 	args := []string{"capture-pane", "-p"}
 	if joined {
 		args = append(args, "-J")
@@ -336,11 +336,11 @@ func capturePaneArgs(session string, scrollback int, joined bool) []string {
 }
 
 func (t execTmux) CapturePane(ctx context.Context, session string, scrollback int) (string, error) {
-	return t.run(ctx, capturePaneArgs(session, scrollback, false)...)
+	return t.run(ctx, CapturePaneArgs(session, scrollback, false)...)
 }
 
 func (t execTmux) CapturePaneJoined(ctx context.Context, session string, scrollback int) (string, error) {
-	return t.run(ctx, capturePaneArgs(session, scrollback, true)...)
+	return t.run(ctx, CapturePaneArgs(session, scrollback, true)...)
 }
 
 func (t execTmux) LoadBuffer(ctx context.Context, session, file string) error {

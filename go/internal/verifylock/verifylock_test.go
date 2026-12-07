@@ -1,9 +1,11 @@
 package verifylock
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -112,5 +114,21 @@ func TestLockPath_IsTheOneFileAcquireLocks(t *testing.T) {
 		if path != c.want || hub != c.hub || statErr != nil {
 			t.Errorf("LockPath(%s) = %q, %t (stat %v); want %q, %t and the file Acquire locks", c.root, path, hub, statErr, c.want, c.hub)
 		}
+	}
+}
+
+func TestWaitNoteText_MatchesTheNoteWrittenWhenWaiting(t *testing.T) {
+	t.Parallel()
+	var buf bytes.Buffer
+	w := &waiter{
+		lockPath: "/tmp/verify.lock",
+		warn:     &buf,
+		start:    time.Now().Add(-10 * time.Second),
+		nextNote: 5 * time.Second,
+	}
+	w.noteIfDue()
+	got := buf.String()
+	if !strings.Contains(got, "waiting ") || !strings.Contains(got, WaitNoteText) {
+		t.Errorf("wait note = %q, want it to contain %q and %q", got, "waiting ", WaitNoteText)
 	}
 }

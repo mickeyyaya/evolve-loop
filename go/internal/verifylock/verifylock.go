@@ -17,6 +17,8 @@ import (
 
 const lockFileName = "evolve-verify.lock"
 
+const WaitNoteText = "for the host verification lock"
+
 var pollInterval = 250 * time.Millisecond
 
 var waitNoteAfter = 5 * time.Second
@@ -246,7 +248,7 @@ func (w *waiter) noteIfDue() {
 	if w.warn == nil || waited <= w.nextNote {
 		return
 	}
-	fmt.Fprintf(w.warn, "[verify] single-flight: waiting %s for the host verification lock (another process holds it)%s%s — %s\n", roundWait(waited), w.positionNote(), w.holderNote(), w.lockPath)
+	fmt.Fprintf(w.warn, "[verify] single-flight: waiting %s "+WaitNoteText+" (another process holds it)%s%s — %s\n", roundWait(waited), w.positionNote(), w.holderNote(), w.lockPath)
 	w.nextNote += renoteEvery
 }
 

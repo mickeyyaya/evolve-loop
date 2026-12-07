@@ -12,6 +12,7 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/bridge"
 	"github.com/mickeyyaya/evolve-loop/go/internal/panewatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
 	"github.com/mickeyyaya/evolve-loop/go/internal/swarm"
@@ -36,10 +37,18 @@ type bridgeSessionRow struct {
 }
 
 var bridgeSessionsTmux = func(ctx context.Context, socket string) (string, error) {
+	return runBridgeTmux(ctx, socket, "list-sessions", "-F", "#{session_name} #{window_activity}")
+}
+
+var bridgeSessionsCapturePane = func(ctx context.Context, socket, session string) (string, error) {
+	return runBridgeTmux(ctx, socket, bridge.CapturePaneArgs(session, 0, true)...)
+}
+
+func runBridgeTmux(ctx context.Context, socket string, args ...string) (string, error) {
 	cctx, cancel := context.WithTimeout(ctx, bridgeSessionsTmuxTimeout)
 	defer cancel()
 	var stderr strings.Builder
-	cmd := sysexec.Command(cctx, "tmux", "-L", socket, "list-sessions", "-F", "#{session_name} #{window_activity}")
+	cmd := sysexec.Command(cctx, "tmux", append([]string{"-L", socket}, args...)...)
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if reason := strings.TrimSpace(stderr.String()); err != nil && reason != "" {
@@ -76,6 +85,7 @@ func liveLoopSockets() []string {
 
 type bridgeSessionsDeps struct {
 	tmux        func(context.Context, string) (string, error)
+	capturePane func(context.Context, string, string) (string, error)
 	liveSockets func() []string
 	now         func() time.Time
 }
@@ -83,6 +93,7 @@ type bridgeSessionsDeps struct {
 func defaultBridgeSessionsDeps() bridgeSessionsDeps {
 	return bridgeSessionsDeps{
 		tmux:        bridgeSessionsTmux,
+		capturePane: bridgeSessionsCapturePane,
 		liveSockets: bridgeLiveSockets,
 		now:         bridgeSessionsNow,
 	}

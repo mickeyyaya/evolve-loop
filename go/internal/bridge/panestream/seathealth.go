@@ -10,14 +10,16 @@ const (
 	SeatStalled
 	SeatZombie
 	SeatIdle
+	SeatWaitingOnLock
 )
 
 var seatHealthNames = map[SeatHealth]string{
-	SeatWorking: "working",
-	SeatBlocked: "blocked",
-	SeatStalled: "stalled",
-	SeatZombie:  "zombie",
-	SeatIdle:    "idle",
+	SeatWorking:       "working",
+	SeatBlocked:       "blocked",
+	SeatStalled:       "stalled",
+	SeatZombie:        "zombie",
+	SeatIdle:          "idle",
+	SeatWaitingOnLock: "waiting-on-lock",
 }
 
 func (h SeatHealth) String() string {
@@ -31,6 +33,7 @@ type SeatFacts struct {
 	SessionAlive      bool
 	RunOpen           bool
 	Busy              bool
+	WaitingOnLock     bool
 	DeliverableExists bool
 	SinceProgress     time.Duration
 	StallWindow       time.Duration
@@ -44,6 +47,8 @@ func ClassifySeat(f SeatFacts) SeatHealth {
 		return SeatZombie
 	case !f.SessionAlive:
 		return SeatIdle
+	case !f.Busy && f.WaitingOnLock:
+		return SeatWaitingOnLock
 	case !f.Busy:
 		return SeatBlocked
 	case f.SinceProgress > f.StallWindow:

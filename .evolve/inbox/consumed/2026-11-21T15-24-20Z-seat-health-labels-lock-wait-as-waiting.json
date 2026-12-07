@@ -3,6 +3,11 @@
     "A red-first test through the real seat health reader: a pane with the wait note gives waiting-on-lock, and a pane with no note and no output gives blocked.",
     "wave status prints the waiting label for such a seat."
   ],
+  "consumed": {
+    "at": "2026-12-07T04:21:16Z",
+    "cycle": "",
+    "via": "ship"
+  },
   "created_at": "2026-11-21T15:24:20Z",
   "files": [
     "go/internal/bridge/panestream/seathealth.go",

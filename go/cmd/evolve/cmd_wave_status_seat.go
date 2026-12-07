@@ -1,16 +1,19 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/bridge/panestream"
 	"github.com/mickeyyaya/evolve-loop/go/internal/panewatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phasecontract"
+	"github.com/mickeyyaya/evolve-loop/go/internal/verifylock"
 )
 
 const waveSeatStallWindow = 10 * time.Minute
@@ -36,11 +39,14 @@ func collectWaveSeatsWithDeps(evolveDir string, now time.Time, deps bridgeSessio
 		alive, listWarnings := waveSessionsAlive(snaps, deps)
 		warnings = appendNew(warnings, listWarnings...)
 		for _, s := range snaps {
+			sessionAlive := alive(s)
+			deliverable := waveDeliverableExists(run.Dir, s.Agent, s.StartedAt)
 			facts := panestream.SeatFacts{
-				SessionAlive:      alive(s),
+				SessionAlive:      sessionAlive,
 				RunOpen:           true,
 				Busy:              s.Busy,
-				DeliverableExists: waveDeliverableExists(run.Dir, s.Agent, s.StartedAt),
+				WaitingOnLock:     seatWaitingOnLock(s, sessionAlive, deliverable, deps.capturePane),
+				DeliverableExists: deliverable,
 				SinceProgress:     now.Sub(s.ProgressAt),
 				StallWindow:       waveSeatStallWindow,
 			}
@@ -48,6 +54,26 @@ func collectWaveSeatsWithDeps(evolveDir string, now time.Time, deps bridgeSessio
 		}
 	}
 	return seats, warnings
+}
+
+func seatWaitingOnLock(s panewatch.Snapshot, sessionAlive, deliverable bool, capture func(context.Context, string, string) (string, error)) bool {
+	if capture == nil || !sessionAlive || s.Busy || deliverable {
+		return false
+	}
+	pane, err := capture(context.Background(), s.Socket, s.Session)
+	if err != nil {
+		return false
+	}
+	return hasLockWaitNote(pane)
+}
+
+func hasLockWaitNote(pane string) bool {
+	for _, line := range strings.Split(pane, "\n") {
+		if strings.Contains(line, "waiting") && strings.Contains(line, verifylock.WaitNoteText) {
+			return true
+		}
+	}
+	return false
 }
 
 func waveSessionsAlive(snaps []panewatch.Snapshot, deps bridgeSessionsDeps) (func(panewatch.Snapshot) bool, []string) {
