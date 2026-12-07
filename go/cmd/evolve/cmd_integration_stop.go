@@ -71,16 +71,30 @@ func (w stopWiring) emit(e signalcenter.Event) {
 	w.env.Emit(w.projectRoot, w.warn, e)
 }
 
-func (w stopWiring) hold() *selfheal.StopHold {
+func (w stopWiring) hold() retiringHold {
 	evolveDir := paths.EvolveDirOf(w.projectRoot)
 	gates := policy.LoadOrDefaults(filepath.Join(evolveDir, "policy.json"), w.warn).GatesConfig()
 	procs := w.env.consoleProcs(w.projectRoot, w.warn)
-	return &selfheal.StopHold{
+	hold := &selfheal.StopHold{
 		EvolveDir: evolveDir, Enforced: gates.MainRedStopEnforced(), Warn: w.warn, Emit: w.emit,
 		Event: signalcenter.Event{Origin: batchEventOrigin},
 		Run: w.provenByTipRecord(selfheal.KeyRun(core.UnprovableKeysStayRed(func(ctx context.Context, rev string, reds baseattr.Reds) ([]baseattr.Key, error) {
 			return w.env.KeyRun(w.projectRoot, w.warn)(procs.scope(ctx), rev, reds)
 		}))),
+	}
+	return retiringHold{StopHold: hold, wiring: w}
+}
+
+func (w stopWiring) sourceIsLocal() bool {
+	source, err := mainSourceOf(w.projectRoot)
+	return err == nil && source == policy.MainSourceLocal
+}
+
+func (w stopWiring) release() selfheal.StopRelease {
+	return selfheal.StopRelease{
+		EvolveDir: paths.EvolveDirOf(w.projectRoot), Now: w.env.Now, Emit: w.emit,
+		Event:   signalcenter.Event{Origin: batchEventOrigin},
+		Consume: fixItemCloser(w.projectRoot, w.warn),
 	}
 }
 
@@ -111,11 +125,7 @@ func (w stopWiring) tipFloorGreen(tip string) bool {
 }
 
 func (w stopWiring) landed(green []baseattr.Key, tip string) func() {
-	release := selfheal.StopRelease{
-		EvolveDir: paths.EvolveDirOf(w.projectRoot), Now: w.env.Now, Emit: w.emit,
-		Event:   signalcenter.Event{Origin: batchEventOrigin},
-		Consume: fixItemCloser(w.projectRoot, w.warn),
-	}
+	release := w.release()
 	return func() {
 		if err := release.Keys(green, "batch main "+tip); err != nil {
 			fmt.Fprintf(w.warn, "[integration] WARN main-red stop release: %v\n", err)

@@ -81,7 +81,7 @@ func (e integrationEnv) releaseOnGreen(ctx context.Context, plane string, rec in
 	if !holds {
 		return nil
 	}
-	release := core.StopUnprovableKeys(stop)
+	release := slices.DeleteFunc(core.StopUnprovableKeys(stop), core.IsCIKey)
 	proven, runErr := e.packageKeysGreenAt(ctx, plane, rec.Commit, stop, warn)
 	release = append(release, proven...)
 	emit := func(ev signalcenter.Event) { e.Emit(plane, warn, ev) }
@@ -89,6 +89,9 @@ func (e integrationEnv) releaseOnGreen(ctx context.Context, plane string, rec in
 		EvolveDir: evolveDir, Now: e.Now, Emit: emit,
 		Event:   signalcenter.Event{Origin: mainStateOrigin},
 		Consume: fixItemCloser(plane, warn),
+	}
+	if err := retireOriginKeys(stopRelease, warn, "local floor green at "+rec.Commit); err != nil {
+		return fmt.Errorf("main state: retire the origin keys of the stop: %w", err)
 	}
 	if err := stopRelease.Keys(release, "local floor green at "+rec.Commit); err != nil {
 		return fmt.Errorf("main state: release the stop: %w", err)
