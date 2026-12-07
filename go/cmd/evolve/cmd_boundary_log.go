@@ -11,6 +11,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/cmd/evolve/cmdutil"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gcpolicy"
+	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
 )
 
@@ -80,7 +81,7 @@ func moveLegacyLoopLog(link, legacyDir string, live func() bool) error {
 		return fmt.Errorf("make the legacy log dir: %w", err)
 	}
 	dst := filepath.Join(legacyDir, gcpolicy.LoopLogName)
-	if err := os.Link(link, dst); err != nil && !sameFile(link, dst) {
+	if err := os.Link(link, dst); err != nil && !paths.SameFile(link, dst, false) {
 		return fmt.Errorf("move the legacy loop log to %s without overwrite: %w", dst, err)
 	}
 	if err := os.Remove(link); err != nil {
@@ -102,10 +103,4 @@ func replaceSymlink(target, path string) error {
 		return fmt.Errorf("switch %s: %w", path, err)
 	}
 	return nil
-}
-
-func sameFile(a, b string) bool {
-	ai, aerr := os.Lstat(a)
-	bi, berr := os.Lstat(b)
-	return aerr == nil && berr == nil && os.SameFile(ai, bi)
 }

@@ -145,3 +145,13 @@ func ProjectRootOf(evolveDir string) (string, bool) {
 	}
 	return filepath.Dir(clean), true
 }
+
+func SameFile(a, b string, followLinks bool) bool {
+	stat := os.Lstat
+	if followLinks {
+		stat = os.Stat
+	}
+	ai, aerr := stat(a)
+	bi, berr := stat(b)
+	return aerr == nil && berr == nil && os.SameFile(ai, bi)
+}

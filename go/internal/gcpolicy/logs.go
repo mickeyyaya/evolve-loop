@@ -3,6 +3,7 @@ package gcpolicy
 import (
 	"path/filepath"
 	"regexp"
+	"strings"
 	"time"
 )
 
@@ -14,7 +15,6 @@ const (
 	LogsCurrentLink     = "current"
 	LoopLogName         = "loop.log"
 	LogWriterPIDSuffix  = ".writer-pid"
-	LogRunDirGlob       = logRunIDShape + "*"
 	LegacyLogRunSuffix  = "-legacy"
 
 	logRunIDLayout          = "20060102T150405Z"
@@ -26,13 +26,26 @@ const (
 	defaultConsoleCapMB     = 1024
 	ShipRepoContractScanLog = "ship-repocontract-scan.log"
 	IntegrationTierLog      = "integration-tier.log"
-
-	logDigit      = "[0-9]"
-	logRunIDShape = logDigit + logDigit + logDigit + logDigit + logDigit + logDigit + logDigit + logDigit +
-		"T" + logDigit + logDigit + logDigit + logDigit + logDigit + logDigit + "Z"
 )
 
-var logRunIDRe = regexp.MustCompile("^" + logRunIDShape + "$")
+var (
+	logRunIDShape = layoutShape(logRunIDLayout)
+	LogRunDirGlob = logRunIDShape + "*"
+	logRunIDRe    = regexp.MustCompile("^" + logRunIDShape + "$")
+)
+
+func layoutShape(layout string) string {
+	digit := string([]byte{'[', '0', '-', '9', ']'})
+	var b strings.Builder
+	for _, r := range layout {
+		if r >= '0' && r <= '9' {
+			b.WriteString(digit)
+		} else {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
 
 var pollutedArchiveRe = regexp.MustCompile(`^cycle-\d+\.polluted-\d{8}T\d{6}\.\d{9}$`)
 

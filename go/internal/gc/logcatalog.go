@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gcpolicy"
+	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
 )
 
@@ -112,9 +113,7 @@ func isCurrentLog(path, current string) bool {
 	if path == current {
 		return true
 	}
-	a, aerr := os.Stat(path)
-	b, berr := os.Stat(current)
-	return aerr == nil && berr == nil && os.SameFile(a, b)
+	return paths.SameFile(path, current, true)
 }
 
 func (lp logPlanner) planOrphanMarkers(evolveDir string, cat gcpolicy.LogCategory) {

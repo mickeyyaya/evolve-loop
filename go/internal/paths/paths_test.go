@@ -1,6 +1,7 @@
 package paths
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -168,5 +169,42 @@ func TestEventChannelsDir_IsTheRelativeHomeThatTheRootJoins(t *testing.T) {
 
 	if got, want := EventChannelsRoot("e"), filepath.Join("e", filepath.FromSlash(EventChannelsDir)); got != want {
 		t.Errorf("EventChannelsRoot = %q, want %q: gc names the channel home from the same constant", got, want)
+	}
+}
+
+func TestSameFile_FollowLinksControlsSymlinkResolution(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target")
+	other := filepath.Join(dir, "other")
+	if err := os.WriteFile(target, []byte("a"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(other, []byte("b"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	hard := filepath.Join(dir, "hard")
+	if err := os.Link(target, hard); err != nil {
+		t.Fatal(err)
+	}
+	sym := filepath.Join(dir, "sym")
+	if err := os.Symlink(target, sym); err != nil {
+		t.Fatal(err)
+	}
+
+	if !SameFile(target, hard, false) || !SameFile(target, hard, true) {
+		t.Errorf("hard link to %s did not match target", target)
+	}
+	if !SameFile(target, sym, true) {
+		t.Errorf("SameFile with followLinks=true did not match symlink to target")
+	}
+	if SameFile(target, sym, false) {
+		t.Errorf("SameFile with followLinks=false matched symlink entry as target")
+	}
+	if SameFile(target, other, true) || SameFile(target, other, false) {
+		t.Errorf("distinct files matched")
+	}
+	if SameFile(target, filepath.Join(dir, "missing"), false) {
+		t.Errorf("missing file matched")
 	}
 }
