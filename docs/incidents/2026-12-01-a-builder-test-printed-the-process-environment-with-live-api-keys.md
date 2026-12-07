@@ -123,7 +123,10 @@ _No actions._
 - 12 message lines in 11 test files now print a count or one named entry.
 - `docs/architecture/packages/test-structure.md` states the invariant and the reason.
 - The unit landed as the empty commit `4b51c3bb01` and the change `c9914bd2ee`, both with the subject `evolve-branch cl/test-env-guard: integrate`.
-- Open: the operator rotates the keys. Open: the item `test-output-never-prints-the-process-environment`, acceptance 2, the allowlist environment.
+- `ipcenv.GoTestEnv` drops each variable whose name ends in `_API_KEY`, `_TOKEN`, `_SECRET` or `_PASSWORD`, in any case. `acsrunner.RunIn` starts its `go test` child with it, so the child receives no credential variable.
+- `ciparity.CIEnv` keeps only the names of `tierreuse.CIEnvAllowlist`, so the integration harness already passes no credential variable. a predicate in `go/acs/cycle2840/predicates_test.go` pins it.
+- The predicates in `go/acs/cycle2840/predicates_test.go` prove the projection and the child of `acsrunner`.
+- Open: the operator rotates the keys. The evidence of this repository does not show that the rotation is done, so this record does not claim it.
 
 ## Effectiveness
 
@@ -140,7 +143,7 @@ _No actions._
 ## Open follow-up
 
 - The operator rotates the keys of the named variables. Then this record names the rotation, as acceptance 3 of the item asks.
-- The item asks for an allowlist environment in the `acsrunner`, `sysexec` and integration harnesses. This change files it in the inbox. Its acceptance 1, the guard, is on main.
+- Acceptance 1 of the item, the guard, is on main. Acceptance 2, the credential-free child of `acsrunner` and the integration harness, is done in cycle 2840. Acceptance 3 waits for the operator to state the rotation.
 - The guard follows one level only. It does not see an environment that a test assigns to a local variable and prints later. The guard report lists this as open.
 
 ## Lessons
