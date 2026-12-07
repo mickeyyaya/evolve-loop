@@ -1,7 +1,10 @@
 package modelcatalog
 
 import (
+	"regexp"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -45,19 +48,69 @@ func BuildFromSnapshots(snaps []CLISnapshot, fetchedAt time.Time) Catalog {
 	return cat
 }
 
+var modelGenerationPattern = regexp.MustCompile(`(?i)^([a-z]+)\D*?(\d+(?:\.\d+)?)`)
+
+func parseModelGeneration(model string) (family string, version float64, ok bool) {
+	match := modelGenerationPattern.FindStringSubmatch(strings.TrimSpace(model))
+	if match == nil {
+		return "", 0, false
+	}
+	v, err := strconv.ParseFloat(match[2], 64)
+	if err != nil {
+		return "", 0, false
+	}
+	return strings.ToLower(match[1]), v, true
+}
+
+func newestGenerationByFamily(tierModels map[string]string) map[string]float64 {
+	newest := make(map[string]float64)
+	for _, model := range tierModels {
+		fam, ver, ok := parseModelGeneration(model)
+		if !ok {
+			continue
+		}
+		if ver > newest[fam] {
+			newest[fam] = ver
+		}
+	}
+	return newest
+}
+
+func filterFallbacksByGeneration(chains map[string][]string, tierModels map[string]string) map[string][]string {
+	if len(chains) == 0 {
+		return nil
+	}
+	newest := newestGenerationByFamily(tierModels)
+	filtered := make(map[string][]string, len(chains))
+	for tier, chain := range chains {
+		var kept []string
+		for _, model := range chain {
+			if fam, ver, ok := parseModelGeneration(model); ok {
+				if cur, exists := newest[fam]; exists && ver < cur {
+					continue
+				}
+			}
+			kept = append(kept, model)
+		}
+		if len(kept) > 0 {
+			filtered[tier] = kept
+		}
+	}
+	if len(filtered) == 0 {
+		return nil
+	}
+	return filtered
+}
+
 func MergeFallbacks(prior, next Catalog) Catalog {
 	merged := next
 	merged.CLIs = make(map[string]CLIEntry, len(next.CLIs))
 	for name, entry := range next.CLIs {
-		if len(entry.TierFallbacks) == 0 {
-			if chains := prior.CLIs[name].TierFallbacks; len(chains) > 0 {
-				copied := make(map[string][]string, len(chains))
-				for tier, chain := range chains {
-					copied[tier] = append([]string(nil), chain...)
-				}
-				entry.TierFallbacks = copied
-			}
+		chains := entry.TierFallbacks
+		if len(chains) == 0 {
+			chains = prior.CLIs[name].TierFallbacks
 		}
+		entry.TierFallbacks = filterFallbacksByGeneration(chains, entry.TierModels)
 		merged.CLIs[name] = entry
 	}
 	return merged

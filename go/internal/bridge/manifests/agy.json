@@ -19,7 +19,7 @@
     "full": ["agy"]
   },
   "prompt_marker": null,
-  "default_model": "gemini-3.5-flash",
+  "default_model": "Gemini 4 Hydrogen (Medium)",
   "default_args": [],
   "params": {
     "model_tier": {

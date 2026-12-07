@@ -1,6 +1,8 @@
 package modelcatalog
 
 import (
+	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -117,6 +119,84 @@ func TestMergeFallbacks_FreshChainWins(t *testing.T) {
 	merged := MergeFallbacks(prior, next)
 	if got := merged.CLIs["claude"].TierFallbacks["deep"]; len(got) != 1 || got[0] != "fresh-chain" {
 		t.Fatalf("fresh entry's own chain must win: got %v", got)
+	}
+}
+
+func TestFallbackLists_HoldOnlyCurrentGenerationModels(t *testing.T) {
+	primaries := map[string]string{
+		"fast":     "Gemini 4 Hydrogen (Medium)",
+		"balanced": "Gemini 4 Hydrogen (High)",
+		"deep":     "Gemini 4 Neon (High)",
+		"top":      "Gemini 4 Neon (XHigh)",
+	}
+	hugeVersion := "gemini-" + strings.Repeat("9", 400)
+	cases := []struct {
+		name      string
+		prior     map[string][]string
+		fresh     map[string][]string
+		tierModel map[string]string
+		wantDeep  []string
+		wantTop   []string
+	}{
+		{
+			name: "drops older generation from prior chains",
+			prior: map[string][]string{
+				"deep": {"Gemini 3.1 Pro (High)", "Gemini 3.5 Flash (Medium)", "Gemini 3.5 Flash (Low)"},
+				"top":  {"Gemini 3.1 Pro (High)", "Gemini 3.5 Flash (Low)"},
+			},
+			tierModel: primaries,
+		},
+		{
+			name: "preserves current generation in order while dropping older entries",
+			prior: map[string][]string{
+				"deep": {"Gemini 4 Hydrogen (High)", "Gemini 3.1 Pro (High)", "Gemini 4 Hydrogen (Medium)", "Gemini 3.5 Flash (Low)"},
+			},
+			tierModel: primaries,
+			wantDeep:  []string{"Gemini 4 Hydrogen (High)", "Gemini 4 Hydrogen (Medium)"},
+		},
+		{
+			name: "filters freshly authored chains too",
+			fresh: map[string][]string{
+				"deep": {"Gemini 3.5 Flash (Medium)", "Gemini 4 Hydrogen (High)"},
+				"top":  {"Gemini 3.1 Pro (High)"},
+			},
+			tierModel: primaries,
+			wantDeep:  []string{"Gemini 4 Hydrogen (High)"},
+		},
+		{
+			name: "keeps unparseable and overflow version entries",
+			prior: map[string][]string{
+				"deep": {"mystery-model-x", hugeVersion},
+			},
+			tierModel: primaries,
+			wantDeep:  []string{"mystery-model-x", hugeVersion},
+		},
+		{
+			name: "ignores unparseable primaries when computing newest",
+			prior: map[string][]string{
+				"deep": {"Gemini 3.1 Pro (High)", "Gemini 4 Hydrogen (High)"},
+			},
+			tierModel: map[string]string{
+				"fast": "unparseable-primary",
+				"deep": "Gemini 4 Neon (High)",
+			},
+			wantDeep: []string{"Gemini 4 Hydrogen (High)"},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			prior := Catalog{CLIs: map[string]CLIEntry{"agy": {TierModels: tc.tierModel, TierFallbacks: tc.prior, Source: SourceLive}}}
+			next := Catalog{CLIs: map[string]CLIEntry{"agy": {TierModels: tc.tierModel, TierFallbacks: tc.fresh, Source: SourceLive}}}
+			merged := MergeFallbacks(prior, next)
+			got := merged.CLIs["agy"].TierFallbacks
+			if !slices.Equal(got["deep"], tc.wantDeep) {
+				t.Errorf("deep = %v, want %v", got["deep"], tc.wantDeep)
+			}
+			if !slices.Equal(got["top"], tc.wantTop) {
+				t.Errorf("top = %v, want %v", got["top"], tc.wantTop)
+			}
+		})
 	}
 }
 
