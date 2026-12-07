@@ -39,12 +39,14 @@ func GoTests(tb TB, spec GoTestSpec) bool {
 	defer cancel()
 	importPath, err := resolveImportPath(ctx, spec)
 	if err != nil {
-		tb.Errorf("%v%s", err, boundNote(ctx, caller...))
+		tb.Errorf("%v%s", err, boundNote(ctx, ctx.Err() != nil, caller...))
 		return false
 	}
+	args, injected := goTestArgs(ctx, args)
+	started := time.Now()
 	out, stderr, code, err := sysexec.Capture(ctx, goTestRunner(), spec.Dir, goTool, args...)
 	if err != nil || code != 0 {
-		tb.Errorf("go %v exited %d (err=%v)\nstdout:\n%s\nstderr:\n%s%s", args, code, err, out, stderr, boundNote(ctx, caller...))
+		tb.Errorf("go %v exited %d (err=%v)\nstdout:\n%s\nstderr:\n%s%s", args, code, err, out, stderr, boundNote(ctx, boundHit(ctx, goTool, out+stderr, started, injected), caller...))
 		return false
 	}
 	if err := validateGoTests(out, importPath, spec.Names); err != nil {

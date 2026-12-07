@@ -9,6 +9,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/acsverdict"
 	"github.com/mickeyyaya/evolve-loop/go/internal/ipcenv"
+	"github.com/mickeyyaya/evolve-loop/go/internal/lanebudget"
 )
 
 var ErrSubprocessBound = errors.New(acsverdict.SubprocessBoundMarker)
@@ -47,8 +48,19 @@ func innerTimeout(ctx context.Context) time.Duration {
 	return remaining - remaining/10
 }
 
-func boundHit(ctx context.Context, name, output string) bool {
-	return ctx.Err() != nil || (name == goTool && strings.Contains(output, goTestTimedOut))
+func goTestArgs(ctx context.Context, args []string) ([]string, time.Duration) {
+	timed := lanebudget.WithTimeout(args, innerTimeout(ctx))
+	if len(timed) == len(args) {
+		return args, 0
+	}
+	return timed, innerTimeout(ctx)
+}
+
+func boundHit(ctx context.Context, name, output string, started time.Time, injected time.Duration) bool {
+	if ctx.Err() != nil {
+		return true
+	}
+	return name == goTool && injected > 0 && time.Since(started) >= injected && strings.Contains(output, goTestTimedOut)
 }
 
 func boundLine(name string, callerEnded bool) string {
@@ -59,8 +71,8 @@ func boundLine(name string, callerEnded bool) string {
 	return "\n" + acsverdict.SubprocessBoundMarker + ": " + name + " did not finish inside " + earlier + "\n"
 }
 
-func boundNote(ctx context.Context, callerDeadlines ...time.Time) string {
-	if ctx.Err() == nil {
+func boundNote(ctx context.Context, hit bool, callerDeadlines ...time.Time) string {
+	if !hit {
 		return ""
 	}
 	deadline, _ := ctx.Deadline()

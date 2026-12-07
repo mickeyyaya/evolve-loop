@@ -1,4 +1,4 @@
-// Package inboxtest holds the inbox fixtures that the tests of cmd/evolve and internal/cli/inboxcmd share, so that each fixture has one home.
+// Package inboxtest holds the inbox fixtures that the tests of cmd/evolve, internal/cli/inboxcmd and the ACS predicates share, so that each fixture has one home.
 package inboxtest
 
 import (

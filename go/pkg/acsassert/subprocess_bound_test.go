@@ -150,13 +150,24 @@ func TestSubprocessOutput_ABoundHitNamesTheBound(t *testing.T) {
 			t.Errorf("err=%v stderr=%q, want the sentinel and the marker line a predicate prints", r.err, r.stderr)
 		}
 	})
-	t.Run("inner_go_test_timeout", func(t *testing.T) {
-		installFakeGo(t, "echo 'panic: test timed out after 1s'; exit 2")
+	t.Run("inner_go_test_timeout_after_the_injected_bound", func(t *testing.T) {
+		installFakeGo(t, "v=''; prev=''; for a in \"$@\"; do [ \"$prev\" = -timeout ] && v=\"$a\"; prev=\"$a\"; done; sleep \"${v%s}\"; echo \"panic: test timed out after $v\"; exit 2")
+		setLaneEnd(t, time.Now().Add(3*time.Second))
 
-		r := callWithin(t, 5*time.Second, "go", "test", "./x")
+		r := callWithin(t, 15*time.Second, "go", "test", "./x")
 
 		if r.code != 2 || !errors.Is(r.err, ErrSubprocessBound) || !strings.Contains(r.stderr, acsverdict.SubprocessBoundMarker) {
 			t.Errorf("code=%d err=%v stderr=%q, want the go test exit code kept and the bound named", r.code, r.err, r.stderr)
+		}
+	})
+	t.Run("a_timeout_panic_before_any_bound_is_not_a_bound_hit", func(t *testing.T) {
+		installFakeGo(t, "echo 'panic: test timed out after 1s'; exit 2")
+		setLaneEnd(t, time.Now().Add(time.Minute))
+
+		r := callWithin(t, 5*time.Second, "go", "test", "./x")
+
+		if r.code != 2 || errors.Is(r.err, ErrSubprocessBound) || strings.Contains(r.stderr, acsverdict.SubprocessBoundMarker) {
+			t.Errorf("code=%d err=%v stderr=%q, want a plain exit 2 for panic text with no bound reached", r.code, r.err, r.stderr)
 		}
 	})
 	t.Run("cap_without_a_lane_end", func(t *testing.T) {

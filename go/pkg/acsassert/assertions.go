@@ -16,8 +16,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/mickeyyaya/evolve-loop/go/internal/lanebudget"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
 
@@ -153,9 +153,11 @@ func SubprocessOutputIn(dir, name string, args ...string) (stdout, stderr string
 	}
 	ctx, cancel := boundContext()
 	defer cancel()
+	var injected time.Duration
 	if name == goTool {
-		args = lanebudget.WithTimeout(args, innerTimeout(ctx))
+		args, injected = goTestArgs(ctx, args)
 	}
+	started := time.Now()
 	cmd := sysexec.Command(ctx, name, args...)
 	cmd.Dir = dir
 	var sout, serr strings.Builder
@@ -174,7 +176,7 @@ func SubprocessOutputIn(dir, name string, args ...string) (stdout, stderr string
 		code = exitErr.ExitCode()
 	}
 	switch {
-	case boundHit(ctx, name, stdout+stderr):
+	case boundHit(ctx, name, stdout+stderr, started, injected):
 		return stdout, stderr + boundLine(name, false), code, fmt.Errorf("%w: %s", ErrSubprocessBound, name)
 	case isExit:
 		return stdout, stderr, code, fmt.Errorf("subprocess %s exited %d", name, code)

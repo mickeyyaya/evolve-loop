@@ -5,6 +5,11 @@
     "A go test output that contains 'panic: test timed out' with no bound reached is not reported as a bound hit, and a test proves it.",
     "The inboxtest package doc and docs/architecture/packages/internal-inboxtest.md say the same thing."
   ],
+  "consumed": {
+    "at": "2026-12-07T07:59:18Z",
+    "cycle": "",
+    "via": "ship"
+  },
   "created_at": "2026-11-23T01:46:49Z",
   "files": [
     "go/pkg/acsassert/go_tests.go",
