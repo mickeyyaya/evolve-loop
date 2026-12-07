@@ -1,6 +1,9 @@
 package signalcenter
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestAPI_ListenerOptionConflictAndFormatLineNamed(t *testing.T) {
 	t.Parallel()
@@ -35,5 +38,25 @@ func TestAPI_ListenerOptionConflictAndFormatLineNamed(t *testing.T) {
 	}
 	if CodeLatencyCallSpan == "" {
 		t.Error("CodeLatencyCallSpan is registered")
+	}
+}
+
+func TestAPI_SixPartsCompareAndPartErrorNamed(t *testing.T) {
+	t.Parallel()
+	parts := SixParts{
+		Operation: "op",
+		Item:      "item-1",
+		Cause:     "cause-1",
+		Evidence:  "ev-1",
+		Impact:    "impact-1",
+		NextStep:  "next-1",
+	}
+	text := parts.Text()
+	if err := CompareSixParts(text, parts); err != nil {
+		t.Fatalf("CompareSixParts valid: %v", err)
+	}
+	var perr *PartError
+	if err := CompareSixParts("operation: op", parts); !errors.As(err, &perr) || perr.Part != "item" || len(perr.Error()) == 0 {
+		t.Errorf("CompareSixParts missing part = %v, want *PartError naming item", err)
 	}
 }

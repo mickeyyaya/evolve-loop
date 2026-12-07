@@ -189,10 +189,12 @@ the ship phase's own `ship-error.json` and ledger entries keep the unprefixed sp
 | `CONVERGENCE_FILED` | findings were filed instead of fixed; fields.late, capability and info count the late, capability and info findings |
 | `CONVERGENCE_NO_HEADROOM` | the model tier of a role has no higher tier to raise to. fields.role, family, from (current tier), and to (next tier, or none) |
 | `CONVERGENCE_NO_PROGRESS` | a fix round did not lower the open-finding mass at the blocking bar; fields.round, mass_prev, mass and bar give the comparison |
+| `CONVERGENCE_REDESIGN` | the convergence policy chose Redesign for a subject past the block limit of 3 with no prior redesign. fields.entry is audit-repair, code-review, or console-lane, fields.stage is shadow or enforce, fields.subject names the item, and fields.blocks gives the count |
 | `CONVERGENCE_REPAIR_DAMAGE` | a fix round broke more than it repaired; fields.round, damage (findings the round introduced) and repairs (findings it closed) |
 | `CONVERGENCE_RUNG` | the convergence policy chose the next rung of the audit-repair loop after an audit FAIL. fields.stage is shadow (repair flow unchanged) or enforce (Stop ends repair). fields.loop, fields.round, fields.action, fields.rung, and fields.blocking_bar give the decision; fields.fresh_context skips failed context |
 | `CONVERGENCE_SPLIT` | the decision split a component out of the loop; fields.component is the component and fields.followup the follow-up that carries it |
 | `CONVERGENCE_STOP` | the decision stopped the loop; fields.round, open (findings still open) and land_round (the round the policy planned to land) |
+| `CONVERGENCE_TO_OPERATOR` | the convergence policy chose ToOperator for a subject past the block limit of 3 after 1 redesign. fields.entry is audit-repair, code-review, or console-lane, fields.stage is shadow or enforce, fields.subject names the item, and fields.blocks gives the count |
 
 ### cycle
 

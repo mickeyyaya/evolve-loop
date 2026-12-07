@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/log"
 )
@@ -202,8 +203,17 @@ func checkVocabulary(e *Event, drift []Code, keep func(k, v string)) []Code {
 	return drift
 }
 
+func sanitizeReason(value string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) || r == '\u2028' || r == '\u2029' {
+			return ' '
+		}
+		return r
+	}, strings.ToValidUTF8(value, ""))
+}
+
 func checkText(e *Event, drift []Code, keep func(k, v string)) []Code {
-	e.Reason = log.SanitizeField(e.Reason)
+	e.Reason = sanitizeReason(e.Reason)
 	e.Origin = capRunes(log.SanitizeField(e.Origin), MaxIdentRunes)
 	e.Phase = capRunes(log.SanitizeField(e.Phase), MaxIdentRunes)
 	e.RunID = capRunes(log.SanitizeField(e.RunID), MaxIdentRunes)

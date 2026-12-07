@@ -14,14 +14,16 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/storage"
 	"github.com/mickeyyaya/evolve-loop/go/internal/bridge"
 	"github.com/mickeyyaya/evolve-loop/go/internal/convergence"
+	"github.com/mickeyyaya/evolve-loop/go/internal/core"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
 
 const (
-	convergenceUsage     = "usage: evolve convergence decide --input <rounds.json> [--json] | evolve convergence metrics [--json] <rounds.json> [<rounds.json>...]"
-	exitConvergenceBad   = 10
-	exitConvergenceRead  = 2
-	exitConvergenceWrite = 1
+	convergenceUsage         = "usage: evolve convergence decide --input <rounds.json> [--json] | evolve convergence metrics [--json] <rounds.json> [<rounds.json>...]"
+	exitConvergenceBad       = 10
+	exitConvergenceEscalated = 11
+	exitConvergenceRead      = 2
+	exitConvergenceWrite     = 1
 )
 
 var (
@@ -35,6 +37,10 @@ type convergenceRequest struct {
 }
 
 func runConvergence(args []string, _ io.Reader, stdout, stderr io.Writer) int {
+	return runConvergenceWithRoot(args, envOrCwd("EVOLVE_PROJECT_ROOT"), stdout, stderr)
+}
+
+func runConvergenceWithRoot(args []string, root string, stdout, stderr io.Writer) int {
 	if len(args) > 0 && args[0] == "metrics" {
 		return runConvergenceMetrics(args[1:], stdout, stderr)
 	}
@@ -47,7 +53,6 @@ func runConvergence(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "evolve convergence decide: %v\n", err)
 		return exitConvergenceBad
 	}
-	root := envOrCwd("EVOLVE_PROJECT_ROOT")
 	cfg, err := loadConvergenceConfig(root, stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "convergence decide: %v\n", err)
@@ -62,10 +67,24 @@ func runConvergence(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 		return exitConvergenceBad
 	}
 	d := convergence.Decide(in)
-	if req.asJSON {
-		return encodeConvergenceDecision(d, stdout, stderr)
+	impact := "informational: stage " + cfg.Stage + ", the decision output and the exit code do not change"
+	if cfg.Stage == "enforce" {
+		impact = "blocked: stage enforce, the verb exits 11 and the subject gets no further fix round"
 	}
-	fmt.Fprint(stdout, convergenceText(d, in))
+	code, parts, escalated := core.ConvergenceEscalationSignal(d.Action, "convergence-decide: convergence decision", in.Subject, in.Blocks, in.Redesigns, in.Round, req.input, impact)
+	if escalated {
+		fmt.Fprintf(stderr, "convergence decide: %s: %s\n", code, parts.Text())
+	}
+	if req.asJSON {
+		if rc := encodeConvergenceDecision(d, stdout, stderr); rc != 0 {
+			return rc
+		}
+	} else {
+		fmt.Fprint(stdout, convergenceText(d, in))
+	}
+	if escalated && cfg.Stage == "enforce" {
+		return exitConvergenceEscalated
+	}
 	return 0
 }
 

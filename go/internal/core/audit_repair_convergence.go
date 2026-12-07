@@ -2,6 +2,7 @@ package core
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"io"
 	"maps"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/convergence"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core/defectledger"
+	"github.com/mickeyyaya/evolve-loop/go/internal/cyclestate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phasecontract"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/reportdoc"
@@ -22,10 +24,9 @@ import (
 const (
 	CodeConvergenceRung signalcenter.Code = "CONVERGENCE_RUNG"
 
-	auditReportName          = "audit-report.md"
-	convergenceEnforceStage  = "enforce"
-	auditFindingClass        = "correctness"
-	convergenceStopReasonFmt = "convergence decided Stop at rung %d"
+	auditReportName         = "audit-report.md"
+	convergenceEnforceStage = "enforce"
+	auditFindingClass       = "correctness"
 )
 
 func init() {
@@ -158,12 +159,57 @@ func (o *Orchestrator) consultAuditRepairConvergence(cs CycleState) string {
 	if len(rounds) == 0 {
 		return ""
 	}
-	d := convergence.Decide(auditRepairConvergenceInput(cfg, rounds, convergence.TierEffort{}, convergence.TierEffort{}, nil))
+	subject, bc := o.auditRepairSubjectCounts(cs.WorkspacePath)
+	in := auditRepairConvergenceInput(cfg, rounds, convergence.TierEffort{}, convergence.TierEffort{}, nil)
+	in.Subject, in.Blocks, in.Redesigns = subject, bc.Blocks, bc.Redesigns
+	d := convergence.Decide(in)
 	o.emitConvergenceRung(cs, cfg.Stage, len(rounds)-1, d)
-	if cfg.Stage != convergenceEnforceStage || d.Action != convergence.ActionStop {
+	o.emitAuditRepairEscalation(cs, cfg.Stage, subject, bc, len(rounds)-1, d)
+	if cfg.Stage != convergenceEnforceStage || !isAuditRepairStopAction(d.Action) {
 		return ""
 	}
-	return fmt.Sprintf(convergenceStopReasonFmt, d.Rung)
+	return fmt.Sprintf("convergence decided %s at rung %d", d.Action, d.Rung)
+}
+
+func (o *Orchestrator) auditRepairSubjectCounts(workspace string) (string, cyclestate.BlockCount) {
+	ids := LaneScopeIDs(workspace)
+	if len(ids) != 1 || ids[0] == "" {
+		return "", cyclestate.BlockCount{}
+	}
+	subject := ids[0]
+	if o.storage == nil {
+		return subject, cyclestate.BlockCount{}
+	}
+	st, err := o.storage.ReadState(context.Background())
+	if err != nil {
+		fmt.Fprintf(o.errOut(), "audit-repair convergence: read state: %v\n", err)
+		return subject, cyclestate.BlockCount{}
+	}
+	return subject, st.BlockCounts[subject]
+}
+
+func (o *Orchestrator) emitAuditRepairEscalation(cs CycleState, stage, subject string, bc cyclestate.BlockCount, round int, d convergence.Decision) {
+	impact := "informational: stage " + stage + ", the repair flow does not change"
+	if stage == convergenceEnforceStage {
+		impact = "blocked: stage enforce, the audit repair stops and the subject leaves the repair loop"
+	}
+	code, parts, ok := ConvergenceEscalationSignal(d.Action, "audit-repair: convergence decision", subject, bc.Blocks, bc.Redesigns, round, "audit-report.md in "+cs.WorkspacePath, impact)
+	if !ok {
+		return
+	}
+	o.signals.Emit(signalcenter.Event{
+		Cycle: cs.CycleID, RunID: o.signalRunID(), Phase: string(PhaseAudit), Attempt: cs.AuditDispatches,
+		Module: signalcenter.ModuleConvergence, Origin: "Orchestrator.consultAuditRepairConvergence",
+		Kind: signalcenter.KindPhaseOutcome, Severity: signalcenter.SeverityWarn, Code: code,
+		Reason: parts.Text(),
+		Fields: map[string]string{
+			"entry": "audit-repair", "stage": stage, "subject": subject, "blocks": strconv.Itoa(bc.Blocks),
+		},
+	})
+}
+
+func isAuditRepairStopAction(a convergence.Action) bool {
+	return a == convergence.ActionStop || a == convergence.ActionRedesign || a == convergence.ActionToOperator
 }
 
 func (o *Orchestrator) emitConvergenceRung(cs CycleState, stage string, round int, d convergence.Decision) {
