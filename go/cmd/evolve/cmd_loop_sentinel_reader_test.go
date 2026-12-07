@@ -178,6 +178,8 @@ func TestMeasureTree_SumsEveryFileAndStopsOnACancel(t *testing.T) {
 
 func TestProductionSentinelReader_CountsOwnerDeadServersAndFinishedCycleOrphansWithoutKilling(t *testing.T) {
 	root, _, _ := gcWorktreeEnv(t, "")
+	t.Setenv("TMPDIR", t.TempDir())
+	t.Setenv("TMUX_TMPDIR", t.TempDir())
 	sockets := bridge.TmuxSocketDir()
 	if err := os.MkdirAll(sockets, 0o755); err != nil {
 		t.Fatal(err)
