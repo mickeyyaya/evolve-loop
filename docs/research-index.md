@@ -1189,6 +1189,15 @@ approaches / decision / results / retro) — lives at
 |---|---|
 | [plans/ship-window-verify-outside-2026-12.md](plans/ship-window-verify-outside-2026-12.md) | The window design of lever L1 of the wave-spend research. It scores five designs on six criteria, with the arithmetic of the hold and the verify work of each. It picks a verify outside the window, a landing by compare-and-swap, a tier-1 retry and a land reservation after two failed compares. It gives 14 decisions, six slices with red-first tests and measured waves, the risks and seven open questions. |
 
+## 2026-12-04 — Multi-host peers: one replicated landing log, and peer-to-peer for the rest
+
+| Document | What it records |
+|---|---|
+| [research/multi-host-decentralized-scaling-2026-12.md](research/multi-host-decentralized-scaling-2026-12.md) | The synthesis of two research reports on a group of Mac and Linux machines, with the gaps. It covers the local evidence, what peers must agree on, Raft and membership. It also covers work distribution, signed records, trust and remote seats. The raw reports and notes are under [research/sources/2026-12-04-multi-host-scaling/](research/sources/2026-12-04-multi-host-scaling/). |
+| [plans/decentralized-multi-host-peers-2026-12.md](plans/decentralized-multi-host-peers-2026-12.md) | Six designs scored on eight criteria, and 16 decisions of the plan. It gives 17 slices from one voter to three, each with a measured pass test and a rollback, and six security stages. It also gives the order against the host-lock and ship-window plans, and 24 operator questions. |
+| [architecture/adr/0181-peers-share-one-replicated-landing-log-and-everything-else-is-peer-to-peer.md](architecture/adr/0181-peers-share-one-replicated-landing-log-and-everything-else-is-peer-to-peer.md) | The proposed decision and its seven invariants P-1 to P-7. |
+| [architecture/multi-host-peers.md](architecture/multi-host-peers.md) | The spec of peer roles, the entries of the landing log and their checks, membership and offers. It also gives the git namespaces, records, the trust ref, sandbox parity, remote seats, failure modes, security and signals. The addendum adds the task board (§18) and the security controls (§19). |
+
 ## 2026-12-04 — Claude Code changelog, release 2.1.332
 
 | Document | What it records |

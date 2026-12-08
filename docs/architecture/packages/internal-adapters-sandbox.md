@@ -1,6 +1,8 @@
 # internal/adapters/sandbox
 
 > **Isolation ([ADR-0154](../adr/0154-the-pipeline-is-the-only-controller-and-each-agent-is-an-isolated-replaceable-worker.md)).** The sandbox holds the read grants, the exec deny and the write fence of the agent cell (I-3, I-5, I-7). The spec of record: [llm-isolation.md](../llm-isolation.md).
+>
+> **Proposed (2026-12-04):** a remote peer compiles the same policy. It adds a deny of the peer key folder and of the peer ports, and seccomp and Landlock on Linux. The spec: [multi-host-peers](../multi-host-peers.md) §10.
 
 ## Purpose
 

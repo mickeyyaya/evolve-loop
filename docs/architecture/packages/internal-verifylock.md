@@ -1,6 +1,8 @@
 # internal/verifylock
 
 > The decision: [ADR-0080](../adr/0080-runtime-console-plane-separation.md) (P1, the verification single flight; the hub location follows its plane discipline). Its callers: the ACS suite (`internal/acssuite`) and the build-floor coverage run (`internal/core/build_floor_reviewer.go`). The sandbox grant of `internal/bridge` reads its lock path.
+>
+> **Proposed (2026-12-04):** a peer that accepts an offer of repeatable work takes one claim of this lock, with `Claim.Source` set to `peer`. The spec: [multi-host-peers](../multi-host-peers.md) §6.5.
 
 ## Purpose
 

@@ -1,6 +1,8 @@
 # internal/testverdict
 
 > The design of record: [fleet-landing-at-scale-2026-10.md](../../plans/fleet-landing-at-scale-2026-10.md) §5.3 (the cache), decision D3, component S4. The decision: ADR-0134. The key: [internal-testkey.md](internal-testkey.md). The shared writers: [wave-latency-2026-10.md](../../plans/wave-latency-2026-10.md) decision D6, component W5.
+>
+> **Proposed (2026-12-04):** a signed peer record wraps `Record` and adds only an envelope. The spec: [multi-host-peers](../multi-host-peers.md) §8.
 
 ## Purpose
 

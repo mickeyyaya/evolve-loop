@@ -1,6 +1,8 @@
 # internal/lanebudget
 
 > The spec: "The lane CPU budget" in §12 of [wave-orchestrator](../wave-orchestrator.md). The plan: component O9 of [the wave orchestrator plan](../../plans/wave-orchestrator-2026-10.md). The width key: [internal-ipcenv](internal-ipcenv.md).
+>
+> **Proposed (2026-12-04):** a peer that runs an offer of repeatable work takes its CPU share from this package. The spec: [multi-host-peers](../multi-host-peers.md) §6.5.
 
 ## Purpose
 

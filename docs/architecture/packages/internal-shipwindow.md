@@ -1,5 +1,7 @@
 # internal/shipwindow
 
+> **Proposed (2026-12-04):** on a group of machines, the window token of the landing log replaces the process id as the proof of a holder. The window rules stay in this package. The spec: [multi-host-peers](../multi-host-peers.md) §4.9. The decision: [ADR-0181](../adr/0181-peers-share-one-replicated-landing-log-and-everything-else-is-peer-to-peer.md).
+
 ## Purpose
 
 `internal/shipwindow` is the lease that serializes the critical section of a lane ship across concurrent lanes. The section starts where the lane binds its change to `main` and ends at the fast-forward push. When a sibling lane lands on main inside that window, ship sees a moved `HEAD` and forces a deep-tier `AUDIT_BINDING_HEAD_MOVED` re-audit. In cycles 767 to 774 this made the audit run about ten times for eight cycles. The retry of the binding lets a lane survive the race. This lease lets a lane avoid it, because the window becomes mutually exclusive.

@@ -1,5 +1,7 @@
 # internal/phases/ship/landing
 
+> **Proposed (2026-12-04):** on a group of machines, `HubTarget.Publish` stays the one land step. The projection of each committed `land` entry calls it. The spec: [multi-host-peers](../multi-host-peers.md) §4.8.
+
 ## Purpose
 
 `internal/phases/ship/landing` is the fleet landing of the ship phase. It runs the fast-forward merge of a cycle branch, the push with its inline repair, the post-push head read and the ship-binding witness. It is a leaf under the ship phase. The host composes it and keeps the preflight, the verification read and its own log lines.
