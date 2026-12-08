@@ -27,20 +27,37 @@ func (w shipWindow) holds(at time.Time) bool {
 }
 
 func ShipsIn(root, stage string, from, to time.Time) ([]int, []ReadFailure) {
-	w := newShipWindow(from, to)
-	evolveDir := paths.EvolveDirOf(root)
-	var ids map[int]bool
-	var failures []ReadFailure
-	if stage == policy.FleetIntegrationEnforce {
-		ids, failures = mergedIn(root, w)
-	} else {
-		ids, failures = landedIn(evolveDir, w)
-	}
-	return sortedKeys(ids), failures
+	times, failures := shipTimesByCycle(root, stage, from, to)
+	return idsOf(times), failures
 }
 
-func landedIn(evolveDir string, w shipWindow) (map[int]bool, []ReadFailure) {
-	ids := map[int]bool{}
+func idsOf(byCycle map[int]time.Time) []int {
+	ids := make(map[int]bool, len(byCycle))
+	for id := range byCycle {
+		ids[id] = true
+	}
+	return sortedKeys(ids)
+}
+
+func timesOf(byCycle map[int]time.Time) []time.Time {
+	times := make([]time.Time, 0, len(byCycle))
+	for _, at := range byCycle {
+		times = append(times, at)
+	}
+	slices.SortFunc(times, func(a, b time.Time) int { return a.Compare(b) })
+	return times
+}
+
+func shipTimesByCycle(root, stage string, from, to time.Time) (map[int]time.Time, []ReadFailure) {
+	w := newShipWindow(from, to)
+	if stage == policy.FleetIntegrationEnforce {
+		return mergedIn(root, w)
+	}
+	return landedIn(paths.EvolveDirOf(root), w)
+}
+
+func landedIn(evolveDir string, w shipWindow) (map[int]time.Time, []ReadFailure) {
+	ids := map[int]time.Time{}
 	path := shipjournal.Path(evolveDir)
 	j, err := shipjournal.Read(path)
 	if err != nil {
@@ -55,7 +72,7 @@ func landedIn(evolveDir string, w shipWindow) (map[int]bool, []ReadFailure) {
 		at, bad := landedAt(evolveDir, e)
 		failures = append(failures, bad...)
 		if !at.IsZero() && w.holds(at) {
-			ids[e.Cycle] = true
+			ids[e.Cycle] = at
 		}
 	}
 	return ids, failures
@@ -85,8 +102,8 @@ func landedAt(evolveDir string, e shipjournal.Entry) (time.Time, []ReadFailure) 
 	return completed, nil
 }
 
-func mergedIn(root string, w shipWindow) (map[int]bool, []ReadFailure) {
-	ids := map[int]bool{}
+func mergedIn(root string, w shipWindow) (map[int]time.Time, []ReadFailure) {
+	ids := map[int]time.Time{}
 	store := integration.FileWaveStore{Root: root}
 	var failures []ReadFailure
 	for _, pool := range store.Pools() {
@@ -97,7 +114,7 @@ func mergedIn(root string, w shipWindow) (map[int]bool, []ReadFailure) {
 		}
 		for cycle, at := range mergedAt(rec) {
 			if w.holds(at) {
-				ids[cycle] = true
+				ids[cycle] = at
 			}
 		}
 	}

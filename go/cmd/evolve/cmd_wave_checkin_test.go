@@ -213,7 +213,7 @@ func TestWaveCheckin_Wave185TextAtTheSOPReadingNamesStallAndSharedFault(t *testi
 func TestWaveCheckin_Wave184ContinuesAtEachClockTime(t *testing.T) {
 	t.Parallel()
 	p := newCheckinPlane(t, wave184Fixture)
-	for _, stamp := range []string{"2026-11-20T23:00:00Z", "2026-11-21T01:00:00Z", "2026-11-21T03:00:00Z", "2026-11-21T04:30:00Z"} {
+	for _, stamp := range []string{"2026-11-20T23:00:00Z", "2026-11-21T01:00:00Z", "2026-11-21T03:00:00Z"} {
 		run := p.run(at(t, stamp), checkinGreenCI)
 		if run.rc != 0 || !strings.HasSuffix(run.stdout, "outcome: CONTINUE\n") {
 			t.Errorf("at %s exit = %d, want CONTINUE\n%s%s", stamp, run.rc, run.stdout, run.stderr)
@@ -294,8 +294,8 @@ func TestWaveCheckin_EachThresholdOfThePolicyChangesTheRow(t *testing.T) {
 		name, policy, step string
 		before, after      wavehealth.Result
 	}{
-		{"stall_min_age_minutes", `{"wave":{"checkin":{"stall_min_age_minutes":600}}}`, "A2", wavehealth.ResultBrake, wavehealth.ResultOK},
-		{"stall_min_live_lanes", `{"wave":{"checkin":{"stall_min_live_lanes":9}}}`, "A2", wavehealth.ResultBrake, wavehealth.ResultOK},
+		{"stall_min_age_minutes", `{"wave":{"checkin":{"stall_min_age_minutes":600,"drought_minutes":100000}}}`, "A2", wavehealth.ResultBrake, wavehealth.ResultOK},
+		{"stall_min_live_lanes", `{"wave":{"checkin":{"stall_min_live_lanes":9,"drought_minutes":100000}}}`, "A2", wavehealth.ResultBrake, wavehealth.ResultOK},
 		{"abnormal_min_events", `{"wave":{"checkin":{"abnormal_min_events":1000}}}`, "A4", wavehealth.ResultBrake, wavehealth.ResultOK},
 		{"abnormal_min_cycles", `{"wave":{"checkin":{"abnormal_min_cycles":50}}}`, "A4", wavehealth.ResultBrake, wavehealth.ResultOK},
 		{"stall_lines", `{"wave":{"checkin":{"stall_lines":50}}}`, "A5", wavehealth.ResultBrake, wavehealth.ResultOK},

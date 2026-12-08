@@ -22,6 +22,7 @@ type WaveRead struct {
 	Cycles       []Cycle
 	Ships        []int
 	Landed       []int
+	ShipTimes    []time.Time
 	Loop         []signalcenter.Event
 	Warnings     []string
 	Failures     []ReadFailure
@@ -30,7 +31,8 @@ type WaveRead struct {
 
 func ReadWave(root string, w WaveWindow) WaveRead {
 	cycles, warnings, failures := readCycleRange(root, w.Floor, 0)
-	ships, shipFailures := ShipsIn(root, w.Stage, w.From, w.To)
+	shipped, shipFailures := shipTimesByCycle(root, w.Stage, w.From, w.To)
+	ships := idsOf(shipped)
 	evolveDir := paths.EvolveDirOf(root)
 	resumed, resumeErrs := core.ResumedCycleIDs(root, w.From, w.To)
 	for _, err := range resumeErrs {
@@ -59,7 +61,7 @@ func ReadWave(root string, w WaveWindow) WaveRead {
 		cycles[i].Resumed = cycles[i].ID <= w.Floor
 	}
 	loop, _, _ := readLoopStream(root)
-	return WaveRead{Cycles: ApplyLaneDeadlines(cycles, loop), Ships: ships, Landed: landed, Loop: loop, Warnings: warnings, Failures: failures, ShipFailures: shipFailures}
+	return WaveRead{Cycles: ApplyLaneDeadlines(cycles, loop), Ships: ships, Landed: landed, ShipTimes: timesOf(shipped), Loop: loop, Warnings: warnings, Failures: failures, ShipFailures: shipFailures}
 }
 
 func markShipped(evolveDir string, cycles []Cycle, ships []int, failures []ReadFailure) ([]int, []ReadFailure) {

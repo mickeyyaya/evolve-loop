@@ -12,6 +12,7 @@ func defaultCheckin() WaveCheckinConfig {
 		StallMinAgeMinutes: 120, StallMinLiveLanes: 4, MinShipsPerHour: 0.25,
 		AbnormalMinCycles: 3, AbnormalMinEvents: 15, StallLines: 3, LoadSustainedMinutes: 15,
 		StallWindowMinutes: 60, LoadPerCoreLimit: 3.5, DiskFloorBytes: 10_000_000_000,
+		DroughtMinutes: 90, WindowMinutes: 120,
 	}
 }
 
@@ -33,6 +34,8 @@ func TestWaveCheckinSettings_DefaultsAndEachKeyOverrides(t *testing.T) {
 		{"load_sustained_minutes", `{"wave":{"checkin":{"load_sustained_minutes":30}}}`, func(c *WaveCheckinConfig) { c.LoadSustainedMinutes = 30 }},
 		{"stall_window_minutes", `{"wave":{"checkin":{"stall_window_minutes":90}}}`, func(c *WaveCheckinConfig) { c.StallWindowMinutes = 90 }},
 		{"load_per_core_limit", `{"wave":{"checkin":{"load_per_core_limit":5.5}}}`, func(c *WaveCheckinConfig) { c.LoadPerCoreLimit = 5.5 }},
+		{"drought_minutes", `{"wave":{"checkin":{"drought_minutes":45}}}`, func(c *WaveCheckinConfig) { c.DroughtMinutes = 45 }},
+		{"window_minutes", `{"wave":{"checkin":{"window_minutes":60}}}`, func(c *WaveCheckinConfig) { c.WindowMinutes = 60 }},
 		{"the disk floor is read from gc", `{"gc":{"disk_floor_gb":25}}`, func(c *WaveCheckinConfig) { c.DiskFloorBytes = 25_000_000_000 }},
 	}
 	for _, c := range cases {

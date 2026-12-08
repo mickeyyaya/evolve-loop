@@ -17,6 +17,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/cyclefacts"
 	"github.com/mickeyyaya/evolve-loop/go/internal/dispatchevents"
 	"github.com/mickeyyaya/evolve-loop/go/internal/loopchain"
+	"github.com/mickeyyaya/evolve-loop/go/internal/orchestrator"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
@@ -106,7 +107,8 @@ func (g checkinGatherer) withWave(snap wavehealth.Snapshot, cur wave.Record) (wa
 }
 
 func populateWaveHealthSnapshot(plane wavePlaneDirs, cur wave.Record, read wave.WaveRead, snap wavehealth.Snapshot) (wavehealth.Snapshot, error) {
-	facts := wavehealth.WaveFacts{Start: wave.RunFrom(cur), Started: len(read.Cycles), Shipped: len(read.Landed)}
+	facts := wavehealth.WaveFacts{Start: wave.RunFrom(cur), Started: len(read.Cycles), Shipped: len(read.Landed), ShipTimes: wavehealth.Have(read.ShipTimes)}
+	facts.Supply = supplyFactsOf(plane.evolveDir, facts.Start)
 	if n, ok := wave.PoolLive(cur, nil, signalsUpTo(read.Loop, snap.Now)); ok {
 		facts.PoolLive = wavehealth.Have(n)
 	}
@@ -234,4 +236,29 @@ func ciStateOf(r statusRemote) wavehealth.CIState {
 		return wavehealth.CIState{Local: local}
 	}
 	return wavehealth.CIState{Available: true, Local: local, Status: run.Status, Conclusion: run.Conclusion, RunID: runIDOf(run.URL)}
+}
+
+func supplyFactsOf(evolveDir string, from time.Time) wavehealth.Known[wavehealth.SupplyFacts] {
+	history, err := orchestrator.ReadSupply(waveSupplyPath(evolveDir))
+	if err != nil {
+		return wavehealth.Known[wavehealth.SupplyFacts]{}
+	}
+	latest, ok := orchestrator.SupplyIn(history, from, time.Time{})
+	if !ok {
+		return wavehealth.Known[wavehealth.SupplyFacts]{}
+	}
+	facts := wavehealth.SupplyFacts{Admissible: latest.Counts[orchestrator.ClassAdmissible]}
+	if facts.Admissible > 0 {
+		return wavehealth.Have(facts)
+	}
+	held, class := 0, ""
+	for name, n := range latest.Counts {
+		if name != orchestrator.ClassAdmissible && (n > held || (n == held && n > 0 && name < class)) {
+			held, class = n, name
+		}
+	}
+	if held > 0 {
+		facts.IdleCause = fmt.Sprintf("%s: %d of %d items", class, held, latest.Total())
+	}
+	return wavehealth.Have(facts)
 }

@@ -10,6 +10,8 @@ const (
 	defaultCheckinLoadSustainedMinutes = 15
 	defaultCheckinStallWindowMinutes   = 60
 	defaultCheckinLoadPerCoreLimit     = 3.5
+	defaultCheckinDroughtMinutes       = 90
+	defaultCheckinWindowMinutes        = 120
 )
 
 type WaveCheckinPolicy struct {
@@ -22,6 +24,8 @@ type WaveCheckinPolicy struct {
 	StallWindowMinutes   int     `json:"stall_window_minutes,omitempty"`
 	LoadPerCoreLimit     float64 `json:"load_per_core_limit,omitempty"`
 	LoadSustainedMinutes int     `json:"load_sustained_minutes,omitempty"`
+	DroughtMinutes       int     `json:"drought_minutes,omitempty"`
+	WindowMinutes        int     `json:"window_minutes,omitempty"`
 }
 
 type WaveCheckinConfig struct {
@@ -35,6 +39,8 @@ type WaveCheckinConfig struct {
 	LoadSustainedMinutes int
 	LoadPerCoreLimit     float64
 	DiskFloorBytes       uint64
+	DroughtMinutes       int
+	WindowMinutes        int
 }
 
 func (p Policy) WaveCheckinSettings() WaveCheckinConfig {
@@ -54,6 +60,8 @@ func (p Policy) WaveCheckinSettings() WaveCheckinConfig {
 		StallWindowMinutes:   positiveOr(block.StallWindowMinutes, defaultCheckinStallWindowMinutes),
 		LoadPerCoreLimit:     positiveFloatOr(block.LoadPerCoreLimit, defaultCheckinLoadPerCoreLimit),
 		DiskFloorBytes:       diskRes.FloorBytes,
+		DroughtMinutes:       positiveOr(block.DroughtMinutes, defaultCheckinDroughtMinutes),
+		WindowMinutes:        positiveOr(block.WindowMinutes, defaultCheckinWindowMinutes),
 	}
 }
 

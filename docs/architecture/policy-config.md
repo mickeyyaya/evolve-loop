@@ -451,6 +451,8 @@ The block sets the event channels ([event-channels.md](event-channels.md) sectio
 | `stall_lines` | step A5 gives BRAKE when this many `LOOP_ORCH_LANE_STALLED` lines fall inside the window below | 3 |
 | `stall_window_minutes` | the window of `stall_lines` | 60 |
 | `load_per_core_limit` | step A8 gives BRAKE when every host sample of the last `load_sustained_minutes` is at or over this load for each core | 3.5 |
+| `drought_minutes` | step A2 gives STALL when no lane ships for this long, and BRAKE at twice this long. A lane must be live or an item admissible | 90 |
+| `window_minutes` | the window of the ship count in the reading of step A2 | 120 |
 | `load_sustained_minutes` | the length of that window | 15 |
 
 The check reads three more numbers and keeps no copy of them. Step A3 uses the breaker ceilings of `failure_policy.thresholds` (the same rules as the loop breaker). Step A8 uses `gc.disk_floor_gb` for the free disk. Step A5 reads the stall limit from the field `stall_minutes` of each signal.

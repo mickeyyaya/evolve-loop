@@ -40,11 +40,18 @@ type LoopState struct {
 	BrakeHeld bool
 }
 
+type SupplyFacts struct {
+	Admissible int
+	IdleCause  string
+}
+
 type WaveFacts struct {
-	Start    time.Time
-	Started  int
-	Shipped  int
-	PoolLive Known[int]
+	Start     time.Time
+	Started   int
+	Shipped   int
+	PoolLive  Known[int]
+	ShipTimes Known[[]time.Time]
+	Supply    Known[SupplyFacts]
 }
 
 type DigestAt struct {
