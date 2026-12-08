@@ -141,7 +141,7 @@ Most changes act on a count or on a unit cost (F1.9). A count is the number of r
 | U | 0.691 | 107.76 ÷ (5 × 31.19) |
 | W | 6.735 | 107.76 lane-hours ÷ 16 ships |
 | X | 0.513 ships per hour | 5 × 0.691 ÷ 6.735, which equals 16 ÷ 31.19 |
-| W split | 1.24 + 3.53 + 1.93 + 0.05 | first pass, rework, waste, gaps (research F1.9) |
+| W split | 1.24 + 3.53 + 1.92 + 0.05 | first pass, rework, waste, gaps (research F1.9) |
 | Slot time with no lane time | 17.53 slot-hours | 125.29 − 107.76, a reading of its own |
 
 **One home.** This section is the one home of the identity X = S·U/W and of the definition of U. [throughput-t5c](throughput-t5c.md#3-the-problem-with-measured-evidence) (K2), the [10x plan](../plans/pipeline-throughput-10x-2026-11.md) and the [10x research](../research/pipeline-throughput-10x-2026-11.md) link here.
@@ -166,7 +166,7 @@ The value 0.60 mixes two counts of hours: U counts slot-hours, and W counts lane
 
 **Rules of the reading.**
 
-1. A parked cycle is a wait, not work. Its lane time leaves W and goes to a reading of its own (F1.11).
+1. A parked cycle is a wait, not work. Its lane time leaves W and goes to a reading of its own (F1.11). A parked cycle that ships still counts in X and the backlog. Only its lane time leaves W.
 2. Each X has a backlog trend beside it, because Little's law holds only in a steady state (P6.3).
 3. Each X has a twin weighted by size: the packages changed for each ship (P6.6).
 4. The time to completion of one item is never the primary reading of a parallel fleet (P6.4).
@@ -177,7 +177,7 @@ The eval reads six families. Each reuses an index of the quality panel where one
 
 | Family | Primary reading | Paired guardrail | Panel index | State on 2026-12-02 |
 |---|---|---|---|---|
-| Throughput | X, and W with its split | rework rate; ships weighted by size | PQ5, PQ6, CQ2 | X and W are not published |
+| Throughput | X, and W with its split | rework rate; ships weighted by size | PQ5, PQ6, CQ2 | X and W are published by `pipelinerates.ThroughputReadings`, which `evolve quality report --scope wave` calls |
 | Utilization | U; idle time by cause | queue wait at the L0 gate units and at the J1 landing segment | PQ7, PQ8 | PQ8 has no data |
 | Success | ship rate for each started cycle; first-round convergence | system-fail rate, as a class of its own | PQ1, PQ4 | first-round convergence is not published |
 | Consistency | pass^k for each phase on frozen items | n/a | PQ2 | no valid data (section 8) |

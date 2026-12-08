@@ -48,7 +48,7 @@ func PackageCount(paths []string) int {
 	return len(dirs)
 }
 
-func PackagesPerShip(cycles []Cycle, show ShipPaths) ([]qualitypanel.Reading, error) {
+func PackagesOfShips(cycles []Cycle, show ShipPaths) (map[int]float64, error) {
 	counts := map[int]float64{}
 	var unresolved []error
 	for _, c := range cycles {
@@ -61,12 +61,17 @@ func PackagesPerShip(cycles []Cycle, show ShipPaths) ([]qualitypanel.Reading, er
 			counts[c.ID] = float64(PackageCount(paths))
 		}
 	}
+	return counts, errors.Join(unresolved...)
+}
+
+func PackagesPerShip(cycles []Cycle, show ShipPaths) ([]qualitypanel.Reading, error) {
+	counts, err := PackagesOfShips(cycles, show)
 	var out []qualitypanel.Reading
 	for _, w := range Windows(cycles) {
 		clusters, n := clustersByWave(cycles, w, counts)
 		out = append(out, qualitypanel.Reading{Index: "CQ2", Interval: qualitypanel.ClusterBootstrapMedian(clusters, bootstrapResamples, bootstrapSeed), Method: qualitypanel.MethodBootstrap95, N: n, Window: w.Name, Source: runsSource + " + git show", Origin: "pipelinerates.PackagesPerShip"})
 	}
-	return out, errors.Join(unresolved...)
+	return out, err
 }
 
 func clustersByWave(cycles []Cycle, w Window, counts map[int]float64) ([][]float64, int) {

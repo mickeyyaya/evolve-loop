@@ -101,7 +101,7 @@ func latencyBreachItem(run []lanetime.Verdict) latencyItem {
 		PriorityClass: inboxbatch.ClassPerformance,
 		Origin:        inboxbatch.OriginCycle,
 		Title:         fmt.Sprintf("Wave latency budget exceeded in waves %s", list),
-		Summary:       fmt.Sprintf("evolve wave latency --check found waves %s in breach in a row: %s. A wave with a quota pause, a loop stop_reason or an operator brake does not count. The bounds are wave_latency.min_live_share and wave_latency.max_gate_share in policy.json.", list, strings.Join(run[len(run)-1].Reasons, "; ")),
+		Summary:       fmt.Sprintf("evolve wave latency --check found waves %s in breach in a row: %s. A wave with a park (a quota pause or a red main), a loop stop_reason or an operator brake does not count. The bounds are wave_latency.min_live_share and wave_latency.max_gate_share in policy.json.", list, strings.Join(run[len(run)-1].Reasons, "; ")),
 		Fix:           latencyNextAction(run),
 		Files:         []string{"go/internal/lanetime/check.go", "go/cmd/evolve/cmd_wave_latency_check.go"},
 		Acceptance: []string{

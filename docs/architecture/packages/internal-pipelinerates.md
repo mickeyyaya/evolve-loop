@@ -42,6 +42,20 @@
   | `GateShare` | PQ9 | gate time ÷ lane time | none; `n` 0 when the wave has no lane time |
 
   An idle event with no `cause` field counts as the cause `unknown`. A wave whose idle slot-hours total 0 or less gives no PQ8 reading.
+- **The throughput reading (loop eval P1a).** `ThroughputReadings` gives the readings of [loop-eval section 3.3](../loop-eval.md#33-the-throughput-identity) for each wave. The identity X = S·U/W and the definition of U have their home there. This package computes them from `WaveFlow.Cycles`, the `lanetime.Cycle` records of the wave, and from the shipped flag of `Cycle`.
+  - S is the capacity slot-hours over the window. U is the lane-hours of the cycles that did not park, over the capacity slot-hours. W is those lane-hours for each ship, so a parked cycle that ships counts as a ship but adds no lane-hours. X is S·U/W, which equals the ships over the window.
+  - The split of W uses the spans of a cycle. The first span of each phase is the first pass, and each later span of that phase is rework. The time of a cycle that is not in a span is a gap. A cycle that never ships is waste in full. The four parts sum to W.
+  - A cycle with `lanetime.Cycle.Paused` set is a wait. `lanetime` sets it from `CodeQuotaPaused` or `CodeMainRedParked`, so the set of parked causes has one home. The cycle leaves W and U and has its own reading, `parked-lane-hours`. A parked cycle that ships still counts in the ships, X and the backlog. The test `TestThroughputIdentity_XEqualsTheShipsOverTheWindow` reproduces the wave-194 values.
+  - The backlog trend is the started cycles minus the shipped cycles of the wave. The size twin is the packages of the ships per hour of the window. `PackagesOfShips` gives the package count of each ship, and `PackagesPerShip` calls it.
+  - Each reading is a census reading with the origin `pipelinerates.ThroughputReadings`. A wave with no ship has `n` 0 for X, W and the split. The readings reuse PQ5, PQ6 and PQ7, so no second home of an index exists. The reader `throughputReader` of `evolve quality report --scope wave` publishes them.
+
+  | Window suffix | Index | Value |
+  |---|---|---|
+  | `/x-per-hour`, `/size-weighted-x`, `/backlog-trend` | PQ6 | ships, package-ships and unshipped cycles |
+  | `/slots`, `/lane-hours-over-capacity` | PQ7 | S and U |
+  | `/w-lane-hours`, `/w-first-pass`, `/w-rework`, `/w-waste`, `/w-gaps`, `/parked-lane-hours` | PQ5 | lane-hours for each ship, and the parked lane-hours |
+
+  `pipelinerates` is a judge-surface reader directory, so this change moves the harness version.
 - **The wave view.** `ReadWaveView` gives the PQ6 to PQ9 numbers of the latest wave. It calls `LoadWaveFlows`, `LoadCycles`, `CalendarThroughput`, `SlotUtilization`, `IdleCauseShare` and `GateShare`. It adds no second computation. `evolve quality report --scope wave` and `evolve wave status` both read the numbers through it, so the two verbs cannot disagree.
   - PQ6 is the mean of the 7 day readings. PQ7 and PQ9 are the readings of the latest wave.
   - `TopIdleCause` is the cause with the largest PQ8 share. It is empty when the wave has no idle slot-hours.

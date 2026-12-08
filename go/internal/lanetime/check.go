@@ -2,6 +2,7 @@ package lanetime
 
 import (
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -11,6 +12,7 @@ const (
 	StatusLeftOut = "left_out"
 
 	CodeQuotaPaused        = "ORCHESTRATOR_QUOTA_PAUSED"
+	CodeMainRedParked      = "GATE_REPO_MAIN_RED_PARKED"
 	CodeSupplyShort        = "LOOP_ORCH_SUPPLY_SHORT"
 	CodeHostVerifyLockWait = "HOST_VERIFY_LOCK_WAIT"
 	CallerGate             = "gate"
@@ -19,6 +21,20 @@ const (
 	BreachRunToAlarm       = 2
 	phaseShip              = "ship"
 )
+
+var parks = []struct{ code, reason string }{
+	{CodeQuotaPaused, "quota pause"},
+	{CodeMainRedParked, "main red park"},
+}
+
+func parkCode(code string) bool {
+	for _, p := range parks {
+		if p.code == code {
+			return true
+		}
+	}
+	return false
+}
 
 type Mark struct {
 	At         time.Time
@@ -73,15 +89,22 @@ func (w WaveInput) marks() []Mark {
 
 func (w WaveInput) pauseReasons(marks []Mark) []string {
 	var reasons []string
-	paused := false
+	var seen []string
 	for _, c := range w.Cycles {
-		paused = paused || c.Paused
+		seen = append(seen, c.Parks...)
+		if c.Paused && len(c.Parks) == 0 {
+			seen = append(seen, CodeQuotaPaused)
+		}
 	}
 	for _, m := range marks {
-		paused = paused || m.Code == CodeQuotaPaused
+		if parkCode(m.Code) {
+			seen = append(seen, m.Code)
+		}
 	}
-	if paused {
-		reasons = append(reasons, "quota pause")
+	for _, p := range parks {
+		if slices.Contains(seen, p.code) {
+			reasons = append(reasons, p.reason)
+		}
 	}
 	for _, m := range marks {
 		switch {

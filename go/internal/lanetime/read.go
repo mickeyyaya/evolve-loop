@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -92,12 +93,12 @@ type spanBuilder struct {
 	spans     []Span
 	lockWaits []LockWait
 	unpaired  int
-	paused    bool
+	parks     []string
 }
 
 func (b *spanBuilder) add(l signalLine) {
-	if l.Code == CodeQuotaPaused {
-		b.paused = true
+	if parkCode(l.Code) && !slices.Contains(b.parks, l.Code) {
+		b.parks = append(b.parks, l.Code)
 	}
 	if l.Code == CodeHostVerifyLockWait {
 		if ms, err := strconv.ParseInt(l.Fields.WaitMS, 10, 64); err == nil && ms > 0 {
@@ -129,7 +130,7 @@ func readCycle(dir string, id int) (Cycle, int, error) {
 	if err != nil {
 		return Cycle{}, 0, err
 	}
-	cycle := Cycle{ID: id, Spans: b.spans, LockWaits: b.lockWaits, Unpaired: b.unpaired, Open: len(b.open), Paused: b.paused}
+	cycle := Cycle{ID: id, Spans: b.spans, LockWaits: b.lockWaits, Unpaired: b.unpaired, Open: len(b.open), Paused: len(b.parks) > 0, Parks: b.parks}
 	bad, err := forEachLine(filepath.Join(dir, callsFile), func(l callLine) {
 		cycle.Calls = append(cycle.Calls, Call{Phase: l.Phase, CLI: l.CLI, Start: l.StartedAt, End: l.EndedAt})
 	})
@@ -212,7 +213,7 @@ func ReadStream(path string) (Stream, int, error) {
 	var stream Stream
 	bad := 0
 	malformed, err := forEachLine(path, func(l signalLine) {
-		if l.Code == CodeQuotaPaused || l.Code == CodeSupplyShort || l.Kind == kindLoopHalt {
+		if parkCode(l.Code) || l.Code == CodeSupplyShort || l.Kind == kindLoopHalt {
 			stream.Marks = append(stream.Marks, Mark{At: l.TS, PID: l.PID, Code: l.Code, Kind: l.Kind, StopReason: l.Fields.StopReason})
 		}
 		if !strings.HasPrefix(l.Code, "LOOP_ORCH_") || l.Fields.Live == "" {

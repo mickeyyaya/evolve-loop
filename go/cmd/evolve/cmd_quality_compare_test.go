@@ -52,8 +52,8 @@ func TestQualityReport_TheWaveScopeReadsShipRateDeadlineRateAndPackages(t *testi
 
 	rc, stdout := runQualityReport(t, env, root)
 
-	if rc != 0 || !strings.Contains(stdout, "40 reading(s)") || !strings.Contains(stdout, "11 warning(s)") {
-		t.Fatalf("rc %d stdout %q, want 40 readings (PQ1 x2, PQ4 x4, CQ2 x2, CQ1 tree and wave, PQ5 x20, PQ6 x7, PQ9 x2, OQ4) and eleven warnings: no dossier for OQ4, wave 2 shipped nothing (CQ2 and three PQ5 costs), the fixture tree has no function, PQ9 reads two waves with no lane time, and PQ7 and PQ8 find no orchestration stream", rc, stdout)
+	if rc != 0 || !strings.Contains(stdout, "40 reading(s)") || !strings.Contains(stdout, "12 warning(s)") {
+		t.Fatalf("rc %d stdout %q, want 40 readings (PQ1 x2, PQ4 x4, CQ2 x2, CQ1 tree and wave, PQ5 x20, PQ6 x7, PQ9 x2, OQ4) and twelve warnings: no dossier for OQ4, wave 2 shipped nothing (CQ2 and three PQ5 costs), the fixture tree has no function, PQ9 reads two waves with no lane time, and PQ7, PQ8 and the throughput reader find no orchestration stream", rc, stdout)
 	}
 	byWindow := map[string]map[string]string{}
 	for _, e := range channelEvents(t, root, "quality.reading") {
@@ -87,8 +87,8 @@ func TestWaveQualityReaders_AMissingWaveRecordIsASourceAbsentWarning(t *testing.
 
 	rc, stdout := runQualityReport(t, env, root)
 
-	if rc != 0 || !strings.Contains(stdout, "1 reading(s), 0 breach(es), 11 warning(s)") {
-		t.Errorf("rc %d stdout %q, want the empty OQ4 reading, eleven warnings and exit 0", rc, stdout)
+	if rc != 0 || !strings.Contains(stdout, "1 reading(s), 0 breach(es), 12 warning(s)") {
+		t.Errorf("rc %d stdout %q, want the empty OQ4 reading, twelve warnings and exit 0", rc, stdout)
 	}
 	for _, e := range channelEvents(t, root, "quality.breach") {
 		if e.Fields["index"] == "OQ4" && e.Code == "QUALITY_VACUOUS_DENOMINATOR" {
@@ -98,8 +98,8 @@ func TestWaveQualityReaders_AMissingWaveRecordIsASourceAbsentWarning(t *testing.
 			t.Errorf("warning %+v, want QUALITY_SOURCE_ABSENT naming .evolve/waves or the go tree", e)
 		}
 	}
-	if got := len(qualityScopes["wave"]); got != 11 {
-		t.Errorf("the production wave scope has %d readers, want PQ1, PQ4, CQ2, the two CQ1 readers, PQ5, PQ6 to PQ9 and OQ4", got)
+	if got := len(qualityScopes["wave"]); got != 12 {
+		t.Errorf("the production wave scope has %d readers, want PQ1, PQ4, CQ2, the two CQ1 readers, PQ5, the throughput reader, PQ6 to PQ9 and OQ4", got)
 	}
 }
 

@@ -57,6 +57,7 @@ type Cycle struct {
 	Unpaired  int
 	Open      int
 	Paused    bool
+	Parks     []string
 }
 
 func (c Cycle) bounds() (time.Time, time.Time) {

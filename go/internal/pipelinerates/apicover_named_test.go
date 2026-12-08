@@ -26,6 +26,15 @@ func TestShipPaths_AFakeListerFeedsPackagesPerShip(t *testing.T) {
 	}
 }
 
+func TestThroughputExports_AreNamed(t *testing.T) {
+	t.Parallel()
+	var split WSplit
+	var got Throughput = ThroughputOf(WaveFlow{}, nil, nil)
+	if got.Split != split || len(ThroughputReadings(nil, nil, nil)) != 0 || len(got.Readings()) == 0 {
+		t.Errorf("throughput = %+v, want an empty reading", got)
+	}
+}
+
 func TestRecoveryExports_AreNamed(t *testing.T) {
 	t.Parallel()
 	var in RecoveryInput

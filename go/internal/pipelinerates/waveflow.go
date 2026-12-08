@@ -29,6 +29,7 @@ type WaveFlow struct {
 	Slots     lanetime.Slots
 	Phases    lanetime.PhaseReport
 	IdleHours map[string]float64
+	Cycles    []lanetime.Cycle
 }
 
 type FlowSet struct {
@@ -80,7 +81,7 @@ func flowOf(records []waverec.Record, i int, cycles []lanetime.Cycle, samples []
 		to = *rec.EndedAt
 	}
 	own, from, to := lanetime.WaveSamples(samples, rec.PID, rec.StartedAt, to)
-	return WaveFlow{Wave: rec.Number, Slots: lanetime.SlotUse(own, from, to, time.Time{}), Phases: lanetime.Phases(in), IdleHours: lanetime.IdleUse(own, from, to)}
+	return WaveFlow{Wave: rec.Number, Slots: lanetime.SlotUse(own, from, to, time.Time{}), Phases: lanetime.Phases(in), IdleHours: lanetime.IdleUse(own, from, to), Cycles: in}
 }
 
 func SlotUtilization(flows []WaveFlow) []qualitypanel.Reading {

@@ -221,3 +221,20 @@ func TestWaveLatencyCheck_BreachItemDeclaresFixSurface(t *testing.T) {
 		t.Errorf("files = %v, want %v", it.Files, want)
 	}
 }
+
+func TestWaveLatencyCheck_TheItemSummaryNamesAMainRedParkAsAnExemption(t *testing.T) {
+	t.Parallel()
+	p := checkPlane(t, checkWave{live: 4}, checkWave{live: 4}, checkWave{live: 2})
+	h := newWaveHarness()
+
+	rc := h.run("latency", "--check", "--project-root", p.root)
+
+	files := inboxFiles(t, p)
+	if rc != 0 || len(files) != 1 {
+		t.Fatalf("rc %d, inbox %v", rc, files)
+	}
+	body, err := os.ReadFile(filepath.Join(p.evolveDir(), "inbox", files[0]))
+	if err != nil || !strings.Contains(string(body), "a red main") {
+		t.Errorf("err %v, item %s, want the summary to name a red main as an exemption", err, body)
+	}
+}

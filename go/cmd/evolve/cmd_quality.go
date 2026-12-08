@@ -59,11 +59,27 @@ func waveQualityReaders() []qualityReader {
 		pipelineReader("PQ6", func(cs []pipelinerates.Cycle, _ string) ([]qualitypanel.Reading, error) {
 			return pipelinerates.CalendarThroughput(cs, time.Now()), nil
 		}),
+		throughputReader(flows),
 		flowReader("PQ7", flows.withSamples, pipelinerates.SlotUtilization),
 		flowReader("PQ8", flows.withSamples, pipelinerates.IdleCauseShare),
 		flowReader("PQ9", flows.phases, pipelinerates.GateShare),
 		recoveryQualityReader(),
 	}
+}
+
+func throughputReader(flows *flowCache) qualityReader {
+	return qualityReader{index: "PQ5-PQ7", read: func(root string) ([]qualitypanel.Reading, error) {
+		loaded, err := flows.withSamples(root)
+		if err != nil {
+			return nil, err
+		}
+		cycles, err := pipelinerates.LoadCycles(root)
+		if err != nil {
+			return nil, err
+		}
+		packages, packagesErr := pipelinerates.PackagesOfShips(cycles, pipelinerates.GitShipPaths(root))
+		return pipelinerates.ThroughputReadings(loaded, cycles, packages), packagesErr
+	}}
 }
 
 type flowCache struct {

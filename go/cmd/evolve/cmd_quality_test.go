@@ -448,3 +448,92 @@ func TestWaveQualityReaders_AMissingOrchestrationStreamFailsPQ7AndPQ8ButNotPQ9(t
 		t.Errorf("errors = %v, want PQ7 and PQ8 source-absent and PQ9 read", got)
 	}
 }
+
+func TestWaveQualityReaders_PublishTheThroughputReadingsOfEachWave(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	for rel, body := range map[string]string{
+		".evolve/waves/wave-1.json":           `{"number":1,"cycle_floor":0,"pid":5,"started_at":"2026-11-13T10:00:00Z","ended_at":"2026-11-13T12:00:00Z"}`,
+		".evolve/runs/cycle-1/run.json":       `{"shipped":true}`,
+		".evolve/runs/cycle-1/signals.ndjson": `{"ts":"2026-11-13T10:00:00Z","phase":"build","kind":"phase.dispatched"}` + "\n" + `{"ts":"2026-11-13T11:00:00Z","phase":"build","kind":"phase.outcome","fields":{"verdict":"PASS"}}` + "\n",
+		".evolve/signals.ndjson":              `{"ts":"2026-11-13T10:00:00Z","code":"LOOP_ORCH_POOL_FILLED","pid":5,"fields":{"live":"1","target":"1"}}` + "\n" + `{"ts":"2026-11-13T12:00:00Z","code":"LOOP_ORCH_POOL_FILLED","pid":5,"fields":{"live":"1","target":"1"}}` + "\n",
+	} {
+		p := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seen := 0
+	for _, r := range waveQualityReaders() {
+		if r.index != "PQ5-PQ7" {
+			continue
+		}
+		seen++
+		readings, _ := r.read(root)
+		for _, reading := range readings {
+			if reading.Window == "wave:1/x-per-hour" && reading.N == 1 && near(reading.Interval.Value, 0.5) {
+				return
+			}
+		}
+		t.Fatalf("readings %+v, want wave:1/x-per-hour at 0.5 over 1 ship", readings)
+	}
+	t.Fatalf("throughput reader registered %d times, want once", seen)
+}
+
+func TestThroughputReader_AnUnreadableRunRecordFailsTheReader(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	for rel, body := range map[string]string{
+		".evolve/waves/wave-1.json":           `{"number":1,"cycle_floor":0,"pid":5,"started_at":"2026-11-13T10:00:00Z","ended_at":"2026-11-13T12:00:00Z"}`,
+		".evolve/runs/cycle-1/run.json":       `{not json`,
+		".evolve/runs/cycle-1/signals.ndjson": `{"ts":"2026-11-13T10:00:00Z","phase":"build","kind":"phase.dispatched"}` + "\n",
+		".evolve/signals.ndjson":              `{"ts":"2026-11-13T10:00:00Z","code":"LOOP_ORCH_POOL_FILLED","pid":5,"fields":{"live":"1","target":"1"}}` + "\n",
+	} {
+		p := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	readings, err := throughputReader(newFlowCache(pipelinerates.LoadWaveFlows)).read(root)
+
+	if err == nil || len(readings) != 0 {
+		t.Errorf("readings %d, err %v; want the run record error and no reading", len(readings), err)
+	}
+}
+
+func TestThroughputReader_AnUnresolvableShipCommitWarnsAndStillPublishesX(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	for rel, body := range map[string]string{
+		".evolve/waves/wave-1.json":              `{"number":1,"cycle_floor":0,"pid":5,"started_at":"2026-11-13T10:00:00Z","ended_at":"2026-11-13T12:00:00Z"}`,
+		".evolve/runs/cycle-1/run.json":          `{"shipped":true}`,
+		".evolve/runs/cycle-1/ship-binding.json": `{"commit_sha":"deadbeef"}`,
+		".evolve/runs/cycle-1/signals.ndjson":    `{"ts":"2026-11-13T10:00:00Z","phase":"build","kind":"phase.dispatched"}` + "\n" + `{"ts":"2026-11-13T11:00:00Z","phase":"build","kind":"phase.outcome","fields":{"verdict":"PASS"}}` + "\n",
+		".evolve/signals.ndjson":                 `{"ts":"2026-11-13T10:00:00Z","code":"LOOP_ORCH_POOL_FILLED","pid":5,"fields":{"live":"1","target":"1"}}` + "\n" + `{"ts":"2026-11-13T12:00:00Z","code":"LOOP_ORCH_POOL_FILLED","pid":5,"fields":{"live":"1","target":"1"}}` + "\n",
+	} {
+		p := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	readings, err := throughputReader(newFlowCache(pipelinerates.LoadWaveFlows)).read(root)
+
+	published := false
+	for _, r := range readings {
+		published = published || r.Window == "wave:1/x-per-hour"
+	}
+	if err == nil || !published {
+		t.Errorf("err %v, published X %v over %d readings; want the packages error and X", err, published, len(readings))
+	}
+}
