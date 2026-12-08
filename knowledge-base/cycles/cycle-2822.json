@@ -1,0 +1,226 @@
+{
+  "schema_version": 2,
+  "cycle": 2822,
+  "run_id": "01M96HG4KEPJE1QH2CW7XBG360",
+  "goal": "Wave 200.\n\nWork the highest-weight lane-eligible inbox items from start to end: claim, tdd, build, audit and ship. Keep full phase integrity.\n\nEvery cycle must:\n- commit to a claimed inbox item (an empty top_n must not run the spine);\n- bind its audit to the changes tree that it ships;\n- disposition its own defect ledger and the inherited ids;\n- record a terminal outcome on every exit;\n- never change a protected control-plane file with a tool;\n- leave no stale worktree.\n\nRouting:\n- An item whose declared fix surface is a protected file is console work. A pipeline-integrity item that the operator did not route to the lanes is also console work.\n- An item that has `route: lane` is lane work. ADR-0099 document deliverables are lane work.\n- A card on a protected surface is a route, not a verdict. The cycle ends as planned no-work, and the item goes to the console.\n\nCraft:\n- New and changed code has no comments. Names, types and tests give the intent.\n- Write each new document and each new log text in ASD-STE100.\n- A git-backed test fixture uses internal/gittest. It never uses a raw `git init`.\n- A lane never changes go/internal/sizeratchet/offenders.json or the deadline of a gate.\n\nEvidence:\n- To know what a cycle did, read the cycle state and the signals (`evolve wave status`). Do not read the text log.\n\nThe measure of this wave is the number of shipped cycles. Keep each cycle shipping.\n\nWave 199 facts (run 20261205T045136Z): 7 of 11 cycles shipped.\n- Cycle 2793: final verdict PASS. It shipped.\n- Cycle 2794: final verdict PASS. It shipped.\n- Cycle 2795: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=…— a lane builder can never change them, so the predicate is unsatisfiable (cycle-N); give each such AC the console-followup disposition and drop its predicate. Last phase: aborted. It did not ship.\n- Cycle 2796: final verdict PASS. It shipped.\n- Cycle 2797: final verdict PASS. It shipped.\n- Cycle 2798: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=… an importer can still break it; add it to TreeReadingTests() or put the package in Packages() --- FAIL: TestPackages_HoldEveryTestThatReadsTheWholeTree (3.59s). Last phase: aborted. It did not ship.\n- Cycle 2799: final verdict PASS. It shipped.\n- Cycle 2800: final verdict PASS. It shipped.\n- Cycle 2801: final verdict PASS. It shipped.\n- Cycle 2802: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=…ow contract and are not in stage_contract_ratchet.json:         boundary.ratchet_merge.stage no-emit-site --- FAIL: TestEverySignalCodeHasNonTestEmitter (0.30s). Last phase: aborted. It did not ship.\n- Cycle 2803: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=…ecks:         internal/core/toolchain_pin_test.go:123         internal/core/toolchain_pin_test.go:158 --- FAIL: TestNoTestPrintsAWholeProcessEnvironment (4.67s). Last phase: aborted. It did not ship.\n- Pull requests merged at this boundary: none.\n\nOperator notes for wave 200:\n- wave 200: P0 (cmd/evolve out of fleet.orchestrator.file_cells) is the one measured change; baseline wave 199 light lock wait median 704 s, p90 1443 s, all-class lock wait share 49.65%\n\nEarlier waves:\n- Wave 196 (run 20261203T000849Z): 17 of 20 cycles shipped.\n- Wave 197 (run 20261203T232248Z): 9 of 9 cycles shipped.\n- Wave 198 (run 20261204T095427Z): 14 of 18 cycles shipped.",
+  "final_verdict": "PASS",
+  "commit_sha": "84945d609b88c1bcc14b7574e88d679b054da10b",
+  "tree_sha": "d8806d735f5d6597eed5d414dd6ab3341333aabd",
+  "tasks": [
+    "a-toolchain-change-in-the-middle-of-a-wave-is-detected-and-pinned-or-the-gate-refuses-to-start"
+  ],
+  "phases": [
+    {
+      "name": "scout",
+      "verdict": "PASS",
+      "duration_ms": 33286,
+      "started_at": "2026-12-06T20:43:17Z",
+      "ended_at": "2026-12-06T20:43:55Z",
+      "archetype": "plan",
+      "model_source": "profile",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 8,
+        "output": 2846,
+        "cache_read": 230395,
+        "cache_write": 24672
+      }
+    },
+    {
+      "name": "triage",
+      "verdict": "PASS",
+      "duration_ms": 33304,
+      "started_at": "2026-12-06T20:44:23Z",
+      "ended_at": "2026-12-06T20:44:59Z",
+      "archetype": "plan",
+      "model_source": "profile",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 6,
+        "output": 1554,
+        "cache_read": 197225,
+        "cache_write": 37515
+      }
+    },
+    {
+      "name": "tdd",
+      "verdict": "PASS",
+      "duration_ms": 517723,
+      "started_at": "2026-12-06T20:44:59Z",
+      "ended_at": "2026-12-06T20:53:46Z",
+      "archetype": "plan",
+      "model_source": "profile",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 48,
+        "output": 22852,
+        "cache_read": 2761274,
+        "cache_write": 108969
+      }
+    },
+    {
+      "name": "build",
+      "verdict": "PASS",
+      "duration_ms": 1219549,
+      "started_at": "2026-12-06T20:53:46Z",
+      "ended_at": "2026-12-06T21:24:16Z",
+      "archetype": "build",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 38,
+        "output": 9235,
+        "cache_read": 1867285,
+        "cache_write": 74149
+      }
+    },
+    {
+      "name": "audit",
+      "verdict": "WARN",
+      "duration_ms": 180130,
+      "started_at": "2026-12-06T21:24:42Z",
+      "ended_at": "2026-12-06T21:51:43Z",
+      "archetype": "evaluate",
+      "model_source": "profile",
+      "resolved_model": "deep",
+      "tokens": {
+        "input": 26,
+        "output": 13312,
+        "cache_read": 1148765,
+        "cache_write": 61504
+      }
+    },
+    {
+      "name": "build",
+      "verdict": "PASS",
+      "duration_ms": 1110333,
+      "started_at": "2026-12-06T21:52:04Z",
+      "ended_at": "2026-12-06T22:21:19Z",
+      "archetype": "build",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 14,
+        "output": 2556,
+        "cache_read": 445810,
+        "cache_write": 45874
+      }
+    },
+    {
+      "name": "audit",
+      "verdict": "WARN",
+      "duration_ms": 103714,
+      "started_at": "2026-12-06T22:21:40Z",
+      "ended_at": "2026-12-06T23:02:58Z",
+      "archetype": "evaluate",
+      "model_source": "profile",
+      "resolved_model": "deep",
+      "tokens": {
+        "input": 14,
+        "output": 8379,
+        "cache_read": 536263,
+        "cache_write": 49687
+      }
+    },
+    {
+      "name": "ship",
+      "verdict": "FAIL",
+      "duration_ms": 329,
+      "started_at": "2026-12-06T23:03:20Z",
+      "ended_at": "2026-12-06T23:27:17Z",
+      "archetype": "control",
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      }
+    },
+    {
+      "name": "ship",
+      "verdict": "PASS",
+      "duration_ms": 853861,
+      "started_at": "2026-12-06T23:27:17Z",
+      "ended_at": "2026-12-06T23:41:32Z",
+      "archetype": "control",
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      }
+    }
+  ],
+  "explanation_corrections": [
+    "docs/explain/builds/cycle-2822-01m96hg4kepje1qh2cw7xbg360.md:8 claims the version is recorded \"once at wave start\", but the pin is made when go/cmd/evolve/cmd_composition_wiring.go:111 builds the runner, once for each `evolve cycle` process (go/cmd/evolve/cmd_cycle.go:705); replace it with \"once when the cycle builds its composed-gate runner\". docs/explain/builds/cycle-2822-01m96hg4kepje1qh2cw7xbg360.md:33 Limitations omits that the record read (go/cmd/evolve/cmd_composition_wiring.go:115, cwd) and the admission read (go/cmd/evolve/cmd_composition_wiring.go:164, `\u003cworktree\u003e/go`) use different directories. The Changed Areas entries at lines 14-21 match all 8 material paths: go/internal/core/toolchain_pin.go:1, go/internal/ciparity/composedgates.go:20, go/internal/core/composition_carryforward.go:158, go/internal/policy/routing_gates.go:102, go/internal/scopedset/record.go:22, go/cmd/evolve/cmd_composition_wiring.go:156, go/cmd/evolve/cmd_composition_gatelog.go:45, go/cmd/evolve/cmd_composition_shadow.go:20. The SHA256 matches the handoff."
+  ],
+  "timing": {
+    "total_ms": 4052229,
+    "phase_count": 9,
+    "retried_count": 0,
+    "longest_phase": "build",
+    "longest_ms": 1219549,
+    "by_archetype_ms": {
+      "build": 2329882,
+      "control": 854190,
+      "evaluate": 283844,
+      "plan": 584313
+    },
+    "total_tokens": {
+      "input": 154,
+      "output": 60734,
+      "cache_read": 7187017,
+      "cache_write": 402370
+    },
+    "tokens_by_archetype": {
+      "build": {
+        "input": 52,
+        "output": 11791,
+        "cache_read": 2313095,
+        "cache_write": 120023
+      },
+      "control": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "evaluate": {
+        "input": 40,
+        "output": 21691,
+        "cache_read": 1685028,
+        "cache_write": 111191
+      },
+      "plan": {
+        "input": 62,
+        "output": 27252,
+        "cache_read": 3188894,
+        "cache_write": 171156
+      }
+    },
+    "wasted_tokens": {
+      "input": 0,
+      "output": 0,
+      "cache_read": 0,
+      "cache_write": 0
+    },
+    "cache_hit_ratio": 0.9999785729322428,
+    "hot_phase_count": 7,
+    "hot_phases": [
+      "scout",
+      "triage",
+      "tdd",
+      "build",
+      "audit",
+      "build",
+      "audit"
+    ]
+  },
+  "recalled_lessons": [
+    "cycle-1502-closure-citation-contract-never-reaches-the-auditor-it-grades",
+    "cycle-93-build-report-commit-sha-fabrication",
+    "cycle-1492-remedy-on-disk-in-four-places-reaches-no-agent-with-authority-to-apply-it",
+    "inst-L1549b",
+    "cycle-1496-a-retry-carries-the-items-spec-and-never-its-predecessors-lesson"
+  ]
+}
