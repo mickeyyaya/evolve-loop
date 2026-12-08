@@ -77,7 +77,7 @@ func (d *DefaultDetector) Assess(rendered string, p PaneProfile) (LivenessState,
 		d.stalls = 0
 		return LivenessIdle, 0.7
 	}
-	if timerAdvanced {
+	if timerAdvanced || RunningShells(rendered, p) > 0 {
 		d.stalls = 0
 		return LivenessBusyButStagnant, 0.6
 	}

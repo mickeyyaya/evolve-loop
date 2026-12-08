@@ -157,3 +157,48 @@ func TestDefaultDetector_ATimerThatResumesClearsTheStallsOfItsPause(t *testing.T
 		t.Fatalf("hung at %d: the stalls of a paused timer must clear when it advances again: %v", at, states)
 	}
 }
+
+func silentShellPane(spinnerS, shells int) string {
+	suffix := ""
+	if shells > 0 {
+		suffix = fmt.Sprintf(" · %d shell", shells)
+	}
+	return fmt.Sprintf("⏺ Bash(go test -count=1 ./internal/slowsuite > out.txt 2>&1)\n"+
+		"  ⎿  Running in the background\n"+
+		"✢ Working… (%s · ↓ 8.5k tokens)\n"+
+		"────────────────────────────────────────\n"+
+		"❯ \n"+
+		"────────────────────────────────────────\n"+
+		"  ⏵⏵ bypass permissions on (shift+tab to cycle) · esc to interrupt%s\n", minutesAndSeconds(spinnerS), suffix)
+}
+
+func shellProfile() PaneProfile {
+	p := Profiles[FormatClaudeREPL]
+	p.ShellCountRegex = `·\s*(?P<count>\d+)\s+shells?\b`
+	return p
+}
+
+func TestDefaultDetector_ASilentPaneWithALiveShellIsNeverHung(t *testing.T) {
+	t.Parallel()
+	p := shellProfile()
+	det := NewDefaultDetector(0)
+	for i := 0; i < 12; i++ {
+		if s, _ := det.Assess(silentShellPane(300+i*30, 1), p); s == LivenessHung {
+			t.Fatalf("interval %d: a silent busy pane with a live shell was judged hung", i)
+		}
+	}
+}
+
+func TestDefaultDetector_ASilentPaneWithNoShellIsHungOnItsThirdSilentInterval(t *testing.T) {
+	t.Parallel()
+	p := shellProfile()
+	det := NewDefaultDetector(0)
+	var states []LivenessState
+	for i := 0; i < 3; i++ {
+		s, _ := det.Assess(silentShellPane(300+i*30, 0), p)
+		states = append(states, s)
+	}
+	if states[0] == LivenessHung || states[1] == LivenessHung || states[2] != LivenessHung {
+		t.Fatalf("want hung on the third interval only, got %v", states)
+	}
+}
