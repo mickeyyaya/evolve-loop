@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -18,7 +19,7 @@ func startRunLease(workspace, runID string, nowFn func() time.Time, interval tim
 	if err := os.MkdirAll(workspace, 0o755); err != nil {
 		fmt.Fprintf(os.Stderr, "[orchestrator] WARN runlease mkdir %s: %v\n", workspace, err)
 	}
-	lease := runlease.Lease{RunID: runID, OwnerPID: os.Getpid()}
+	lease := runlease.Lease{RunID: runID, OwnerPID: os.Getpid(), LogRunID: runlease.BoundLogRun(filepath.Dir(workspace))}
 	if err := runlease.Write(workspace, lease, nowFn()); err != nil {
 		fmt.Fprintf(os.Stderr, "[orchestrator] WARN runlease initial write %s: %v\n", workspace, err)
 	}

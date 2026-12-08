@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"sync"
 	"time"
 )
 
@@ -38,6 +39,7 @@ const DefaultTTL = 10 * time.Minute
 type Lease struct {
 	RunID       string `json:"run_id,omitempty"`
 	OwnerPID    int    `json:"owner_pid,omitempty"`
+	LogRunID    string `json:"log_run_id,omitempty"`
 	HeartbeatAt string `json:"heartbeat_at"`
 }
 
@@ -141,4 +143,60 @@ func LiveRuns(runsDir string, now time.Time) []LiveRun {
 	}
 	sort.Slice(live, func(i, j int) bool { return live[i].Dir < live[j].Dir })
 	return live
+}
+
+var (
+	boundLogRunsMu sync.Mutex
+	boundLogRuns   = map[string]string{}
+)
+
+func BindLogRun(runsDir, logRunID string) (release func()) {
+	if logRunID == "" {
+		return func() {}
+	}
+	key := filepath.Clean(runsDir)
+	boundLogRunsMu.Lock()
+	prev, had := boundLogRuns[key]
+	boundLogRuns[key] = logRunID
+	boundLogRunsMu.Unlock()
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			boundLogRunsMu.Lock()
+			defer boundLogRunsMu.Unlock()
+			if had {
+				boundLogRuns[key] = prev
+				return
+			}
+			delete(boundLogRuns, key)
+		})
+	}
+}
+
+func BoundLogRun(runsDir string) string {
+	boundLogRunsMu.Lock()
+	defer boundLogRunsMu.Unlock()
+	return boundLogRuns[filepath.Clean(runsDir)]
+}
+
+func RunsForLog(runsDir, logRunID string) []string {
+	if logRunID == "" {
+		return nil
+	}
+	entries, err := os.ReadDir(runsDir)
+	if err != nil {
+		return nil
+	}
+	var ids []string
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		l, ok, err := Read(filepath.Join(runsDir, e.Name()))
+		if err != nil || !ok || l.RunID == "" || l.LogRunID != logRunID {
+			continue
+		}
+		ids = append(ids, l.RunID)
+	}
+	return ids
 }

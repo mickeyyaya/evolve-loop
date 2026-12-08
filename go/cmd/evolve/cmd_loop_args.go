@@ -10,6 +10,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/cliroute"
 	"github.com/mickeyyaya/evolve-loop/go/internal/config"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gcpolicy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/goalhash"
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
 	"github.com/mickeyyaya/evolve-loop/go/internal/ipcenv"
@@ -44,6 +45,7 @@ type loopArgFlags struct {
 	detach               bool
 	relaunch             bool
 	logPath              string
+	logRunID             string
 	only                 string
 	exclude              string
 	focus                string
@@ -74,6 +76,7 @@ func registerLoopArgFlags(fs *flag.FlagSet) *loopArgFlags {
 	fs.BoolVar(&lf.detach, "detach", false, "launch the loop in a new session with stdout/stderr appended to --log, print its pid and wait (policy boot.detach_wait_s) for its run lease: exit 0 running, 1 exited or unconfirmed")
 	fs.BoolVar(&lf.relaunch, "relaunch", false, "the launch continues an earlier goal: skip the check of the inbox items that the goal names")
 	fs.StringVar(&lf.logPath, "log", "", "with --detach: the file the detached loop's stdout and stderr are appended to (required with --detach)")
+	fs.StringVar(&lf.logRunID, "log-run-id", "", "the id of the log run dir the loop writes to; a detached launch sets it for the child loop, and the loop records it in each run lease")
 	fs.StringVar(&lf.only, "only", "", "comma-separated inbox ids: the lanes take only these items (an id no lane can take, or one also in --exclude, exits 10; no inbox file changes)")
 	fs.StringVar(&lf.focus, "focus", "", "comma-separated inbox ids: these items lead the lanes in the order given, and other admissible items fill each free lane (exits 10 with --only; --exclude removes an id)")
 	fs.StringVar(&lf.exclude, "exclude", "", "comma-separated inbox ids: the lanes never take these items (no inbox file changes)")
@@ -226,6 +229,10 @@ func withDetachLaunch(cfg loopConfig, lf *loopArgFlags, args []string, flagEnd i
 	}
 	cfg.LogPath = logPath
 	cfg.DetachArgv = append([]string{"--relaunch"}, detachChildArgs(args, flagEnd)...)
+	if id, ok := gcpolicy.LogRunIDOfLoopLog(logPath); ok {
+		cfg.LogRunID = id
+		cfg.DetachArgv = append(cfg.DetachArgv, "--log-run-id", id)
+	}
 	return cfg, 0
 }
 
@@ -246,6 +253,8 @@ func validateLoopModes(lf *loopArgFlags, stderr io.Writer) int {
 		conflict = "--detach requires --log F"
 	case !lf.detach && lf.logPath != "":
 		conflict = "--log is only valid with --detach"
+	case lf.logRunID != "" && !gcpolicy.IsLogRunID(lf.logRunID):
+		conflict = fmt.Sprintf("--log-run-id %q is not a log run id", lf.logRunID)
 	default:
 		return 0
 	}
@@ -279,7 +288,7 @@ func detachChildArgs(args []string, flagEnd int) []string {
 		}
 		switch name, hasValue := flagTokenName(args[i]); name {
 		case "detach", "json":
-		case "log":
+		case "log", "log-run-id":
 			if !hasValue {
 				i++
 			}
@@ -323,6 +332,7 @@ func buildLoopConfig(lf *loopArgFlags, goalHash, goalText, strategy string, maxC
 		PreflightOnly:        lf.preflightOnly,
 		Detach:               lf.detach,
 		Relaunch:             lf.relaunch,
+		LogRunID:             lf.logRunID,
 		Only:                 splitIDList(lf.only),
 		Exclude:              splitIDList(lf.exclude),
 		Focus:                splitIDList(lf.focus),

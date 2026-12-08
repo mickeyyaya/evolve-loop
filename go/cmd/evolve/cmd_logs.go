@@ -4,18 +4,21 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/cmd/evolve/cmdutil"
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gcpolicy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/logread"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phasespec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 )
 
-var logVerbs = []string{"digest", "events", "failures", "index", "show"}
+var logVerbs = []string{"digest", "events", "failures", "index", "runs", "show"}
 
 const logsUsage = `Usage: evolve logs <verb> --cycle N [flags]
 
@@ -24,6 +27,8 @@ const logsUsage = `Usage: evolve logs <verb> --cycle N [flags]
   evolve logs failures --cycle N [--phase P] [--kind K] [--code C] [--from N]               D1, WARN and above (200 lines)
   evolve logs index    --cycle N [--from N]                   the files of the cycle (200 lines)
   evolve logs show     --cycle N --phase P [--layer d2|d3] [--from LINE]   D2 report (200 lines) or D3 raw excerpt (150 lines)
+
+  evolve logs runs     --log-run ID                           the RunIDs of the run leases that link to the log run dir logs/<ID> (exit 1 when none)
 
   --as PHASE   the phase that reads; in shadow mode a read outside its phase.json log_access records LOG_ACCESS_SHADOW and goes on
   --project-root P
@@ -36,6 +41,7 @@ type logsFlags struct {
 	cycle                                          int
 	from                                           int
 	phase, kind, code, level, layer, as, rootInput string
+	logRun                                         string
 }
 
 func parseLogsFlags(verb string, args []string, stderr io.Writer) (logsFlags, bool) {
@@ -49,6 +55,7 @@ func parseLogsFlags(verb string, args []string, stderr io.Writer) (logsFlags, bo
 	fs.StringVar(&f.code, "code", "", "event code")
 	fs.StringVar(&f.level, "level", "", "least severity: info, warn or incident")
 	fs.StringVar(&f.layer, "layer", "d2", "show: d2 or d3")
+	fs.StringVar(&f.logRun, "log-run", "", "runs: the log run id")
 	fs.StringVar(&f.as, "as", "", "the reading phase")
 	fs.StringVar(&f.rootInput, "project-root", "", "project root (default EVOLVE_PROJECT_ROOT or cwd)")
 	if _, err := cmdutil.ParseInterspersed(fs, args); err != nil {
@@ -75,6 +82,9 @@ func runLogs(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 	if !ok {
 		return 10
 	}
+	if verb == "runs" {
+		return runLogsRuns(f, stdout, stderr)
+	}
 	sev := signalcenter.Severity(strings.ToUpper(f.level))
 	shown, layerOK := logread.ParseLayer(f.layer)
 	switch {
@@ -90,6 +100,23 @@ func runLogs(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 		return readLogs(verb, f, shown, sev, stdout, stderr)
 	}
 	return 10
+}
+
+func runLogsRuns(f logsFlags, stdout, stderr io.Writer) int {
+	if !gcpolicy.IsLogRunID(f.logRun) {
+		fmt.Fprintf(stderr, "evolve logs runs: --log-run ID is required and must be a log run id, got %q\n", f.logRun)
+		return 10
+	}
+	root := paths.AbsoluteRoot("--project-root", firstNonEmpty(f.rootInput, cmdutil.EnvOrCwd("EVOLVE_PROJECT_ROOT")), nil)
+	ids := runlease.RunsForLog(filepath.Join(paths.EvolveDirOf(root), "runs"), f.logRun)
+	if len(ids) == 0 {
+		fmt.Fprintf(stderr, "evolve logs runs: no run lease links to log run %s\n", f.logRun)
+		return 1
+	}
+	for _, id := range ids {
+		fmt.Fprintln(stdout, id)
+	}
+	return 0
 }
 
 func readLogs(verb string, f logsFlags, shown logread.Layer, sev signalcenter.Severity, stdout, stderr io.Writer) int {

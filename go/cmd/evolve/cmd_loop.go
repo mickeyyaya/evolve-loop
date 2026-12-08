@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/adapters/storage"
@@ -17,6 +18,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
 	"github.com/mickeyyaya/evolve-loop/go/internal/loopwave"
 	"github.com/mickeyyaya/evolve-loop/go/internal/plane"
+	"github.com/mickeyyaya/evolve-loop/go/internal/runlease"
 )
 
 var validStrategies = map[string]struct{}{
@@ -56,6 +58,7 @@ type loopConfig struct {
 	Detach               bool                     `json:"detach,omitempty"`
 	Relaunch             bool                     `json:"relaunch,omitempty"`
 	LogPath              string                   `json:"log_path,omitempty"`
+	LogRunID             string                   `json:"log_run_id,omitempty"`
 	Only                 []string                 `json:"only,omitempty"`
 	Exclude              []string                 `json:"exclude,omitempty"`
 	Focus                []string                 `json:"focus,omitempty"`
@@ -140,6 +143,10 @@ func printLoopDryRun(cfg loopConfig, stdout, stderr io.Writer) int {
 	return 0
 }
 
+func (cfg loopConfig) bindLogRun() func() {
+	return runlease.BindLogRun(filepath.Join(cfg.ProjectRoot, ".evolve", "runs"), cfg.LogRunID)
+}
+
 func runLoopBatch(cfg loopConfig, _ io.Reader, stdout, stderr io.Writer) (exit int) {
 	maybePrintSetupNudge(stderr, cfg.EvolveDir)
 
@@ -156,7 +163,7 @@ func runLoopBatch(cfg loopConfig, _ io.Reader, stdout, stderr io.Writer) (exit i
 	runtime := startLoopBatchRuntime()
 	defer runtime.close()
 	ctx := runtime.ctx
-
+	defer cfg.bindLogRun()()
 	gcOrphanSessions("startup", stderr)
 
 	deps := wireOrchestratorDepsFn(cfg.ProjectRoot, cfg.EvolveDir, stderr, resumeRoutingRun(cfg, preloadResumePoint(ctx, &cfg, stderr)))

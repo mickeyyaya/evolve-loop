@@ -110,6 +110,18 @@ func LoopLogPath(evolveDir, runID string) string {
 	return filepath.Join(LogRunDir(evolveDir, runID), LoopLogName)
 }
 
+func LogRunIDOfLoopLog(loopLogPath string) (string, bool) {
+	if filepath.Base(loopLogPath) != LoopLogName {
+		return "", false
+	}
+	runDir := filepath.Dir(loopLogPath)
+	id := filepath.Base(runDir)
+	if !IsLogRunID(id) || filepath.Base(filepath.Dir(runDir)) != LogsDir {
+		return "", false
+	}
+	return id, true
+}
+
 func LegacyLogRunDir(evolveDir, runID string) string {
 	return LogRunDir(evolveDir, runID+LegacyLogRunSuffix)
 }
