@@ -22,6 +22,7 @@ const (
 
 	KindSourceUnreadable = "source-unreadable"
 	KindAmendment        = "amendment"
+	KindRestartOverride  = "restart-override"
 
 	MapRecord     = "record"
 	MapSessionLog = "session-log"

@@ -73,7 +73,7 @@ var planeBinaryVerbs = []string{"inbox", "selfheal", "gc", "code"}
 
 func dispatchPlaneVerbs(run sysexec.RunFunc) boundaryDispatch {
 	handlers := map[string]func([]string, io.Reader, io.Writer, io.Writer) int{
-		"loop-stop": runLoopStop, "pr": runPR, "sync-main": runSyncMain, "quality": runQuality, "ci": runCI, "wave": runWave, "loop": gatedLoop(defaultDispatchGate),
+		"loop-stop": runLoopStop, "pr": runPR, "sync-main": runSyncMain, "quality": runQuality, "ci": runCI, "wave": runWave, "loop": gatedLoop(defaultDispatchGate), "issue": runIssue,
 		boundaryLogVerb: runBoundaryLog, boundaryRatchetVerb: runBoundaryRatchetTighten, queueApplyVerb: runQueueApply,
 		waveBuildVerb: func(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 			return runWaveBuild(run, args, stdout, stderr)
@@ -265,6 +265,7 @@ func boundaryLaunchSteps(a boundaryArgs, root string) []boundaryStep {
 		launch = append(launch, "--focus", a.focus)
 	}
 	return []boundaryStep{
+		{verb: "issue", args: append([]string{"restart-check"}, at...)},
 		{verb: "loop-stop", args: append([]string{"--release"}, at...)},
 		{verb: boundaryLogVerb, args: append([]string{"--run-id", a.runID}, at...), desc: boundaryLogStepDesc(a.runID)},
 		{verb: "loop", args: append(launch, at...)},

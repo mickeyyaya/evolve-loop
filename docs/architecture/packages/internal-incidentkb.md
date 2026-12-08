@@ -25,6 +25,8 @@
 - **States.** `RetroStates` lists the seven states of plan section 6.4. `NextRetroState` moves a record one state when the check of its row passes. A failed check returns `ErrRetroCheckFailed` and keeps the state.
 - **Amendments.** A new event after `analyzed` returns a move back to `scoped` with `Amendment` set (D30). A class that recurs after `verified` does the same. `AppendRetroAmendment` writes that move as a timeline row.
 - **Triggers.** `RetroDue` returns the four triggers of D29 (`TriggerBrake`, `TriggerRepeat`, `TriggerShare`, `TriggerOperator`). Each trigger carries its inputs. The thresholds come from `incident.retro.repeat_records` and `incident.retro.share_trigger` in `policy.json`. The keys `effectiveness_waves` and `retry_ratio_budget` have defaults for later items.
+- **Restart gate (D31).** `EvaluateRestartProof` reads the countermeasure and the monitor of a retrospective. The countermeasure holds when each non-refuted cause is `confirmed` with a stored proof and has a strong action whose `pr` resolves through `Resolver.PR`. The monitor holds when `effectiveness.checks` is above zero and `effectiveness.classes` names the class of each non-refuted cause.
+  - `RestartReading` adds containment, which the verb reads from the check-in. `RecordRestart` rewrites the `restart:` line, and moves `actions-filed` to `restart-gated` only when all three hold. `OpenBrakeRetros` lists the brake retrospectives that have not passed the gate. `AppendRestartOverride` writes one `restart-override` timeline row.
 
 ## Invariants
 

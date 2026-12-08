@@ -11,6 +11,7 @@ type retroAction struct {
 	ID         string
 	Cause      string
 	Tier       string
+	PR         int
 	Guard      string
 	Expires    string
 	PairedWith string
@@ -80,6 +81,8 @@ func decodeRetroAction(v any) (retroAction, error) {
 			a.Cause, err = asString("actions.cause", fv)
 		case "tier":
 			a.Tier, err = asString("actions.tier", fv)
+		case "pr":
+			a.PR, err = asInt("actions.pr", fv)
 		case "guard":
 			a.Guard, err = asString("actions.guard", fv)
 		case "expires":

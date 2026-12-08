@@ -372,7 +372,7 @@ A record of one incident keeps its own statuses (section 6.4 of the knowledge-ba
 | `evolve issue retro --due` | computes the trigger of D29 and logs its inputs | planned (I17) |
 | `evolve issue retro ingest <id> <proposal-file>` | checks an LLM proposal block and merges it as new rows | planned (I24) |
 | `evolve issue prove <id> --cause C --kind red-first\|controlled-rerun ...` | runs the intervention and stores each run as an entry | planned (I18) |
-| `evolve issue restart-check --record <id>` | the three conditions of D31 | planned (I21) |
+| `evolve issue restart-check --record <id>` | the three conditions of D31 | built (I21, shadow first) |
 | `evolve issue lesson promote <id> --lesson L --guard G` | writes the lesson with its provenance | planned (I23) |
 | `evolve docs cite-check <file> [--urls]` | the citation check of D25 for any document | planned (I16) |
 | `evolve skills eval <name> [--family F] [--trials n]` | the runner of D41 | planned (I25) |
@@ -501,7 +501,7 @@ Each deliverable has one command and one pass output. "Exists" means that the co
 | One evidence source | `evolve issue evidence add <id> <file>` | `evidence <id> src-NN state=full` or `state=extract`, and one line for each demotion | exists without the demotion lines; I14 is planned |
 | A wave retrospective | `evolve issue retro --wave N --json` | `unmapped=0`, exit 0 | planned (I17) |
 | A cause | `evolve issue prove <id> --cause C1 --kind red-first ...` | `confirmed`, with three run digests | planned (I18) |
-| A restart | `evolve issue restart-check --record <id>` | exit 0 | planned (I21) |
+| A restart | `evolve issue restart-check --record <id>` | exit 0 | built (I21, shadow first) |
 | The citations of a document | `evolve docs cite-check <file>` | exit 0 | planned (I16) |
 | The skill structure | `evolve skills check` | no `MANIFEST` and no `FRONTMATTER` line for the skill | exists |
 | The projection | `evolve skills publish --check` | exit 0 | exists |

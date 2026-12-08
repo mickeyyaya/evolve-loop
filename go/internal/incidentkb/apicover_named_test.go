@@ -161,3 +161,23 @@ func TestAPICover_NamesTheRetrospectiveSymbols(t *testing.T) {
 		t.Errorf("AppendRetroAmendment: %v", err)
 	}
 }
+
+func TestAPICover_NamesTheRestartGateSymbols(t *testing.T) {
+	t.Parallel()
+	var reading incidentkb.RestartReading
+	if reading.Holds() || len(reading.Failing()) != 3 || incidentkb.KindRestartOverride == "" || incidentkb.ErrRestartLine == nil {
+		t.Fatalf("restart symbols do not bind: %+v", reading)
+	}
+	if _, err := incidentkb.OpenBrakeRetros(t.TempDir()); err != nil {
+		t.Errorf("OpenBrakeRetros: %v", err)
+	}
+	if _, err := incidentkb.EvaluateRestartProof([]byte("---\nschema: incident-retro/1\n---\n"), incidentkb.Resolver{}); err != nil {
+		t.Errorf("EvaluateRestartProof: %v", err)
+	}
+	if _, err := incidentkb.RecordRestart([]byte("---\nrestart: {}\n---\n"), reading, false); err != nil {
+		t.Errorf("RecordRestart: %v", err)
+	}
+	if err := incidentkb.AppendRestartOverride(t.TempDir(), "r", time.Now()); err != nil {
+		t.Errorf("AppendRestartOverride: %v", err)
+	}
+}

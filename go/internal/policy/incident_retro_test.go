@@ -45,3 +45,21 @@ func TestIncidentRetro_AnIncidentBlockWithoutARetroBlockKeepsTheEvidenceKeys(t *
 		t.Errorf("source cap %d repeat %d, want 4000 and 2", p.IncidentEvidenceSourceCapBytes(), p.IncidentRetroRepeatRecords())
 	}
 }
+
+func TestIncidentRestartMode_DefaultsToShadowAndOnlyEnforceEnforces(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		p    policy.Policy
+		want string
+	}{
+		"absent":  {policy.Policy{}, policy.IncidentRestartModeShadow},
+		"empty":   {policy.Policy{Incident: &policy.IncidentPolicy{Restart: &policy.IncidentRestartPolicy{}}}, policy.IncidentRestartModeShadow},
+		"unknown": {policy.Policy{Incident: &policy.IncidentPolicy{Restart: &policy.IncidentRestartPolicy{Mode: "strict"}}}, policy.IncidentRestartModeShadow},
+		"shadow":  {policy.Policy{Incident: &policy.IncidentPolicy{Restart: &policy.IncidentRestartPolicy{Mode: "shadow"}}}, policy.IncidentRestartModeShadow},
+		"enforce": {policy.Policy{Incident: &policy.IncidentPolicy{Restart: &policy.IncidentRestartPolicy{Mode: "enforce"}}}, policy.IncidentRestartModeEnforce},
+	} {
+		if got := tc.p.IncidentRestartMode(); got != tc.want {
+			t.Errorf("%s: mode = %q, want %q", name, got, tc.want)
+		}
+	}
+}

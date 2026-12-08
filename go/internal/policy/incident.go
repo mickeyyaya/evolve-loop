@@ -9,11 +9,19 @@ const (
 	defaultIncidentRetroShareTrigger       = 0.20
 	defaultIncidentRetroEffectivenessWaves = 3
 	defaultIncidentRetroRetryRatioBudget   = 0.10
+
+	IncidentRestartModeShadow  = "shadow"
+	IncidentRestartModeEnforce = "enforce"
 )
 
 type IncidentPolicy struct {
 	Evidence *IncidentEvidencePolicy `json:"evidence,omitempty"`
 	Retro    *IncidentRetroPolicy    `json:"retro,omitempty"`
+	Restart  *IncidentRestartPolicy  `json:"restart,omitempty"`
+}
+
+type IncidentRestartPolicy struct {
+	Mode string `json:"mode,omitempty"`
 }
 
 type IncidentRetroPolicy struct {
@@ -76,4 +84,11 @@ func (p Policy) IncidentRetroRetryRatioBudget() float64 {
 		return defaultIncidentRetroRetryRatioBudget
 	}
 	return p.Incident.Retro.RetryRatioBudget
+}
+
+func (p Policy) IncidentRestartMode() string {
+	if p.Incident == nil || p.Incident.Restart == nil || p.Incident.Restart.Mode != IncidentRestartModeEnforce {
+		return IncidentRestartModeShadow
+	}
+	return IncidentRestartModeEnforce
 }
