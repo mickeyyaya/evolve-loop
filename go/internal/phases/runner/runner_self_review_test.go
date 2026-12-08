@@ -16,6 +16,7 @@ func TestRunner_ASourceWriterThatLoadedTheSelfReviewSkillOwesASelfReviewSection(
 	code := map[string]string{config.SignalDeliverableKind: config.DeliverableKindCode}
 	document := map[string]string{config.SignalDeliverableKind: config.DeliverableKindDocument}
 	const without = "# Build Report\n## Changes\n- a.go\n"
+	const debuggerDecision = `{"action":"BLOCK","root_cause":"conflict","rationale":"operator must resolve"}`
 	const scores = "- Scores: composite 0.91, correctness 0.9, security 1.0, performance 0.9, maintainability 0.85\n"
 	const audit = "# Audit Report\n\n## Verdict\n**PASS**\n"
 	const reviewerOverlay = `{"overlays":{"rules":[{"phases":["audit"],"skills":["code-review-simplify"]}]}}`
@@ -41,7 +42,7 @@ func TestRunner_ASourceWriterThatLoadedTheSelfReviewSkillOwesASelfReviewSection(
 		{"a failed build owes nothing more", "build", "evolve-builder", false, nil, code, without, core.VerdictFAIL, "", 0},
 		{"a read-only reviewer that loads the skill writes no source", "audit", "evolve-auditor", true, nil, code, audit, core.VerdictPASS, reviewerOverlay, 0},
 		{"a document build loads no self-review skill", "build", "evolve-builder", false, nil, document, without, core.VerdictPASS, "", 0},
-		{"a debugger resolving its conflicts writes source through its writable paths", "debugger", "evolve-debugger", true, []string{"go/internal/x.go"}, code, without, core.VerdictPASS, "", 1},
+		{"a debugger resolving its conflicts writes source through its writable paths", "debugger", "evolve-debugger", true, []string{"go/internal/x.go"}, code, debuggerDecision, core.VerdictPASS, "", 1},
 		{"a writer whose policy drops the self-review skill owes nothing", "build", "evolve-builder", false, nil, code, without, core.VerdictPASS, craftOnlyOverlay, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

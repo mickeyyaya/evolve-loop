@@ -18,6 +18,8 @@ const (
 	CodeSalvaged   signalcenter.Code = "GATE_CONTRACT_SALVAGED"
 	CodeDemoted    signalcenter.Code = "GATE_CONTRACT_DEMOTED"
 	CodeFailOpen   signalcenter.Code = "GATE_CONTRACT_FAIL_OPEN"
+
+	CodeUnregistered signalcenter.Code = "GATE_CONTRACT_UNREGISTERED"
 )
 
 func init() {
@@ -26,6 +28,7 @@ func init() {
 	signalcenter.RegisterCode(signalcenter.ModuleGateContract, CodeWouldBlock, "the deliverable violated its contract, but the stage (shadow, advisory, or report-size) lets the phase advance. The reason names what enforce refuses")
 	signalcenter.RegisterCode(signalcenter.ModuleGateContract, CodeSalvaged, "a sole recoverable bad_verdict was repaired on disk and re-verified clean; the phase advanced on the repaired artifact")
 	signalcenter.RegisterCode(signalcenter.ModuleGateContract, CodeDemoted, "the breaker opened after N consecutive blocks and demoted enforce→advisory; the phase advanced UNVERIFIED — inspect the failing phase and policy.gates.contract_gate")
+	signalcenter.RegisterCode(signalcenter.ModuleGateContract, CodeUnregistered, "a catalog phase resolves no deliverable contract, so its gate fails open on every run; reported once when the reviewer is built. Register a contract for the phase")
 	signalcenter.RegisterCode(signalcenter.ModuleGateContract, CodeFailOpen, "the gate failed to decide (unknown phase, read fault) and failed open; re-dispatching an agent cannot fix this — the reason is the error")
 }
 
@@ -97,6 +100,10 @@ func (r *Reporter) Demoted(c Check, reason string, blocks int) {
 
 func (r *Reporter) FailOpen(c Check, err error) {
 	r.emit(c, signalcenter.KindGatePassed, signalcenter.SeverityWarn, CodeFailOpen, prefixed(c, "ambiguity, failing open: "+err.Error()), nil)
+}
+
+func (r *Reporter) Unregistered(c Check) {
+	r.emit(c, signalcenter.KindConfigWarning, signalcenter.SeverityWarn, CodeUnregistered, prefixed(c, "no deliverable contract is registered; its gate will fail open"), nil)
 }
 
 func (r *Reporter) emit(c Check, kind signalcenter.Kind, sev signalcenter.Severity, code signalcenter.Code, reason string, fields map[string]string) {

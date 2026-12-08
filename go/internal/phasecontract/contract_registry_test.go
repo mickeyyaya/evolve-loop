@@ -120,8 +120,8 @@ func TestContract_WriteTarget(t *testing.T) {
 
 func TestContracts_ReturnsWholeRegistry(t *testing.T) {
 	all := Contracts()
-	if len(all) != 13 {
-		t.Fatalf("Contracts() len=%d, want 13", len(all))
+	if len(all) != 14 {
+		t.Fatalf("Contracts() len=%d, want 14", len(all))
 	}
 	seen := make(map[string]bool)
 	for _, c := range all {

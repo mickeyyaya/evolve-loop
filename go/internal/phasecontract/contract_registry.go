@@ -146,6 +146,11 @@ var contracts = map[string]Contract{
 		Kind: KindMarkdown, Sections: nil, Verdicts: nil,
 		WriteTarget: TargetWorkspace,
 	},
+	"debugger": {
+		Phase: "debugger", AgentName: "debugger", ArtifactName: "debug-decision.json",
+		Kind: KindJSON, RequiredKeys: []string{"action"}, JSONShape: JSONShapeObject,
+		WriteTarget: TargetWorkspace,
+	},
 	"ship": {
 		Phase: "ship", AgentName: "ship", ArtifactName: "",
 		NoArtifact: true,

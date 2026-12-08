@@ -835,22 +835,23 @@
     },
     {
       "agent": "debugger",
+      "phase": "debugger",
       "rule": "default",
       "chain": [
+        "claude-tmux",
         "agy-tmux",
-        "agy-claude-tmux",
-        "claude-tmux"
+        "agy-claude-tmux"
       ],
       "tiers": [
         {
           "tier": "deep",
-          "cli": "agy-tmux",
+          "cli": "claude-tmux",
           "effort": "medium",
           "effort_source": "default"
         },
         {
           "tier": "balanced",
-          "cli": "agy-tmux",
+          "cli": "claude-tmux",
           "effort": "medium",
           "effort_source": "default"
         }
@@ -861,8 +862,8 @@
         "claude"
       ],
       "notes": [
-        "share 50%: bucket 58 of 100; no usage reader, so the pace does not apply",
-        "share gives the seat to agy",
+        "share 50%: bucket 49 of 100; no usage reader, so the pace does not apply",
+        "share keeps the seat on claude",
         "share: when the agent dispatches at deep, claude takes 50% of the seats; no usage reader, so the pace does not apply"
       ]
     },

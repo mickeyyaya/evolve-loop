@@ -233,6 +233,7 @@ the ship phase's own `ship-error.json` and ledger entries keep the unprefixed sp
 | `GATE_CONTRACT_FAIL_OPEN` | the gate failed to decide (unknown phase, read fault) and failed open; re-dispatching an agent cannot fix this — the reason is the error |
 | `GATE_CONTRACT_REJECTED` | the gate refused the deliverable at enforce. The reason is the correction directive (one [code] per violation). Fields hold the codes and breaker count (0 for breaker-exempt optional evaluate phases). The orchestrator ladder re-dispatches |
 | `GATE_CONTRACT_SALVAGED` | a sole recoverable bad_verdict was repaired on disk and re-verified clean; the phase advanced on the repaired artifact |
+| `GATE_CONTRACT_UNREGISTERED` | a catalog phase resolves no deliverable contract, so its gate fails open on every run; reported once when the reviewer is built. Register a contract for the phase |
 | `GATE_CONTRACT_VERIFIED` | the phase's declared deliverables were found in place (fields name the artifact, its size, the agent-owed files and the effects verified) and the phase advanced |
 | `GATE_CONTRACT_WOULD_BLOCK` | the deliverable violated its contract, but the stage (shadow, advisory, or report-size) lets the phase advance. The reason names what enforce refuses |
 

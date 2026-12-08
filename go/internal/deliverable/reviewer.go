@@ -42,15 +42,26 @@ func NewReviewerStage(stage, phaseIO config.Stage, opts ...Option) *Reviewer {
 }
 
 func NewReviewerWithCatalog(stage config.Stage, cat phasespec.Catalog, opts ...Option) core.DeliverableReviewer {
-	return newReviewer(stage, phasecontract.NewCatalogResolver(cat.Get), config.StageOff, opts...)
+	return newCatalogReviewer(stage, cat, config.StageOff, opts...)
 }
 
 func NewReviewerWithCatalogStage(stage config.Stage, cat phasespec.Catalog, phaseIO config.Stage, opts ...Option) core.DeliverableReviewer {
-	return newReviewer(stage, phasecontract.NewCatalogResolver(cat.Get), phaseIO, opts...)
+	return newCatalogReviewer(stage, cat, phaseIO, opts...)
 }
 
 func NewReviewerWithCatalogStageReportSize(stage config.Stage, cat phasespec.Catalog, phaseIO, reportSizeGate config.Stage, budgetTokens int, opts ...Option) *Reviewer {
-	return newReviewer(stage, phasecontract.NewCatalogResolver(cat.Get), phaseIO, append([]Option{withReportSize(reportSizeGate, budgetTokens)}, opts...)...)
+	return newCatalogReviewer(stage, cat, phaseIO, append([]Option{withReportSize(reportSizeGate, budgetTokens)}, opts...)...)
+}
+
+func newCatalogReviewer(stage config.Stage, cat phasespec.Catalog, phaseIO config.Stage, opts ...Option) *Reviewer {
+	resolver := phasecontract.NewCatalogResolver(cat.Get)
+	r := newReviewer(stage, resolver, phaseIO, opts...)
+	for _, name := range cat.Names() {
+		if _, ok := resolver.Resolve(name); !ok {
+			r.signals.Unregistered(gatesignal.Check{Phase: name})
+		}
+	}
+	return r
 }
 
 func withReportSize(gate config.Stage, budgetTokens int) Option {

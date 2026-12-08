@@ -134,6 +134,7 @@ func TestReporter_NilCenterIsTheNullObject(t *testing.T) {
 	r.Salvaged(check, "a", "p")
 	r.Demoted(check, "r", 3)
 	r.FailOpen(check, errors.New("e"))
+	r.Unregistered(check)
 	wired, _ := recording()
 	if !wired.Wired() {
 		t.Fatal("a Center: wired")
@@ -141,7 +142,7 @@ func TestReporter_NilCenterIsTheNullObject(t *testing.T) {
 }
 
 func TestCodes_AreRegisteredUnderTheGateModule(t *testing.T) {
-	for _, code := range []signalcenter.Code{CodeVerified, CodeRejected, CodeWouldBlock, CodeSalvaged, CodeDemoted, CodeFailOpen} {
+	for _, code := range []signalcenter.Code{CodeVerified, CodeRejected, CodeWouldBlock, CodeSalvaged, CodeDemoted, CodeFailOpen, CodeUnregistered} {
 		if m, ok := signalcenter.IsRegistered(code); !ok || m != signalcenter.ModuleGateContract {
 			t.Fatalf("%s must be registered under module gate.contract: %v %v", code, m, ok)
 		}
@@ -165,5 +166,17 @@ func TestReporter_EmitDoesNotMutateTheCallersFields(t *testing.T) {
 	}
 	if last := (*got)[len(*got)-1]; len(last.Fields) != 1 || last.Fields["kept"] != "v" {
 		t.Fatalf("the emitted copy carries only the non-empty keys: %+v", last.Fields)
+	}
+}
+
+func TestReporter_Unregistered_IsAWarnThatIsNotAPass(t *testing.T) {
+	r, got := recording()
+	r.Unregistered(Check{Phase: "ghost"})
+	if len(*got) != 1 {
+		t.Fatalf("one event: %+v", *got)
+	}
+	e := (*got)[0]
+	if e.Kind == signalcenter.KindGatePassed || e.Severity != signalcenter.SeverityWarn || e.Code != CodeUnregistered || e.Phase != "ghost" {
+		t.Fatalf("an unregistered phase is a WARN report, never a pass: %+v", e)
 	}
 }

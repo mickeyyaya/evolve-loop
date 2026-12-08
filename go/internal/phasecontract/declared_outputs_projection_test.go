@@ -88,7 +88,7 @@ func TestCatalogResolver_OverlaysDeclaredFieldsOntoBuiltins(t *testing.T) {
 
 func TestRealRegistry_EveryBuiltinWithArtifactResolvesARegistryEntry(t *testing.T) {
 	cat := realRegistry(t)
-	notInRegistry := map[string]bool{"router": true, "router-proposal": true, "router-replan": true, "orchestrator": true}
+	notInRegistry := map[string]bool{"router": true, "router-proposal": true, "router-replan": true, "orchestrator": true, "debugger": true}
 	for _, c := range Contracts() {
 		name := c.Phase
 		if c.NoArtifact || notInRegistry[name] {
