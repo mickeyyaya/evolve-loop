@@ -31,7 +31,7 @@ On 2026-12-01, during the build of the 10x slice T1a, a test failure message pri
 
 The incident is mitigated. A guard test now refuses a test message that formats a whole environment, and it landed on local main in `c9914bd2ee`. Each of the 22 briefs that the console wrote after the incident (file times from 03:51Z) forbids an environment print.
 
-The status is `open` for two reasons. The key rotation is an operator action, and it is pending. The class fix, an allowlist environment for test children, is an open item. The schema `incident-record/1` has no status word for "mitigated".
+The operator rotated every named key, and confirmed it on 2026-12-07. The rotation reason of the status is closed. The status stays `open` for one reason: the class fix, an allowlist environment for test children, is an open item (acceptance 2 of the item). The schema `incident-record/1` has no status word for "mitigated".
 
 This record names each variable by its name only. It holds no value.
 
@@ -39,7 +39,8 @@ This record names each variable by its name only. It holds no value.
 
 - **Trigger:** a test of the T1a builder (workflow `wf_53eb321b-23c`) printed the environment into the tool output. The console recorded a security incident at 03:49:05Z.
 - **Impact:** the values of live API keys went into a session transcript. The console names the keys with these names only: BRAVE, GEMINI, GOOGLE, three HUNTER variables, three SERPAPI variables, SERPER and TAVILY.
-- **Other names in the environment:** the decision row also names `CLAUDE_CODE_MESSAGING_TOKEN`. The evidence does not show if the rotation request covers it.
+- **Other names in the environment:** the decision row also names `CLAUDE_CODE_MESSAGING_TOKEN`. The operator rotated it too, and confirmed it on 2026-12-07.
+- **Rotation:** the operator rotated BRAVE, GEMINI, GOOGLE, the three HUNTER variables, the three SERPAPI variables, SERPER, TAVILY and `CLAUDE_CODE_MESSAGING_TOKEN`. The operator gave no date of the rotation. The confirmation is dated 2026-12-07.
 - **Level:** record. A secret left the process, and the operator must act.
 
 ## Timeline
@@ -59,6 +60,7 @@ The times are UTC on 2026-12-01. `fix.launched`, `decisions.tsv` and `items-pend
 | 05:32 | The guard build ends with PASS 4/4. | `fix.launched`, row of 05:32:05Z |
 | 08:23 | The console ships the unit `test-env-guard` locally as `278ef1e3c2`. | `fix.launched`, row of 08:23:06Z |
 | 12:36 | Local batch 7 lands the unit with 12 other units. Local main is `c9914bd2ee`. | `decisions.tsv`, row of 12:36:13Z; `git log` |
+| 2026-12-07 | The operator confirms that each named key and `CLAUDE_CODE_MESSAGING_TOKEN` is rotated. The date of the rotation is not given. | `decisions.tsv`, row of 2026-12-07 |
 
 ## Key logs
 
@@ -105,7 +107,7 @@ Source: `git show c9914bd2ee -- go/pkg/phaseproto/subprocess_runner_test.go`. It
 
 ## Approaches taken
 
-1. Rotate the keys of the named variables. This is an operator action. It is chosen, and it is pending.
+1. Rotate the keys of the named variables. This is an operator action. It is done: the operator rotated each named key and `CLAUDE_CODE_MESSAGING_TOKEN`, and confirmed it on 2026-12-07.
 2. Forbid an environment print in each build brief. It is chosen, and it is in effect from 03:51Z.
 3. Add an AST guard test over each `*_test.go` file. It is chosen, and it landed in `c9914bd2ee`.
 4. Build the environment of each test child from an allowlist. It is the chosen class fix, and it is open in the item.
@@ -126,7 +128,7 @@ _No actions._
 - `ipcenv.GoTestEnv` drops each variable whose name ends in `_API_KEY`, `_TOKEN`, `_SECRET` or `_PASSWORD`, in any case. `acsrunner.RunIn` starts its `go test` child with it, so the child receives no credential variable.
 - `ciparity.CIEnv` keeps only the names of `tierreuse.CIEnvAllowlist`, so the integration harness already passes no credential variable. a predicate in `go/acs/cycle2840/predicates_test.go` pins it.
 - The predicates in `go/acs/cycle2840/predicates_test.go` prove the projection and the child of `acsrunner`.
-- Open: the operator rotates the keys. The evidence of this repository does not show that the rotation is done, so this record does not claim it.
+- Closed: the operator rotated the keys, and confirmed it on 2026-12-07.
 
 ## Effectiveness
 
@@ -142,8 +144,8 @@ _No actions._
 
 ## Open follow-up
 
-- The operator rotates the keys of the named variables. Then this record names the rotation, as acceptance 3 of the item asks.
-- Acceptance 1 of the item, the guard, is on main. Acceptance 2, the credential-free child of `acsrunner` and the integration harness, is done in cycle 2840. Acceptance 3 waits for the operator to state the rotation.
+- The rotation is done and this record names it, as acceptance 3 of the item asks.
+- Acceptance 1 of the item, the guard, is on main. Acceptance 2, the credential-free child of `acsrunner` and the integration harness, is done in cycle 2840.
 - The guard follows one level only. It does not see an environment that a test assigns to a local variable and prints later. The guard report lists this as open.
 
 ## Lessons
