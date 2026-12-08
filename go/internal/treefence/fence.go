@@ -487,6 +487,7 @@ type Outcome struct {
 	Created      []string
 	Kept         []string
 	Writer       bool
+	dirGrant     bool
 	TakeErr      error
 	RestoreErr   error
 	RetakenAfter error
@@ -510,7 +511,7 @@ func (f *Fence) End(ctx context.Context) Outcome {
 		err = f.snap.verify(ctx)
 	}
 	writer := len(f.snap.writable) > 0 || len(f.snap.dirs) > 0
-	out := Outcome{Verified: err == nil, Restored: res.Restored, Created: res.Created, Kept: res.Kept, Writer: writer, RestoreErr: err, RetakenAfter: f.retakenAfter, workspace: f.workspace}
+	out := Outcome{Verified: err == nil, Restored: res.Restored, Created: res.Created, Kept: res.Kept, Writer: writer, dirGrant: len(f.snap.dirs) > 0, RestoreErr: err, RetakenAfter: f.retakenAfter, workspace: f.workspace}
 	if len(res.Restored) > 0 && f.workspace != "" && res.after != "" {
 		out.savePatch(ctx, f.snap.Worktree, f.snap.Tree, res.after, res.Restored)
 	}
@@ -545,7 +546,34 @@ func listed(paths []string) []string {
 	return append(slices.Clone(paths[:listMax]), fmt.Sprintf("… +%d more", len(paths)-listMax))
 }
 
+const WritableDirRule = "an existing file of a --writable-dir DIR needs --writable"
+
 const RestoredMarker = "restored to the dispatched tree"
+
+func (o Outcome) restoredMessage(phase string) string {
+	shown, more := o.Restored, ""
+	if len(shown) > listMax {
+		more = fmt.Sprintf(" … +%d more", len(shown)-listMax)
+		shown = shown[:listMax]
+	}
+	msg := fmt.Sprintf(
+		"worktree fence: read-only phase %s wrote %d path(s) into its worktree; %s: %s%s",
+		phase, len(o.Restored), RestoredMarker, strings.Join(shown, ", "), more)
+	if o.Writer {
+		msg = fmt.Sprintf(
+			"worktree fence: writer phase %s wrote %d path(s) outside its grant; %s: %s%s",
+			phase, len(o.Restored), RestoredMarker, strings.Join(shown, ", "), more)
+	}
+	if o.dirGrant {
+		msg += "; rule: " + WritableDirRule
+	}
+	if o.patchPath != "" {
+		msg += fmt.Sprintf(" (reverted patch: %s)", o.patchPath)
+	} else if o.patchErr != nil {
+		msg += fmt.Sprintf(" (could not save %s: %v)", filepath.Join(o.workspace, patchFileName), o.patchErr)
+	}
+	return msg
+}
 
 func (o Outcome) Diagnostics(phase string) []cyclestate.Diagnostic {
 	if o.TakeErr != nil {
@@ -558,20 +586,7 @@ func (o Outcome) Diagnostics(phase string) []cyclestate.Diagnostic {
 			"worktree fence: snapshot retaken after: %v — read-only phase %s was fenced by the second snapshot", o.RetakenAfter, phase)})
 	}
 	if len(o.Restored) > 0 {
-		shown, more := o.Restored, ""
-		if len(shown) > listMax {
-			more = fmt.Sprintf(" … +%d more", len(shown)-listMax)
-			shown = shown[:listMax]
-		}
-		msg := fmt.Sprintf(
-			"worktree fence: read-only phase %s wrote %d path(s) into its worktree; %s: %s%s",
-			phase, len(o.Restored), RestoredMarker, strings.Join(shown, ", "), more)
-		if o.patchPath != "" {
-			msg += fmt.Sprintf(" (reverted patch: %s)", o.patchPath)
-		} else if o.patchErr != nil {
-			msg += fmt.Sprintf(" (could not save %s: %v)", filepath.Join(o.workspace, patchFileName), o.patchErr)
-		}
-		out = append(out, cyclestate.Diagnostic{Severity: "warning", Message: msg})
+		out = append(out, cyclestate.Diagnostic{Severity: "warning", Message: o.restoredMessage(phase)})
 	}
 	if o.Writer && len(o.Created) > 0 {
 		out = append(out, cyclestate.Diagnostic{Severity: "error", Message: fmt.Sprintf(

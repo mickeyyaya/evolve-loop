@@ -118,6 +118,7 @@ One table holds for each core verb. The Go constants are `cliExit*` in `go/cmd/e
 - `refused` moved from 1 or 2 to 3. A caller can then retry a refusal and not retry a failure.
 - `agent run` used 2 for a refusal and 3 for a dispatch error. X17b moved them to 3 and 21.
 - The verb codes of X17b: `agent run` 21 `dispatch`; `sync-main`, `boundary run` and `wave next` 22 `index-dirty` and 23 `index-fetch`, from the code index refresh ([code-index-cli.md](code-index-cli.md) §4).
+- `agent run` exit 12: a `--writable-dir DIR` grants new files only. An existing file under DIR needs `--writable`. The fence reverts the edit, and the WARN line names the file, the saved patch path and this rule.
 - A changed code takes effect at once, with no release of overlap. The design said one release with a WARN line. The operator asked for one usage code everywhere at once (2026-10-27), and no caller in the repository read the old codes. Each move is a line in the CHANGELOG entry of X17b.
 
 ## 4. Availability classes

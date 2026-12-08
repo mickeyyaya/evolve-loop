@@ -115,3 +115,10 @@ func TestOutcomeDiagnosticsListsAtMostTheCapOfCreatedPaths(t *testing.T) {
 		t.Fatalf("diagnostics %+v", diags)
 	}
 }
+
+func TestAPICoverNamedWritableDirRule(t *testing.T) {
+	t.Parallel()
+	if !strings.Contains(WritableDirRule, "--writable") || !strings.Contains(WritableDirRule, "existing file") {
+		t.Fatalf("WritableDirRule = %q", WritableDirRule)
+	}
+}
