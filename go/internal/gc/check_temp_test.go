@@ -3,6 +3,7 @@ package gc
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -126,17 +127,6 @@ func TestTempCheck_ScanEdgeCasesAndApply(t *testing.T) {
 		},
 	}
 
-	offItems, err := chk.Scan(context.Background(), CheckContext{Policy: Policy{TempTTLHours: 0}})
-	if err != nil || len(offItems) != 0 {
-		t.Fatalf("unset TTL Scan = %v, %v, want empty", offItems, err)
-	}
-	if err := chk.Apply(context.Background(), CheckContext{Policy: Policy{TempTTLHours: 0}}); err != nil {
-		t.Fatalf("unset TTL Apply: %v", err)
-	}
-	if _, err := os.Stat(stalePath); err != nil {
-		t.Fatalf("unset TTL Apply removed %s", stalePath)
-	}
-
 	if err := chk.Apply(context.Background(), CheckContext{Policy: Policy{TempTTLHours: 24}}); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
@@ -148,7 +138,7 @@ func TestTempCheck_ScanEdgeCasesAndApply(t *testing.T) {
 	}
 }
 
-func TestTempCheck_DefaultsUseOsTempDirAndTimeNow(t *testing.T) {
+func TestTempCheck_DefaultsUseTheContextTempRootAndTimeNow(t *testing.T) {
 	dir := t.TempDir()
 	staleDir := filepath.Join(dir, "go-build1234567")
 	writeFile(t, filepath.Join(staleDir, "payload"), "0123456789")
@@ -156,14 +146,13 @@ func TestTempCheck_DefaultsUseOsTempDirAndTimeNow(t *testing.T) {
 	if err := os.Chtimes(staleDir, old, old); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("TMPDIR", dir)
 
 	chk := tempCheck{
 		held: func(context.Context) func(string) (bool, error) {
 			return func(string) (bool, error) { return false, nil }
 		},
 	}
-	items, err := chk.Scan(context.Background(), CheckContext{Policy: Policy{TempTTLHours: 24}})
+	items, err := chk.Scan(context.Background(), CheckContext{Policy: Policy{TempTTLHours: 24}, TempRoot: dir})
 	if err != nil {
 		t.Fatalf("Scan: %v", err)
 	}
@@ -190,5 +179,58 @@ func TestClassifyTempDir_SkipsUnstatableEntry(t *testing.T) {
 	}
 	if len(items) != 0 {
 		t.Fatalf("items = %+v, want unstatable entry skipped", items)
+	}
+}
+
+func TestPipelineTempHorizon_EachConsumerReadsItsOwnKey(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
+	aged := now.Add(-3 * time.Hour)
+	cases := []struct {
+		name        string
+		pol         Policy
+		wantRemoved bool
+		wantTTL     string
+	}{
+		{"shared key long, pipeline key unset", Policy{TempTTLHours: 24}, true, "ttl=2h"},
+		{"shared key short, pipeline key long", Policy{TempTTLHours: 1, PipelineTempTTLHours: 6}, false, "ttl=6h"},
+		{"shared key long, pipeline key short", Policy{TempTTLHours: 24, PipelineTempTTLHours: 1}, true, "ttl=1h"},
+		{"neither key set", Policy{}, true, "ttl=2h"},
+	}
+	for _, c := range cases {
+		dir := t.TempDir()
+		artifact := filepath.Join(dir, "go-build123")
+		writeFile(t, filepath.Join(artifact, "payload"), "x")
+		if err := os.Chtimes(artifact, aged, aged); err != nil {
+			t.Fatal(err)
+		}
+		chk := tempCheck{
+			dir: dir,
+			now: func() time.Time { return now },
+			held: func(context.Context) func(string) (bool, error) {
+				return func(string) (bool, error) { return false, nil }
+			},
+		}
+		cc := CheckContext{Policy: c.pol}
+		items, err := chk.Scan(context.Background(), cc)
+		if err != nil {
+			t.Fatalf("%s: Scan: %v", c.name, err)
+		}
+		if scanned := len(items) == 1 && items[0].Action == string(tempActionRemove); scanned != c.wantRemoved {
+			t.Errorf("%s: Scan removal=%v, want %v (%+v)", c.name, scanned, c.wantRemoved, items)
+		}
+		if err := chk.Apply(context.Background(), cc); err != nil {
+			t.Fatalf("%s: Apply: %v", c.name, err)
+		}
+		_, statErr := os.Stat(artifact)
+		if removed := os.IsNotExist(statErr); removed != c.wantRemoved {
+			t.Errorf("%s: Apply removed=%v, want %v", c.name, removed, c.wantRemoved)
+		}
+		if got := reviewChecks["temp"].threshold(c.pol); !strings.Contains(got, c.wantTTL) {
+			t.Errorf("%s: review threshold %q lacks %q", c.name, got, c.wantTTL)
+		}
+		if got := reviewChecks["processes"].threshold(c.pol); !strings.Contains(got, fmt.Sprintf("ttl=%dh", c.pol.TempTTLHours)) {
+			t.Errorf("%s: processes threshold %q must read temp_ttl_hours", c.name, got)
+		}
 	}
 }

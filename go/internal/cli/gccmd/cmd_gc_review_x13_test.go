@@ -47,7 +47,7 @@ func x13Project(t *testing.T, gcBlock string) string {
 	t.Helper()
 	root, _, _ := gctest.WorktreeEnv(t, "", os.Getenv("PATH"), isolateGCHost)
 	gctest.WritePolicy(t, root, gcBlock)
-	t.Setenv("TMPDIR", t.TempDir())
+	useTempRoot(t, t.TempDir())
 	return root
 }
 
@@ -60,7 +60,7 @@ func x13CleanProject(t *testing.T, gcBlock string) string {
 		t.Fatal(err)
 	}
 	gctest.WritePolicy(t, repo.Dir, gcBlock)
-	t.Setenv("TMPDIR", t.TempDir())
+	useTempRoot(t, t.TempDir())
 	return repo.Dir
 }
 
@@ -486,7 +486,7 @@ func TestX13Review_TheVerbPrintsEachRowAndTheJsonFlagPrintsTheRecord(t *testing.
 
 func TestX13Review_AShadowStageCheckWithPlannedItemsGetsShadowAndAnEnforcedOneFails(t *testing.T) {
 	w := newWorldX11(t)
-	t.Setenv("TMPDIR", t.TempDir())
+	useTempRoot(t, t.TempDir())
 	x13CacheDir(t)
 	x13Free(t, 500_000_000_000, nil)
 	w.standard(false)

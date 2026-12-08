@@ -45,7 +45,7 @@ func newMidWaveFixture(t *testing.T) midWaveFixture {
 	}
 	gctest.WritePolicy(t, root, `{"go_cache_ttl_hours":24,"temp_ttl_hours":1}`)
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
+	useTempRoot(t, tmp)
 	f := midWaveFixture{root: root, tmp: tmp, staleEntry: stale, freshEntry: fresh, staleExeDir: mapped, cacheDir: cacheDir,
 		heldTemp: filepath.Join(tmp, "go-build111111"), staleTemp: filepath.Join(tmp, "go-build222222"), liveSocket: filepath.Join(tmp, "tmux-live-sockets")}
 	for _, dir := range []string{f.heldTemp, f.staleTemp, f.liveSocket} {

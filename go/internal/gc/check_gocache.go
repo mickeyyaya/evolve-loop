@@ -23,7 +23,7 @@ func (src GoCacheSource) bounds(pol Policy) GoCacheBounds {
 	if src.Now != nil {
 		now = src.Now
 	}
-	return GoCacheBounds{Now: now(), UnusedFor: time.Duration(pol.GoCacheTTLHours) * time.Hour, MaxBytes: pol.GoCacheMaxBytes()}
+	return PolicyGoCacheBounds(pol, now())
 }
 
 func goCacheItem(e goCacheEntry, rule string, now time.Time) CheckItem {

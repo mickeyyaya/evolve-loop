@@ -19,7 +19,7 @@ func TestTrimGoCache_AnEntryOlderThanTheInUseWindowIsTrimmedByItsUseTimeAlone(t 
 	lru := checkGoCacheEntryAt(t, dir, "ab/ab02-a", 700, now.Add(-10*time.Hour))
 	fresh := checkGoCacheEntryAt(t, dir, "ab/ab03-a", 700, now.Add(-30*time.Minute))
 
-	rep := TrimGoCache(dir, GoCacheBounds{Now: now, UnusedFor: 24 * time.Hour, MaxBytes: 800}, os.RemoveAll)
+	rep := TrimGoCache(dir, GoCacheBounds{Now: now, InUseFor: testKeep, UnusedFor: 24 * time.Hour, MaxBytes: 800}, os.RemoveAll)
 
 	if rep.Files != 1 || rep.Bytes != 10 || rep.CapFiles != 1 || rep.CapBytes != 700 || len(rep.Errors) != 0 {
 		t.Fatalf("report = %+v, want the aged entry trimmed by age and the LRU entry by the cap", rep)
@@ -37,7 +37,7 @@ func TestTrimGoCache_AnEntryOlderThanTheInUseWindowIsTrimmedByItsUseTimeAlone(t 
 func TestTrimGoCache_ExactInUseWindowBoundaryIsSparedAtPlanAndRelease(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
-	exact := now.Add(-GoCacheInUseWindow)
+	exact := now.Add(-testKeep)
 	dir := t.TempDir()
 	atBoundary := checkGoCacheEntryAt(t, dir, "ab/ab01-a", 500, exact)
 	refreshed := checkGoCacheEntryAt(t, dir, "ab/ab02-a", 500, now.Add(-10*time.Hour))
@@ -51,7 +51,7 @@ func TestTrimGoCache_ExactInUseWindowBoundaryIsSparedAtPlanAndRelease(t *testing
 		return os.RemoveAll(p)
 	}
 
-	rep := TrimGoCache(dir, GoCacheBounds{Now: now, MaxBytes: 100}, remove)
+	rep := TrimGoCache(dir, GoCacheBounds{Now: now, InUseFor: testKeep, MaxBytes: 100}, remove)
 
 	if rep.CapFiles != 1 || rep.CapBytes != 500 {
 		t.Fatalf("report = %+v, want only the 20h entry trimmed", rep)
@@ -66,9 +66,9 @@ func TestTrimGoCache_ExactInUseWindowBoundaryIsSparedAtPlanAndRelease(t *testing
 func TestLeastRecentlyUsedOverCap_AnEntryAtTheExactWindowEdgeIsNotPlanned(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
-	entries := []goCacheEntry{{shard: "0a", name: "0a01-d", size: 500, mtime: now.Add(-GoCacheInUseWindow)}}
+	entries := []goCacheEntry{{shard: "0a", name: "0a01-d", size: 500, mtime: now.Add(-testKeep)}}
 
-	victims := leastRecentlyUsedOverCap(entries, GoCacheBounds{Now: now, MaxBytes: 100})
+	victims := leastRecentlyUsedOverCap(entries, GoCacheBounds{Now: now, InUseFor: testKeep, MaxBytes: 100})
 
 	if len(victims) != 0 {
 		t.Errorf("planned %v, want none: an entry at the window edge is in use", victims)
@@ -79,9 +79,9 @@ func TestTrimGoCache_AnEntryInsideTheInUseWindowIsNeverRemoved(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 	dir := t.TempDir()
-	young := checkGoCacheEntryAt(t, dir, "ab/ab01-a", 900, now.Add(-GoCacheInUseWindow+time.Minute))
+	young := checkGoCacheEntryAt(t, dir, "ab/ab01-a", 900, now.Add(-testKeep+time.Minute))
 
-	rep := TrimGoCache(dir, GoCacheBounds{Now: now, UnusedFor: time.Hour, MaxBytes: 100}, os.RemoveAll)
+	rep := TrimGoCache(dir, GoCacheBounds{Now: now, InUseFor: testKeep, UnusedFor: time.Hour, MaxBytes: 100}, os.RemoveAll)
 
 	if rep.Files != 0 || rep.CapFiles != 0 {
 		t.Fatalf("report = %+v, want nothing trimmed", rep)

@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync/atomic"
+	"testing"
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
@@ -56,10 +57,20 @@ func withoutPullRequestSources(opts gc.DevOptions) gc.DevOptions {
 	return opts
 }
 
+var testTempRoot string
+
+func useTempRoot(tb testing.TB, dir string) {
+	tb.Helper()
+	prev := testTempRoot
+	testTempRoot = dir
+	tb.Cleanup(func() { testTempRoot = prev })
+}
+
 func testDeps() Deps {
 	run := refuseRealGh(sysexec.DefaultRunner)
 	return Deps{
-		Exec: run,
+		Exec:     run,
+		TempRoot: testTempRoot,
 		PrintVerbJSON: func(verb string, v any, stdout, stderr io.Writer) int {
 			enc := json.NewEncoder(stdout)
 			enc.SetEscapeHTML(false)

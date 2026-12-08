@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -63,12 +64,12 @@ func TestX13Review_CLIFlagsFallbacksAndErrorPaths(t *testing.T) {
 		t.Errorf("go cache dir error should still exit 0, got %d", rc)
 	}
 
-	t.Setenv("TMPDIR", root)
-	if got := reviewDiskReadings(root, policy.Policy{}, &errb); len(got) != 1 {
+	useTempRoot(t, root)
+	if got := newGCRun(context.Background(), false, io.Discard, &errb, testDeps()).reviewDiskReadings(root, policy.Policy{}); len(got) != 1 {
 		t.Errorf("same temp and project root should deduplicate disk rows, got %+v", got)
 	}
 	conflictPol := policy.Policy{Disk: &diskfloor.Policy{FloorGB: 1}, GC: &gcpolicy.Policy{DiskFloorGB: 5}}
-	if got := reviewDiskReadings(root, conflictPol, &errb); len(got) != 1 || got[0].Unreadable == "" {
+	if got := newGCRun(context.Background(), false, io.Discard, &errb, testDeps()).reviewDiskReadings(root, conflictPol); len(got) != 1 || got[0].Unreadable == "" {
 		t.Errorf("conflicting disk policy should return unreadable row, got %+v", got)
 	}
 }

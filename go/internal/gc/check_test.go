@@ -56,6 +56,7 @@ func TestDefaultChecks_WorktreesScanAndApply(t *testing.T) {
 		ProjectRoot: hub.Dir,
 		EvolveDir:   filepath.Join(hub.Dir, ".evolve"),
 		Policy:      Policy{},
+		TempRoot:    t.TempDir(),
 	}
 	report, err := RunChecks(context.Background(), cc, checks)
 	if err != nil {

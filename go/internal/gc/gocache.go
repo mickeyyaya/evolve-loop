@@ -20,18 +20,28 @@ var goCacheEntryInfo = func(e fs.DirEntry) (fs.FileInfo, error) { return e.Info(
 
 var errCacheRootNotExist = errors.New("cache root disappeared")
 
-const goMtimeRefresh = time.Hour
-
-const GoCacheInUseWindow = 2 * goMtimeRefresh
+var errNoKeepWindow = errors.New("go build cache bounds need a positive InUseFor keep window")
 
 type GoCacheBounds struct {
 	Now       time.Time
 	UnusedFor time.Duration
 	MaxBytes  int64
+	InUseFor  time.Duration
+}
+
+func PolicyGoCacheBounds(pol Policy, now time.Time) GoCacheBounds {
+	return GoCacheBounds{Now: now, UnusedFor: time.Duration(pol.GoCacheTTLHours) * time.Hour, MaxBytes: pol.GoCacheMaxBytes(), InUseFor: pol.GoCacheKeep()}
+}
+
+func (b GoCacheBounds) validate() error {
+	if b.InUseFor <= 0 {
+		return errNoKeepWindow
+	}
+	return nil
 }
 
 func (b GoCacheBounds) unusedBefore() time.Time {
-	return b.Now.Add(-max(b.UnusedFor, GoCacheInUseWindow))
+	return b.Now.Add(-max(b.UnusedFor, b.InUseFor))
 }
 
 type CacheTrimReport struct {
@@ -113,13 +123,16 @@ func allocatedBytes(root string) (int64, error) {
 func (e goCacheEntry) path() string { return filepath.Join(e.shard, e.name) }
 
 func TrimGoCache(dir string, b GoCacheBounds, remove func(string) error) CacheTrimReport {
+	if err := b.validate(); err != nil {
+		return CacheTrimReport{Errors: []string{err.Error()}}
+	}
 	entries, errs := listGoCache(dir)
 	sortLeastRecentlyUsedFirst(entries)
 	rep := CacheTrimReport{Errors: errs, RemainingBytes: totalSize(entries)}
 	unused, rest := splitUnused(entries, b)
 	overCap := leastRecentlyUsedOverCap(rest, b)
 	rep.Files, rep.Bytes = rep.release(unused, b.unusedBefore(), remove)
-	rep.CapFiles, rep.CapBytes = rep.release(overCap, b.Now.Add(-GoCacheInUseWindow), remove)
+	rep.CapFiles, rep.CapBytes = rep.release(overCap, b.Now.Add(-b.InUseFor), remove)
 	rep.RemainingBytes -= rep.Bytes + rep.CapBytes
 	return rep
 }
@@ -278,7 +291,7 @@ func leastRecentlyUsedOverCap(leastRecentFirst []goCacheEntry, b GoCacheBounds) 
 	if b.MaxBytes <= 0 || total <= b.MaxBytes {
 		return nil
 	}
-	inUseSince := b.Now.Add(-GoCacheInUseWindow)
+	inUseSince := b.Now.Add(-b.InUseFor)
 	var victims []goCacheEntry
 	for _, e := range leastRecentFirst {
 		if total <= b.MaxBytes || !e.mtime.Before(inUseSince) {

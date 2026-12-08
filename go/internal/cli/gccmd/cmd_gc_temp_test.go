@@ -26,7 +26,7 @@ func TestRunGC_ReapsStalePipelineTempArtifactsPastThePolicyTTL(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("TMPDIR", tmp)
+	useTempRoot(t, tmp)
 	gctest.WritePolicy(t, projectRoot, `{"temp_ttl_hours":24}`)
 
 	var stdout, stderr bytes.Buffer
@@ -52,7 +52,7 @@ func TestRunGC_TempSweepErrorWarnsAndExitsZero(t *testing.T) {
 	projectRoot, _, _ := gctest.WorktreeEnv(t, "", os.Getenv("PATH"), isolateGCHost)
 	gctest.FakeGoCache(t)
 	missingTmp := filepath.Join(t.TempDir(), "missing-temp-root")
-	t.Setenv("TMPDIR", missingTmp)
+	useTempRoot(t, missingTmp)
 	gctest.WritePolicy(t, projectRoot, `{"temp_ttl_hours":24}`)
 
 	var stdout, stderr bytes.Buffer
@@ -65,5 +65,43 @@ func TestRunGC_TempSweepErrorWarnsAndExitsZero(t *testing.T) {
 	}
 	if strings.Contains(stderr.String(), "temp error:") {
 		t.Errorf("stderr still contains temp error: %q", stderr.String())
+	}
+}
+
+func TestRunGC_ThePipelineTempSweepReadsItsOwnKeyAndNotTheSharedTempHorizon(t *testing.T) {
+	cases := []struct {
+		name        string
+		policy      string
+		only        []string
+		wantRemoved bool
+	}{
+		{"default two hours", `{"temp_ttl_hours":24}`, []string{"--only", "cache"}, true},
+		{"own key above the age", `{"temp_ttl_hours":1,"pipeline_temp_ttl_hours":6}`, []string{"--only", "cache"}, false},
+		{"own key below the age", `{"temp_ttl_hours":24,"pipeline_temp_ttl_hours":1}`, []string{"--only", "cache"}, true},
+		{"full run default two hours", `{"temp_ttl_hours":24}`, nil, true},
+		{"full run own key above the age", `{"temp_ttl_hours":1,"pipeline_temp_ttl_hours":6}`, nil, false},
+	}
+	for _, c := range cases {
+		projectRoot, _, _ := gctest.WorktreeEnv(t, "", os.Getenv("PATH"), isolateGCHost)
+		gctest.FakeGoCache(t)
+		tmp := t.TempDir()
+		artifact := filepath.Join(tmp, "acs-cycle1515-bin-2718281828")
+		if err := os.MkdirAll(artifact, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		aged := time.Now().Add(-3 * time.Hour)
+		if err := os.Chtimes(artifact, aged, aged); err != nil {
+			t.Fatal(err)
+		}
+		useTempRoot(t, tmp)
+		gctest.WritePolicy(t, projectRoot, c.policy)
+
+		var stdout, stderr bytes.Buffer
+		runGCWith(append(c.only, "--project-root", projectRoot), nil, &stdout, &stderr)
+
+		_, err := os.Stat(artifact)
+		if removed := os.IsNotExist(err); removed != c.wantRemoved {
+			t.Errorf("%s: removed=%v, want %v\nstdout=%s\nstderr=%s", c.name, removed, c.wantRemoved, stdout.String(), stderr.String())
+		}
 	}
 }

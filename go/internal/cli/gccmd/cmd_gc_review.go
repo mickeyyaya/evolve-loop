@@ -7,7 +7,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
@@ -91,12 +90,13 @@ func runGCReviewWith(args []string, getwdFn func() (string, error), abs func(str
 		Worktrees:   deps.worktreeGCOptions(resolved, evolveDir, gcPol.Worktrees, io.Discard),
 		Processes:   r.processSource(resolved, gcPol.TempTTLHours),
 		GoCache:     goCacheSrc,
+		TempRoot:    r.tempRoot,
 	}
 	start := time.Now()
 	rec := gc.RunReview(context.Background(), gc.ReviewOptions{
 		Wave:         resolveReviewWave(parsed.wave, evolveDir, stderr),
 		Context:      cc,
-		DiskReadings: reviewDiskReadings(resolved, pol, stderr),
+		DiskReadings: r.reviewDiskReadings(resolved, pol),
 		GoCacheError: goCacheErr,
 	})
 	recordPath := filepath.Join(evolveDir, "gc-reviews", fmt.Sprintf("wave-%d.json", rec.Wave))
@@ -135,8 +135,8 @@ func (r gcRun) reviewGoCacheSource() (gc.GoCacheSource, error) {
 	return gc.GoCacheSource{Dir: dir}, nil
 }
 
-func reviewDiskReadings(projectRoot string, pol policy.Policy, stderr io.Writer) []gc.ReviewDiskReading {
-	res, err := pol.GCDiskFloor(stderr)
+func (r gcRun) reviewDiskReadings(projectRoot string, pol policy.Policy) []gc.ReviewDiskReading {
+	res, err := pol.GCDiskFloor(r.stderr)
 	if err != nil {
 		return []gc.ReviewDiskReading{{
 			Name:       "evolve",
@@ -150,7 +150,7 @@ func reviewDiskReadings(projectRoot string, pol policy.Policy, stderr io.Writer)
 		name string
 		path string
 	}{
-		{"temp", os.TempDir()},
+		{"temp", r.tempRoot},
 		{"evolve", projectRoot},
 	}
 	seen := map[string]bool{}

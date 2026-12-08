@@ -41,7 +41,7 @@ func goCacheFixture(t *testing.T, now time.Time) (string, map[string]bool) {
 }
 
 func ageOnly(now time.Time) GoCacheBounds {
-	return GoCacheBounds{Now: now, UnusedFor: 24 * time.Hour}
+	return GoCacheBounds{Now: now, InUseFor: testKeep, UnusedFor: 24 * time.Hour}
 }
 
 func TestTrimGoCache_RemovesOnlyEntriesUnusedSinceTheCutoff(t *testing.T) {
@@ -93,7 +93,7 @@ func TestTrimGoCache_APreviewCountsTheSameEntriesAndRemovesNothing(t *testing.T)
 
 func TestTrimGoCache_AMissingCacheIsReportedNotIgnored(t *testing.T) {
 	t.Parallel()
-	rep := TrimGoCache(filepath.Join(t.TempDir(), "absent"), GoCacheBounds{Now: time.Now(), UnusedFor: time.Hour, MaxBytes: 1}, os.Remove)
+	rep := TrimGoCache(filepath.Join(t.TempDir(), "absent"), GoCacheBounds{Now: time.Now(), InUseFor: testKeep, UnusedFor: time.Hour, MaxBytes: 1}, os.Remove)
 
 	if len(rep.Errors) != 1 {
 		t.Errorf("Errors = %v, want the unreadable cache dir named", rep.Errors)
@@ -152,7 +152,7 @@ func TestTrimGoCache_TheCapTakesTheLeastRecentlyUsedEntriesUntilTheCacheFits(t *
 		{"fuzz/0a01-d", 900, 40 * time.Hour},
 	})
 
-	rep := TrimGoCache(dir, GoCacheBounds{Now: now, MaxBytes: 600}, os.Remove)
+	rep := TrimGoCache(dir, GoCacheBounds{Now: now, InUseFor: testKeep, MaxBytes: 600}, os.Remove)
 
 	want := CacheTrimReport{CapFiles: 3, CapBytes: 800, RemainingBytes: 550}
 	if !reflect.DeepEqual(rep, want) {
@@ -174,7 +174,7 @@ func TestTrimGoCache_ACacheAlreadyUnderTheCapIsLeftUntouched(t *testing.T) {
 	dir := capFixture(t, now, files)
 	before := survivors(t, dir)
 
-	rep := TrimGoCache(dir, GoCacheBounds{Now: now, MaxBytes: 800}, os.Remove)
+	rep := TrimGoCache(dir, GoCacheBounds{Now: now, InUseFor: testKeep, MaxBytes: 800}, os.Remove)
 
 	if want := (CacheTrimReport{RemainingBytes: 800}); !reflect.DeepEqual(rep, want) {
 		t.Fatalf("report = %+v, want %+v: a cache exactly at its cap needs no trim", rep, want)
@@ -197,15 +197,15 @@ func TestTrimGoCache_TheCapNeverTakesAnEntryARunningBuildMayStillRead(t *testing
 	t.Parallel()
 	now := time.Date(2026, 10, 6, 12, 0, 0, 0, time.UTC)
 	dir := capFixture(t, now, []cacheFile{
-		{"0a/0a01-d", 500, GoCacheInUseWindow + time.Minute},
-		{"0b/0b01-d", 500, GoCacheInUseWindow - time.Minute},
+		{"0a/0a01-d", 500, testKeep + time.Minute},
+		{"0b/0b01-d", 500, testKeep - time.Minute},
 		{"0c/0c01-a", 500, 10 * time.Minute},
 	})
 
-	rep := TrimGoCache(dir, GoCacheBounds{Now: now, MaxBytes: 100}, os.Remove)
+	rep := TrimGoCache(dir, GoCacheBounds{Now: now, InUseFor: testKeep, MaxBytes: 100}, os.Remove)
 
 	if want := (CacheTrimReport{CapFiles: 1, CapBytes: 500, RemainingBytes: 1000}); !reflect.DeepEqual(rep, want) {
-		t.Fatalf("report = %+v, want %+v: only the entry unused for longer than %s may go, so the cache stays over its cap", rep, want, GoCacheInUseWindow)
+		t.Fatalf("report = %+v, want %+v: only the entry unused for longer than %s may go, so the cache stays over its cap", rep, want, testKeep)
 	}
 	if got, keep := survivors(t, dir), []string{"0b/0b01-d", "0c/0c01-a"}; !reflect.DeepEqual(got, keep) {
 		t.Errorf("survivors = %v, want %v", got, keep)
@@ -222,7 +222,7 @@ func TestTrimGoCache_TheCapCountsOnlyWhatTheAgeTrimLeavesSoAPreviewNeverCountsAn
 		{"0d/0d01-d", 200, 5 * time.Hour},
 		{"0e/0e01-a", 100, 1 * time.Hour},
 	})
-	bounds := GoCacheBounds{Now: now, UnusedFor: 24 * time.Hour, MaxBytes: 350}
+	bounds := GoCacheBounds{Now: now, InUseFor: testKeep, UnusedFor: 24 * time.Hour, MaxBytes: 350}
 	want := CacheTrimReport{Files: 2, Bytes: 500, CapFiles: 1, CapBytes: 300, RemainingBytes: 300}
 
 	preview := TrimGoCache(dir, bounds, func(string) error { return nil })
@@ -256,7 +256,7 @@ func TestTrimGoCache_AnEntryThatCannotBeRemovedStaysCountedInWhatRemains(t *test
 		return os.Remove(p)
 	}
 
-	rep := TrimGoCache(dir, GoCacheBounds{Now: now, MaxBytes: 100}, remove)
+	rep := TrimGoCache(dir, GoCacheBounds{Now: now, InUseFor: testKeep, MaxBytes: 100}, remove)
 
 	if rep.CapFiles != 1 || rep.CapBytes != 400 || rep.RemainingBytes != 400 || len(rep.Errors) != 1 {
 		t.Errorf("report = %+v, want one trimmed entry, the stuck one's 400 bytes still remaining, and its error named", rep)
@@ -274,7 +274,7 @@ func TestTrimGoCache_AnEntryAnotherTrimAlreadyRemovedCountsAsReleased(t *testing
 		return os.Remove(p)
 	}
 
-	rep := TrimGoCache(dir, GoCacheBounds{Now: now, MaxBytes: 100}, gone)
+	rep := TrimGoCache(dir, GoCacheBounds{Now: now, InUseFor: testKeep, MaxBytes: 100}, gone)
 
 	if want := (CacheTrimReport{CapFiles: 1, CapBytes: 400}); !reflect.DeepEqual(rep, want) {
 		t.Errorf("report = %+v, want %+v", rep, want)
@@ -324,7 +324,7 @@ func TestTrimGoCache_TheCapSkipsAVictimABuildUsedAfterThePlan(t *testing.T) {
 	})
 	remove := touchingNextVictim(t, now, filepath.Join(dir, "0a", "0a01-d"), filepath.Join(dir, "0b", "0b01-d"))
 
-	rep := TrimGoCache(dir, GoCacheBounds{Now: now, MaxBytes: 100}, remove)
+	rep := TrimGoCache(dir, GoCacheBounds{Now: now, InUseFor: testKeep, MaxBytes: 100}, remove)
 
 	if want := (CacheTrimReport{CapFiles: 2, CapBytes: 800, RemainingBytes: 500}); !reflect.DeepEqual(rep, want) {
 		t.Fatalf("report = %+v, want %+v: the entry a build looked up after the plan must be skipped and still count as remaining", rep, want)
@@ -355,8 +355,9 @@ func TestTrimGoCache_TheAgeTrimSkipsAVictimABuildUsedAfterThePlan(t *testing.T) 
 
 func TestGoCacheInUseWindow_IsTwiceTheGoCommandsMtimeRefreshInterval(t *testing.T) {
 	t.Parallel()
-	if GoCacheInUseWindow != 2*goMtimeRefresh || goMtimeRefresh != time.Hour {
-		t.Errorf("GoCacheInUseWindow = %s, goMtimeRefresh = %s: the window is the go command's one-hour mtime refresh plus a one-hour hold", GoCacheInUseWindow, goMtimeRefresh)
+	const goMtimeRefresh = time.Hour
+	if got := PolicyGoCacheBounds(Policy{}, time.Now()).InUseFor; got != 2*goMtimeRefresh {
+		t.Errorf("default in-use window = %s, want %s: the go command's one-hour mtime refresh plus a one-hour hold", got, 2*goMtimeRefresh)
 	}
 }
 
@@ -364,15 +365,15 @@ func TestLeastRecentlyUsedOverCap_NeverPlansAnEntryInsideTheInUseWindow(t *testi
 	t.Parallel()
 	now := time.Date(2026, 10, 6, 12, 0, 0, 0, time.UTC)
 	entries := []goCacheEntry{
-		{shard: "0a", name: "0a01-d", size: 500, mtime: now.Add(-GoCacheInUseWindow - time.Minute)},
-		{shard: "0b", name: "0b01-d", size: 500, mtime: now.Add(-GoCacheInUseWindow + time.Minute)},
+		{shard: "0a", name: "0a01-d", size: 500, mtime: now.Add(-testKeep - time.Minute)},
+		{shard: "0b", name: "0b01-d", size: 500, mtime: now.Add(-testKeep + time.Minute)},
 		{shard: "0c", name: "0c01-d", size: 500, mtime: now.Add(-time.Minute)},
 	}
 
-	victims := leastRecentlyUsedOverCap(entries, GoCacheBounds{Now: now, MaxBytes: 100})
+	victims := leastRecentlyUsedOverCap(entries, GoCacheBounds{Now: now, InUseFor: testKeep, MaxBytes: 100})
 
 	if len(victims) != 1 || victims[0].name != "0a01-d" {
-		t.Errorf("planned %v, want only 0a01-d: the plan itself never takes an entry inside the %s window, so the removal-time re-check is a second guard, not the only one", victims, GoCacheInUseWindow)
+		t.Errorf("planned %v, want only 0a01-d: the plan itself never takes an entry inside the %s window, so the removal-time re-check is a second guard, not the only one", victims, testKeep)
 	}
 }
 
@@ -384,10 +385,10 @@ func TestTrimGoCache_AnAgeHorizonShorterThanTheInUseWindowNeverTakesAnEntryInsid
 		{"0b/0b01-d", 100, 90 * time.Minute},
 	})
 
-	rep := TrimGoCache(dir, GoCacheBounds{Now: now, UnusedFor: time.Hour}, os.Remove)
+	rep := TrimGoCache(dir, GoCacheBounds{Now: now, InUseFor: testKeep, UnusedFor: time.Hour}, os.Remove)
 
 	if want := (CacheTrimReport{Files: 1, Bytes: 100, RemainingBytes: 100}); !reflect.DeepEqual(rep, want) {
-		t.Fatalf("report = %+v, want %+v: a 1h age horizon must still keep an entry whose mtime is inside the %s in-use window", rep, want, GoCacheInUseWindow)
+		t.Fatalf("report = %+v, want %+v: a 1h age horizon must still keep an entry whose mtime is inside the %s in-use window", rep, want, testKeep)
 	}
 	if got := survivors(t, dir); !reflect.DeepEqual(got, []string{"0b/0b01-d"}) {
 		t.Errorf("survivors = %v, want the 90-minute-old entry kept", got)
@@ -474,7 +475,7 @@ func TestTrimGoCache_CapTakesTheLeastRecentExecutableDirFirst(t *testing.T) {
 	oldDir := makeExecutableDir(t, dir, "0a/0a01-d", map[string]int{"exe": 500}, 20*time.Hour, now)
 	newDir := makeExecutableDir(t, dir, "0b/0b01-d", map[string]int{"exe": 400}, 10*time.Hour, now)
 
-	rep := TrimGoCache(dir, GoCacheBounds{Now: now, MaxBytes: 600}, os.RemoveAll)
+	rep := TrimGoCache(dir, GoCacheBounds{Now: now, InUseFor: testKeep, MaxBytes: 600}, os.RemoveAll)
 
 	if want := (CacheTrimReport{CapFiles: 1, CapBytes: 500, RemainingBytes: 400}); !reflect.DeepEqual(rep, want) {
 		t.Fatalf("report = %+v, want %+v", rep, want)

@@ -58,7 +58,7 @@ func (r gcRun) cacheScope(projectRoot string) int {
 		fmt.Fprintf(r.stderr, "evolve gc: stopped between the cache steps: the temp sweep did not run\n")
 		return 1
 	}
-	failed = r.step(func(s gcRun) bool { return s.pipelineTemp(gcPol.TempTTLHours) }) || failed
+	failed = r.step(func(s gcRun) bool { return s.pipelineTemp(gcPol.PipelineTempHours()) }) || failed
 	if failed {
 		return 1
 	}

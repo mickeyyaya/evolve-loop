@@ -45,10 +45,10 @@ func reviewCleanRepo(t *testing.T) (string, string) {
 
 func TestX13Review_RunReviewExportsAndCleanPASS(t *testing.T) {
 	root, evolveDir := reviewCleanRepo(t)
-	t.Setenv("TMPDIR", t.TempDir())
 	rec := RunReview(context.Background(), ReviewOptions{
 		Wave: 7,
 		Context: CheckContext{
+			TempRoot:    t.TempDir(),
 			ProjectRoot: root,
 			EvolveDir:   evolveDir,
 			Processes: ProcessSource{
@@ -215,6 +215,7 @@ func TestX13Review_GoCachePathsSizeCapHardLinksAndErrors(t *testing.T) {
 		Wave: 2,
 		Now:  func() time.Time { return now },
 		Context: CheckContext{
+			TempRoot:    t.TempDir(),
 			ProjectRoot: root,
 			EvolveDir:   evolveDir,
 			Policy: Policy{
@@ -243,6 +244,7 @@ func TestX13Review_GoCachePathsSizeCapHardLinksAndErrors(t *testing.T) {
 	failRec := RunReview(ctx, ReviewOptions{
 		Wave: 3,
 		Context: CheckContext{
+			TempRoot:    t.TempDir(),
 			ProjectRoot: root,
 			EvolveDir:   evolveDir,
 			Policy:      Policy{GoCacheMaxGB: 1},
@@ -287,6 +289,7 @@ func measureGoCacheHelperForTest(ctx context.Context, t *testing.T, dir string, 
 		name:    "gocache",
 		applyFn: func(context.Context, CheckContext) error { return errors.New("apply err") },
 	}, CheckContext{
+		TempRoot: t.TempDir(),
 		Policy: Policy{
 			Review: gcpolicy.ReviewPolicy{
 				Checks: map[string]gcpolicy.ReviewCheckPolicy{
@@ -316,7 +319,8 @@ func measureGoCacheHelperForTest(ctx context.Context, t *testing.T, dir string, 
 		items:   []CheckItem{{Action: "remove"}},
 		applyFn: func(context.Context, CheckContext) error { return errors.New("apply err") },
 	}, CheckContext{
-		GoCache: GoCacheSource{Dir: dir, Now: func() time.Time { return now }},
+		TempRoot: t.TempDir(),
+		GoCache:  GoCacheSource{Dir: dir, Now: func() time.Time { return now }},
 	}, nil)
 	return applyErrRows[2]
 }

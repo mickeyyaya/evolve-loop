@@ -367,6 +367,7 @@ func TestC2706_006_GcCheckCliListsTheProcessesAndSignalsNone(t *testing.T) {
 	}
 	t.Cleanup(func() { gccmd.InjectedProcessHost = prior })
 	deps := gccmd.Deps{
+		TempRoot: t.TempDir(),
 		WorktreeGCOptions: func(_, _ string, pol gc.WorktreesPolicy, log io.Writer) gc.WorktreeOptions {
 			opts := tr.worktreeOptions(tr.cwdListing())
 			opts.Policy, opts.Log = pol, log

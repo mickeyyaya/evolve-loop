@@ -72,7 +72,7 @@ func TestC2613_001_ExecutableDirUnusedPastTheHorizonIsTrimmedAndItsBytesCountInT
 	stale := writeTree(t, cache, "0a/0a01-d", map[string]int{"exe": 300, "pkg/obj.o": 200}, now.Add(-30*time.Hour))
 	fresh := writeTree(t, cache, "0b/0b01-d", map[string]int{"exe": 100}, now.Add(-time.Hour))
 
-	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, UnusedFor: 24 * time.Hour}, os.RemoveAll)
+	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, InUseFor: gc.Policy{}.GoCacheKeep(), UnusedFor: 24 * time.Hour}, os.RemoveAll)
 
 	if rep.Files != 1 || rep.Bytes != 500 || rep.RemainingBytes != 100 || exists(stale) || !exists(fresh) {
 		t.Errorf("RED: report = %+v, stale present = %v, fresh present = %v, want 1 file / 500 bytes, 100 remaining, stale gone", rep, exists(stale), exists(fresh))
@@ -84,7 +84,7 @@ func TestC2613_002_ExecutableDirBytesCountInTheCapAndTheLeastRecentlyUsedEntryGo
 	oldDir := writeTree(t, cache, "0a/0a01-d", map[string]int{"exe": 300, "pkg/obj.o": 200}, now.Add(-20*time.Hour))
 	newer := writeTree(t, cache, "0b/0b01-d", map[string]int{"exe": 400}, now.Add(-10*time.Hour))
 
-	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, MaxBytes: 600}, os.RemoveAll)
+	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, InUseFor: gc.Policy{}.GoCacheKeep(), MaxBytes: 600}, os.RemoveAll)
 
 	if want := (gc.CacheTrimReport{CapFiles: 1, CapBytes: 500, RemainingBytes: 400}); !reflect.DeepEqual(rep, want) {
 		t.Errorf("RED: report = %+v, want %+v: 900 bytes shrink under 600 by taking the older dir", rep, want)
@@ -99,7 +99,7 @@ func TestC2613_003_ExecutableDirInsideTheInUseWindowStaysWhateverTheAgeHorizon(t
 	recent := writeTree(t, cache, "0a/0a01-d", map[string]int{"exe": 300, "pkg/mapped.so": 200}, now.Add(-90*time.Minute))
 	stale := writeTree(t, cache, "0b/0b01-d", map[string]int{"exe": 250}, now.Add(-30*time.Hour))
 
-	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, UnusedFor: time.Hour}, os.RemoveAll)
+	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, InUseFor: gc.Policy{}.GoCacheKeep(), UnusedFor: time.Hour}, os.RemoveAll)
 
 	if want := (gc.CacheTrimReport{Files: 1, Bytes: 250, RemainingBytes: 500}); !reflect.DeepEqual(rep, want) {
 		t.Errorf("RED: report = %+v, want %+v: the dir used 90 minutes ago keeps its 500 bytes", rep, want)
@@ -114,7 +114,7 @@ func TestC2613_004_ExecutableDirInsideTheInUseWindowIsSparedFromTheCapAndNeverCo
 	recent := writeTree(t, cache, "0a/0a01-d", map[string]int{"exe": 500}, now.Add(-time.Hour))
 	old := writeTree(t, cache, "0b/0b01-d", map[string]int{"exe": 400}, now.Add(-10*time.Hour))
 
-	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, MaxBytes: 100}, os.RemoveAll)
+	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, InUseFor: gc.Policy{}.GoCacheKeep(), MaxBytes: 100}, os.RemoveAll)
 
 	if !exists(recent) || exists(old) || rep.CapBytes != 400 || rep.RemainingBytes != 500 {
 		t.Errorf("RED: recent dir present = %v, old dir present = %v, report = %+v, want the recent dir kept, 400 cap bytes trimmed, 500 remaining", exists(recent), exists(old), rep)
@@ -139,7 +139,7 @@ func TestC2613_006_ReportBytesEqualTheSumOfTheTrimmedEntries(t *testing.T) {
 	capBytes := regularFileBytes(t, capDir)
 	totalBefore := regularFileBytes(t, cache)
 
-	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, UnusedFor: 24 * time.Hour, MaxBytes: 500}, os.RemoveAll)
+	rep := gc.TrimGoCache(cache, gc.GoCacheBounds{Now: now, InUseFor: gc.Policy{}.GoCacheKeep(), UnusedFor: 24 * time.Hour, MaxBytes: 500}, os.RemoveAll)
 
 	if rep.Files != 2 || rep.Bytes != ageBytes || rep.CapFiles != 1 || rep.CapBytes != capBytes {
 		t.Errorf("RED: report = %+v, want 2 files / %d bytes by age and 1 file / %d bytes by cap", rep, ageBytes, capBytes)

@@ -2,7 +2,6 @@ package gccmd
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/diskfloor"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
@@ -17,7 +16,7 @@ func (r gcRun) diskSignals(projectRoot string, pol policy.Policy) {
 	floor, warn := res.FloorBytes, res.WarnBytes
 	fmt.Fprintf(r.stdout, "evolve gc: free disk floor %s is %s, warn level %s is %s\n", diskfloor.KeyFloorGB, gcSize(int64(floor)), diskfloor.KeyWarnGB, gcSize(int64(warn)))
 	seen := map[string]bool{}
-	for _, path := range []string{os.TempDir(), projectRoot} {
+	for _, path := range []string{r.tempRoot, projectRoot} {
 		if seen[path] {
 			continue
 		}

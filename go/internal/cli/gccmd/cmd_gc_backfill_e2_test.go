@@ -14,6 +14,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/bridge"
 	"github.com/mickeyyaya/evolve-loop/go/internal/fakeclitest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gcpolicy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gctest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/swarm"
 )
@@ -97,7 +98,7 @@ func TestGCSockets_ReportsEveryReapedSocketAndFailsOnAnError(t *testing.T) {
 }
 
 func TestGCSockets_ADryRunNamesADeadSocketAndLeavesItInPlace(t *testing.T) {
-	t.Setenv("TMPDIR", t.TempDir())
+	useTempRoot(t, t.TempDir())
 	t.Setenv("TMUX_TMPDIR", t.TempDir())
 	dir := bridge.TmuxSocketDir()
 	dead := bridge.DeriveRunSocket(deadE2PID)
@@ -219,7 +220,7 @@ func TestGCPipelineTemp_ARemoveFailureIsReportedAndFailsTheStep(t *testing.T) {
 	if err := os.Chtimes(stale, old, old); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("TMPDIR", tmp)
+	useTempRoot(t, tmp)
 	r := newGCRun(context.Background(), false, io.Discard, io.Discard, testDeps())
 	r.removeAll = func(string) error { return errors.New("busy") }
 	var stdout, stderr bytes.Buffer
@@ -235,15 +236,38 @@ func TestGCPipelineTemp_ARemoveFailureIsReportedAndFailsTheStep(t *testing.T) {
 	}
 }
 
-func TestGCPipelineTemp_ZeroOrNegativeTTLIsOff(t *testing.T) {
-	t.Parallel()
+func TestGCPipelineTemp_ZeroOrNegativeTTLFallsBackToTheTwoHourDefault(t *testing.T) {
 	for _, ttl := range []int{0, -1} {
+		tmp := t.TempDir()
+		old := filepath.Join(tmp, "acs-cycle1515-bin-2718281828")
+		young := filepath.Join(tmp, "acs-cycle1516-bin-3141592653")
+		for _, d := range []string{old, young} {
+			if err := os.MkdirAll(d, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		stamp := func(path string, age time.Duration) {
+			ts := time.Now().Add(-age)
+			if err := os.Chtimes(path, ts, ts); err != nil {
+				t.Fatal(err)
+			}
+		}
+		stamp(old, 3*time.Hour)
+		stamp(young, 30*time.Minute)
+		useTempRoot(t, tmp)
 		var stdout, stderr bytes.Buffer
 		r := newGCRun(context.Background(), false, &stdout, &stderr, testDeps())
-		r.removeAll = func(string) error { t.Fatal("an off sweep removed something"); return nil }
 
-		if r.pipelineTemp(ttl) || stdout.String() != "evolve gc: pipeline temp sweep off (gc.temp_ttl_hours unset)\n" {
-			t.Fatalf("ttl=%d stdout=%q", ttl, stdout.String())
+		failed := r.pipelineTemp(gcpolicy.Policy{PipelineTempTTLHours: ttl}.PipelineTempHours())
+
+		if failed {
+			t.Fatalf("ttl=%d failed stderr=%q", ttl, stderr.String())
+		}
+		if _, err := os.Stat(old); !os.IsNotExist(err) {
+			t.Errorf("ttl=%d: the 3h-old artifact survived the default 2h sweep: %v", ttl, err)
+		}
+		if _, err := os.Stat(young); err != nil {
+			t.Errorf("ttl=%d: the 30min-old artifact was swept: %v", ttl, err)
 		}
 	}
 }

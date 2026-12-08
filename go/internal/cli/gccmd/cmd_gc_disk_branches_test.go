@@ -24,7 +24,7 @@ func TestDiskSignals_ATempDirThatIsTheProjectRootIsCheckedOnce(t *testing.T) {
 	t.Cleanup(func() { gcDiskFreeBytes = prev })
 	var stdout, stderr bytes.Buffer
 
-	newGCRun(context.Background(), true, &stdout, &stderr, testDeps()).diskSignals(os.TempDir(), policy.Policy{})
+	newGCRun(context.Background(), true, &stdout, &stderr, testDeps()).diskSignals(testTempRoot, policy.Policy{})
 
 	if calls != 1 || strings.Count(stderr.String(), "disk.floor_gb") != 1 {
 		t.Errorf("free disk read %d time(s), stderr %q; want one check of the shared path", calls, stderr.String())
@@ -39,6 +39,26 @@ func TestDiskSignals_ATempDirThatIsTheProjectRootIsCheckedOnce(t *testing.T) {
 	newGCRun(context.Background(), true, &stdout, &stderr, testDeps()).diskSignals(t.TempDir(), conflictPol)
 	if !strings.Contains(stderr.String(), "WARN:") || !strings.Contains(stderr.String(), diskfloor.KeyFloorGB) || !strings.Contains(stderr.String(), diskfloor.OldKeyGCFloorGB) {
 		t.Errorf("conflict stderr %q; want WARN naming %s and %s", stderr.String(), diskfloor.KeyFloorGB, diskfloor.OldKeyGCFloorGB)
+	}
+}
+
+func TestDiskSignals_ReadsExactlyTheInjectedTempRootAndTheProjectRoot(t *testing.T) {
+	tmp, project := t.TempDir(), t.TempDir()
+	useTempRoot(t, tmp)
+	var read []string
+	prev := gcDiskFreeBytes
+	gcDiskFreeBytes = func(p string) (uint64, error) { read = append(read, p); return 1e9, nil }
+	t.Cleanup(func() { gcDiskFreeBytes = prev })
+
+	newGCRun(context.Background(), true, io.Discard, io.Discard, testDeps()).diskSignals(project, policy.Policy{})
+
+	if len(read) != 2 || read[0] != tmp || read[1] != project {
+		t.Fatalf("free disk read %q; want exactly [%q %q]", read, tmp, project)
+	}
+	for _, p := range read {
+		if p == os.TempDir() {
+			t.Errorf("free disk read the host temp root %q", p)
+		}
 	}
 }
 
@@ -68,7 +88,7 @@ func TestCacheScope_AnUnresolvableRootAndAFailedCacheStepEachExitOne(t *testing.
 
 func TestPipelineTemp_SparesAHeldArtifactAndNamesARemoveError(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
+	useTempRoot(t, tmp)
 	old := time.Now().Add(-48 * time.Hour)
 	held, stuck := filepath.Join(tmp, "go-build123456"), filepath.Join(tmp, "go-build654321")
 	for _, dir := range []string{held, stuck} {

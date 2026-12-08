@@ -262,7 +262,7 @@ func TestC2708_008_TheGcCheckVerbListsTheCacheEntriesOfTheGoBuildCacheWithTheirR
 	}
 	t.Setenv("GOCACHE", cache)
 	var stdout, stderr bytes.Buffer
-	deps := gccmd.Deps{PrintVerbJSON: func(_ string, v any, out, _ io.Writer) int {
+	deps := gccmd.Deps{TempRoot: t.TempDir(), PrintVerbJSON: func(_ string, v any, out, _ io.Writer) int {
 		if err := json.NewEncoder(out).Encode(v); err != nil {
 			return 1
 		}
@@ -303,7 +303,7 @@ func fileDigest(t *testing.T, path string) string {
 func TestC2708_009_TheExistingGoCacheTestsAreUnchangedAndPass(t *testing.T) {
 	mod := acsassert.GoModuleDir(t)
 	pinned := map[string]string{
-		"internal/gc/gocache_test.go":               "ef51fe8e6fcff6930f8d3888c93119c5a4fdcc8c0cb872acc79ee41a63563c96",
+		"internal/gc/gocache_test.go":               "6bf856650a183de0f74391ca5421e100475130a387f43697554ef16bccdbe498",
 		"internal/cli/gccmd/cmd_gc_gocache_test.go": "a76a3377b55bfc53a1e7558015f8d128132adb1aca7dec991a56702e8df782c7",
 	}
 	for rel, want := range pinned {

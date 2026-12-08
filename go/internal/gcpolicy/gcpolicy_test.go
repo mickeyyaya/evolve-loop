@@ -91,6 +91,58 @@ func TestGoCacheMaxBytes_AnUnsetOrNonPositiveCapTakesTheTwentyGBDefault(t *testi
 	}
 }
 
+func TestPipelineTempHours_OwnKeyWithATwoHourDefaultAndNoCouplingToTempTTL(t *testing.T) {
+	cases := []struct {
+		name string
+		pol  gcpolicy.Policy
+		want int
+	}{
+		{"unset", gcpolicy.Policy{}, 2},
+		{"unset beside a long temp horizon", gcpolicy.Policy{TempTTLHours: 24}, 2},
+		{"negative", gcpolicy.Policy{PipelineTempTTLHours: -3}, 2},
+		{"explicit beside a short temp horizon", gcpolicy.Policy{TempTTLHours: 1, PipelineTempTTLHours: 6}, 6},
+	}
+	for _, c := range cases {
+		if got := c.pol.PipelineTempHours(); got != c.want {
+			t.Errorf("%s: PipelineTempHours() = %d, want %d", c.name, got, c.want)
+		}
+	}
+	var p gcpolicy.Policy
+	if err := json.Unmarshal([]byte(`{"temp_ttl_hours":24,"pipeline_temp_ttl_hours":5}`), &p); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if p.TempTTLHours != 24 || p.PipelineTempHours() != 5 {
+		t.Errorf("decoded temp_ttl_hours=%d pipeline=%d, want 24 and 5", p.TempTTLHours, p.PipelineTempHours())
+	}
+}
+
+func TestGoCacheKeep_AnUnsetOrNonPositiveWindowTakesTheTwoHourDefault(t *testing.T) {
+	cases := []struct {
+		name    string
+		minutes int
+		want    time.Duration
+	}{
+		{"unset", 0, 2 * time.Hour},
+		{"negative", -5, 2 * time.Hour},
+		{"explicit", 90, 90 * time.Minute},
+	}
+	for _, c := range cases {
+		if got := (gcpolicy.Policy{GoCacheKeepMinutes: c.minutes}).GoCacheKeep(); got != c.want {
+			t.Errorf("%s: GoCacheKeep() with go_cache_keep_minutes=%d = %v, want %v", c.name, c.minutes, got, c.want)
+		}
+	}
+}
+
+func TestGoCacheKeepMinutes_DecodesFromItsPolicyKey(t *testing.T) {
+	var p gcpolicy.Policy
+	if err := json.Unmarshal([]byte(`{"go_cache_keep_minutes":45}`), &p); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if p.GoCacheKeepMinutes != 45 || p.GoCacheKeep() != 45*time.Minute {
+		t.Errorf("decoded go_cache_keep_minutes=%d (%v), want 45 (45m)", p.GoCacheKeepMinutes, p.GoCacheKeep())
+	}
+}
+
 func TestGoCacheMaxGB_DecodesFromItsPolicyKey(t *testing.T) {
 	var p gcpolicy.Policy
 	if err := json.Unmarshal([]byte(`{"go_cache_max_gb":12,"go_cache_ttl_hours":24}`), &p); err != nil {

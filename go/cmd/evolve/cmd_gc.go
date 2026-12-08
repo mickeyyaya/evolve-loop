@@ -2,6 +2,7 @@ package main
 
 import (
 	"io"
+	"os"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/cli/gccmd"
 )
@@ -17,6 +18,7 @@ func gcDeps() gccmd.Deps {
 		LastCycleNumber:      readLastCycleNumber,
 		PlanStaleLanes:       gcPlanStaleLanes,
 		RemoveStaleLane:      gcRemoveStaleLane,
+		TempRoot:             os.TempDir(),
 	}
 }
 

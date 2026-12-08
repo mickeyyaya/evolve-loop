@@ -587,6 +587,7 @@ func TestC2688_016_TwoOverlappingGcRunsEachUseTheirOwnDeps(t *testing.T) {
 	start := func(tag string) *run {
 		r := &run{entered: make(chan struct{}), release: make(chan struct{}), done: make(chan struct{})}
 		deps := gccmd.Deps{
+			TempRoot: t.TempDir(),
 			Getwd: func() (string, error) {
 				close(r.entered)
 				<-r.release

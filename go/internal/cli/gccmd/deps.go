@@ -61,6 +61,7 @@ type Deps struct {
 	PlanStaleLanes       func(ctx context.Context, projectRoot, base string, now time.Time) ([]StaleLane, error)
 	RemoveStaleLane      func(ctx context.Context, projectRoot string, l StaleLane, stdout, stderr io.Writer) bool
 	Exec                 sysexec.RunFunc
+	TempRoot             string
 }
 
 func (d Deps) exec() sysexec.RunFunc {

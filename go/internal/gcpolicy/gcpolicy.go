@@ -12,19 +12,22 @@ import (
 )
 
 type Policy struct {
-	Mode            string     `json:"mode,omitempty"`
-	Runs            RunsPolicy `json:"runs,omitempty"`
-	SalvageTTLDays  int        `json:"salvage_ttl_days,omitempty"`
-	SalvageMaxMB    int        `json:"salvage_max_mb,omitempty"`
-	LogsTTLDays     int        `json:"logs_ttl_days,omitempty"`
-	TrackerTTLDays  int        `json:"tracker_ttl_days,omitempty"`
-	GoCacheTTLHours int        `json:"go_cache_ttl_hours,omitempty"`
-	GoCacheMaxGB    int        `json:"go_cache_max_gb,omitempty"`
-	CacheTrimFreeGB int        `json:"cache_trim_free_gb,omitempty"`
-	TempTTLHours    int        `json:"temp_ttl_hours,omitempty"`
-	DiskFloorGB     int        `json:"disk_floor_gb,omitempty"`
-	DiskWarnGB      int        `json:"disk_warn_gb,omitempty"`
-	SeatSessionRoot string     `json:"seat_session_root,omitempty"`
+	Mode                 string     `json:"mode,omitempty"`
+	Runs                 RunsPolicy `json:"runs,omitempty"`
+	SalvageTTLDays       int        `json:"salvage_ttl_days,omitempty"`
+	SalvageMaxMB         int        `json:"salvage_max_mb,omitempty"`
+	LogsTTLDays          int        `json:"logs_ttl_days,omitempty"`
+	TrackerTTLDays       int        `json:"tracker_ttl_days,omitempty"`
+	GoCacheTTLHours      int        `json:"go_cache_ttl_hours,omitempty"`
+	GoCacheMaxGB         int        `json:"go_cache_max_gb,omitempty"`
+	GoCacheKeepMinutes   int        `json:"go_cache_keep_minutes,omitempty"`
+	CacheTrimFreeGB      int        `json:"cache_trim_free_gb,omitempty"`
+	TempTTLHours         int        `json:"temp_ttl_hours,omitempty"`
+	PipelineTempTTLHours int        `json:"pipeline_temp_ttl_hours,omitempty"`
+
+	DiskFloorGB     int    `json:"disk_floor_gb,omitempty"`
+	DiskWarnGB      int    `json:"disk_warn_gb,omitempty"`
+	SeatSessionRoot string `json:"seat_session_root,omitempty"`
 
 	TestCacheTTLDays int `json:"testcache_ttl_days,omitempty"`
 	TestCacheMaxMB   int `json:"testcache_max_mb,omitempty"`
@@ -85,7 +88,10 @@ func (p Policy) WithDefaults() Policy {
 
 const (
 	defaultGoCacheMaxGB = 20
-	bytesPerGB          = int64(1e9)
+	defaultGoCacheKeep  = 2 * time.Hour
+
+	defaultPipelineTempTTLHours = 2
+	bytesPerGB                  = int64(1e9)
 )
 
 func (p Policy) GoCacheMaxBytes() int64 {
@@ -93,6 +99,20 @@ func (p Policy) GoCacheMaxBytes() int64 {
 		return defaultGoCacheMaxGB * bytesPerGB
 	}
 	return int64(p.GoCacheMaxGB) * bytesPerGB
+}
+
+func (p Policy) PipelineTempHours() int {
+	if p.PipelineTempTTLHours <= 0 {
+		return defaultPipelineTempTTLHours
+	}
+	return p.PipelineTempTTLHours
+}
+
+func (p Policy) GoCacheKeep() time.Duration {
+	if p.GoCacheKeepMinutes <= 0 {
+		return defaultGoCacheKeep
+	}
+	return time.Duration(p.GoCacheKeepMinutes) * time.Minute
 }
 
 func (p Policy) CacheTrimFreeBytes() uint64 {

@@ -19,11 +19,11 @@ type tempCheck struct {
 
 func (tempCheck) Name() string { return "temp" }
 
-func (t tempCheck) tempDir() string {
+func (t tempCheck) tempDir(cc CheckContext) string {
 	if t.dir != "" {
 		return t.dir
 	}
-	return os.TempDir()
+	return cc.TempRoot
 }
 
 func (t tempCheck) nowFunc() func() time.Time {
@@ -41,11 +41,8 @@ func (t tempCheck) holderProbe(ctx context.Context) func(string) (bool, error) {
 }
 
 func (t tempCheck) Scan(ctx context.Context, cc CheckContext) ([]CheckItem, error) {
-	if cc.Policy.TempTTLHours <= 0 {
-		return []CheckItem{}, nil
-	}
-	cutoff := t.nowFunc()().Add(-time.Duration(cc.Policy.TempTTLHours) * time.Hour)
-	classified, err := classifyTempDir(t.tempDir(), cutoff, tempConfig{held: t.holderProbe(ctx)})
+	cutoff := t.nowFunc()().Add(-time.Duration(cc.Policy.PipelineTempHours()) * time.Hour)
+	classified, err := classifyTempDir(t.tempDir(cc), cutoff, tempConfig{held: t.holderProbe(ctx)})
 	if err != nil {
 		return nil, err
 	}
@@ -62,15 +59,12 @@ func (t tempCheck) Scan(ctx context.Context, cc CheckContext) ([]CheckItem, erro
 }
 
 func (t tempCheck) Apply(ctx context.Context, cc CheckContext) error {
-	if cc.Policy.TempTTLHours <= 0 {
-		return nil
-	}
 	removeAll := t.removeAll
 	if removeAll == nil {
 		removeAll = os.RemoveAll
 	}
-	cutoff := t.nowFunc()().Add(-time.Duration(cc.Policy.TempTTLHours) * time.Hour)
-	rep := ReapPipelineTemp(t.tempDir(), cutoff, removeAll, SparingHeld(t.holderProbe(ctx)))
+	cutoff := t.nowFunc()().Add(-time.Duration(cc.Policy.PipelineTempHours()) * time.Hour)
+	rep := ReapPipelineTemp(t.tempDir(cc), cutoff, removeAll, SparingHeld(t.holderProbe(ctx)))
 	if len(rep.Errors) > 0 {
 		return errors.New(strings.Join(rep.Errors, "; "))
 	}

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gc"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
 
 func runGCCheck(args []string, stdout, stderr io.Writer, deps Deps) int {
@@ -48,22 +49,26 @@ func runGCCheckWith(args []string, getwdFn func() (string, error), abs func(stri
 	if !ok {
 		return exitFailed
 	}
+	report, err := gc.RunChecks(context.Background(), r.checkContext(resolved, pol, deps), checks)
+	if err != nil {
+		fmt.Fprintf(stderr, "evolve gc check: %v\n", err)
+		return exitFailed
+	}
+	return printGCCheckReport(report, *asJSON, stdout, stderr, deps)
+}
+
+func (r gcRun) checkContext(resolved string, pol policy.Policy, deps Deps) gc.CheckContext {
 	gcPol := Block(pol)
 	evolveDir := filepath.Join(resolved, ".evolve")
-	cc := gc.CheckContext{
+	return gc.CheckContext{
 		ProjectRoot: resolved,
 		EvolveDir:   evolveDir,
 		Policy:      gcPol,
 		Worktrees:   deps.worktreeGCOptions(resolved, evolveDir, gcPol.Worktrees, io.Discard),
 		Processes:   r.processSource(resolved, gcPol.TempTTLHours),
 		GoCache:     r.goCacheSource(),
+		TempRoot:    r.tempRoot,
 	}
-	report, err := gc.RunChecks(context.Background(), cc, checks)
-	if err != nil {
-		fmt.Fprintf(stderr, "evolve gc check: %v\n", err)
-		return exitFailed
-	}
-	return printGCCheckReport(report, *asJSON, stdout, stderr, deps)
 }
 
 func printGCCheckReport(report gc.CheckReport, asJSON bool, stdout, stderr io.Writer, deps Deps) int {

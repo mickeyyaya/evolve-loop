@@ -29,6 +29,7 @@ type CheckContext struct {
 	Worktrees   WorktreeOptions
 	Processes   ProcessSource
 	GoCache     GoCacheSource
+	TempRoot    string
 }
 
 type Check interface {

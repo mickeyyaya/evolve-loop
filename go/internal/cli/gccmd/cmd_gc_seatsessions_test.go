@@ -57,7 +57,7 @@ func newSeatSessionEnv(t *testing.T) seatSessionEnv {
 	t.Helper()
 	projectRoot, _, _ := gctest.WorktreeEnv(t, "", os.Getenv("PATH"), isolateGCHost)
 	gctest.FakeGoCache(t)
-	t.Setenv("TMPDIR", t.TempDir())
+	useTempRoot(t, t.TempDir())
 	resolved, err := filepath.EvalSymlinks(projectRoot)
 	if err != nil {
 		t.Fatal(err)

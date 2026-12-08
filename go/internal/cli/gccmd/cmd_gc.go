@@ -169,12 +169,13 @@ type gcRun struct {
 	abs            func(string) (string, error)
 	exec           sysexec.RunFunc
 	projectRoot    string
+	tempRoot       string
 	liveRuns       []string
 	cancellable    bool
 }
 
 func newGCRun(ctx context.Context, dryRun bool, stdout, stderr io.Writer, deps Deps) gcRun {
-	r := gcRun{ctx: ctx, dryRun: dryRun, stdout: stdout, stderr: stderr, deps: deps,
+	r := gcRun{ctx: ctx, dryRun: dryRun, stdout: stdout, stderr: stderr, deps: deps, tempRoot: deps.TempRoot,
 		reapers: ActiveReapers(),
 		kill:    func(pid int) error { return syscall.Kill(pid, syscall.SIGTERM) },
 		remove:  os.Remove, removeAll: os.RemoveAll, abs: filepath.Abs, exec: deps.exec()}
@@ -269,7 +270,7 @@ func (r gcRun) project(projectRoot string) int {
 		func(s gcRun) bool { return s.devWorktrees(projectRoot, evolveDir, gcPol) },
 		func(s gcRun) bool { return s.runDirs(evolveDir, PlanInputsOf(pol)) },
 		func(s gcRun) bool { return s.goCache(gcPol) },
-		func(s gcRun) bool { return s.pipelineTemp(gcPol.TempTTLHours) },
+		func(s gcRun) bool { return s.pipelineTemp(gcPol.PipelineTempHours()) },
 		func(s gcRun) bool { return s.seatSessions(gcPol, opts.WorktreeBase) },
 		func(s gcRun) bool { return s.seatDirectory(gcPol, opts.WorktreeBase) },
 		func(s gcRun) bool { return s.testCache(evolveDir, gcPol) },
@@ -439,7 +440,7 @@ func (r gcRun) goCache(pol gc.Policy) bool {
 		}
 		return r.remove(p)
 	}
-	rep := gc.TrimGoCache(dir, gc.GoCacheBounds{Now: time.Now(), UnusedFor: time.Duration(pol.GoCacheTTLHours) * time.Hour, MaxBytes: capBytes}, remove)
+	rep := gc.TrimGoCache(dir, gc.PolicyGoCacheBounds(pol, time.Now()), remove)
 	r.emitGoCacheTrims(rep)
 	if pol.GoCacheTTLHours > 0 {
 		r.summary("%d go build cache file(s) would be trimmed (%s unused > %dh in %s)", "trimmed %d go build cache file(s) (%s unused > %dh in %s)", rep.Files, gcSize(rep.Bytes), pol.GoCacheTTLHours, dir)
@@ -448,7 +449,7 @@ func (r gcRun) goCache(pol gc.Policy) bool {
 	}
 	r.summary("%d go build cache file(s) would be trimmed to fit the %s cap (%s, least recently used first); %s would remain", "trimmed %d go build cache file(s) to fit the %s cap (%s, least recently used first); %s remains", rep.CapFiles, gcSize(capBytes), gcSize(rep.CapBytes), gcSize(rep.RemainingBytes))
 	if rep.RemainingBytes > capBytes {
-		fmt.Fprintf(r.stderr, "evolve gc: WARN: go build cache still holds %s, over its %s cap: the cap never trims an entry whose mtime is younger than %s (the go command refreshes an entry's mtime once it is an hour old, so this covers every entry looked up within about the last hour, plus a one-hour hold)\n", gcSize(rep.RemainingBytes), gcSize(capBytes), gc.GoCacheInUseWindow)
+		fmt.Fprintf(r.stderr, "evolve gc: WARN: go build cache still holds %s, over its %s cap: the cap never trims an entry whose mtime is younger than %s (the keep window of gc.go_cache_keep_minutes; the go command refreshes an entry's mtime only once it is an hour old)\n", gcSize(rep.RemainingBytes), gcSize(capBytes), pol.GoCacheKeep())
 	}
 	for _, e := range rep.Errors {
 		fmt.Fprintf(r.stderr, "evolve gc: go build cache error: %s\n", e)
@@ -488,11 +489,7 @@ func (r gcRun) emitGoCacheTrims(rep gc.CacheTrimReport) {
 }
 
 func (r gcRun) pipelineTemp(ttlHours int) bool {
-	if ttlHours <= 0 {
-		fmt.Fprintf(r.stdout, "evolve gc: pipeline temp sweep off (gc.temp_ttl_hours unset)\n")
-		return false
-	}
-	dir := os.TempDir()
+	dir := r.tempRoot
 	rep := gc.ReapPipelineTemp(dir, time.Now().Add(-time.Duration(ttlHours)*time.Hour), r.removeAll, gc.SparingHeld(gc.LiveHolderProbe(r.ctx, r.exec)))
 	r.summary("%d stale pipeline temp artifact(s) would be removed (%s unused > %dh in %s)", "removed %d stale pipeline temp artifact(s) (%s unused > %dh in %s)", rep.Entries, gcSize(rep.Bytes), ttlHours, dir)
 	if rep.Held > 0 {

@@ -77,7 +77,7 @@ var reviewChecks = map[string]reviewCheckSpec{
 		defaultRetry:  true,
 		defaultAction: ReviewActionRetryApply,
 		threshold: func(p Policy) string {
-			return fmt.Sprintf("0 item(s) (ttl=%dh)", p.TempTTLHours)
+			return fmt.Sprintf("0 item(s) (ttl=%dh)", p.PipelineTempHours())
 		},
 	},
 	"branches": {
