@@ -163,6 +163,7 @@ type gcRun struct {
 	stdout, stderr io.Writer
 	deps           Deps
 	reapers        Reapers
+	listSockets    swarm.SocketLister
 	kill           func(pid int) error
 	remove         func(string) error
 	removeAll      func(string) error
@@ -176,9 +177,9 @@ type gcRun struct {
 
 func newGCRun(ctx context.Context, dryRun bool, stdout, stderr io.Writer, deps Deps) gcRun {
 	r := gcRun{ctx: ctx, dryRun: dryRun, stdout: stdout, stderr: stderr, deps: deps, tempRoot: deps.TempRoot,
-		reapers: ActiveReapers(),
-		kill:    func(pid int) error { return syscall.Kill(pid, syscall.SIGTERM) },
-		remove:  os.Remove, removeAll: os.RemoveAll, abs: filepath.Abs, exec: deps.exec()}
+		reapers: ActiveReapers(), listSockets: swarm.ExecListBridgeSockets,
+		kill:   func(pid int) error { return syscall.Kill(pid, syscall.SIGTERM) },
+		remove: os.Remove, removeAll: os.RemoveAll, abs: filepath.Abs, exec: deps.exec()}
 	if dryRun {
 		noop := func(string) error { return nil }
 		r.kill, r.remove, r.removeAll = func(int) error { return nil }, noop, noop
@@ -233,7 +234,7 @@ func (r gcRun) sockets() bool {
 	var srep swarm.OrphanSocketReport
 	if r.dryRun {
 		noopKill := func(_ context.Context, _ string) error { return nil }
-		srep = swarm.ReapOrphanSockets(r.ctx, swarm.ExecListBridgeSockets, swarm.ExecPidAlive, noopKill)
+		srep = swarm.ReapOrphanSockets(r.ctx, r.listSockets, swarm.ExecPidAlive, noopKill)
 	} else {
 		srep = r.reapers.Sockets(r.ctx)
 	}
@@ -280,6 +281,7 @@ func (r gcRun) project(projectRoot string) int {
 		steps = append([]func(gcRun) bool{
 			func(s gcRun) bool { return s.cycleProcesses(opts) },
 			func(s gcRun) bool { return s.dispatchProcesses(projectRoot, gcPol.TempTTLHours) },
+			func(s gcRun) bool { return s.seatPipeReaders(projectRoot) },
 		}, steps...)
 	}
 	failed := false

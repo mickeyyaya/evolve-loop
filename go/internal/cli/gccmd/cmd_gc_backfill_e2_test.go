@@ -106,8 +106,10 @@ func TestGCSockets_ADryRunNamesADeadSocketAndLeavesItInPlace(t *testing.T) {
 	gctest.WriteFile(t, filepath.Join(dir, dead), "")
 	gctest.WriteFile(t, filepath.Join(dir, live), "")
 	var stdout, stderr bytes.Buffer
+	run := newGCRun(context.Background(), true, &stdout, &stderr, testDeps())
+	run.listSockets = func() ([]string, error) { return []string{dead, live}, nil }
 
-	failed := newGCRun(context.Background(), true, &stdout, &stderr, testDeps()).sockets()
+	failed := run.sockets()
 
 	want := "evolve gc --dry-run: 1 dead per-run socket(s) would be reaped\n  socket " + dead + "\n"
 	if failed || stdout.String() != want || stderr.Len() != 0 {
