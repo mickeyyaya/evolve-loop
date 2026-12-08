@@ -205,8 +205,14 @@ func lockWaitWindow(cfg hostpressure.Config, a policy.AdaptiveConfig) time.Durat
 	return max(cfg.IncreaseCooldown, sample)
 }
 
+const floorRetakeLockSource = "build-floor-retake"
+
+func isHostVerifyLockWait(e signalcenter.Event) bool {
+	return e.Code == signalcenter.CodeHostVerifyLockWait && e.Fields["source"] != floorRetakeLockSource
+}
+
 func verifyLockWaitMS(e signalcenter.Event) (int64, bool) {
-	if e.Code != signalcenter.CodeHostVerifyLockWait {
+	if !isHostVerifyLockWait(e) {
 		return 0, false
 	}
 	ms, err := strconv.ParseInt(e.Fields["wait_ms"], 10, 64)
@@ -219,7 +225,7 @@ type lockWaitTally struct {
 }
 
 func (t *lockWaitTally) add(e signalcenter.Event) {
-	if e.Code != signalcenter.CodeHostVerifyLockWait {
+	if !isHostVerifyLockWait(e) {
 		return
 	}
 	if outcome := e.Fields["outcome"]; outcome != "" {

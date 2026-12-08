@@ -234,6 +234,7 @@ const (
 
 const CodeLogAccessShadow Code = "LOG_ACCESS_SHADOW"
 const CodeHostVerifyLockWait Code = "HOST_VERIFY_LOCK_WAIT"
+const CodeHostTierLockWait Code = "HOST_TIER_LOCK_WAIT"
 const CodeHostVerifyLockLongWait Code = "HOST_VERIFY_LOCK_LONG_WAIT"
 const CodeHostVerifyLockHeld Code = "HOST_VERIFY_LOCK_HELD"
 const CodeFixProofMissing Code = "FIX_PROOF_MISSING"

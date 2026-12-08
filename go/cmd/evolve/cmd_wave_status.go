@@ -575,7 +575,7 @@ func waveLockTally(evolveDir string, cur wave.Record, global []signalcenter.Even
 	seen := map[waitSignalKey]bool{}
 	var tally lockWaitTally
 	add := func(e signalcenter.Event) {
-		if e.Code != signalcenter.CodeHostVerifyLockWait {
+		if !isHostVerifyLockWait(e) {
 			return
 		}
 		if e.PID != 0 || e.Seq != 0 {

@@ -59,6 +59,30 @@ func TestReadCycles_AWaitKeepsItsCallerAndAnAbandonedOrUnserializedWaitStillCoun
 	}
 }
 
+func TestReadCycles_ExcludesBuildFloorRetakeRows(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	run := filepath.Join(dir, "runs", "cycle-6")
+	if err := os.MkdirAll(run, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	lines := `{"ts":"2026-10-19T10:15:00Z","kind":"loop.warning","code":"` + CodeHostVerifyLockWait + `","fields":{"source":"build-floor","wait_ms":"1000","outcome":"acquired"}}` + "\n" +
+		`{"ts":"2026-10-19T10:16:00Z","kind":"loop.warning","code":"` + CodeHostVerifyLockWait + `","fields":{"source":"build-floor-retake","wait_ms":"480000","outcome":"acquired"}}` + "\n" +
+		`{"ts":"2026-10-19T10:17:00Z","kind":"loop.warning","code":"HOST_TIER_LOCK_WAIT","fields":{"source":"build-floor-retake","wait_ms":"960000","outcome":"acquired"}}` + "\n"
+	if err := os.WriteFile(filepath.Join(run, "signals.ndjson"), []byte(lines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	cycles, _, err := ReadCycles(dir, 0, 100)
+	if err != nil || len(cycles) != 1 {
+		t.Fatalf("cycles %+v err %v, want one cycle", cycles, err)
+	}
+	want := []LockWait{{At: at("10:15"), Wait: time.Second}}
+	if !reflect.DeepEqual(cycles[0].LockWaits, want) {
+		t.Errorf("LockWaits = %+v, want %+v", cycles[0].LockWaits, want)
+	}
+}
+
 func TestSamplesOf_EveryWaitIsClampedToTheHostShareAndTheGateWaitKeepsItsOwnClamp(t *testing.T) {
 	t.Parallel()
 	cycle := Cycle{

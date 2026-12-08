@@ -153,9 +153,9 @@ func (in ReviewInput) emitFloorRetakeLockWait(waited time.Duration, err error) {
 		Module:   signalcenter.ModuleHost,
 		Origin:   "ReviewInput.acquireFloorRetakeLock",
 		Kind:     signalcenter.KindLoopWarning,
-		Code:     signalcenter.CodeHostVerifyLockWait,
+		Code:     signalcenter.CodeHostTierLockWait,
 		Severity: severity,
-		Reason:   fmt.Sprintf("%s waited %s at the host verification lock: %s", floorRetakeLockSource, waited.Round(time.Millisecond), outcome),
+		Reason:   fmt.Sprintf("%s waited %s at the integration-tier lock: %s", floorRetakeLockSource, waited.Round(time.Millisecond), outcome),
 		Fields: map[string]string{
 			"source":  floorRetakeLockSource,
 			"wait_ms": strconv.FormatInt(waited.Milliseconds(), 10),

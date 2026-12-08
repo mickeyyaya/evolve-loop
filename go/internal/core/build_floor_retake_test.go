@@ -294,7 +294,7 @@ func TestEmitFloorRetakeLockWait_RecordsAcquiredAndUnserializedOutcomes(t *testi
 
 	var waits []signalcenter.Event
 	for _, e := range signals.Recent() {
-		if e.Code == signalcenter.CodeHostVerifyLockWait {
+		if e.Code == signalcenter.CodeHostTierLockWait {
 			waits = append(waits, e)
 		}
 	}

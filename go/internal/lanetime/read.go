@@ -100,7 +100,7 @@ func (b *spanBuilder) add(l signalLine) {
 	if parkCode(l.Code) && !slices.Contains(b.parks, l.Code) {
 		b.parks = append(b.parks, l.Code)
 	}
-	if l.Code == CodeHostVerifyLockWait {
+	if l.Code == CodeHostVerifyLockWait && l.Fields.Source != "build-floor-retake" {
 		if ms, err := strconv.ParseInt(l.Fields.WaitMS, 10, 64); err == nil && ms > 0 {
 			b.lockWaits = append(b.lockWaits, LockWait{At: l.TS, Wait: time.Duration(ms) * time.Millisecond, Caller: l.Fields.Caller})
 		}

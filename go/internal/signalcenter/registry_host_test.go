@@ -29,9 +29,11 @@ func TestRegistry_HostVerifyLockLongWaitAndHeldBelongToTheHostModule(t *testing.
 
 func TestRegistry_HostVerifyLockWaitBelongsToTheHostModule(t *testing.T) {
 	t.Parallel()
-	owner, registered := IsRegistered(CodeHostVerifyLockWait)
-	if !registered || owner != ModuleHost || !CodeHostVerifyLockWait.BelongsTo(ModuleHost) {
-		t.Fatalf("owner = %q, registered = %v, want %s registered by %s", owner, registered, CodeHostVerifyLockWait, ModuleHost)
+	for _, code := range []Code{CodeHostVerifyLockWait, CodeHostTierLockWait} {
+		owner, registered := IsRegistered(code)
+		if !registered || owner != ModuleHost || !code.BelongsTo(ModuleHost) {
+			t.Fatalf("owner = %q, registered = %v, want %s registered by %s", owner, registered, code, ModuleHost)
+		}
 	}
 }
 
