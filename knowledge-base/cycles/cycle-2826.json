@@ -1,0 +1,189 @@
+{
+  "schema_version": 2,
+  "cycle": 2826,
+  "run_id": "01M96SCG05THG458J6WRXVEWZV",
+  "goal": "Wave 200.\n\nWork the highest-weight lane-eligible inbox items from start to end: claim, tdd, build, audit and ship. Keep full phase integrity.\n\nEvery cycle must:\n- commit to a claimed inbox item (an empty top_n must not run the spine);\n- bind its audit to the changes tree that it ships;\n- disposition its own defect ledger and the inherited ids;\n- record a terminal outcome on every exit;\n- never change a protected control-plane file with a tool;\n- leave no stale worktree.\n\nRouting:\n- An item whose declared fix surface is a protected file is console work. A pipeline-integrity item that the operator did not route to the lanes is also console work.\n- An item that has `route: lane` is lane work. ADR-0099 document deliverables are lane work.\n- A card on a protected surface is a route, not a verdict. The cycle ends as planned no-work, and the item goes to the console.\n\nCraft:\n- New and changed code has no comments. Names, types and tests give the intent.\n- Write each new document and each new log text in ASD-STE100.\n- A git-backed test fixture uses internal/gittest. It never uses a raw `git init`.\n- A lane never changes go/internal/sizeratchet/offenders.json or the deadline of a gate.\n\nEvidence:\n- To know what a cycle did, read the cycle state and the signals (`evolve wave status`). Do not read the text log.\n\nThe measure of this wave is the number of shipped cycles. Keep each cycle shipping.\n\nWave 199 facts (run 20261205T045136Z): 7 of 11 cycles shipped.\n- Cycle 2793: final verdict PASS. It shipped.\n- Cycle 2794: final verdict PASS. It shipped.\n- Cycle 2795: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=…— a lane builder can never change them, so the predicate is unsatisfiable (cycle-N); give each such AC the console-followup disposition and drop its predicate. Last phase: aborted. It did not ship.\n- Cycle 2796: final verdict PASS. It shipped.\n- Cycle 2797: final verdict PASS. It shipped.\n- Cycle 2798: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=… an importer can still break it; add it to TreeReadingTests() or put the package in Packages() --- FAIL: TestPackages_HoldEveryTestThatReadsTheWholeTree (3.59s). Last phase: aborted. It did not ship.\n- Cycle 2799: final verdict PASS. It shipped.\n- Cycle 2800: final verdict PASS. It shipped.\n- Cycle 2801: final verdict PASS. It shipped.\n- Cycle 2802: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=…ow contract and are not in stage_contract_ratchet.json:         boundary.ratchet_merge.stage no-emit-site --- FAIL: TestEverySignalCodeHasNonTestEmitter (0.30s). Last phase: aborted. It did not ship.\n- Cycle 2803: final verdict FAIL. Termination: cycle aborted in phase retro (abnormal-exit epilogue) cause=…ecks:         internal/core/toolchain_pin_test.go:123         internal/core/toolchain_pin_test.go:158 --- FAIL: TestNoTestPrintsAWholeProcessEnvironment (4.67s). Last phase: aborted. It did not ship.\n- Pull requests merged at this boundary: none.\n\nOperator notes for wave 200:\n- wave 200: P0 (cmd/evolve out of fleet.orchestrator.file_cells) is the one measured change; baseline wave 199 light lock wait median 704 s, p90 1443 s, all-class lock wait share 49.65%\n\nEarlier waves:\n- Wave 196 (run 20261203T000849Z): 17 of 20 cycles shipped.\n- Wave 197 (run 20261203T232248Z): 9 of 9 cycles shipped.\n- Wave 198 (run 20261204T095427Z): 14 of 18 cycles shipped.",
+  "final_verdict": "PASS",
+  "commit_sha": "45662f340a755776532b29d4e58c47341c578e3b",
+  "tree_sha": "15ad1e5fceea9c1efb9211b0510fdb77da0b6d36",
+  "tasks": [
+    "fallback-lists-hold-only-latest-models"
+  ],
+  "phases": [
+    {
+      "name": "scout",
+      "verdict": "PASS",
+      "duration_ms": 40574,
+      "started_at": "2026-12-06T23:00:52Z",
+      "ended_at": "2026-12-06T23:01:35Z",
+      "archetype": "plan",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 14,
+        "output": 3839,
+        "cache_read": 428733,
+        "cache_write": 28388
+      }
+    },
+    {
+      "name": "triage",
+      "verdict": "PASS",
+      "duration_ms": 33342,
+      "started_at": "2026-12-06T23:02:03Z",
+      "ended_at": "2026-12-06T23:02:40Z",
+      "archetype": "plan",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 6,
+        "output": 1186,
+        "cache_read": 197095,
+        "cache_write": 37770
+      }
+    },
+    {
+      "name": "tdd",
+      "verdict": "PASS",
+      "duration_ms": 184606,
+      "started_at": "2026-12-06T23:02:40Z",
+      "ended_at": "2026-12-06T23:05:49Z",
+      "archetype": "plan",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 42,
+        "output": 22961,
+        "cache_read": 2031651,
+        "cache_write": 81858
+      }
+    },
+    {
+      "name": "build",
+      "verdict": "PASS",
+      "duration_ms": 438156,
+      "started_at": "2026-12-06T23:05:49Z",
+      "ended_at": "2026-12-06T23:15:30Z",
+      "archetype": "build",
+      "model_source": "advisor",
+      "resolved_model": "balanced",
+      "tokens": {
+        "input": 227217,
+        "output": 30098,
+        "cache_read": 5570125,
+        "cache_write": 0
+      }
+    },
+    {
+      "name": "audit",
+      "verdict": "WARN",
+      "duration_ms": 246024,
+      "started_at": "2026-12-06T23:15:55Z",
+      "ended_at": "2026-12-06T23:21:04Z",
+      "archetype": "evaluate",
+      "model_source": "advisor",
+      "resolved_model": "deep",
+      "tokens": {
+        "input": 28,
+        "output": 11760,
+        "cache_read": 1199814,
+        "cache_write": 72616
+      }
+    },
+    {
+      "name": "ship",
+      "verdict": "FAIL",
+      "duration_ms": 3410364,
+      "started_at": "2026-12-06T23:21:25Z",
+      "ended_at": "2026-12-07T00:41:17Z",
+      "archetype": "control",
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      }
+    },
+    {
+      "name": "ship",
+      "verdict": "PASS",
+      "duration_ms": 804874,
+      "started_at": "2026-12-07T00:41:17Z",
+      "ended_at": "2026-12-07T00:54:44Z",
+      "archetype": "control",
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      }
+    }
+  ],
+  "timing": {
+    "total_ms": 5157940,
+    "phase_count": 7,
+    "retried_count": 0,
+    "longest_phase": "ship",
+    "longest_ms": 3410364,
+    "by_archetype_ms": {
+      "build": 438156,
+      "control": 4215238,
+      "evaluate": 246024,
+      "plan": 258522
+    },
+    "total_tokens": {
+      "input": 227307,
+      "output": 69844,
+      "cache_read": 9427418,
+      "cache_write": 220632
+    },
+    "tokens_by_archetype": {
+      "build": {
+        "input": 227217,
+        "output": 30098,
+        "cache_read": 5570125,
+        "cache_write": 0
+      },
+      "control": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "evaluate": {
+        "input": 28,
+        "output": 11760,
+        "cache_read": 1199814,
+        "cache_write": 72616
+      },
+      "plan": {
+        "input": 62,
+        "output": 27986,
+        "cache_read": 2657479,
+        "cache_write": 148016
+      }
+    },
+    "wasted_tokens": {
+      "input": 0,
+      "output": 0,
+      "cache_read": 0,
+      "cache_write": 0
+    },
+    "cache_hit_ratio": 0.976456398292028,
+    "hot_phase_count": 5,
+    "hot_phases": [
+      "scout",
+      "triage",
+      "tdd",
+      "build",
+      "audit"
+    ]
+  },
+  "recalled_lessons": [
+    "cycle-1502-closure-citation-contract-never-reaches-the-auditor-it-grades",
+    "cycle-1492-remedy-on-disk-in-four-places-reaches-no-agent-with-authority-to-apply-it",
+    "cycle-93-build-report-commit-sha-fabrication",
+    "inst-L1549b",
+    "inst-L1544b"
+  ]
+}
