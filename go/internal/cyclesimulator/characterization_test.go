@@ -1,6 +1,7 @@
 package cyclesimulator
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -11,6 +12,8 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
+	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treestate"
 )
 
 func offsetClock() time.Time {
@@ -282,14 +285,14 @@ func TestAppendSimLedgerCharacterization_GitHeadAndTreeStateFromRepo(t *testing.
 		t.Fatal(err)
 	}
 	line := readString(t, ledger)
-	diff := repo.Git("diff", "HEAD")
-	if diff == "" {
-		t.Fatal("staged change produced no diff against HEAD")
+	pinned, err := treestate.Pinned(context.Background(), sysexec.DefaultRunner, repo.Dir, nil)
+	if err != nil || pinned == sha256Hex("") {
+		t.Fatalf("staged change gave pinned digest %q, err %v, want a non-empty change", pinned, err)
 	}
 	if want := `"git_head":"` + repo.Git("rev-parse", "HEAD") + `"`; !strings.Contains(line, want) {
 		t.Errorf("line %s lacks %s", line, want)
 	}
-	if want := `"tree_state_sha":"` + sha256Hex(diff) + `"`; !strings.Contains(line, want) {
+	if want := `"tree_state_sha":"` + pinned + `"`; !strings.Contains(line, want) {
 		t.Errorf("line %s lacks %s", line, want)
 	}
 }

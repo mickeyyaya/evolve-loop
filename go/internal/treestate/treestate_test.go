@@ -88,7 +88,7 @@ func TestSHA_TableSeam(t *testing.T) {
 			run := fakeRunner(tc.diff, tc.exit, tc.runErr, &gotArgs, &gotDir)
 			got, err := SHA(context.Background(), run, "/some/dir", nil)
 
-			wantArgs := []string{"git", "diff", "HEAD"}
+			wantArgs := append([]string{"git"}, DiffArgs("HEAD")...)
 			if strings.Join(gotArgs, " ") != strings.Join(wantArgs, " ") {
 				t.Fatalf("git invocation = %v, want %v", gotArgs, wantArgs)
 			}
@@ -128,7 +128,7 @@ func TestSHA_TableSeam(t *testing.T) {
 func TestRunError_MessagesAndUnwrap(t *testing.T) {
 	t.Parallel()
 
-	fatal := &RunError{ExitCode: 128, Revs: []string{"HEAD"}}
+	fatal := &RunError{ExitCode: 128, Args: []string{"diff", "HEAD"}}
 	if got, want := fatal.Error(), "git diff HEAD exit 128"; got != want {
 		t.Errorf("fatal.Error() = %q, want %q", got, want)
 	}
@@ -137,7 +137,7 @@ func TestRunError_MessagesAndUnwrap(t *testing.T) {
 	}
 
 	boom := errors.New("boom")
-	runErr := &RunError{ExitCode: -1, Err: boom}
+	runErr := &RunError{ExitCode: -1, Err: boom, Args: []string{"diff", "HEAD"}}
 	if got, want := runErr.Error(), "git diff HEAD: boom"; got != want {
 		t.Errorf("runErr.Error() = %q, want %q", got, want)
 	}
@@ -184,11 +184,11 @@ func TestSHA_RealGitParity(t *testing.T) {
 		t.Fatalf("treestate.SHA: %v", err)
 	}
 
-	diffCmd := exec.Command(gitBin, "diff", "HEAD")
+	diffCmd := exec.Command(gitBin, DiffArgs("HEAD")...)
 	diffCmd.Dir = dir
 	diffOut, err := diffCmd.Output()
 	if err != nil {
-		t.Fatalf("git diff HEAD: %v", err)
+		t.Fatalf("pinned git diff HEAD: %v", err)
 	}
 	if len(diffOut) == 0 {
 		t.Fatal("expected a non-empty diff for the parity check")

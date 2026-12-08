@@ -281,6 +281,7 @@ var treeReadingSelections = []TestSelection{
 		"TestTreeIdentity_TheScopeRuleAgreesWithChangedpkgs",
 	}},
 	{Package: "./test/structure", Tests: []string{
+		"TestChangeDigestIsHashedOnlyInTheTreestateHome",
 		"TestEveryGoTestArgvGoesThroughTheLaneBudget",
 		"TestEveryMakeRunGoesThroughTheLaneBudget",
 		"TestEveryPhaseRequestWithAWorktreeTakesTheFenceFromTheOneProjection",

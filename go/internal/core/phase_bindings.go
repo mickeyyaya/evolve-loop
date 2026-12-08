@@ -16,6 +16,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/phasecontract"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/shipmanifest"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treestate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/verdictcache"
 )
 
@@ -125,11 +126,10 @@ func auditBindingEntry(ctx context.Context, projectRoot, workspace, worktree, wo
 		return LedgerEntry{}, fmt.Errorf("git rev-parse HEAD failed: %w (ship will refuse to bind)", err)
 	}
 	worktreeTree := worktreeContentSHA(ctx, projectRoot, worktree, workspace)
-	diff, code, err := gitCapture(ctx, projectRoot, "diff", "HEAD")
-	if err != nil || code > 1 {
-		return LedgerEntry{}, fmt.Errorf("git diff HEAD failed (rc=%d): %v", code, err)
+	treeState, err := treestate.Pinned(ctx, gitRunner, projectRoot, nil)
+	if err != nil {
+		return LedgerEntry{}, fmt.Errorf("change digest failed: %w", err)
 	}
-	treeSum := sha256.Sum256([]byte(diff))
 	artPath := filepath.Join(workspace, phasecontract.ArtifactFilename(string(PhaseAudit)))
 	artBytes, err := os.ReadFile(artPath)
 	if err != nil {
@@ -141,7 +141,7 @@ func auditBindingEntry(ctx context.Context, projectRoot, workspace, worktree, wo
 		Kind:            "agent_subprocess",
 		ExitCode:        auditBindingExitCode(verdict),
 		GitHEAD:         strings.TrimSpace(head),
-		TreeStateSHA:    hex.EncodeToString(treeSum[:]),
+		TreeStateSHA:    treeState,
 		WorktreeTreeSHA: worktreeTree,
 		WorktreeBaseSHA: worktreeBase,
 		ArtifactPath:    artPath,
@@ -197,12 +197,11 @@ func (o *Orchestrator) recordBuildBinding(ctx context.Context, cycle int, projec
 		fmt.Fprintf(os.Stderr, "[orchestrator] WARN build-binding: git rev-parse HEAD failed: %v\n", err)
 		return
 	}
-	diff, code, derr := gitCapture(ctx, projectRoot, "diff", "HEAD")
-	if derr != nil || code > 1 {
-		fmt.Fprintf(os.Stderr, "[orchestrator] WARN build-binding: git diff HEAD failed (rc=%d): %v\n", code, derr)
+	treeState, derr := treestate.Pinned(ctx, gitRunner, projectRoot, nil)
+	if derr != nil {
+		fmt.Fprintf(os.Stderr, "[orchestrator] WARN build-binding: change digest failed: %v\n", derr)
 		return
 	}
-	treeSum := sha256.Sum256([]byte(diff))
 	artPath := filepath.Join(workspace, phasecontract.ArtifactFilename(string(PhaseBuild)))
 	entry := LedgerEntry{
 		TS:           o.now().UTC().Format(time.RFC3339),
@@ -211,7 +210,7 @@ func (o *Orchestrator) recordBuildBinding(ctx context.Context, cycle int, projec
 		Kind:         "agent_subprocess",
 		ExitCode:     0,
 		GitHEAD:      strings.TrimSpace(head),
-		TreeStateSHA: hex.EncodeToString(treeSum[:]),
+		TreeStateSHA: treeState,
 		ArtifactPath: artPath,
 	}
 	if artBytes, rerr := os.ReadFile(artPath); rerr == nil {
@@ -229,12 +228,11 @@ func (o *Orchestrator) recordGenericBinding(ctx context.Context, phase Phase, in
 		fmt.Fprintf(os.Stderr, "[orchestrator] WARN %s-binding: git rev-parse HEAD failed: %v\n", phase, err)
 		return
 	}
-	diff, code, derr := gitCapture(ctx, in.projectRoot, "diff", "HEAD")
-	if derr != nil || code > 1 {
-		fmt.Fprintf(os.Stderr, "[orchestrator] WARN %s-binding: git diff HEAD failed (rc=%d): %v\n", phase, code, derr)
+	treeState, derr := treestate.Pinned(ctx, gitRunner, in.projectRoot, nil)
+	if derr != nil {
+		fmt.Fprintf(os.Stderr, "[orchestrator] WARN %s-binding: change digest failed: %v\n", phase, derr)
 		return
 	}
-	treeSum := sha256.Sum256([]byte(diff))
 	artPath := filepath.Join(in.workspace, phasecontract.ArtifactFilename(string(phase)))
 	entry := LedgerEntry{
 		TS:           o.now().UTC().Format(time.RFC3339),
@@ -243,7 +241,7 @@ func (o *Orchestrator) recordGenericBinding(ctx context.Context, phase Phase, in
 		Kind:         "agent_subprocess",
 		ExitCode:     0,
 		GitHEAD:      strings.TrimSpace(head),
-		TreeStateSHA: hex.EncodeToString(treeSum[:]),
+		TreeStateSHA: treeState,
 		ArtifactPath: artPath,
 	}
 	if artBytes, rerr := os.ReadFile(artPath); rerr == nil {

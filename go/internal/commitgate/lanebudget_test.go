@@ -25,7 +25,7 @@ func goLaneCalls(t *testing.T) (tests, vets []string, testEnv []string) {
 	o.Env = os.Environ()
 	sr := &scriptRunner{rules: []scriptRule{
 		{matchPrefix: "git diff --name-only HEAD", stdout: "x.go\n"},
-		{matchPrefix: "git diff HEAD", stdout: "diff --git a/x.go b/x.go\n", exit: 1},
+		{matchPrefix: pinnedDiffHead, stdout: "diff --git a/x.go b/x.go\n", exit: 1},
 	}}
 	inner := sr.run()
 	o.Runner = func(ctx context.Context, name, dir string, args, env []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {

@@ -70,8 +70,8 @@ func TestBetween_ReportsAFailedRun(t *testing.T) {
 	if err == nil {
 		t.Fatal("Between accepted a fatal git exit")
 	}
-	if got := strings.Join(args, " "); got != "git diff p c" {
-		t.Errorf("args = %q, want git diff p c", got)
+	if got, want := strings.Join(args, " "), "git "+strings.Join(DiffArgs("p", "c"), " "); got != want {
+		t.Errorf("args = %q, want %q", got, want)
 	}
 }
 
@@ -85,7 +85,7 @@ func TestBetween_AFailedRunNamesTheGitMessage(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "fatal: bad revision 'c'") {
 		t.Errorf("err = %v, want the git message", err)
 	}
-	if err != nil && !strings.HasPrefix(err.Error(), "git diff p c exit 128") {
+	if err != nil && !strings.Contains(err.Error(), "--end-of-options p c exit 128") {
 		t.Errorf("err = %v, want it to name the revisions p c", err)
 	}
 }
@@ -93,7 +93,7 @@ func TestBetween_AFailedRunNamesTheGitMessage(t *testing.T) {
 func TestSHA_AFailedRunNamesHEAD(t *testing.T) {
 	t.Parallel()
 	_, err := SHA(context.Background(), fakeRunner("", 128, nil, new([]string), nil), "", nil)
-	if err == nil || err.Error() != "git diff HEAD exit 128" {
-		t.Errorf("err = %v, want git diff HEAD exit 128", err)
+	if err == nil || !strings.HasSuffix(err.Error(), "--end-of-options HEAD exit 128") {
+		t.Errorf("err = %v, want it to end with --end-of-options HEAD exit 128", err)
 	}
 }

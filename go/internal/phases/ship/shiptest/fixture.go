@@ -20,6 +20,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 	"github.com/mickeyyaya/evolve-loop/go/internal/shipwindow"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treestate"
 )
 
 func check(tb testing.TB, err error, format string, args ...any) {
@@ -150,8 +151,9 @@ func MustHashFile(tb testing.TB, path string) string {
 
 func TreeStateSHA(tb testing.TB, repo string) string {
 	tb.Helper()
-	sum := sha256.Sum256([]byte(RunGitOut(tb, repo, "diff", "HEAD")))
-	return hex.EncodeToString(sum[:])
+	sum, err := treestate.Pinned(context.Background(), sysexec.DefaultRunner, repo, nil)
+	check(tb, err, "treestate %s", repo)
+	return sum
 }
 
 func commitAndPush(tb testing.TB, clone, file, content, message string) {

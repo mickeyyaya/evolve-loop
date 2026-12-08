@@ -13,7 +13,10 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treestate"
 )
+
+var pinnedDiffHead = "git " + strings.Join(treestate.DiffArgs("HEAD"), " ")
 
 func fixedClock() func() time.Time {
 	t := time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)
@@ -163,7 +166,7 @@ func TestRun_GoLanePass_WritesAttestation(t *testing.T) {
 	o.Env = os.Environ()
 	sr := &scriptRunner{rules: []scriptRule{
 		{matchPrefix: "git diff --name-only HEAD", stdout: "x.go\n"},
-		{matchPrefix: "git diff HEAD", stdout: "diff --git a/x.go b/x.go\n", exit: 1},
+		{matchPrefix: pinnedDiffHead, stdout: "diff --git a/x.go b/x.go\n", exit: 1},
 		{matchPrefix: "gofmt -s -l", stdout: ""},
 		{matchPrefix: "go vet", exit: 0},
 		{matchPrefix: "go test", exit: 0},
@@ -199,7 +202,7 @@ func TestRun_GeneralReviewerAlone_ExitPass(t *testing.T) {
 	o.Env = os.Environ()
 	sr := &scriptRunner{rules: []scriptRule{
 		{matchPrefix: "git diff --name-only HEAD", stdout: "x.go\n"},
-		{matchPrefix: "git diff HEAD", stdout: "diff\n", exit: 1},
+		{matchPrefix: pinnedDiffHead, stdout: "diff\n", exit: 1},
 		{matchPrefix: "gofmt -s -l", stdout: ""},
 		{matchPrefix: "go vet", exit: 0},
 		{matchPrefix: "go test", exit: 0},
@@ -224,7 +227,7 @@ func TestRun_EccPrefixedReviewer_ExitPass(t *testing.T) {
 	o.Env = os.Environ()
 	sr := &scriptRunner{rules: []scriptRule{
 		{matchPrefix: "git diff --name-only HEAD", stdout: "x.go\n"},
-		{matchPrefix: "git diff HEAD", stdout: "diff\n", exit: 1},
+		{matchPrefix: pinnedDiffHead, stdout: "diff\n", exit: 1},
 		{matchPrefix: "gofmt -s -l", stdout: ""},
 		{matchPrefix: "go vet", exit: 0},
 		{matchPrefix: "go test", exit: 0},
@@ -313,7 +316,7 @@ func TestRun_GolangciLintRecordedWhenPresent(t *testing.T) {
 	o.Reviewers = "code-simplifier,go-reviewer"
 	sr := &scriptRunner{rules: []scriptRule{
 		{matchPrefix: "git diff --name-only HEAD", stdout: "x.go\n"},
-		{matchPrefix: "git diff HEAD", stdout: "diff\n", exit: 1},
+		{matchPrefix: pinnedDiffHead, stdout: "diff\n", exit: 1},
 		{matchPrefix: "gofmt -s -l", stdout: ""},
 	}}
 	o.Runner = sr.run()
@@ -336,7 +339,7 @@ func TestRun_AcsPackagesExcluded(t *testing.T) {
 	o.Reviewers = "code-simplifier,go-reviewer"
 	sr := &scriptRunner{rules: []scriptRule{
 		{matchPrefix: "git diff --name-only HEAD", stdout: "acs/predicate/p.go\n"},
-		{matchPrefix: "git diff HEAD", stdout: "diff\n", exit: 1},
+		{matchPrefix: pinnedDiffHead, stdout: "diff\n", exit: 1},
 		{matchPrefix: "gofmt -s -l", stdout: ""},
 	}}
 	o.Runner = sr.run()

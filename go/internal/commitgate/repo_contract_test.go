@@ -24,7 +24,7 @@ func repoContractRun(t *testing.T, changed string, reviewers string, step RepoCo
 	o.RepoContract = step
 	sr := &scriptRunner{rules: []scriptRule{
 		{matchPrefix: "git diff --name-only HEAD", stdout: changed + "\n"},
-		{matchPrefix: "git diff HEAD", stdout: "diff\n", exit: 1},
+		{matchPrefix: pinnedDiffHead, stdout: "diff\n", exit: 1},
 	}}
 	o.Runner = sr.run()
 	return o.Run(context.Background()), root

@@ -18,7 +18,7 @@ func TestRun_GolangciLintWaitsForAnotherRunInsteadOfFailing(t *testing.T) {
 	o.Reviewers = "code-simplifier,go-reviewer"
 	sr := &scriptRunner{rules: []scriptRule{
 		{matchPrefix: "git diff --name-only HEAD", stdout: "x.go\n"},
-		{matchPrefix: "git diff HEAD", stdout: "diff\n", exit: 1},
+		{matchPrefix: pinnedDiffHead, stdout: "diff\n", exit: 1},
 		{matchPrefix: "gofmt -s -l", stdout: ""},
 	}}
 	o.Runner = sr.run()
@@ -45,7 +45,7 @@ func goLintOpts(t *testing.T, run func(ctx context.Context, name string) (int, e
 	o.Reviewers = "code-simplifier,go-reviewer"
 	sr := &scriptRunner{rules: []scriptRule{
 		{matchPrefix: "git diff --name-only HEAD", stdout: "x.go\n"},
-		{matchPrefix: "git diff HEAD", stdout: "diff\n", exit: 1},
+		{matchPrefix: pinnedDiffHead, stdout: "diff\n", exit: 1},
 		{matchPrefix: "gofmt -s -l", stdout: ""},
 	}}
 	scripted := sr.run()

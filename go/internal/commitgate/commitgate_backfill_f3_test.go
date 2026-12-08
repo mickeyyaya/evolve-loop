@@ -20,7 +20,7 @@ func runnerListingF3(files string, rules ...scriptRule) (*scriptRunner, sysexec.
 	base := []scriptRule{
 		{matchPrefix: "git diff --name-only --no-renames -z HEAD", stdout: strings.ReplaceAll(files, "\n", "\x00")},
 		{matchPrefix: "git diff --name-only HEAD", stdout: files},
-		{matchPrefix: "git diff HEAD", stdout: "diff --git a/f b/f\n", exit: 1},
+		{matchPrefix: pinnedDiffHead, stdout: "diff --git a/f b/f\n", exit: 1},
 	}
 	sr := &scriptRunner{rules: append(rules, base...)}
 	return sr, sr.run()
@@ -111,8 +111,8 @@ func TestRun_AttestationFailuresExitGitFatalWithTheirReason(t *testing.T) {
 		rules   []scriptRule
 		wantLog string
 	}{
-		{name: "tree sha refused by git", present: []string{"shasum"}, rules: []scriptRule{{matchPrefix: "git diff HEAD", exit: 128}}, wantLog: "cannot compute tree SHA"},
-		{name: "tree sha runner error", present: []string{"shasum"}, rules: []scriptRule{{matchPrefix: "git diff HEAD", err: errors.New("spawn failed")}}, wantLog: "cannot compute tree SHA"},
+		{name: "tree sha refused by git", present: []string{"shasum"}, rules: []scriptRule{{matchPrefix: pinnedDiffHead, exit: 128}}, wantLog: "cannot compute tree SHA"},
+		{name: "tree sha runner error", present: []string{"shasum"}, rules: []scriptRule{{matchPrefix: pinnedDiffHead, err: errors.New("spawn failed")}}, wantLog: "cannot compute tree SHA"},
 		{name: "no hasher on the host", present: nil, wantLog: "no shasum/sha256sum"},
 		{name: "attestation dir is a file", present: []string{"shasum"}, tweak: func(t *testing.T, o *Options, root string) {
 			blocker := filepath.Join(root, "blocker")

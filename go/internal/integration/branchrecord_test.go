@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -240,7 +241,7 @@ func TestTrainRecordBranchFailsWhenTheChangeCannotBeRead(t *testing.T) {
 	boom := errors.New("git diff is down")
 	real := r.train.Composer.Repo.Git
 	r.train.Composer.Repo.Git = func(ctx context.Context, dir, stdin string, args ...string) (string, error) {
-		if len(args) > 0 && args[0] == "diff" {
+		if slices.Contains(args, "diff") {
 			return "", boom
 		}
 		return real(ctx, dir, stdin, args...)

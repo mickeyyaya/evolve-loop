@@ -1,6 +1,6 @@
-// Package treestate computes the tree-state SHA — sha256(`git diff HEAD`)
-// — that binds a reviewed/audited change set to the exact tree being
-// committed.
+// Package treestate computes the one change digest — sha256 of the pinned
+// `git diff` — that binds a reviewed/audited change set to the exact tree
+// being committed.
 package treestate
 
 import (
@@ -12,19 +12,11 @@ import (
 )
 
 func SHA(ctx context.Context, run sysexec.RunFunc, dir string, env []string) (string, error) {
-	return diffSHA(ctx, run, dir, env, "HEAD")
+	return Pinned(ctx, run, dir, env)
 }
 
 func Between(ctx context.Context, run sysexec.RunFunc, dir string, env []string, from, to string) (string, error) {
-	return diffSHA(ctx, run, dir, env, from, to)
-}
-
-func diffSHA(ctx context.Context, run sysexec.RunFunc, dir string, env []string, revs ...string) (string, error) {
-	text, err := runDiff(ctx, run, dir, env, append([]string{"diff"}, revs...), RunError{Revs: revs})
-	if err != nil {
-		return "", err
-	}
-	return digest(text), nil
+	return PinnedBetween(ctx, run, dir, env, from, to)
 }
 
 func runDiff(ctx context.Context, run sysexec.RunFunc, dir string, env, args []string, failure RunError) (string, error) {
@@ -45,18 +37,11 @@ type RunError struct {
 	ExitCode int
 	Err      error
 	Stderr   string
-	Revs     []string
 	Args     []string
 }
 
 func (e *RunError) command() string {
-	if len(e.Args) > 0 {
-		return "git " + strings.Join(e.Args, " ")
-	}
-	if len(e.Revs) == 0 {
-		return "git diff HEAD"
-	}
-	return "git diff " + strings.Join(e.Revs, " ")
+	return "git " + strings.Join(e.Args, " ")
 }
 
 func (e *RunError) Error() string {

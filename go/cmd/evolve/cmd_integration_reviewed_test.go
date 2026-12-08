@@ -23,12 +23,11 @@ func (j *trainJourney) prFacts(t *testing.T, n string) (base, head, change, stor
 	t.Helper()
 	base = strings.TrimSpace(j.work.Git("rev-parse", "main"))
 	head = strings.TrimSpace(j.work.Git("rev-parse", "pr-"+n))
-	diff := j.work.Git("diff", "--no-ext-diff", "--no-textconv", base, head) + "\n"
 	store, err := commitgate.ReviewStoreDir(context.Background(), sysexec.DefaultRunner, j.work.Dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return base, head, integration.Digest([]byte(diff)), store
+	return base, head, j.changeOf(t, base, head), store
 }
 
 func (j *trainJourney) refusal(pr, reason string) string {

@@ -65,7 +65,7 @@ func runWaiverCase(t *testing.T, c waiverCase) *Result {
 		}
 	}
 	rules = append(rules,
-		scriptRule{matchPrefix: "git diff HEAD", stdout: "diff --git a/x.go b/x.go\n", exit: 1},
+		scriptRule{matchPrefix: pinnedDiffHead, stdout: "diff --git a/x.go b/x.go\n", exit: 1},
 		scriptRule{matchPrefix: "gofmt -s -l"},
 		scriptRule{matchPrefix: "go vet"},
 		scriptRule{matchPrefix: "go test"},

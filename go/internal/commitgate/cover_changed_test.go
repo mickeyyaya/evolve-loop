@@ -35,7 +35,7 @@ func runCoverChanged(t *testing.T, root, changed string, step CoverChangedStep) 
 	o.CoverChanged = step
 	sr := &scriptRunner{rules: []scriptRule{
 		{matchPrefix: "git diff --name-only HEAD", stdout: changed},
-		{matchPrefix: "git diff HEAD", stdout: "diff\n", exit: 1},
+		{matchPrefix: pinnedDiffHead, stdout: "diff\n", exit: 1},
 	}}
 	o.Runner = sr.run()
 	return o.Run(context.Background()), sr, root

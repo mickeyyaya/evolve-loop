@@ -44,7 +44,7 @@ func goGate(t *testing.T, reviewers string, records ...launchrecord.Record) (Opt
 	o.Env = os.Environ()
 	sr := &scriptRunner{rules: []scriptRule{
 		{matchPrefix: "git diff --name-only HEAD", stdout: "x.go\n"},
-		{matchPrefix: "git diff HEAD", stdout: stagedDiff, exit: 1},
+		{matchPrefix: pinnedDiffHead, stdout: stagedDiff, exit: 1},
 	}}
 	o.Runner = sr.run()
 	return o, sr
@@ -162,7 +162,7 @@ func TestRun_NamedReviewersAloneReadNoTreeBeforeTheLanes(t *testing.T) {
 
 	diffs := 0
 	for _, c := range sr.calls {
-		if c == "git diff HEAD" {
+		if c == pinnedDiffHead {
 			diffs++
 		}
 	}

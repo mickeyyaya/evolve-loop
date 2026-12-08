@@ -67,7 +67,9 @@ func digestIn(t *testing.T, g *gittest.Repo, subdir string, env []string, pinned
 	if pinned {
 		got, err = Pinned(context.Background(), run, dir, env)
 	} else {
-		got, err = SHA(context.Background(), run, dir, env)
+		var text string
+		text, err = runDiff(context.Background(), run, dir, env, []string{"diff", "HEAD"}, RunError{})
+		got = sha256Hex(text)
 	}
 	if err != nil {
 		t.Fatalf("digest (pinned=%v) in %s: %v", pinned, dir, err)
@@ -199,19 +201,40 @@ func TestPinned_DirtySubmoduleDoesNotSeparateWorktreeFromCommit(t *testing.T) {
 	}
 }
 
-func TestSHA_OutputIsFrozen(t *testing.T) {
+func TestSHAAndBetween_AreThePinnedDigest(t *testing.T) {
 	t.Parallel()
 	var args []string
 	if _, err := SHA(context.Background(), fakeRunner("", 0, nil, &args, nil), "", nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(args, " "); got != "git diff HEAD" {
-		t.Errorf("SHA argv = %q, want the plain git diff HEAD", got)
+	if got, want := strings.Join(args, " "), "git "+strings.Join(DiffArgs("HEAD"), " "); got != want {
+		t.Errorf("SHA argv = %q, want the pinned %q", got, want)
 	}
 	if _, err := Between(context.Background(), fakeRunner("", 0, nil, &args, nil), "", nil, "p", "c"); err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(args, " "); got != "git diff p c" {
-		t.Errorf("Between argv = %q, want the plain git diff p c", got)
+	if got, want := strings.Join(args, " "), "git "+strings.Join(DiffArgs("p", "c"), " "); got != want {
+		t.Errorf("Between argv = %q, want the pinned %q", got, want)
+	}
+}
+
+func TestSHAAndBetween_EqualPinnedAndPinnedBetweenUnderHostileConfig(t *testing.T) {
+	t.Parallel()
+	g := matrixFixture(t)
+	changeMatrixFixture(t, g)
+	g.Git("config", "diff.noprefix", "true")
+	g.Git("config", "core.abbrev", "12")
+	run := sysexec.DefaultRunner
+
+	sha, shaErr := SHA(context.Background(), run, g.Dir, nil)
+	pinned, pinnedErr := Pinned(context.Background(), run, g.Dir, nil)
+	between, betweenErr := Between(context.Background(), run, g.Dir, nil, "HEAD", "HEAD")
+	pinnedBetween, pinnedBetweenErr := PinnedBetween(context.Background(), run, g.Dir, nil, "HEAD", "HEAD")
+
+	if shaErr != nil || pinnedErr != nil || betweenErr != nil || pinnedBetweenErr != nil {
+		t.Fatalf("errors: %v %v %v %v", shaErr, pinnedErr, betweenErr, pinnedBetweenErr)
+	}
+	if sha != pinned || between != pinnedBetween {
+		t.Errorf("SHA=%s Pinned=%s Between=%s PinnedBetween=%s, want SHA==Pinned and Between==PinnedBetween", sha, pinned, between, pinnedBetween)
 	}
 }

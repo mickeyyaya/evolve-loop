@@ -8,6 +8,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treestate"
 )
 
 func capture(t *testing.T, r *trainRig, pr int) Evidence {
@@ -40,11 +43,11 @@ func TestEvidence_CarriesTheChangeOfEachCommit(t *testing.T) {
 		t.Fatalf("Commits = %v, want the ordered SHAs", ev.Commits)
 	}
 	raw := func(from, to string) string {
-		out, err := r.f.repo.Git(context.Background(), r.f.g.Dir, "", "diff", from, to)
+		sum, err := treestate.PinnedBetween(context.Background(), sysexec.DefaultRunner, r.f.g.Dir, nil, from, to)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return Digest([]byte(out))
+		return sum
 	}
 	want := []CommitChange{
 		{SHA: first, BaseSHA: r.f.base, DiffSHA: raw(r.f.base, first), Paths: []string{"a.txt"}},
@@ -64,7 +67,9 @@ func TestEvidence_CarriesTheChangeOfEachCommit(t *testing.T) {
 func TestEvidence_AFailedCommitChangeIsReported(t *testing.T) {
 	t.Parallel()
 	cases := map[string]func(args []string, nameCalls *int) bool{
-		"the diff of a commit": func(args []string, _ *int) bool { return len(args) == 3 && args[0] == "diff" },
+		"the diff of a commit": func(args []string, _ *int) bool {
+			return slices.Contains(args, "diff") && slices.Contains(args, "--end-of-options")
+		},
 		"the paths of a commit": func(args []string, n *int) bool {
 			if args[0] != "diff-tree" || !slices.Contains(args, "-z") {
 				return false

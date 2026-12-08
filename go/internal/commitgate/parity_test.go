@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treestate"
 )
 
 const goldenAttestation = `{
@@ -106,7 +107,7 @@ func TestGolden_GoPipelineWritesByteExactAttestation(t *testing.T) {
 
 func computeTreeSHA(t *testing.T, gitBin, dir string) string {
 	t.Helper()
-	cmd := exec.Command(gitBin, "diff", "HEAD")
+	cmd := exec.Command(gitBin, treestate.DiffArgs("HEAD")...)
 	cmd.Dir = dir
 	out, err := cmd.Output()
 	if err != nil {

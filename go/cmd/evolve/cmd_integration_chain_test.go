@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,6 +13,8 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/commitgate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/integration"
 	"github.com/mickeyyaya/evolve-loop/go/internal/launchrecord"
+	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treestate"
 )
 
 type chainFacts struct {
@@ -50,7 +53,11 @@ func (j *trainJourney) reviewChange(t *testing.T, parent, commit, id string) str
 
 func (j *trainJourney) changeOf(t *testing.T, parent, commit string) string {
 	t.Helper()
-	return integration.Digest([]byte(j.work.Git("diff", "--no-ext-diff", "--no-textconv", parent, commit) + "\n"))
+	change, err := treestate.Between(context.Background(), sysexec.DefaultRunner, j.work.Dir, nil, parent, commit)
+	if err != nil {
+		t.Fatalf("pinned change %s..%s: %v", parent, commit, err)
+	}
+	return change
 }
 
 func TestRecordPR_ATwoCommitPRReviewedPerCommitIsRecorded(t *testing.T) {

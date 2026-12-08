@@ -586,7 +586,7 @@ func sleepContext(ctx context.Context, d time.Duration) error {
 func (t Train) evidence(ctx context.Context, commits []CommitIdentity) (Evidence, error) {
 	repo := t.Composer.Repo
 	first, last := commits[0].BaseSHA, commits[len(commits)-1].SHA
-	diff, err := repo.Git(ctx, repo.Dir, "", "diff", "--no-ext-diff", "--no-textconv", "--end-of-options", first, last)
+	sum, err := treestate.Between(ctx, repo.runner(), repo.Dir, nil, first, last)
 	if err != nil {
 		return Evidence{}, fmt.Errorf("integration: read the change of %s..%s: %w", first, last, err)
 	}
@@ -594,7 +594,7 @@ func (t Train) evidence(ctx context.Context, commits []CommitIdentity) (Evidence
 	if err != nil {
 		return Evidence{}, err
 	}
-	ev := Evidence{Base: first, Paths: paths, DiffSHA: Digest([]byte(diff))}
+	ev := Evidence{Base: first, Paths: paths, DiffSHA: sum}
 	for _, c := range commits {
 		change, err := repo.commitChange(ctx, c)
 		if err != nil {

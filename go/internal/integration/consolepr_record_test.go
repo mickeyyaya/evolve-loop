@@ -8,6 +8,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treestate"
 )
 
 func classBinder(class string) Binder {
@@ -67,7 +70,7 @@ func TestTrainRecordReportsEachGitStepThatFails(t *testing.T) {
 		r.f.g.Git("push", "-q", "origin", "pr-9:refs/pull/9/head")
 		real := r.train.Composer.Repo.Git
 		r.train.Composer.Repo.Git = func(ctx context.Context, dir, in string, args ...string) (string, error) {
-			if len(args) > 0 && args[0] == verb {
+			if slices.Contains(args, verb) {
 				return "", errors.New(verb + " failed")
 			}
 			return real(ctx, dir, in, args...)
@@ -91,11 +94,14 @@ func TestTrainRecordHandsTheBinderTheEvidenceOfThePR(t *testing.T) {
 	if _, err := r.train.Record(context.Background(), 6, spy); err != nil {
 		t.Fatal(err)
 	}
-	diff := r.f.g.Git("diff", r.f.base, rec.Commits[0].SHA) + "\n"
+	change, err := treestate.Between(context.Background(), sysexec.DefaultRunner, r.f.g.Dir, nil, r.f.base, rec.Commits[0].SHA)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if got.Base != r.f.base {
 		t.Errorf("evidence base = %q, want the base %q of the first commit", got.Base, r.f.base)
 	}
-	if got.DiffSHA != Digest([]byte(diff)) || !slices.Equal(got.Commits, []string{rec.Commits[0].SHA}) || !slices.Equal(got.Paths, []string{"b.go", "docs/a.md"}) {
+	if got.DiffSHA != change || !slices.Equal(got.Commits, []string{rec.Commits[0].SHA}) || !slices.Equal(got.Paths, []string{"b.go", "docs/a.md"}) {
 		t.Errorf("evidence = %+v, want the digest of the PR diff, its commit and its paths", got)
 	}
 }

@@ -3,8 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"io"
 	"os"
@@ -22,9 +20,12 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/phases/runner"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
+	"github.com/mickeyyaya/evolve-loop/go/internal/treestate"
 )
 
-const consoleSeatDiff = "diff --git a/x.go b/x.go\n+func X() {}\n"
+const consoleSeatDiff = "diff --git a/x.go b/x.go\n@@ -1,2 +1,3 @@ package x\n+func X() {}\n"
+
+var consoleGateDiffCommand = "git " + strings.Join(treestate.DiffArgs("HEAD"), " ")
 
 func consoleChainProject(t *testing.T, names ...string) string {
 	t.Helper()
@@ -65,7 +66,7 @@ func consoleGateRunner(_ context.Context, name, _ string, args, _ []string, _ io
 	switch {
 	case cmd == "git diff --name-only HEAD":
 		_, _ = io.WriteString(stdout, "x.go\n")
-	case cmd == "git diff HEAD":
+	case cmd == consoleGateDiffCommand:
 		_, _ = io.WriteString(stdout, consoleSeatDiff)
 		return 1, nil
 	}
@@ -76,8 +77,10 @@ func TestConsoleReviewChain_ANonClaudeSeatReviewsAndTheGateAttestsTheBridgeRecor
 	orig := runner.DefaultRouter
 	t.Cleanup(func() { runner.DefaultRouter = orig })
 	root := consoleChainProject(t, "code-simplifier", "go-reviewer")
-	sum := sha256.Sum256([]byte(consoleSeatDiff))
-	tree := hex.EncodeToString(sum[:])
+	tree, err := treestate.Pinned(context.Background(), consoleGateRunner, root, nil)
+	if err != nil {
+		t.Fatalf("pinned digest of the staged tree: %v", err)
+	}
 
 	var tokens []string
 	for _, name := range []string{"code-simplifier", "go-reviewer"} {
