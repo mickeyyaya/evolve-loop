@@ -132,6 +132,22 @@ func RunningShells(rendered string, p PaneProfile) int {
 	return n
 }
 
+func ToolRunElapsed(rendered string, p PaneProfile) string {
+	re := compiledPattern(p.ToolRunRegex)
+	if re == nil {
+		return ""
+	}
+	group := re.SubexpIndex("elapsed")
+	if group < 0 {
+		return ""
+	}
+	matches := re.FindAllStringSubmatch(stripANSI(rendered), -1)
+	if len(matches) == 0 {
+		return ""
+	}
+	return strings.TrimSpace(matches[len(matches)-1][group])
+}
+
 func lastNonBlankLines(s string, n int) []string {
 	lines := strings.Split(s, "\n")
 	var out []string

@@ -17,6 +17,7 @@ var paneVocabularyRules = []paneVocabularyRule{
 	{field: "token_line_regex", pattern: func(m Manifest) string { return m.TokenLineRegex }, requiredGroups: []string{"count"}},
 	{field: "model_label_regex", pattern: func(m Manifest) string { return m.ModelLabelRegex }, requiredGroups: []string{"model"}},
 	{field: "shell_count_regex", pattern: func(m Manifest) string { return m.ShellCountRegex }, requiredGroups: []string{"count"}},
+	{field: "tool_run_regex", pattern: func(m Manifest) string { return m.ToolRunRegex }, requiredGroups: []string{"elapsed"}},
 }
 
 func validatePaneVocabulary(cli string, m Manifest) error {

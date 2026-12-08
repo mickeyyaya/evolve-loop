@@ -19,6 +19,7 @@ func paneProfileFor(lp tmuxLaunch) panestream.PaneProfile {
 		p.TokenLineRegex = m.TokenLineRegex
 		p.ModelLabelRegex = m.ModelLabelRegex
 		p.ShellCountRegex = m.ShellCountRegex
+		p.ToolRunRegex = m.ToolRunRegex
 	}
 	return p
 }

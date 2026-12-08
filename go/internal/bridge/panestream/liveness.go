@@ -53,6 +53,7 @@ type DefaultDetector struct {
 	delta     PaneDelta
 	hungAfter int
 	stalls    int
+	toolTimer string
 }
 
 func NewDefaultDetector(stallThreshold int) *DefaultDetector {
@@ -64,6 +65,9 @@ func NewDefaultDetector(stallThreshold int) *DefaultDetector {
 
 func (d *DefaultDetector) Assess(rendered string, p PaneProfile) (LivenessState, float64) {
 	newLines := d.delta.Next(rendered, p)
+	timer := ToolRunElapsed(rendered, p)
+	timerAdvanced := timer != "" && timer != d.toolTimer
+	d.toolTimer = timer
 	if len(newLines) > 0 {
 		d.stalls = 0
 		return LivenessConverging, 0.9
@@ -72,6 +76,10 @@ func (d *DefaultDetector) Assess(rendered string, p PaneProfile) (LivenessState,
 	if !busy {
 		d.stalls = 0
 		return LivenessIdle, 0.7
+	}
+	if timerAdvanced {
+		d.stalls = 0
+		return LivenessBusyButStagnant, 0.6
 	}
 	d.stalls++
 	if d.stalls >= d.hungAfter {

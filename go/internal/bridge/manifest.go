@@ -86,6 +86,7 @@ type Manifest struct {
 	TokenLineRegex          string                   `json:"token_line_regex,omitempty"`
 	ModelLabelRegex         string                   `json:"model_label_regex,omitempty"`
 	ShellCountRegex         string                   `json:"shell_count_regex,omitempty"`
+	ToolRunRegex            string                   `json:"tool_run_regex,omitempty"`
 	Stub                    bool                     `json:"stub"`
 	HeadlessOutcome         *HeadlessOutcomeSpec     `json:"headless_outcome,omitempty"`
 	NamedRegexes            map[string]string        `json:"named_regexes,omitempty"`

@@ -17,6 +17,7 @@
   "prompt_marker": null,
   "transient_regex": null,
   "shell_count_regex": null,
+  "tool_run_regex": null,
   "default_args": [],
   "default_model": null,
   "update_argv": null,

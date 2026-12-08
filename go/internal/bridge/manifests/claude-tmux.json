@@ -34,6 +34,7 @@
   "prompt_marker": "❯",
   "transient_regex": "(?i)(api error:\\s*5\\d{2}\\b|server-side issue,? usually temporary)",
   "shell_count_regex": "·\\s*(?P<count>\\d+)\\s+shells?\\b",
+  "tool_run_regex": "\\((?P<elapsed>(?:\\d+h )?(?:\\d+m )?\\d+s) · timeout [^)]*\\)",
   "default_model": "haiku",
   "default_args": ["--strict-mcp-config"],
   "mcp_config_files": [".mcp.json"],

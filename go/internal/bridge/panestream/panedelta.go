@@ -27,6 +27,7 @@ type PaneProfile struct {
 	TokenLineRegex  string
 	ModelLabelRegex string
 	ShellCountRegex string
+	ToolRunRegex    string
 }
 
 const (
