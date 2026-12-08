@@ -13,6 +13,9 @@ func (o *Orchestrator) resolveResumeNext(cs CycleState, current Phase, verdict s
 	if current.IsValid() {
 		return o.sm.Next(current, verdict)
 	}
+	if next, ok := o.decideAfterReview(cs, current); ok {
+		return next, nil
+	}
 	plan := readRoutingPlan(cs.WorkspacePath)
 	keep := o.resumeFloor(cs)
 	if next, ok := o.nextInOrderRun(current, plan, keep); ok {

@@ -2454,3 +2454,9 @@ Spec: [throughput-t2a.md](../throughput-t2a.md). The identity carry proves the c
 - **A red decision.** A red re-check with `would_skip=true` gets `resolution=unresolved` until slice 2. The scorer counts it as an escape. Pinned by `TestIdentityCarry_ARedGateStillDeclinesAndTheDecisionIsAnUnresolvedRed`.
 - **No gate output, no decision.** When the gates do not leave the tree as they found it, the carry declines before any decision exists.
 - **The time of each gate.** `ms_compile`, `ms_test`, `ms_acs`, `ms_apicover` and `recheck_ms` come from `ciparity.GateOutcome.Elapsed`.
+
+## Review repair seam
+
+- **`decideAfterReview` is the only scheduler of the code-review re-entry.** It returns build only when the stage is enforce and the state holds a pending fix round. The live loop (`scheduleReentries`) and the resume path (`resolveResumeNext`) both call it, so they cannot disagree. `TestResumeNext_AGrantedFixRoundBeatsAPlanThatSkipsStraightToAudit` pins the resume call with a routing plan whose successor of code-review is audit.
+- **The edges are decision-only.** `decisionOnlyEdge` refuses code-review to build and code-review to tdd to the router. The registry `legal_successors` does not list code-review, because the load-time validator accepts only kernel phases there. The seam therefore does not use the legality graph.
+- **A grant is a Continue of the convergence ladder, and it serves one review.** `reviewConvergence` gives the ladder the `max_rounds` budget in place of `max_fix_rounds`, so the ladder is the only decider of the round limit. The `REVIEW_ROUND` signal and the grant therefore agree. Any other decision clears the pending round. A code-review that completes FAIL or SKIPPED at the enforce stage also clears it (`clearReviewGrant`). Pinned by `TestReviewFixGrant_*` and `TestReviewRepair_*`.
