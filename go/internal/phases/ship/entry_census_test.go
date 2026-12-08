@@ -20,6 +20,7 @@ var entryRows = map[string]string{
 	"Phase.Run":                 dispositionEntry,
 	"LandPrefixes":              dispositionNoShip,
 	"PlanLanding":               dispositionNoShip,
+	"ReuseScanOnSameTree":       dispositionNoShip,
 	"RunRepoContractPack":       dispositionNoShip,
 	"RunRepoContractFastPack":   dispositionNoShip,
 	"FastSelections":            dispositionNoShip,

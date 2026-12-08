@@ -632,6 +632,7 @@ the ship phase's own `ship-error.json` and ledger entries keep the unprefixed sp
 | `SHIP_REPO_CONTRACT_CAPACITY` | atomic-ship: a repo-contract gate timed out on an unchanged tree, so the lane lacks CPU time and no LLM fixes it. Ship retries once and parks on a second kill (transient) |
 | `SHIP_REPO_CONTRACT_GATE` | atomic-ship: a repo-contract guard suite is RED in the lane worktree. Pushing reds main |
 | `SHIP_REPO_CONTRACT_INFRA` | atomic-ship: the repo-contract scanner toolchain died twice without a test-level failure (re-dispatchable) |
+| `SHIP_SCAN_REUSED` | a recovery ship under a held ship window reused the earlier green scan because the lane tree is identical; fields.tree is the tree id and no scan ran inside the window |
 | `SHIP_SCAN_SHADOW_ESCAPE` | the scan shadow found a stored green for a package content key that failed in the real run. The content key misses a test input; cache cannot enforce until closed |
 | `SHIP_SCAN_SHADOW_FAULT` | the scan shadow panicked and recovered; the ship scan and its verdict were not affected, and the shadow records for this scan are incomplete |
 | `SHIP_SCAN_SHADOW_TALLY` | the scan shadow or the floor recorder counted package cacheability. fields.gate is ship or build-floor, fields.packages is total packages, fields.uncacheable is uncacheable packages, and fields.uncacheable_tags, uncacheable_hand_listed, uncacheable_impure and uncacheable_unknown split the reasons |
