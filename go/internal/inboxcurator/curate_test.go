@@ -68,6 +68,17 @@ func TestFirstPerItem_KeepsTheFirstUnlessALaterOneIsDeterministic(t *testing.T) 
 	}
 }
 
+func TestFirstPerItem_TwoRerouteTargetsOfOneItemStayOneProposal(t *testing.T) {
+	got := firstPerItem([]Proposal{
+		{Kind: ProposeReroute, ID: "a", Target: "lane"},
+		{Kind: ProposeReroute, ID: "a", Target: "console"},
+	})
+
+	if len(got) != 1 || got[0].Target != "lane" {
+		t.Errorf("firstPerItem = %+v, want the first reroute only, one proposal per (kind, id)", got)
+	}
+}
+
 func TestProposalKind_SpellsEachKindAsItsSignalField(t *testing.T) {
 	for kind, want := range map[ProposalKind]string{ProposeConsume: "consume", ProposeReroute: "reroute", ProposeMerge: "merge"} {
 		if got := (Proposal{Kind: kind}).Event("shadow", false).Fields["kind"]; got != want {

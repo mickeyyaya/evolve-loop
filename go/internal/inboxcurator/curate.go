@@ -65,7 +65,7 @@ func firstPerItem(proposals []Proposal) []Proposal {
 	at := map[string]int{}
 	var out []Proposal
 	for _, p := range proposals {
-		key := string(p.Kind) + "\x00" + p.ID
+		key := p.Key()
 		i, seen := at[key]
 		switch {
 		case !seen:

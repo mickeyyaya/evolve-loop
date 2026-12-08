@@ -70,6 +70,8 @@ var sourceReaders = map[string]int{
 
 var astReaders = map[string]int{"parser.ParseFile": 1}
 
+var inlineSourceArgs = map[string]int{"parser.ParseFile": 2}
+
 var failMethods = map[string]bool{"Error": true, "Errorf": true, "Fatal": true, "Fatalf": true, "Fail": true, "FailNow": true}
 
 var skipMethods = map[string]bool{"Skip": true, "Skipf": true, "SkipNow": true}
@@ -699,7 +701,7 @@ func (c *testCtx) pinsSource(readers map[string]int) bool {
 			return true
 		}
 		idx, ok := readers[qualified(call)]
-		if !ok || idx >= len(call.Args) {
+		if !ok || idx >= len(call.Args) || readsInlineSource(call) {
 			return true
 		}
 		if path, ok := c.constString(call.Args[idx]); ok && isSourcePath(path) {
@@ -708,6 +710,15 @@ func (c *testCtx) pinsSource(readers map[string]int) bool {
 		return !found
 	})
 	return found
+}
+
+func readsInlineSource(call *ast.CallExpr) bool {
+	idx, ok := inlineSourceArgs[qualified(call)]
+	if !ok || idx >= len(call.Args) {
+		return false
+	}
+	id, isIdent := call.Args[idx].(*ast.Ident)
+	return !isIdent || id.Name != "nil"
 }
 
 func isSourcePath(path string) bool {

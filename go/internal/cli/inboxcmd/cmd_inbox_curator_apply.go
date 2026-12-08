@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/atomicwrite"
+	"github.com/mickeyyaya/evolve-loop/go/internal/inboxbatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxcurator"
 	"github.com/mickeyyaya/evolve-loop/go/internal/inboxmover"
 )
@@ -24,17 +25,24 @@ type curatorCursor struct {
 
 func (r *curatorRun) ctx() context.Context { return context.Background() }
 
-func (r *curatorRun) settle(proposals []inboxcurator.Proposal, isProtected func(string) bool) curateReport {
+func (r *curatorRun) settle(proposals []inboxcurator.Proposal, open []inboxbatch.Item, isProtected func(string) bool) curateReport {
 	report := curateReport{Schema: curatorSchema, Stage: r.cfg.Stage, Proposals: make([]curatedProposal, len(proposals))}
 	publish := r.req.apply || r.req.event || r.req.follow
 	consumed := map[string]bool{}
+	var seen map[string]string
+	if publish {
+		seen = r.loadSeen()
+	}
 	for i, p := range proposals {
 		applied := r.req.apply && r.cfg.Enforced() && p.Deterministic && !consumed[p.ID] && r.applyProposal(p, isProtected)
 		consumed[p.ID] = consumed[p.ID] || (applied && p.Kind == inboxcurator.ProposeConsume)
 		report.Proposals[i] = curatedProposal{Proposal: p, Applied: applied}
-		if publish {
+		if publish && !inboxcurator.IsRepeat(p, seen) {
 			r.signals.Emit(p.Event(r.cfg.Stage, applied))
 		}
+	}
+	if publish {
+		r.saveSeen(seen, inboxcurator.Remember(seen, proposals, open))
 	}
 	return report
 }

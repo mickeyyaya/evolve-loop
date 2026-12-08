@@ -342,11 +342,6 @@
     },
     {
       "package": "internal/bridge",
-      "test": "TestRealSandboxEngines_FlagsADirectNewEngineWithoutBothFakes",
-      "rule": "single-file-ast-pin"
-    },
-    {
-      "package": "internal/bridge",
       "test": "TestRealTmux_AgentTmuxProbeCannotKillTheRunServer",
       "rule": "sleep-sync"
     },
@@ -389,11 +384,6 @@
       "package": "internal/bridge",
       "test": "TestRelocateFile_DoesNotWriteThroughAPredictableTempName",
       "rule": "skip-hides-error"
-    },
-    {
-      "package": "internal/bridge",
-      "test": "TestRequiresIntegrationTag_ReadsOnlyTheHeader",
-      "rule": "single-file-ast-pin"
     },
     {
       "package": "internal/bridge",
@@ -489,11 +479,6 @@
       "package": "internal/bridge",
       "test": "TestTmuxPromptTransportErrorStopsDelivery",
       "rule": "mock-call-order"
-    },
-    {
-      "package": "internal/bridge",
-      "test": "TestUnboundedLaunchWaits_FindsOnlyADirectUnboundedContextInAnIntegrationFile",
-      "rule": "single-file-ast-pin"
     },
     {
       "package": "internal/bridge",

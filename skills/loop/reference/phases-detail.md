@@ -235,4 +235,4 @@ cat agents/evolve-auditor.md context.json | \
 - If `WARN`, `FAIL`, or `SHIP_GATE_DENIED`:
   1. `git diff HEAD > "$WORKSPACE_PATH/failed.patch"` (capture failed code state)
   2. The loop records the failure in `state.json:failedApproaches`; `evolve failures list` shows it
-  3. `git worktree remove --force "$WORKTREE_DIR"`
+  3. `evolve worktree cleanup --cycle $CYCLE` (the profiles deny a bare `git worktree remove`)

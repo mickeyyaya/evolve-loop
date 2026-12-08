@@ -463,6 +463,20 @@ func TestAst(t *testing.T) {
 	t.Fatal("x")
 }
 `), want: "single-file-ast-pin"},
+	{name: "ast parse of inline source reads no file", files: one(`
+func TestInline(t *testing.T) {
+	parser.ParseFile(fset, "lib.go", "package p", 0)
+	parser.ParseFile(fset, "other.go", src, 0)
+	t.Fatal("x")
+}
+`), want: ""},
+	{name: "ast parse of inline source beside a file read", files: one(`
+func TestInlineAndFile(t *testing.T) {
+	parser.ParseFile(fset, "lib.go", src, 0)
+	parser.ParseFile(fset, "lib.go", nil, 0)
+	t.Fatal("x")
+}
+`), want: "single-file-ast-pin"},
 }
 
 func TestRulesBranches(t *testing.T) {

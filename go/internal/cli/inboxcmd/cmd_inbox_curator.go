@@ -174,7 +174,7 @@ func (r *curatorRun) curate(changes []inboxcurator.Change, backstop bool) (curat
 		Stale:                 inboxcurator.Freshness{OnMain: landedclaim.OnMain(r.git), PathExists: pathExistsUnder(r.req.root)}.Stale,
 		Thresholds:            inboxcurator.Thresholds{Refuse: r.cfg.OverlapRefuse, Warn: r.cfg.OverlapWarn}, MinShare: r.cfg.ConsumeMinShare,
 	}
-	return r.settle(inboxcurator.Curate(in), in.IsProtected), nil
+	return r.settle(inboxcurator.Curate(in), in.Open, in.IsProtected), nil
 }
 
 type openPRSummary struct {
