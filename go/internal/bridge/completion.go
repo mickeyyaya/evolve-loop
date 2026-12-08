@@ -33,6 +33,12 @@ const artifactStableTicks = 2
 
 const finalPollGrace = 5 * time.Second
 
+const gitProbeTimeout = 30 * time.Second
+
+func withGitProbeDeadline(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(ctx, gitProbeTimeout)
+}
+
 type finalPollCtxKey struct{}
 
 func withFinalPoll(ctx context.Context) (context.Context, context.CancelFunc) {
@@ -122,6 +128,8 @@ func newGitEvidenceDetector(cfg *Config, deps Deps) *gitEvidenceDetector {
 		gitCmd: func(ctx context.Context, args ...string) (string, error) {
 			var out strings.Builder
 			full := append([]string{"-C", worktree}, args...)
+			ctx, cancel := withGitProbeDeadline(ctx)
+			defer cancel()
 			code, err := deps.Runner(ctx, "git", "", full, driverEnv(deps, nil), nil, &out, io.Discard)
 			if err == nil && code != 0 {
 				err = fmt.Errorf("git %s exited %d", args[0], code)

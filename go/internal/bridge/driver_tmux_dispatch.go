@@ -45,11 +45,20 @@ func dispatchTmuxPrompt(
 	}
 	paste, err := pastePrompt(ctx, deps, prep.prefix, lp.session, prep.resolvedPromptFile, human)
 	if err != nil {
-		fmt.Fprintf(deps.Stderr, "[bridge] %sphase=%s waited=0s transient=true reason=%q\n",
-			artifactTimeoutMarker, phaseName, err.Error())
+		reportPasteFailure(ctx, deps, lp.session, phaseName, err)
 		return dispatchBase, paste, ExitArtifactTimeout, err
 	}
 	deps.Sleep(submitVerifySettle)
 	fmt.Fprintf(deps.Stderr, "%s prompt delivered\n", prep.prefix)
 	return dispatchBase, paste, ExitOK, nil
+}
+
+func reportPasteFailure(ctx context.Context, deps Deps, session, phaseName string, err error) {
+	if !deps.Tmux.HasSession(ctx, session) {
+		fmt.Fprintf(deps.Stderr, "[bridge] %scause=%s phase=%s waited=0s reason=%q\n",
+			artifactTimeoutMarker, artifactTimeoutPaneLost, phaseName, "tmux session "+session+" is gone: "+err.Error())
+		return
+	}
+	fmt.Fprintf(deps.Stderr, "[bridge] %sphase=%s waited=0s transient=true reason=%q\n",
+		artifactTimeoutMarker, phaseName, err.Error())
 }

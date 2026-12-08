@@ -54,6 +54,8 @@ func captureWorktreeSnapshot(ctx context.Context, cfg *Config, deps Deps) worktr
 
 func worktreeStatusPaths(ctx context.Context, worktree string, deps Deps) ([]string, error) {
 	var out, errOut strings.Builder
+	ctx, cancel := withGitProbeDeadline(ctx)
+	defer cancel()
 	args := []string{"--no-optional-locks", "-C", worktree, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames"}
 	code, err := deps.Runner(ctx, "git", "", args, driverEnv(deps, nil), nil, &out, &errOut)
 	if err != nil {
