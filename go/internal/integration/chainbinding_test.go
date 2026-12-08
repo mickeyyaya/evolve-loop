@@ -67,8 +67,11 @@ func TestEvidence_CarriesTheChangeOfEachCommit(t *testing.T) {
 func TestEvidence_AFailedCommitChangeIsReported(t *testing.T) {
 	t.Parallel()
 	cases := map[string]func(args []string, nameCalls *int) bool{
-		"the diff of a commit": func(args []string, _ *int) bool {
-			return slices.Contains(args, "diff") && slices.Contains(args, "--end-of-options")
+		"the diff of the PR": func(args []string, n *int) bool {
+			return pinnedDiffCall(args, n) == 1
+		},
+		"the diff of a commit": func(args []string, n *int) bool {
+			return pinnedDiffCall(args, n) == 2
 		},
 		"the paths of a commit": func(args []string, n *int) bool {
 			if args[0] != "diff-tree" || !slices.Contains(args, "-z") {
@@ -93,6 +96,14 @@ func TestEvidence_AFailedCommitChangeIsReported(t *testing.T) {
 			t.Errorf("a failure of %s was hidden", name)
 		}
 	}
+}
+
+func pinnedDiffCall(args []string, n *int) int {
+	if !slices.Contains(args, "diff") || !slices.Contains(args, "--end-of-options") {
+		return 0
+	}
+	*n++
+	return *n
 }
 
 func chainEvidence() Evidence {
