@@ -161,6 +161,12 @@ var stageSeeds = []stageSeed{
 		closure:   []string{"internal/treeidentity"},
 		promotion: gatecontract.Promotion{MinDecisions: 70},
 	},
+	{
+		key:    "gates.floor_guard_tier.stage",
+		signal: core.CodeFloorGuardTierShadow,
+		site:   gatecontract.EmitSite{Path: "internal/core/fast_guard_floor.go", Func: "emitFloorGuardShadow", Ref: "CodeFloorGuardTierShadow"},
+		fields: []string{"stage", "would_refuse", "outcome", "cause", "caller", "elapsed_ms"},
+	},
 }
 
 func StageEntries() []gatecontract.Entry {

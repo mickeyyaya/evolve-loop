@@ -33,8 +33,14 @@ func (h *carryHarness) routeAtStage(t *testing.T, stage config.Stage, rows ...Le
 	cfg := config.RoutingConfig{}
 	cfg.IdenticalRebase = stage
 	var sink injectedStderr
+	if h.receipt != nil {
+		if err := writeFloorReceipt(h.fx.workspace, FloorPackReceiptFile, *h.receipt); err != nil {
+			t.Fatal(err)
+		}
+	}
 	o := NewOrchestrator(&fakeStorage{}, &fakeLedger{entries: rows}, buildRunners(nil),
 		WithRouting(cfg, nil), stageOpt, WithSignalCenter(center), WithStderr(&sink),
+		WithPackSelectionDigest(h.digest),
 		WithCompositionSnapshot(func(context.Context, string, string) (CompositionAuditSnapshot, error) {
 			return CompositionAuditSnapshot{LaneAuditRef: "audit-ref"}, nil
 		}),
@@ -70,6 +76,7 @@ func TestIdentityCarry_ShadowRunsTheGatesAndRecordsTheDecision(t *testing.T) {
 	h := pendedIdenticalLane(t)
 	h.gates = timedGates(map[string]int{"compile": 1000, "test": 2000, "acs": 300, "apicover": 40})
 	tree1 := h.fx.git("write-tree")
+	h.greenGuards(t)
 
 	run := h.routeAtStage(t, config.StageShadow, h.auditRow())
 
@@ -81,7 +88,7 @@ func TestIdentityCarry_ShadowRunsTheGatesAndRecordsTheDecision(t *testing.T) {
 	}
 	f := run.records[0].fields
 	want := map[string]string{
-		"stage": "shadow", "would_skip": "true", "tree_proof": "identical", "scan_scope": "covered", "gap_path": "",
+		"stage": "shadow", "would_skip": "true", "guards": "green", "tree_proof": "identical", "scan_scope": "covered", "gap_path": "",
 		"audited_base": h.fx.base, "audited_tree": h.fx.auditedTree, "git_head": h.fx.newBase, "composed_tree": tree1, "expected_tree": tree1,
 		"change_paths": "2", "main_paths": "1", "outcome": "green", "resolution": "none", "red_keys": "",
 		"gates":      "compile=pass,test=pass,acs=pass,apicover=pass",
@@ -111,6 +118,7 @@ func TestIdentityCarry_ARedGateStillDeclinesAndTheDecisionIsAnUnresolvedRed(t *t
 	t.Parallel()
 	h := pendedIdenticalLane(t)
 	h.gates["test"] = ciparity.GateOutcome{Status: "fail", Tail: "FAIL", Elapsed: 5 * time.Second, Reds: baseattr.Reds{Keys: []baseattr.Key{{Package: "internal/a", Test: "TestX"}, {Package: "internal/b", Test: "TestY"}}}}
+	h.greenGuards(t)
 
 	run := h.routeAtStage(t, config.StageShadow, h.auditRow())
 

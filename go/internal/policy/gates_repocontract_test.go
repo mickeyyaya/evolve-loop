@@ -67,7 +67,7 @@ func TestGatesConfig_EveryGateStageIsOverridable(t *testing.T) {
 		TopNGate: "f", ManifestGate: "g", RepoContractGate: "h", ScanCacheGate: "i", ScanCacheMaxMB: 1, ScanCacheBudgetSeconds: 2,
 	}}.GatesConfig()
 	want := GatesConfig{
-		IdenticalRebaseStage: defaults.IdenticalRebaseStage, ContractGate: "a", EvalGate: "b", TriageCapGate: "c", ReviewGate: "d", ReportSizeGate: "e",
+		IdenticalRebaseStage: defaults.IdenticalRebaseStage, FloorGuardTierStage: defaults.FloorGuardTierStage, ContractGate: "a", EvalGate: "b", TriageCapGate: "c", ReviewGate: "d", ReportSizeGate: "e",
 		TopNGate: "f", ManifestGate: "g", RepoContractGate: "h", ScanCacheGate: "i", ScanCacheMaxMB: 1, ScanCacheBudgetSeconds: 2,
 		BaseRedRerun: 300 * time.Second, MainRedStop: "shadow", MainRedStopBound: 120 * time.Minute,
 		MainCIPoll: 10 * time.Minute, FloorRetakeBudget: defaults.FloorRetakeBudget, FloorRetakeLoadPerCore: defaults.FloorRetakeLoadPerCore,

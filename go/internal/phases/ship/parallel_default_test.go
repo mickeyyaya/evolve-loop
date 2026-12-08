@@ -8,19 +8,21 @@ import (
 )
 
 const (
-	seamRepoContract  = "swaps the repoContractTestFn package variable through swapRepoContractTest"
-	seamGoTestJSON    = "swaps the goTestJSONFn package variable through swapGoTestJSON"
-	seamMarshalJSON   = "swaps the marshalJSON package variable through stubMarshalJSON"
-	seamExecutable    = "swaps the osExecutable package variable through stubRunningExecutable"
-	seamMarshalIndent = "swaps the marshalIndentJSON package variable"
-	seamStdoutPipe    = "swaps the stdoutPipe package variable"
-	seamInboxItem     = "swaps the readInboxItem and marshalInboxItem package variables"
-	seamBackstopClock = "swaps the importerBackstopTimeout package variable through swapImporterBackstopTimeout"
+	seamRepoContract         = "swaps the repoContractTestFn package variable through swapRepoContractTest"
+	seamRepoContractPackages = "swaps the repoContractPackages package variable"
+	seamGoTestJSON           = "swaps the goTestJSONFn package variable through swapGoTestJSON"
+	seamMarshalJSON          = "swaps the marshalJSON package variable through stubMarshalJSON"
+	seamExecutable           = "swaps the osExecutable package variable through stubRunningExecutable"
+	seamMarshalIndent        = "swaps the marshalIndentJSON package variable"
+	seamStdoutPipe           = "swaps the stdoutPipe package variable"
+	seamInboxItem            = "swaps the readInboxItem and marshalInboxItem package variables"
+	seamBackstopClock        = "swaps the importerBackstopTimeout package variable through swapImporterBackstopTimeout"
 
 	seamBackstopGoTest = "swaps the importerBackstopTimeout and goTestJSONFn package variables through runBackstopWith"
 )
 
 var serialTests = map[string]string{
+	"ship.TestPackSelectionDigest_FollowsThePackagePatterns":                         seamRepoContractPackages,
 	"ship.TestPersonaLint_EachCheckErrorFailsTheLint":                                "swaps seam personaChecks",
 	"ship.TestPhase_TheRepoContractPackRunsOutsideTheShipWindow":                     seamRepoContract,
 	"ship.TestShipPhase_AStepRedOnMainParksNoLane":                                   seamRepoContract,
@@ -76,6 +78,8 @@ var serialTests = map[string]string{
 	"ship.TestRunRepoContractTestsAlone_EveryPackageGreenIsGreen":                    seamGoTestJSON,
 	"ship.TestRunRepoContractTestsAlone_KeepsTheUnprovenAndTheStillRed":              seamGoTestJSON,
 	"ship.TestRunRepoContractPack_AWorkflowOnlyChangeRunsTheTestsThatReadIt":         seamGoTestJSON,
+	"ship.TestRunRepoContractFastPack_RunsThePatternsAndOnlyTheFastSelection":        seamGoTestJSON,
+	"ship.TestRunRepoContractFastPack_ARedNamesTheTest":                              seamGoTestJSON,
 	"ship.TestRunRepoContractPack_ADocsOnlyLaneGetsTheSameByNameCallAsAWorkflowLane": seamGoTestJSON,
 	"ship.TestRepoContractGate_AnAddedTmuxTestRunsTheOrphanGuardByName":              seamGoTestJSON,
 	"ship.TestRepoContractGate_ARedOrphanGuardBlocksShipAndNamesItself":              seamGoTestJSON,

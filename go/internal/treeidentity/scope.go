@@ -46,14 +46,16 @@ type Decision struct {
 	TreeProof string
 	ScanScope string
 	GapPath   string
+	Guards    GuardVerdict
 }
 
-func Decide(proof Proof, textProof bool) Decision {
+func Decide(proof Proof, textProof bool, guards GuardVerdict) Decision {
 	scope := ScopeOf(proof.ChangePaths)
 	return Decision{
-		WouldSkip: textProof && proof.Result == ProofIdentical && scope.Result == ScopeCovered,
+		WouldSkip: textProof && guards == GuardGreen && proof.Result == ProofIdentical && scope.Result == ScopeCovered,
 		TreeProof: proof.Result,
 		ScanScope: scope.Result,
 		GapPath:   scope.GapPath,
+		Guards:    guards,
 	}
 }

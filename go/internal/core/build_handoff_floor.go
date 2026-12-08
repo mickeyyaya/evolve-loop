@@ -70,7 +70,11 @@ func (f BuildHandoffFloor) Review(ctx context.Context, in ReviewInput) ReviewRes
 	if in.Phase != string(PhaseBuild) {
 		return ReviewResult{Approve: true}
 	}
-	return floorRejection(f.Failures(ctx, in), in.Protected)
+	failures := f.Failures(ctx, in)
+	if len(failures) == 0 && ctx.Err() != nil {
+		return floorUnjudged(ctx.Err())
+	}
+	return floorRejection(failures, in.Protected)
 }
 
 func floorRejection(found []string, protected func(string) bool) ReviewResult {

@@ -49,12 +49,13 @@ func productionStaticFloorChecks(ctx context.Context, in core.ReviewInput) []str
 	out = append(out, core.ScopeDeltaFloorChecks(guards.IsProtectedSurface)(ctx, in)...)
 	out = append(out, core.GateClassifierFloorChecks(ctx, in)...)
 	out = append(out, core.LintFloorChecks(lintPackages)(ctx, in)...)
-	return append(out, core.DerivedFloorChecks(derivedRunner)(ctx, in)...)
+	out = append(out, core.DerivedFloorChecks(derivedRunner)(ctx, in)...)
+	return append(out, core.FastGuardFloorChecks(repoContractFastPack)(ctx, in)...)
 }
 
 func productionSuiteFloorChecks(ctx context.Context, in core.ReviewInput) []string {
 	out := core.SuiteBuildFloorChecks(ctx, in)
-	return append(out, core.RepoContractFloorChecks(repoContractPack)(ctx, in)...)
+	return append(out, core.RecordedRepoContractFloorChecks(repoContractPack, packSelectionDigest)(ctx, in)...)
 }
 
 func productionFloorCheck() core.BuildFloorCheck {
@@ -66,6 +67,10 @@ var lintPackages core.LintFn = commitgate.LintPackages
 var derivedRunner core.DerivedRunFn = core.LaneDerivedGenerator
 
 var repoContractPack core.RepoContractPackFn = ship.RunRepoContractPack
+
+var repoContractFastPack core.RepoContractPackFn = ship.RunRepoContractFastPack
+
+var packSelectionDigest = ship.PackSelectionDigest
 
 const (
 	productionFloorCheckName = "production"

@@ -23,6 +23,11 @@ func floorEntries() []gatecontract.Entry {
 			Judge: core.RepoContractFloorJudge(ship.RunRepoContractPack),
 		}),
 		floorEntry(floorSpec{
+			Name:  "fast-guard-floor",
+			Files: []string{"go/internal/core/fast_guard_floor.go", "go/internal/phases/ship/repocontract_fast.go"},
+			Judge: core.RepoContractFloorJudge(ship.RunRepoContractFastPack),
+		}),
+		floorEntry(floorSpec{
 			Name:     "unit-test-floor",
 			Files:    []string{"go/internal/core/base_red_floor.go", "go/internal/core/build_floor_reviewer.go"},
 			Judge:    core.UnitTestFloorJudge,

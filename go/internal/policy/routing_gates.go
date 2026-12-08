@@ -77,6 +77,8 @@ type GatesPolicy struct {
 
 	IdenticalRebase *IdenticalRebasePolicy `json:"identical_rebase,omitempty"`
 
+	FloorGuardTier *FloorGuardTierPolicy `json:"floor_guard_tier,omitempty"`
+
 	ScanCacheGate          string `json:"scan_cache_gate,omitempty"`
 	ScanCacheMaxMB         int    `json:"scan_cache_max_mb,omitempty"`
 	ScanCacheBudgetSeconds int    `json:"scan_cache_budget_seconds,omitempty"`
@@ -120,8 +122,13 @@ type IdenticalRebasePolicy struct {
 	Stage config.GateStageSetting `json:"stage,omitempty"`
 }
 
+type FloorGuardTierPolicy struct {
+	Stage config.GateStageSetting `json:"stage,omitempty"`
+}
+
 type GatesConfig struct {
 	IdenticalRebaseStage string
+	FloorGuardTierStage  string
 
 	CPUTokenPool    int
 	CPUTokenConsole int
@@ -159,6 +166,7 @@ type GatesConfig struct {
 func defaultGatesConfig() GatesConfig {
 	return GatesConfig{
 		IdenticalRebaseStage:   "shadow",
+		FloorGuardTierStage:    "shadow",
 		ContractGate:           "enforce",
 		EvalGate:               "enforce",
 		TriageCapGate:          "enforce",
@@ -210,6 +218,9 @@ func (p Policy) GatesConfig() GatesConfig {
 	}
 	if p.Gates.IdenticalRebase != nil && p.Gates.IdenticalRebase.Stage != "" {
 		c.IdenticalRebaseStage = string(p.Gates.IdenticalRebase.Stage)
+	}
+	if p.Gates.FloorGuardTier != nil && p.Gates.FloorGuardTier.Stage != "" {
+		c.FloorGuardTierStage = string(p.Gates.FloorGuardTier.Stage)
 	}
 	c.applyScanCache(p.Gates)
 	c.applyBaseRedRerun(p.Gates)

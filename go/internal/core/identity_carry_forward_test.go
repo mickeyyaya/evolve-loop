@@ -26,6 +26,8 @@ type carryHarness struct {
 	persist     func(string, CompositionVerdictInput) error
 	site        RecheckSite
 	siteStamped bool
+	receipt     *floorReceipt
+	digest      func([]string) string
 }
 
 func allComposedGatesPass() map[string]ciparity.GateOutcome {

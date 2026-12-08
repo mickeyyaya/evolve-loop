@@ -334,6 +334,11 @@ var ProtectedSurfaceManifest = []ProtectedSurfaceEntry{
 	{Fragment: "/go/cmd/evolve/cmd_cycle_resume_concurrent_test.go", Class: GuardGuarantee, Rationale: "the test of journey paused-cycles-resume-through-lanes: each paused cycle resumes concurrently after one grant (#1280)"},
 	{Fragment: "/go/internal/orchestrator/family_holds_test.go", Class: GuardGuarantee, Rationale: "the test of journey one-family-runs-one-lane: two todos of one family run one after the other (F3.8)"},
 	{Fragment: "/go/internal/cli/agentcmd/agent_verdict_fence_test.go", Class: GuardGuarantee, Rationale: "the test of journey fenced-verdict-reads-as-its-verdict: a verdict line in a code fence reads as the verdict it states (#1250)"},
+	{Fragment: "/go/internal/phases/ship/repocontract_fast.go", Class: GateGuarantee, Rationale: "the fast tier's run of the pack: the one predicate that splits the pack selection into the fast part and the heavy part, and the selection digest that a pack receipt carries"},
+	{Fragment: "/go/internal/core/fast_guard_floor.go", Class: GateGuarantee, Rationale: "the build floor's fast tier of the whole-tree guards: its budget, its one try, the unjudged line at the gate caller and the stage that decides whether a red or an unjudged tier refuses"},
+	{Fragment: "/go/internal/core/fast_guard_floor_test.go", Class: GuardGuarantee, Rationale: "the tests of the fast guard tier: a timed-out pack is never a pass, there is no retry and a dead parent starts no pack"},
+	{Fragment: "/go/internal/core/identical_rebase_guards_test.go", Class: GuardGuarantee, Rationale: "the tests that the identical-rebase skip needs a green pack receipt of the audited tree and selection, and the replay of the wave 199 escape"},
+	{Fragment: "/go/internal/policy/floor_guard_tier_stage_test.go", Class: GuardGuarantee, Rationale: "the tests of the gates.floor_guard_tier.stage key: its default is shadow and a word that is not a gate stage is refused"},
 }
 
 func IsProtectedSurface(path string) bool {

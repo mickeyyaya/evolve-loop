@@ -23,9 +23,17 @@ type identicalRebaseCase struct {
 	trees    identicalTrees
 }
 
+func WithPackSelectionDigest(digest func(changed []string) string) Option {
+	return func(o *Orchestrator) {
+		o.packSelectionDigest = digest
+	}
+}
+
+func (o *Orchestrator) PackSelectionWired() bool { return o.packSelectionDigest != nil }
+
 func (o *Orchestrator) recheckAndDecide(ctx context.Context, cycle int, cs CycleState, projectRoot string, trees identicalTrees) (map[string]string, map[string]ciparity.GateOutcome, bool) {
 	worktree := cs.ActiveWorktree
-	kase, shadowed := o.identicalRebaseCase(ctx, worktree, trees)
+	kase, shadowed := o.identicalRebaseCase(ctx, cs.WorkspacePath, worktree, trees)
 	site := WithRecheckSite(ctx, RecheckSite{ProjectRoot: projectRoot, Cycle: cycle, AuditedBase: trees.base0})
 	gates, outcomes, ok := o.gatesOnIntactTree(site, worktree, trees.tree1)
 	if ok && shadowed {
@@ -35,19 +43,33 @@ func (o *Orchestrator) recheckAndDecide(ctx context.Context, cycle int, cs Cycle
 	return gates, outcomes, ok
 }
 
-func (o *Orchestrator) identicalRebaseCase(ctx context.Context, worktree string, trees identicalTrees) (identicalRebaseCase, bool) {
+func (o *Orchestrator) identicalRebaseCase(ctx context.Context, workspace, worktree string, trees identicalTrees) (identicalRebaseCase, bool) {
 	stage := o.cfg.IdenticalRebase
 	if stage != config.StageShadow && stage != config.StageEnforce {
 		return identicalRebaseCase{}, false
 	}
 	proof := treeidentity.Prove(ctx, treeidentity.Git(gitCapture), worktree, trees.base0, trees.tree0, trees.base1, trees.tree1)
-	return identicalRebaseCase{stage: stage, proof: proof, decision: treeidentity.Decide(proof, true), trees: trees}, true
+	guards := o.guardsOn(workspace, trees.tree0, proof.ChangePaths)
+	return identicalRebaseCase{stage: stage, proof: proof, decision: treeidentity.Decide(proof, true, guards), trees: trees}, true
+}
+
+func (o *Orchestrator) guardsOn(workspace, tree0 string, changed []string) treeidentity.GuardVerdict {
+	key, _ := NewTreeKey(tree0)
+	selection := ""
+	if o.packSelectionDigest != nil {
+		selection = o.packSelectionDigest(changed)
+	}
+	if GuardsGreenOn(workspace, key, selection) {
+		return treeidentity.GuardGreen
+	}
+	return treeidentity.GuardUnjudged
 }
 
 func (c identicalRebaseCase) fields(outcomes map[string]ciparity.GateOutcome, statuses map[string]string, green bool) map[string]string {
 	fields := map[string]string{
 		"stage":         c.stage.String(),
 		"would_skip":    strconv.FormatBool(c.decision.WouldSkip),
+		"guards":        c.decision.Guards.String(),
 		"tree_proof":    c.decision.TreeProof,
 		"scan_scope":    c.decision.ScanScope,
 		"gap_path":      c.decision.GapPath,

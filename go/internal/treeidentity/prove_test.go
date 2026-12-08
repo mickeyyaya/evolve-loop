@@ -158,7 +158,7 @@ func TestTreeIdentity_AGitErrorRefusesTheSkip(t *testing.T) {
 		if got.Result != treeidentity.ProofError || got.Detail == "" {
 			t.Errorf("%s: Prove = %+v, want error with a reason", name, got)
 		}
-		if treeidentity.Decide(got, true).WouldSkip {
+		if treeidentity.Decide(got, true, treeidentity.GuardGreen).WouldSkip {
 			t.Errorf("%s: a failed git step must never allow the skip", name)
 		}
 	}
@@ -211,8 +211,8 @@ func TestTreeIdentity_ProveRunsTheThreeGitStepsOnTheNamedObjects(t *testing.T) {
 func TestDecide_ATreeProofWithoutTheTextProofRefuses(t *testing.T) {
 	proof := treeidentity.Proof{Result: treeidentity.ProofIdentical, ChangePaths: []string{"go/internal/a/a.go"}}
 
-	withText := treeidentity.Decide(proof, true)
-	withoutText := treeidentity.Decide(proof, false)
+	withText := treeidentity.Decide(proof, true, treeidentity.GuardGreen)
+	withoutText := treeidentity.Decide(proof, false, treeidentity.GuardGreen)
 
 	if !withText.WouldSkip || withText.ScanScope != treeidentity.ScopeCovered || withText.TreeProof != treeidentity.ProofIdentical {
 		t.Fatalf("Decide with both proofs and a covered scope = %+v, want a skip", withText)
@@ -224,7 +224,7 @@ func TestDecide_ATreeProofWithoutTheTextProofRefuses(t *testing.T) {
 
 func TestDecide_OnlyAnIdenticalTreeProofSkips(t *testing.T) {
 	for _, result := range []string{treeidentity.ProofSharedPaths, treeidentity.ProofTreeDiffers, treeidentity.ProofError} {
-		got := treeidentity.Decide(treeidentity.Proof{Result: result, ChangePaths: []string{"docs/a.md"}}, true)
+		got := treeidentity.Decide(treeidentity.Proof{Result: result, ChangePaths: []string{"docs/a.md"}}, true, treeidentity.GuardGreen)
 		if got.WouldSkip || got.TreeProof != result {
 			t.Errorf("Decide(%s) = %+v, want no skip and the proof kept in the record", result, got)
 		}
@@ -234,7 +234,7 @@ func TestDecide_OnlyAnIdenticalTreeProofSkips(t *testing.T) {
 func TestDecide_AScopeGapRefusesTheSkipAndNamesTheFirstGapPath(t *testing.T) {
 	proof := treeidentity.Proof{Result: treeidentity.ProofIdentical, ChangePaths: []string{"docs/a.md", "go/internal/a/a.go", "go/.apicover-enforce", "go/go.mod"}}
 
-	got := treeidentity.Decide(proof, true)
+	got := treeidentity.Decide(proof, true, treeidentity.GuardGreen)
 
 	if got.WouldSkip || got.ScanScope != treeidentity.ScopeGap || got.GapPath != "go/.apicover-enforce" {
 		t.Fatalf("Decide = %+v, want a gap at go/.apicover-enforce and no skip", got)

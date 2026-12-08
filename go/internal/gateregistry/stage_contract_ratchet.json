@@ -1211,6 +1211,41 @@
       }
     },
     {
+      "key": "gates.floor_guard_tier.stage",
+      "rules": [
+        "no-registry-entry",
+        "string-typed-stage",
+        "no-signal",
+        "signal-unregistered",
+        "no-emit-site",
+        "no-would-fields",
+        "would-field-missing"
+      ],
+      "signal": "BUILD_FLOOR_GUARD_TIER_SHADOW",
+      "fields": [
+        "stage",
+        "would_refuse",
+        "outcome",
+        "cause",
+        "caller",
+        "elapsed_ms"
+      ],
+      "emit_sites": [
+        {
+          "path": "internal/core/fast_guard_floor.go",
+          "func": "emitFloorGuardShadow",
+          "ref": "CodeFloorGuardTierShadow"
+        }
+      ],
+      "promotion": {
+        "max_escapes": 0,
+        "max_false_stops": 0,
+        "min_decisions": 0,
+        "window_cycles": 0,
+        "max_false_stop_pct": 0
+      }
+    },
+    {
       "key": "workflow.item_gate.spec.stage",
       "rules": [
         "no-registry-entry",

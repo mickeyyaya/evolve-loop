@@ -37,6 +37,12 @@ var floorWants = []floorWant{
 		inputs: floorInputs(),
 	},
 	{
+		name:   "fast-guard-floor",
+		mark:   laneKey,
+		files:  []string{"go/internal/core/fast_guard_floor.go", "go/internal/phases/ship/repocontract_fast.go"},
+		inputs: floorInputs(),
+	},
+	{
 		name:   "unit-test-floor",
 		mark:   "./internal/policy: unit tests FAIL",
 		files:  []string{"go/internal/core/base_red_floor.go", "go/internal/core/build_floor_reviewer.go"},
@@ -122,7 +128,10 @@ func TestRegistry_FloorEntriesGiveAGreenLaneNoLaneRed(t *testing.T) {
 }
 
 func TestRegistry_FloorEntriesReportAnUnreadableBaseAsAnErrorAndAGreenLaneAsNoRed(t *testing.T) {
-	for _, want := range floorWants[1:] {
+	for _, want := range floorWants {
+		if want.name == "repo-contract-floor" || want.name == "fast-guard-floor" {
+			continue
+		}
 		t.Run(want.name, func(t *testing.T) {
 			run := entryNamed(t, want.name).Run
 			root, base := floorRepo(t)

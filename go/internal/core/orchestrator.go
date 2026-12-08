@@ -265,6 +265,8 @@ type Orchestrator struct {
 
 	stageEvidence StageEvidence
 	stageSessions sync.Map
+
+	packSelectionDigest func([]string) string
 }
 
 type Option func(*Orchestrator)

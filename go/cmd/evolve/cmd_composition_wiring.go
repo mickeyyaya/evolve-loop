@@ -32,6 +32,7 @@ func compositionOptions() []core.Option {
 		core.WithCompositionVerdictWriter(writeCompositionVerdict),
 		core.WithCompositionGateRunner(composedGatesTo(os.Stderr)),
 		core.WithCompositionSnapshot(readCompositionSnapshot),
+		core.WithPackSelectionDigest(packSelectionDigest),
 	}
 }
 
