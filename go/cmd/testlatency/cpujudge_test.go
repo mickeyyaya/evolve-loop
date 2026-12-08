@@ -102,6 +102,23 @@ func TestTighten_SeedsAndLowersCPUNeverRaisesAndSkipsUnlisted(t *testing.T) {
 	}
 }
 
+func TestTighten_AnEqualCPUDoesNotRewriteTheFile(t *testing.T) {
+	rf := baselines(runtime.GOOS, map[string]float64{"p": 40})
+	if rf.tighten(&Report{}, map[string]float64{"p": 40}, runtime.GOOS) {
+		t.Error("a run equal to the baseline reported a change")
+	}
+}
+
+func TestTighten_AZeroCPURecordLeavesTheCPUMapNil(t *testing.T) {
+	rf := &ratchetFile{Packages: map[string]record{"fresh": {Class: "small", P90: 1}}}
+	if rf.tighten(&Report{}, map[string]float64{"fresh": 0}, runtime.GOOS) {
+		t.Error("a zero-CPU record reported a change")
+	}
+	if rf.Packages["fresh"].CPU != nil {
+		t.Errorf("cpu = %v, want nil", rf.Packages["fresh"].CPU)
+	}
+}
+
 func TestTighten_BadRusageExitsTwo(t *testing.T) {
 	path := writeRatchetFile(t, `{"packages":{"p":{"class":"small","p90":50}}}`)
 	code, _, errOut := runWith("", "tighten", "-ratchet", path, "-rusage", filepath.Join(t.TempDir(), "absent.ndjson"))

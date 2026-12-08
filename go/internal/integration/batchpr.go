@@ -17,6 +17,8 @@ const MaxMoves = 3
 
 var ErrCIRed = errors.New("integration: the CI of the batch is red")
 
+var ErrMainMoved = errors.New("integration: main moved past the retry bound while the batch was tested")
+
 type PR struct {
 	Number int
 	Tip    string
@@ -139,7 +141,7 @@ func (m Merger) land(ctx context.Context, recs []DeliverableRecord, out *Outcome
 			return err
 		}
 	}
-	return fmt.Errorf("integration: main moved %d times while the batch was tested", MaxMoves+1)
+	return fmt.Errorf("%w: %d moves", ErrMainMoved, MaxMoves+1)
 }
 
 func (m Merger) splitRed(ctx context.Context, b Batch, pr PR, recs []DeliverableRecord, out *Outcome) error {

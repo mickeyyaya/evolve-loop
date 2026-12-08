@@ -1,0 +1,8 @@
+{"package":"cmd/evolve","user_s":527.1,"system_s":561.43}
+{"package":"internal/bridge","user_s":196.08,"system_s":60.72}
+{"package":"internal/core","user_s":187.71,"system_s":435.53}
+{"package":"internal/looppreflight","user_s":1.46,"system_s":0.84}
+{"package":"internal/phases/ship","user_s":145.03,"system_s":217.54}
+{"package":"internal/phases/ship/shiptest","user_s":22.57,"system_s":32.11}
+{"package":"internal/reportdoc","user_s":1.28,"system_s":1.54}
+{"package":"test/e2e","user_s":2.09,"system_s":0.95}
