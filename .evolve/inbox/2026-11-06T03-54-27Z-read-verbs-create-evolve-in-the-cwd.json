@@ -3,6 +3,14 @@
     "A test through the real entry is red without the fix.",
     "The enforcing map of the contract test loses the row, when the item names one."
   ],
+  "continuation": {
+    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2828",
+    "branch": "cycle-cd3ae73e-2828",
+    "snapshot_sha": "c09144cd776fb71a8ea4cccc4777a2ba98b2e25e",
+    "base_sha": "48fe9951187fcc7269fb49fc62cee03b5490c987",
+    "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2828/audit-fail-reason.json",
+    "cycle": 2828
+  },
   "created_at": "2026-11-06T03:54:27Z",
   "files": [
     "go/cmd/evolve/cmd_quality.go"

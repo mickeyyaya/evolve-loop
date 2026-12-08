@@ -4,6 +4,14 @@
     "Each new verb obeys docs/conventions/cli-design.md and is listed in evolve agent capabilities --json and docs/reference/evolve-commands.md",
     "go test -count=1 ./cmd/evolve/... ./internal/cli/... passes"
   ],
+  "continuation": {
+    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2832",
+    "branch": "cycle-cd3ae73e-2832",
+    "snapshot_sha": "42ddde725f44cfa8d5e5b1dda3b890c9936caf37",
+    "base_sha": "0d785586b936ae86dd9887621a3aa14d2930bd0e",
+    "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2832/audit-fail-reason.json",
+    "cycle": 2832
+  },
   "created_at": "2026-11-29T04:08:03Z",
   "deps": [
     "cli-conformance-c1-cli-lint"
@@ -18,6 +26,11 @@
   "kind": "feature",
   "origin": "cycle",
   "priority_class": "maintainability",
+  "route": "console-manual",
+  "routed_at": "2026-12-07T06:23:02Z",
+  "routed_by": "loop",
+  "routed_cycle": 2832,
+  "routed_reason": "cycle 2832 ended by a defer-or-quarantine decision: category intent-malformed, fix_type reintent",
   "source": "docs/plans/cli-conformance-2026-11.md",
   "summary": "Component CC-4 of docs/plans/cli-conformance-2026-11.md: add read-only inspect verbs for loop-only gaps and effective policy values.",
   "title": "CC-4: add inspect verbs for loop-only gaps and effective policy",

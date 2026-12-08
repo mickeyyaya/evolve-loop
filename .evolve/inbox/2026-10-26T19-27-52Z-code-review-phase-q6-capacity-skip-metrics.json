@@ -5,8 +5,17 @@
     "code-review is the first phase after build, by an explicit registry order",
     "evolve review metrics prints the section 9 shadow metrics for each dimension, with --cycles N and --json"
   ],
+  "continuation": {
+    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2844",
+    "branch": "cycle-cd3ae73e-2844",
+    "snapshot_sha": "fa7f7e1f62c27e71069e43e8ac120ce2362da00a",
+    "base_sha": "08f3a192ff2c3be8f861981163b745c7ca854d15",
+    "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2844/audit-fail-reason.json",
+    "cycle": 2844
+  },
   "created_at": "2026-10-26T19:27:51Z",
   "deps": [],
+  "failure_count": 1,
   "files": [
     "go/internal/core/",
     "go/internal/phasespec/",
@@ -15,8 +24,15 @@
   "fix": "Add the capacity skip at the quota-wall seam of the runner and go/internal/core, the explicit order in go/internal/phasespec, the signals, and the verb in go/cmd/evolve.",
   "id": "code-review-phase-q6-capacity-skip-metrics",
   "kind": "feature",
+  "last_failure_class": "unknown",
+  "last_failure_cycle": 2844,
+  "last_failure_findings": "review gate: phase \"build\" deliverable rejected after 2 correction(s): build handoff floor: 1 deterministic check failure(s) — fix these exactly before handoff:\n  the tests of the changed packages fail under -tags integration, so no changed function is proven:\n    --- FAIL: TestP (0.01s)\nFAIL\texample.com/m/p\t0.2s\n--- FAIL: TestPersonaStopCriterionDedupe_CombinedLineCountReduced\n--- FAIL: TestF\nFAIL\tp\n--- FAIL: TestC1761_009_OnlyTargetPackagesTouched (0.02s)\nFAIL\tgithub.com/mickeyyaya/evolve-loop/go/acs/cycle10\t0.239s\n--- FAIL: TestC1761_009_OnlyTargetPackagesTouched (0.02s)\nFAIL\tgithub.com/mickeyyaya/evolve-loop/go/acs/cycle10\t0.239s\n--- FAIL: TestC1761_009…",
+  "last_failure_fingerprint": "text:6b8f30c6f7a1",
+  "last_failure_reason": "cycle-failure-release",
+  "last_failure_rung": "R3",
   "notes": "Plan owner: console, because the surface touches go/internal/core. It is not a gate file. Admission decides; the narrowed protected fence lands soon.",
   "priority_class": "feature",
+  "retry_plan": "fresh-deep-plan",
   "route": "lane",
   "routed_at": "2026-10-26T19:27:52Z",
   "routed_reason": "plan audit 2026-10-27: the plan owner is lane, or the surface is not a gate file",

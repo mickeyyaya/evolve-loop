@@ -4,11 +4,20 @@
     "Hyphenated, plural, split-family, and avoided-word verbs move to canonical noun-verb paths with one-release hidden aliases and CHANGELOG entries",
     "evolve cli lint and go test -count=1 ./cmd/evolve/... ./internal/cli/... pass"
   ],
+  "continuation": {
+    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2835",
+    "branch": "cycle-cd3ae73e-2835",
+    "snapshot_sha": "b8f81d738af6f70270f24fc2b54c01a98d48f502",
+    "base_sha": "ddbf4b1169a2b77ee6199bec41e77bc4857cc7e7",
+    "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2835/audit-fail-reason.json",
+    "cycle": 2835
+  },
   "created_at": "2026-11-29T04:08:01Z",
   "deps": [
     "cli-conformance-c1-cli-lint",
     "cli-conformance-c5-retire-dead-verbs"
   ],
+  "failure_count": 1,
   "files": [
     "go/cmd/evolve/registry.go",
     "go/cmd/evolve/main.go",
@@ -18,8 +27,15 @@
   "fix": "Implement component CC-2 of docs/plans/cli-conformance-2026-11.md: add Deprecated metadata and stderr warning to subcommand, rename hyphenated verbs (CD-04), plural groups (CD-06), split families (CD-05), and avoided words (CD-13) with one-release hidden aliases, and update docs/reference/evolve-commands.md and CHANGELOG.md.",
   "id": "cli-conformance-c2-rename-batches",
   "kind": "refactor",
+  "last_failure_class": "unknown",
+  "last_failure_cycle": 2835,
+  "last_failure_findings": "review gate: phase \"build\" deliverable rejected after 1 correction(s): build handoff floor: 2 deterministic check failure(s) — fix these exactly before handoff:\n  the tests of the changed packages fail under -tags integration, so no changed function is proven:\n    --- FAIL: TestParallelDefault_EveryTopLevelTestIsParallelOrListedSerial (2.12s)\nFAIL\tgithub.com/mickeyyaya/evolve-loop/go/cmd/evolve\t428.059s\n…ox-mover] claimed: 2026-11-02T00-00-00Z-item-a.json → processing/cycle-7/\n[inbox-mover] claimed: 2026-11-02T00-00-00Z-item-a.json → processing/cycle-8/\nFAIL\ncoverage: 95.7% of statements\nFAIL\tgithub.com/mickeyyaya/evolve-loop/go/cmd/evolve\t428.059s\nFAIL\n\n  ./cmd/evolve: unit tests FAIL\n--- FAIL: TestParallelDefault_EveryTopLevelTestIsParallelOrListedSerial (1.02s)\nFAIL\tgithub.com/mickeyyaya/evolve-loop/go/cmd/evolve\t436.726s\n…n → processing/cycle-7/\n[inbox-mover] claimed: 2026-11-02T00-00-00Z-item-a.json → processing/cycle-7/\n[inbox-mover] claimed: 2026-11-02T00-00-00Z-item-a.json → processing/cycle-8/\nFAIL\nFAIL\tgithub.com/mickeyyaya/evolve-loop/go/cmd/evolve\t436.726s\nFAIL\n",
+  "last_failure_fingerprint": "codes:inbox-mover",
+  "last_failure_reason": "cycle-failure-release",
+  "last_failure_rung": "R2",
   "origin": "cycle",
   "priority_class": "maintainability",
+  "retry_plan": "fresh-deep-plan",
   "source": "docs/plans/cli-conformance-2026-11.md",
   "summary": "Component CC-2 of docs/plans/cli-conformance-2026-11.md: add deprecation aliases (CD-81) and run noun-verb rename batches (CD-04, CD-05, CD-06, CD-13).",
   "title": "CC-2: add deprecation aliases and run noun-verb rename batches",
