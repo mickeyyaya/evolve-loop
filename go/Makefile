@@ -279,11 +279,9 @@ cover: test-integration ## Coverage report; hard package floors are enforced sep
 APICOVER_PKGS ?= ./internal/...
 
 apicover: ## Public-API coverage report (warning-only; APICOVER_PKGS=... to scope, -enforce in Phase 5)
-	@mkdir -p $(BIN_DIR)
-	@$(GO) build -o $(BIN_DIR)/apicover ./cmd/apicover
 	@$(GO) test -count=1 -coverprofile=coverage.apicover.txt $(APICOVER_PKGS) >/dev/null
 	@$(GO) tool cover -func=coverage.apicover.txt > coverage.apicover.func.txt
-	@$(BIN_DIR)/apicover -cover coverage.apicover.func.txt $$($(GO) list -f '{{.Dir}}' $(APICOVER_PKGS))
+	@$(GO) run ./cmd/apicover -cover coverage.apicover.func.txt $$($(GO) list -f '{{.Dir}}' $(APICOVER_PKGS))
 
 cover-strict: ## Per-package line-coverage hard-fail over go/.cover-strict (ADR-0101 §11: `<pkg> <min%>` per line), read from the coverage.txt of test-integration; runs no test
 	$(GO) run ./cmd/evolve cover strict --root .
@@ -315,19 +313,17 @@ apicover-enforce: ## Per-package hard-fail over go/.apicover-enforce (mirrors go
 	$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" apicover-check COVER_PROFILE=coverage.apicover.txt
 
 apicover-check: ## Enforce public API coverage from the successful integration run's coverage.txt
-	@mkdir -p $(BIN_DIR)
-	@$(GO) build -o $(BIN_DIR)/apicover ./cmd/apicover
 	@pkgs="$${APICOVER_PKGS}"; \
 	if [ -z "$$pkgs" ]; then pkgs=$$(sed '/^[[:space:]]*\#/d; /^[[:space:]]*$$/d' .apicover-enforce) || exit $$?; fi; \
 	if [ -z "$$pkgs" ]; then echo "apicover-enforce: no enforced packages — skipping"; exit 0; fi; \
 	$(GO) tool cover -func=$(COVER_PROFILE) > coverage.apicover.func.txt || exit $$?; \
-	$(GO) list -e -f '{{if .Dir}}{{.Dir}}{{else}}MISSING_PACKAGE{{end}}' $$pkgs > $(BIN_DIR)/apicover-dirs.txt || exit $$?; \
-	set --; while IFS= read -r dir; do \
+	dirs=$$($(GO) list -e -f '{{if .Dir}}{{.Dir}}{{else}}MISSING_PACKAGE{{end}}' $$pkgs) || exit $$?; \
+	set --; for dir in $$dirs; do \
 		test -d "$$dir" || { echo "apicover-check: missing package directory: $$dir" >&2; exit 1; }; \
 		set -- "$$@" "$$dir"; \
-	done < $(BIN_DIR)/apicover-dirs.txt; \
+	done; \
 	test "$$#" -gt 0 || { echo "apicover-check: no package directories" >&2; exit 1; }; \
-	$(BIN_DIR)/apicover -enforce -cover coverage.apicover.func.txt "$$@"
+	$(GO) run ./cmd/apicover -enforce -cover coverage.apicover.func.txt "$$@"
 
 lint: ## go vet + format diff (read-only)
 	$(GO) vet $(PKG)
