@@ -22,14 +22,6 @@
   },
   {
    "rule": "CD-04",
-   "verb": "context-fill"
-  },
-  {
-   "rule": "CD-04",
-   "verb": "cycle-health"
-  },
-  {
-   "rule": "CD-04",
    "verb": "detect-cli"
   },
   {
@@ -39,10 +31,6 @@
   {
    "rule": "CD-04",
    "verb": "inbox-mover"
-  },
-  {
-   "rule": "CD-04",
-   "verb": "loop-stop"
   },
   {
    "rule": "CD-04",

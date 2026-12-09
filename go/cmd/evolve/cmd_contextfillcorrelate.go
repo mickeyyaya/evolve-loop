@@ -90,5 +90,5 @@ func runContextFillCorrelate(args []string, stdout, stderr io.Writer) int {
 }
 
 func init() {
-	registerVerb(subcommand{Name: "context-fill", Summary: "Context-window fill telemetry: correlate (peak fill band vs cycle final verdict)", Group: "inspect", Run: runContextFill})
+	registerVerb(subcommand{Name: "context-fill", Summary: "Context-window fill telemetry: correlate (peak fill band vs cycle final verdict)", Group: "inspect", Successor: "context fill", Run: runContextFill})
 }

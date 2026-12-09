@@ -944,5 +944,5 @@ func laneMenuOf(forbidden func(string) bool, companions policy.FixabilityConfig)
 }
 
 func init() {
-	registerVerb(subcommand{Name: "cycle", Summary: "Run one full cycle", Group: "run", Run: runCycle})
+	registerVerb(subcommand{Name: "cycle", Summary: "Run one full cycle", Group: "run", Run: withSubverb("health", cycleHealthHelp, runCycleHealth, runCycle)})
 }

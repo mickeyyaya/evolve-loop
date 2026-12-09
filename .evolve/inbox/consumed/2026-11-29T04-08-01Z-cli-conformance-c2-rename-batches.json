@@ -4,13 +4,18 @@
     "Hyphenated, plural, split-family, and avoided-word verbs move to canonical noun-verb paths with one-release hidden aliases and CHANGELOG entries",
     "evolve cli lint and go test -count=1 ./cmd/evolve/... ./internal/cli/... pass"
   ],
+  "consumed": {
+    "at": "2026-12-09T10:14:40Z",
+    "cycle": "",
+    "via": "ship"
+  },
   "continuation": {
-    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2835",
-    "branch": "cycle-cd3ae73e-2835",
-    "snapshot_sha": "b8f81d738af6f70270f24fc2b54c01a98d48f502",
     "base_sha": "ddbf4b1169a2b77ee6199bec41e77bc4857cc7e7",
+    "branch": "cycle-cd3ae73e-2835",
+    "cycle": 2835,
     "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2835/audit-fail-reason.json",
-    "cycle": 2835
+    "snapshot_sha": "b8f81d738af6f70270f24fc2b54c01a98d48f502",
+    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2835"
   },
   "created_at": "2026-11-29T04:08:01Z",
   "deps": [
@@ -35,6 +40,18 @@
   "last_failure_rung": "R2",
   "origin": "cycle",
   "priority_class": "maintainability",
+  "released_continuations": [
+    {
+      "base_sha": "ddbf4b1169a2b77ee6199bec41e77bc4857cc7e7",
+      "branch": "cycle-cd3ae73e-2835",
+      "cycle": 2835,
+      "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2835/audit-fail-reason.json",
+      "reason": "ship-consume-",
+      "released_at": "2026-12-09T10:14:40Z",
+      "snapshot_sha": "b8f81d738af6f70270f24fc2b54c01a98d48f502",
+      "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2835"
+    }
+  ],
   "retry_plan": "fresh-deep-plan",
   "source": "docs/plans/cli-conformance-2026-11.md",
   "summary": "Component CC-2 of docs/plans/cli-conformance-2026-11.md: add deprecation aliases (CD-81) and run noun-verb rename batches (CD-04, CD-05, CD-06, CD-13).",

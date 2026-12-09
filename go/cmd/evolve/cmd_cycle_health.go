@@ -72,5 +72,5 @@ func cycleHealthRoot(workspace string, stderr io.Writer) string {
 }
 
 func init() {
-	registerVerb(subcommand{Name: "cycle-health", Summary: "11-signal cycle integrity fingerprint", Group: "inspect", Run: runCycleHealth})
+	registerVerb(subcommand{Name: "cycle-health", Summary: "11-signal cycle integrity fingerprint", Group: "inspect", Successor: "cycle health", Run: runCycleHealth})
 }

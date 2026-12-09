@@ -35,14 +35,16 @@ func init() {
 func renderHelp(cmds []subcommand) string {
 	width := 0
 	for _, c := range cmds {
-		width = max(width, len(c.Name))
+		if c.Successor == "" {
+			width = max(width, len(c.Name))
+		}
 	}
 	var b strings.Builder
 	b.WriteString("evolve — autonomous improvement loop (Go port)\n\nUsage: evolve <command> [arguments]\n")
 	for _, g := range helpGroups {
 		var lines []string
 		for _, c := range cmds {
-			if c.Group == g.key {
+			if c.Group == g.key && c.Successor == "" {
 				lines = append(lines, fmt.Sprintf("  %-*s  %s\n", width, c.Name, c.Summary))
 			}
 		}

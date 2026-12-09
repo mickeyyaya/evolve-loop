@@ -59,9 +59,11 @@ func cliLintInput(projectRoot string) (clilint.Input, error) {
 	if err != nil {
 		return clilint.Input{}, err
 	}
-	verbs := make([]clilint.Verb, len(helpRegistry))
-	for i, c := range helpRegistry {
-		verbs[i] = clilint.Verb{Name: c.Name, Summary: c.Summary}
+	verbs := make([]clilint.Verb, 0, len(helpRegistry))
+	for _, c := range helpRegistry {
+		if c.Successor == "" {
+			verbs = append(verbs, clilint.Verb{Name: c.Name, Summary: c.Summary})
+		}
 	}
 	return clilint.Input{Verbs: verbs, Help: usage, Reference: string(reference), Baseline: baseline}, nil
 }

@@ -7,5 +7,5 @@ import (
 )
 
 func init() {
-	registerVerb(subcommand{Name: "context", Summary: "The cell context index of a phase agent: context index | open", Group: "agents", Run: contextcmd.New(contextcmd.Deps{Env: os.Getenv})})
+	registerVerb(subcommand{Name: "context", Summary: "The cell context index of a phase agent: index | open | fill", Group: "agents", Run: withSubverb("fill", contextFillHelp, runContextFill, contextcmd.New(contextcmd.Deps{Env: os.Getenv}))})
 }

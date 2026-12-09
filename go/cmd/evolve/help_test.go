@@ -29,8 +29,12 @@ func TestRenderHelp_EachVerbSitsInOneKnownGroupWithAShortSummary(t *testing.T) {
 		if n := utf8.RuneCountInString(c.Summary); n == 0 || n > 80 {
 			t.Errorf("verb %q has a summary of %d characters, want 1 to 80", c.Name, n)
 		}
-		if got := strings.Count(usage, "\n  "+c.Name+" "); got != 1 {
-			t.Errorf("verb %q is listed %d times, want once", c.Name, got)
+		want := 1
+		if c.Successor != "" {
+			want = 0
+		}
+		if got := strings.Count(usage, "\n  "+c.Name+" "); got != want {
+			t.Errorf("verb %q is listed %d times, want %d", c.Name, got, want)
 		}
 		for _, a := range c.Aliases {
 			if strings.Contains(usage, "\n  "+a+" ") {
@@ -116,7 +120,7 @@ func TestCLILint_TextReportMarksNewAndBaselinedFindings(t *testing.T) {
 	if rc := cliLintVerb([]string{"--project-root", root}, &stdout, &stderr); rc != 1 {
 		t.Fatalf("exit %d, want 1 with an empty baseline", rc)
 	}
-	if !strings.Contains(stdout.String(), "NEW CD-04 loop-stop") || !strings.Contains(stdout.String(), " new\n") {
+	if !strings.Contains(stdout.String(), "NEW CD-04 changelog-gen") || !strings.Contains(stdout.String(), " new\n") {
 		t.Errorf("text report:\n%s", stdout.String())
 	}
 }

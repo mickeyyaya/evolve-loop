@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## Changed — noun-verb renames with hidden deprecation aliases (CLI conformance CC-2, 2026-12-07)
+
+- **`loop-stop`.** The alias `loop-stop` is hidden for one release. Use `evolve loop stop`. Behavior, flags, stdout and exit codes do not change.
+- **`context-fill`.** The alias `context-fill` is hidden for one release. Use `evolve context fill`. Behavior, flags, stdout and exit codes do not change.
+- **`cycle-health`.** The alias `cycle-health` is hidden for one release. Use `evolve cycle health`. Behavior, flags, stdout and exit codes do not change.
+- **Aliases.** Each old name stays for one release and is hidden from `evolve --help`. A call by an old name prints one line on stderr: `evolve: "<old>" is deprecated and goes in the next release. Use "evolve <new path>".` The stdout stays the same as the new verb.
+- **Lint.** `evolve cli lint` drops these names from its findings and the baseline shrinks by one entry for each.
+
 ## Added — the audit prompt carries the gate facts and the final-diff rubric (ADR-0158 decisions 20 and 21, 2026-11-24)
 
 - **The facts block.** The pipeline derives `## Gate and Floor Facts` from its own records. They are the ACS verdict of the last round, the handoff floor checks, the audit fail reasons, the changed unprotected functions and the changed tests. It puts the block below the cycle-context boundary. The auditor does not argue these results. The host composes the block, not the model.

@@ -66,6 +66,12 @@ func TestHelpVerbs_TheTopLevelHelpListsEveryRegisteredVerbOnceThroughTheDispatch
 			t.Fatalf("evolve %s exit %d, want 0\n%s", entry, rc, errOut)
 		}
 		for _, c := range commands {
+			if c.Successor != "" {
+				if n := strings.Count(out, "\n  "+c.Name+" "); n != 0 {
+					t.Errorf("evolve %s lists the hidden alias %q", entry, c.Name)
+				}
+				continue
+			}
 			if n := strings.Count(out, "\n  "+c.Name+" "); n != 1 {
 				t.Errorf("evolve %s lists the verb %q %d times, want once", entry, c.Name, n)
 			}

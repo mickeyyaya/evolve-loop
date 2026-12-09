@@ -80,7 +80,6 @@ Start and stop the autonomous loop, run cycles and waves, and plan campaigns. Th
 | Verb | Purpose | Effect | In --help? | Conformance |
 |---|---|---|---|---|
 | [`loop`](#loop) | Run the dispatcher loop that runs waves of cycles | LLM, PROC, WG, WR | yes | CD-02, CD-03, CD-62 |
-| [`loop-stop`](#loop-stop) | Stop the loop cleanly after the current wave | WL | yes | CD-04, CD-05 |
 | [`wave`](#wave) | Start, watch, check and stop waves of cycles | LLM, PROC, WL | yes | CD-12 |
 | [`cycle`](#cycle) | Run one full cycle and manage paused or failed cycles | LLM, PROC, WG | yes | CD-05, CD-12, CD-52 |
 | [`campaign`](#campaign) | Plan and run a multi-cycle campaign | LLM, PROC, WG | yes | CD-12, CD-41, CD-51, CD-61 |
@@ -146,8 +145,6 @@ Read the state of the pipeline: status, events, logs, ledger, tokens, health. Mo
 | [`soak-report`](#soak-report) | Print soak evidence for a cycle range | RO | no | CD-04, CD-30, CD-33, CD-41 |
 | [`cloud`](#cloud) | List cloud sessions | RO | no | CD-30 |
 | [`audit`](#audit) | Report how well auditor verdicts held | WL | yes | CD-12, CD-41, CD-51 |
-| [`context-fill`](#context-fill) | Compare context-window fill with the verdict | RO, WL | yes | CD-04, CD-05, CD-12 |
-| [`cycle-health`](#cycle-health) | Run integrity checks on a cycle workspace | RO | yes | CD-04, CD-05, CD-25, CD-33, CD-41 |
 | [`selfheal`](#selfheal) | Detect pipeline incidents and propose fixes | WL, LLM | no | CD-11, CD-12, CD-30 |
 | [`verdicts`](#verdicts) | Show or empty the verdict store | RO, WL | no | CD-06, CD-13, CD-30, CD-41, CD-62 |
 | [`swarm`](#swarm) | Inspect and kill leftover swarm sessions | RO, PROC | no | CD-12, CD-30, CD-51, CD-61 |
@@ -282,30 +279,18 @@ Each entry has the same parts. Read them in this order. The synopsis, what the v
 evolve loop [--project-root P] [--evolve-dir D] [--goal-hash H | --goal-text T | --goal-file F | --goal-from-last] [--strategy balanced|innovate|harden|repair|ultrathink|autoresearch] [--max-cycles N | --cycles N] [--resume] [--auto-resume] [--dry-run] [--reset [--fingerprint F]] [--consensus-audit] [--force-fresh] [--skip-preflight] [--skip-preflight-boot] [--until-inbox-empty] [--preflight-only] [--detach --log FILE] [--relaunch] [--only IDS] [--exclude IDS] [--bypass-policy] [--json] [--sandbox-off ...] [--cli agent=cli]... [--model agent=model]...
 evolve loop [strategy] "goal"
 evolve loop status [--json] [--project-root P]
+evolve loop stop [--release | --wait [--timeout D]] [--json] [--project-root P]
 ```
 
 - **What it does:** Drives the dispatcher loop that runs cycles (waves of lanes) until the goal, the budget or the inbox is done.
 - **How it works:** `launchParsedLoop` runs a preflight gate, records the goal and starts a chain or a batch. It starts the lanes (`cycle run`) with LLM seats in worktrees, ships, and writes dossiers, the ledger and `state.json`. `--detach` runs the loop again in a new session.
 - **Effect and safety:** LAUNCHES-LLM, STARTS-PROCESSES, WRITES-GIT and WRITES-REMOTE (through ship and `pr`). `--dry-run` prints the configuration JSON and exits 0. `--preflight-only` runs the gate. The verb refuses on an unusable launch (inert goal items, the `.evolve/loop-stop` brake, a live lease). Agent class: denied (`status` allowed).
 - **Caution:** `evolve loop` with no argument is a launch, not a help request.
+- **Stop:** `loop stop` stops a running loop cleanly after its current wave. It writes the brake file `.evolve/loop-stop` with an RFC3339 time. `--wait` polls the run leases until none is live, and `--release` removes the file. The old name `loop-stop` is a hidden alias for one release. It prints one deprecation line on stderr.
 - **Output:** `--json` (with `--detach`; in the foreground it prints a JSON result). `loop status --json`.
 - **Exit codes:** 0, 1 failed, preflight blocked or detach not confirmed, 3 routing refused, 10 usage or bad goal, 130 interrupted. `status`: 0, 1, 10.
 - **Called by:** the operator, console and `wave next` (the boundary runs `loop --detach`).
 - **Policy conformance:** CD-02: a bare `evolve loop` launches in place of a verb list. CD-03: a flat verb with sub-verbs. CD-62: a launch with no `--apply`. Help text differs: top help shows only `--max-cycles N [strategy] "goal"`. About 30 flags and `status` are not documented there.
-
-#### `loop-stop`
-
-```
-evolve loop-stop [--release | --wait [--timeout D]] [--json] [--project-root P]
-```
-
-- **What it does:** Stops a running loop cleanly after its current wave.
-- **How it works:** It writes the brake file `.evolve/loop-stop` with an RFC3339 time. The loop sees the file at the next wave boundary. `--wait` polls the run leases until none is live. `--release` removes the file.
-- **Effect and safety:** WRITES-LOCAL (the brake file). It does not signal a process. `--wait` and `--release` exclude each other. `--timeout` needs `--wait`. When `--wait` times out, the brake stays. Agent class: denied.
-- **Output:** `--json`. Output on stdout.
-- **Exit codes:** 0, 1 wait timed out, 2 I/O, 10 usage.
-- **Called by:** the operator and the boundary.
-- **Policy conformance:** CD-04 and CD-05: flat hyphenated name beside the `loop` group (it has `loop status`). Proposed `loop stop` (proposed, not built).
 
 #### `wave`
 
@@ -345,19 +330,21 @@ evolve cycle models [--project-root] [--evolve-dir] [--cycle N] [--json]
 evolve cycle outputs [--project-root] [--evolve-dir] [--json]
 evolve cycle scope-delta [--cycle N | N] [--json]
 evolve cycle reaudit --cycle N [--project-root] [--evolve-dir]
+evolve cycle health <cycle-N> <workspace>
 ```
 
-The no-argument error lists only `run`, `resume`, `reset`, `retire`, `timing` and `models`. `outputs`, `scope-delta` and `reaudit` also exist (help text differs).
+The no-argument error lists only `run`, `resume`, `reset`, `retire`, `timing` and `models`. `outputs`, `scope-delta`, `reaudit` and `health` also exist (help text differs).
 
 - **What it does:** Runs one full pipeline cycle (scout, build, audit, ship). Manages cycles that are paused, failed or sealed.
 - **How it works:** `run` drives `internal/orchestrator` over all phases through the bridge and ships through the ship gate. `reset` seals the cycle in progress into an archive. `resume` restarts or grants an auto-resume to paused cycles. `retire` releases a paused cycle. `reaudit` runs the audit again on the current base. The other sub-verbs read run records.
-- **Effect:** `run` LAUNCHES-LLM, starts processes, WRITES-GIT (with a push through ship) and WRITES-LOCAL. `reset`, `retire` and `resume` WRITES-LOCAL. `resume` also starts a cycle unless `--all`, `--grant` or `--dry-run`. `reaudit` LAUNCHES-LLM. `timing`, `models`, `outputs` and `scope-delta` are READ-ONLY.
+- **Health:** `health` runs 11 integrity checks on a cycle workspace. It says OK or HALT. The old name `cycle-health` is a hidden alias for one release. It prints one deprecation line on stderr.
+- **Effect:** `run` LAUNCHES-LLM, starts processes, WRITES-GIT (with a push through ship) and WRITES-LOCAL. `reset`, `retire` and `resume` WRITES-LOCAL. `resume` also starts a cycle unless `--all`, `--grant` or `--dry-run`. `reaudit` LAUNCHES-LLM. `timing`, `models`, `outputs`, `scope-delta` and `health` are READ-ONLY.
 - **Safety:** `reset` refuses a live lease (exit 3) unless `--force`. `run --simulate` makes no LLM call. Agent class: denied.
 - **Caution:** `cycle run` ships and pushes code. `cycle reset --force` seals a cycle that a live owner may still use.
 - **Output:** `--json` on `reset`, `resume`, `retire`, `timing`, `models`, `outputs` and `scope-delta`. `run` prints text.
-- **Exit codes:** `run`: 0, 2 final verdict FAIL, 3 routing refused, 4 system-failure halt, 5 deferred (quota wall), 10 usage. `reset`: 0, 1 nothing to reset, 3 refused, 10. `scope-delta`: 0 clean, 1 outside scope, 2 I/O, 10. Others: 0, 1, 10.
+- **Exit codes:** `run`: 0, 2 final verdict FAIL, 3 routing refused, 4 system-failure halt, 5 deferred (quota wall), 10 usage. `reset`: 0, 1 nothing to reset, 3 refused, 10. `scope-delta`: 0 clean, 1 outside scope, 2 I/O, 10. `health`: 0 OK, 1 HALT or check error, 10. Others: 0, 1, 10.
 - **Called by:** the loop and the fleet (each lane runs `cycle run`). The operator and console call the other sub-verbs.
-- **Policy conformance:** CD-12: `retire`, `reaudit` and `scope-delta` are unusual verbs. CD-05: the flat sibling `cycle-health` sits beside this group. CD-52: `run` uses exit 2 for a FAIL verdict, where the table gives 2 to I/O.
+- **Policy conformance:** CD-12: `retire`, `reaudit` and `scope-delta` are unusual verbs. CD-52: `run` uses exit 2 for a FAIL verdict, where the table gives 2 to I/O.
 
 #### `campaign`
 
@@ -1071,34 +1058,6 @@ evolve audit calibration --output FILE [--project-root P] [--dossiers-dir D] [--
 - **Called by:** the operator, for analysis.
 - **Policy conformance:** CD-12: `calibration` is not a standard verb (proposed `audit report`, proposed, not built). CD-51: usage error exits 2. CD-41: no `--json`. The name collides with the `audit` pipeline phase.
 
-#### `context-fill`
-
-```
-evolve context-fill correlate [--project-root P=.] [--out PATH] [--json]
-```
-
-- **What it does:** Compares how full the context window got in each phase with the final verdict of the cycle.
-- **How it works:** `internal/contextfillcorrelate` joins the dossiers in `knowledge-base/cycles` with the telemetry in `.evolve/runs`. It prints Markdown or JSON and can write it atomically to `--out`.
-- **Effect and safety:** READ-ONLY by default. `--out` WRITES-LOCAL (one file). It refuses to write over a file that is not regular.
-- **Output:** `--json`. Markdown on stdout otherwise.
-- **Exit codes:** 0, 1, 10.
-- **Called by:** the operator, for analysis. No script caller.
-- **Policy conformance:** CD-04 and CD-05: hyphenated name beside the `context` group; proposed `context fill correlate` (proposed, not built). CD-12: `correlate` is not a standard verb (proposed `context fill show`).
-
-#### `cycle-health`
-
-```
-evolve cycle-health <cycle-N> <workspace>
-```
-
-- **What it does:** Runs 11 integrity checks on the workspace of a cycle and says OK or HALT.
-- **How it works:** `internal/cyclehealth.Check` reads the run workspace, the ledger and the retry configuration of the policy. It prints the anomalies. It can write a fingerprint file in the workspace.
-- **Effect and safety:** READ-ONLY for the project. It can write one fingerprint file in the workspace.
-- **Output:** Text on stdout. No `--json`.
-- **Exit codes:** 0 OK, 1 HALT or check error, 10 usage.
-- **Called by:** the pipeline and skills.
-- **Policy conformance:** CD-04 and CD-05: hyphenated name beside the `cycle` group; proposed `cycle health` (proposed, not built). CD-33: `-h` exits 10. CD-41: no `--json`. CD-25: two positional operands.
-
 #### `selfheal`
 
 ```
@@ -1575,15 +1534,17 @@ evolve code usage [--since D] [--json]
 evolve context index [--layer L1|L2] [--required] [--json] [--workspace W]
 evolve context open <id> [--json] [--workspace W]
 evolve context stats [--phase P] [--json] [--project-root R]
+evolve context fill correlate [--project-root P=.] [--out PATH] [--json]
 ```
 
 - **What it does:** Lets a phase agent list and open the context files that were prepared for it, checked by hash.
 - **How it works:** It reads the `inputs/index.json` of the cell. `open` checks the sha256 of the body before it prints it. `stats` reads the access log for open rates.
-- **Effect and safety:** READ-ONLY. It refuses a changed body (exit 1).
+- **Fill:** `context fill correlate` compares how full the context window got in each phase with the final verdict of the cycle. It joins the dossiers in `knowledge-base/cycles` with the telemetry in `.evolve/runs`. `--out` writes the report to one file. The old name `context-fill` is a hidden alias for one release. It prints one deprecation line on stderr.
+- **Effect and safety:** READ-ONLY, except `fill correlate --out` (WRITES-LOCAL, one file). It refuses a changed body (exit 1).
 - **Output:** `--json` (schema constants in `contextcmd.go`).
 - **Exit codes:** 0, 1 changed body, 2 no index or I/O error, 10 usage, 11 unknown id or bad index.
 - **Called by:** agents and the pipeline. Agent class: `index` and `open` allowed, `stats` denied.
-- **Policy conformance:** CD-30: not in `--help` (only `context-fill` is listed). CD-05: split from `context-fill`; proposed `context fill correlate` (proposed, not built). CD-24: uses `--workspace` where `--project-root` is the standard.
+- **Policy conformance:** CD-30: not in `--help`. CD-24: uses `--workspace` where `--project-root` is the standard.
 
 ### 8. Routing, models and CLIs
 
@@ -2416,7 +2377,7 @@ The source has two constant sets. `cliExitRefused` is 3, and the older `exitRefu
 
 | Case | Verbs | Count |
 |---|---|---|
-| `--help` or `-h` exits non-zero | `dashboard`, `console-lease`, `compose`, `cycle-health` (10), `status`, `soak-report`, `sync-main`, `test-scoped` (10), `rebuild` (2), `reset-sha` (1), `ship` (1), `boundary` (10) | 12 |
+| `--help` or `-h` exits non-zero | `dashboard`, `console-lease`, `compose`, `cycle health` (10), `status`, `soak-report`, `sync-main`, `test-scoped` (10), `rebuild` (2), `reset-sha` (1), `ship` (1), `boundary` (10) | 12 |
 | `--help` is not handled | `backups` (exit 2) | 1 |
 | `--help` answers "unknown subcommand" | `models`, `stage`, `tokens`, `flags`, `audit`, `msg` | 6 |
 | No help path at all (usage only after a wrong call) | `acs`, `archive`, `audit`, `backups`, `boundary`, `branches`, `campaign`, `carryover`, `ci`, `cli`, `clihealth`, `code`, `comments`, `commit-gate`, `continuation`, `convergence`, `cover`, `cycle`, `dossier`, `doctor`, `context`, `context-fill` | 22 |

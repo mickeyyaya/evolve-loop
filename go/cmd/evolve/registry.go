@@ -9,13 +9,14 @@ import (
 )
 
 type subcommand struct {
-	Name     string
-	Aliases  []string
-	Summary  string
-	Group    string
-	Subverbs []string
-	Help     string
-	Run      func(args []string, stdin io.Reader, stdout, stderr io.Writer) int
+	Name      string
+	Aliases   []string
+	Summary   string
+	Group     string
+	Subverbs  []string
+	Help      string
+	Successor string
+	Run       func(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 }
 
 var commands []subcommand
@@ -36,7 +37,7 @@ func registerVerb(c subcommand) {
 			panic(fmt.Sprintf("duplicate verb %q", c.Name))
 		}
 	}
-	commands = append(commands, wrapVerbHelp(c))
+	commands = append(commands, wrapVerbHelp(withDeprecationNotice(c)))
 	sort.Slice(commands, func(i, j int) bool {
 		oi, okI := commandOrder[commands[i].Name]
 		oj, okJ := commandOrder[commands[j].Name]

@@ -12,7 +12,6 @@ Run waves and cycles:
   continuation             Inspect, release or adopt continuation bindings
   swarm                    Inspect/reap swarm worker sessions (ADR-0032)
   loop                     Drive the dispatcher loop
-  loop-stop                Stop a running loop after its current wave (loop-stop [--release])
   boundary                 Run the low-level wave boundary chain (boundary run); prefer wave next
   wave                     Waves for the operator and LLM: wave next|status|supply|checkin|watch|note
   convergence              The convergence policy (ADR-0126): convergence decide | metrics
@@ -70,7 +69,7 @@ Agents, CLIs and models:
   tokens                   Token-usage telemetry: report [--last N] (ranked per-phase consumers)
   clihealth                CLI quota and credential benches: clihealth list | clear | usage
   cli                      Update the LLM CLIs and lint the CLI surface (cli update | cli lint)
-  context                  The cell context index of a phase agent: context index | open
+  context                  The cell context index of a phase agent: index | open | fill
 
 Inspect and report:
   ledger                   Verify or tail the ledger
@@ -84,10 +83,8 @@ Inspect and report:
   quality                  Quality index readings of a scope: quality report | compare
   selfheal                 The incident detector (selfheal incidents); it never acts, it only records
   signals                  Signal Center: signals codes generate | check (signal-codes.md)
-  cycle-health             11-signal cycle integrity fingerprint
   code                     Read-only code index: code callers | api | find | map | usage
   ladder                   Retry ladder telemetry: ladder report [--json] [--project-root P]
-  context-fill             Context-window fill telemetry: correlate (peak fill band vs cycle final verdict)
   stage                    Shadow stage verification: stage verify | report
 
 Check and test:
@@ -302,7 +299,7 @@ evolve console-lease — Time-bounded operator lease for runtime-tree paths (ADR
 Usage: evolve console-lease [arguments]
 
 === verb context ===
-evolve context — The cell context index of a phase agent: context index | open
+evolve context — The cell context index of a phase agent: index | open | fill
 
 Usage: evolve context [arguments]
 

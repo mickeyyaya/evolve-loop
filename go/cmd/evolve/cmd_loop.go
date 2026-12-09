@@ -266,5 +266,5 @@ func finalizeCompletedCycle(cfg loopConfig, stderr io.Writer) {
 }
 
 func init() {
-	registerVerb(subcommand{Name: "loop", Summary: "Drive the dispatcher loop", Group: "run", Run: runLoop})
+	registerVerb(subcommand{Name: "loop", Summary: "Drive the dispatcher loop", Group: "run", Run: withSubverb("stop", loopStopHelp, runLoopStop, runLoop)})
 }
