@@ -32,12 +32,12 @@ func TestPrepareIteration_ABrakeStopRecordsALoopHaltSignalWithTheStopReason(t *t
 	}
 	var halts []signalcenter.Event
 	for _, e := range center.Recent() {
-		if e.Kind == signalcenter.KindLoopHalt && e.Fields["stop_reason"] == loopOperatorBrakeStop {
+		if e.Kind == signalcenter.KindLoopHalt && e.Code == CodeLoopHalt && e.Fields["stop_reason"] == loopOperatorBrakeStop {
 			halts = append(halts, e)
 		}
 	}
 	if len(halts) != 1 {
-		t.Fatalf("signals = %+v, want exactly one loop.halt with stop_reason %s so the wave latency check can leave this wave out", center.Recent(), loopOperatorBrakeStop)
+		t.Fatalf("signals = %+v, want exactly one loop.halt coded LOOP_HALT with stop_reason %s so the wave latency check can leave this wave out", center.Recent(), loopOperatorBrakeStop)
 	}
 }
 

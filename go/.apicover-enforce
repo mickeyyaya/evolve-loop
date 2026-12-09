@@ -963,3 +963,6 @@
 ./internal/rusage
 ./internal/tokenreport
 ./internal/bridge/manifests
+
+# cmd/evolve (cycle 2880): every exported constant is named by a test, and each halt code has an emission assertion.
+./cmd/evolve

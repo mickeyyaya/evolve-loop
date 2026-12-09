@@ -125,7 +125,7 @@ func (h *zwHarness) haltReason(cycle int) string {
 		h.t.Fatal(err)
 	}
 	for _, e := range chunk.Events {
-		if string(e.Code) == zsHaltCode {
+		if e.Code == CodeLoopZeroShipHalt && string(e.Code) == zsHaltCode {
 			return e.Reason
 		}
 	}
