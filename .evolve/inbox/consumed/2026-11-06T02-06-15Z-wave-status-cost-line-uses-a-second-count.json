@@ -3,6 +3,11 @@
     "A journey test on a wave with resumed cycles shows one count on each line.",
     "It is red without the fix."
   ],
+  "consumed": {
+    "at": "2026-12-09T14:41:29Z",
+    "cycle": "",
+    "via": "ship"
+  },
   "created_at": "2026-11-06T02:06:15Z",
   "files": [
     "go/cmd/evolve/cmd_wave_measures.go"

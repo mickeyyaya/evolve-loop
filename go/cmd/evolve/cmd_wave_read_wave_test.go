@@ -75,14 +75,14 @@ func TestBuildWaveStatus_AResumedCycleAtTheFloorThatLandedIsOneShip(t *testing.T
 	}
 }
 
-func TestBuildWaveStatus_TheMeasureOfAWaveCountsOnlyTheCyclesAboveTheFloor(t *testing.T) {
+func TestBuildWaveStatus_TheMeasureOfAWaveCountsTheCyclesOfTheOutcomeLine(t *testing.T) {
 	t.Parallel()
 	p, rec := rwResumedShipPlane(t)
 
 	report := buildWaveStatus(newWaveHarness().env(p.root), rwPlaneDirs(p), []wave.Record{rec})
 
-	if got := report.Measures.Cost.Started; got != 1 {
-		t.Errorf("cost started %d, want 1: the resumed cycle 5 is no cycle of this wave's own", got)
+	if got := report.Measures.Cost; got.Started != 2 || got.Shipped != 1 {
+		t.Errorf("cost counts %d of %d, want 1 of 2: the resumed cycle 5 that landed is a ship of the outcome line", got.Shipped, got.Started)
 	}
 }
 
