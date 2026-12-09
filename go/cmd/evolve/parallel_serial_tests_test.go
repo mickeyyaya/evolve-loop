@@ -1,6 +1,7 @@
 package main
 
 var serialTests = map[string]string{
+	"main.TestSignalDocRootFallsBackToCwdOutsideGit":                                                                  "changes the process working directory",
 	"main.TestNewLaneLeases_TheLogPrintsTheDeadlineOfBothBases":                                                       "stays out of the parallel pool so host load cannot park it at a parallel slot; reads run files only",
 	"main.TestNewLaneLeases_TheDeadlineBasisChoosesTheLeaseDeadline":                                                  "stays out of the parallel pool so host load cannot park it at a parallel slot; reads run files only",
 	"main.TestNewLaneLeases_AShippedBasisWithNoShippedLaneTakesTheFloor":                                              "stays out of the parallel pool so host load cannot park it at a parallel slot; reads run files only",

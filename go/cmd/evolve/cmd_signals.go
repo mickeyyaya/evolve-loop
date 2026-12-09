@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/mickeyyaya/evolve-loop/go/internal/ipcenv"
 	_ "github.com/mickeyyaya/evolve-loop/go/internal/isolation"
+	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/skillcheck"
 )
@@ -37,7 +37,17 @@ func runSignals(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "usage: evolve signals codes <generate|check> | "+signalsTailUsage)
 		return 10
 	}
-	docPath := filepath.Join(signalDocRoot(), "docs", "architecture", "signal-codes.md")
+	flagRoot, rest, found, ok := cmdutil.TakeFlagValue(args, "--project-root")
+	if !ok || len(rest) < 2 {
+		fmt.Fprintln(stderr, "usage: evolve signals codes <generate|check> [--project-root P]")
+		return 10
+	}
+	args = rest
+	explicit := ""
+	if found {
+		explicit = paths.AbsoluteRoot("--project-root", flagRoot, nil)
+	}
+	docPath := filepath.Join(signalDocRoot(explicit), "docs", "architecture", "signal-codes.md")
 	switch args[1] {
 	case "generate":
 		return signalCodesRun(docPath, true, stdout, stderr)
@@ -82,14 +92,15 @@ func signalCodesRun(docPath string, write bool, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func signalDocRoot() string {
-	if os.Getenv(ipcenv.WorktreeRootKey) != "" || os.Getenv("EVOLVE_PROJECT_ROOT") != "" {
-		return sourceRoot()
+func signalDocRoot(explicit string) string {
+	if explicit != "" {
+		return explicit
 	}
 	if root, err := resolveRepoRoot(""); err == nil && root != "" {
 		return root
 	}
-	return sourceRoot()
+	cwd, _ := os.Getwd()
+	return cwd
 }
 
 func registeredCodeCount() int {
