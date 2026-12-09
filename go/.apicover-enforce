@@ -962,3 +962,4 @@
 ./internal/latledger
 ./internal/rusage
 ./internal/tokenreport
+./internal/bridge/manifests

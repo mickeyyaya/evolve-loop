@@ -95,9 +95,11 @@ func enumTokens(inner string) []string {
 	return out
 }
 
-func DefaultEffortListers() map[string]EffortLister {
-	return map[string]EffortLister{
-		"claude": HelpEffortLister{},
-		"agy":    HelpEffortLister{},
-	}
+var effortFormats = map[string]EffortLister{
+	"help-effort-v1": HelpEffortLister{},
+}
+
+func EffortFormat(id string) (EffortLister, bool) {
+	lister, ok := effortFormats[id]
+	return lister, ok
 }

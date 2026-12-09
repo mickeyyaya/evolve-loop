@@ -8,5 +8,7 @@ import (
 var driverSet = bridge.DefaultDriverSet()
 
 func modelRouter(capturer modelquery.ModelCapturer) modelquery.Router {
-	return modelquery.DefaultRouter(capturer, bridge.NewModelLister(driverSet, bridge.ModelQueryRunner))
+	router := modelquery.DefaultRouter(capturer, bridge.NewModelLister(driverSet, bridge.ModelQueryRunner))
+	router.Default = modelquery.RecipeLister{Capturer: capturer, Parsers: bridge.PickerParsers(driverSet)}
+	return router
 }

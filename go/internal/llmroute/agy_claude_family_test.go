@@ -32,7 +32,7 @@ func TestFamily_AgyClaudeTmuxIsItsOwnFamilyOnTheAgyBinary(t *testing.T) {
 }
 
 func TestFamily_AgreesWithTheProfilesFamilyOfEveryRegisteredDriver(t *testing.T) {
-	for driver := range cliBinaryFor {
+	for driver := range driverBinaries() {
 		if Family(driver) != profiles.BaseCLI(driver) {
 			t.Errorf("Family(%q) = %q but profiles.BaseCLI = %q: allowed_clis, the catalog key and the bench key must name one family", driver, Family(driver), profiles.BaseCLI(driver))
 		}
@@ -86,7 +86,7 @@ func TestApplyBench_AnAgyClaudeWallLeavesAgyGeminiUnbenchedAndTheReverse(t *test
 
 func TestDrivers_ListsEveryKnownDriverSortedWithItsBinary(t *testing.T) {
 	drivers := Drivers()
-	if !slices.IsSorted(drivers) || !slices.Contains(drivers, "agy-claude-tmux") || len(drivers) != len(cliBinaryFor) {
+	if !slices.IsSorted(drivers) || !slices.Contains(drivers, "agy-claude-tmux") || len(drivers) != len(driverBinaries()) {
 		t.Fatalf("Drivers() = %v, want every registered driver, sorted", drivers)
 	}
 	for _, d := range drivers {

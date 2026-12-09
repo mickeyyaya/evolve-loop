@@ -6,9 +6,11 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/bridge/manifests"
 )
 
-const tmuxSuffix = "-tmux"
+const tmuxSuffix = manifests.TmuxSuffix
 
 type DriverSet struct {
 	drivers map[string]string

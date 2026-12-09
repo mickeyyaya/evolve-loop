@@ -237,7 +237,7 @@ func liveRefreshDeps(in liveRefreshInput) modelquery.RefreshDeps {
 		Fallback:        in.Fallback,
 		AllowedFamilies: catalog.AllowedFamilies,
 		TierPins:        catalog.TierPins,
-		EffortListers:   modelquery.DefaultEffortListers(),
+		EffortListers:   bridge.EffortListers(driverSet),
 		Prior:           in.Prior,
 		Freshness:       freshnessFromManifests(in.CLIs),
 		Now:             time.Now,

@@ -42,7 +42,7 @@ func TestParseManifest_RefusesAnUnknownFormatIDKindCapabilityOrHomeRead(t *testi
 	t.Parallel()
 	cases := map[string]string{
 		`"parsers":{"pane":"newfam-repl-v9"}`:      `parsers.pane for cli=x names "newfam-repl-v9", which is not a known format id`,
-		`"parsers":{"usage":"claude-usage-v1"}`:    `parsers.usage for cli=x is not a known kind; the kinds are models, pane`,
+		`"parsers":{"usage":"claude-usage-v1"}`:    `parsers.usage for cli=x is not a known kind; the kinds are effort, models, pane, picker`,
 		`"parsers":{"pane":"claude"}`:              `parsers.pane for cli=x names "claude"`,
 		`"home_reads":["~/."]`:                     `home_reads entry "~/." for cli=x must start with ~/`,
 		`"home_reads":["~/.SSH/id_rsa"]`:           `overlaps the secret path ~/.ssh`,

@@ -1086,7 +1086,7 @@ The rules of the fields:
 
 - Go keeps one implementation for each format id. A manifest picks it by id. A new family with a known format needs no Go change.
 - A family with no collector shows the state `no_collector`, not a zero. A collector counts the tokens of the in-harness subagents too, or it flags them as not counted (§7.2).
-- The tables in `go/internal/llmroute/llmroute.go:21`, `:120` and `go/internal/modelquery/*` read the manifest (proposed; §11.1 lists them as open).
+- The route tables of `go/internal/llmroute` and the picker and effort tables of `go/internal/modelquery` read the manifest (built in X9b; §11.1).
 - A manifest schema test fails on an unknown field or an unknown format id. It also refuses a `home_reads` entry that overlaps a secret path of §9, because the grants come after the denies.
 
 ### 11.1 As built (X9)
@@ -1098,6 +1098,14 @@ Each format id has one implementation in Go. The manifest names the id, and the 
 | `claude-repl-v1`, `codex-repl-v1`, `agy-repl-v1`, `ollama-repl-v1` | `parsers.pane` | `panestream.Profiles` and the detector table of `panestream.DetectorFor` |
 | `claude-jsonl-v1` | `collectors.tokens`, `transcript.format` | the transcript chain of `tokenusage.Resolver` and `attemptpostmortem.ClaudeTranscript` |
 | `agy-conversation-v1` | `collectors.tokens` | `tokenusage.AgyConversationCollector` |
+| `claude-picker-v1`, `codex-picker-v1`, `agy-picker-v1` | `parsers.picker` | `modelquery.PickerFormat` |
+| `help-effort-v1` | `parsers.effort` | `modelquery.EffortFormat` |
+
+X9b moved the route and model tables to the manifests. `go/internal/bridge/manifests` embeds the files and reads the table of drivers from them. `llmroute.Drivers`, `Binary`, `KnownDriver` and `DefaultDriverForFamily` use that table. `Family` strips the driver suffix.
+
+`bridge.PickerParsers` and `bridge.EffortListers` read `parsers.picker` and `parsers.effort` for each family.
+
+The composition root of `cmd/evolve` gives the result to `modelquery.RecipeLister` and to the live refresh, so `modelquery` holds no table keyed by family. A manifest that declares a known picker id lists its models with no Go change. A manifest of a target that shares the binary of its base, as `agy-claude-tmux` does, sets `parsers.picker` and `parsers.effort` to `null`.
 
 The usage read needs no format id. Since #1158 it is the manifest data `controls.usage.windows`, which `quotastate.ReadWindows` reads. The legacy parsers of `clicontrol.ParseUsage` are keyed by the ids `claude-usage-v1` and `codex-usage-v1` now, and no production code calls them.
 

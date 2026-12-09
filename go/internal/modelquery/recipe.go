@@ -34,10 +34,5 @@ func (l RecipeLister) List(ctx context.Context, cli string) ([]string, error) {
 }
 
 func (l RecipeLister) parserFor(cli string) PickerParser {
-	if l.Parsers != nil {
-		if p, ok := l.Parsers[cli]; ok {
-			return p
-		}
-	}
-	return pickerParsers[cli]
+	return l.Parsers[cli]
 }

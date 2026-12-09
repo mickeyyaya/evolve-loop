@@ -7,10 +7,15 @@ import (
 
 type PickerParser func(pane string) []string
 
-var pickerParsers = map[string]PickerParser{
-	"codex":  parseCodexPicker,
-	"agy":    parseAgyPicker,
-	"claude": parseClaudePicker,
+var pickerFormats = map[string]PickerParser{
+	"codex-picker-v1":  parseCodexPicker,
+	"agy-picker-v1":    parseAgyPicker,
+	"claude-picker-v1": parseClaudePicker,
+}
+
+func PickerFormat(id string) (PickerParser, bool) {
+	parse, ok := pickerFormats[id]
+	return parse, ok
 }
 
 var numberedRowRE = regexp.MustCompile(`^[^\w]*\d+\.\s+(\S+)`)

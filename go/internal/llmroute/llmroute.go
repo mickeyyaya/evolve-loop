@@ -8,8 +8,10 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/bridge/manifests"
 	"github.com/mickeyyaya/evolve-loop/go/internal/envchain"
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/profiles"
@@ -19,17 +21,9 @@ const ExitModelMismatch = 87
 
 var defaultFallbackOnExit = []int{80, 81, 85, ExitModelMismatch, 124, 127}
 
-var cliBinaryFor = map[string]string{
-	"claude-p":        "claude",
-	"claude-tmux":     "claude",
-	"claude-cloud":    "claude",
-	"codex":           "codex",
-	"codex-tmux":      "codex",
-	"agy":             "agy",
-	"agy-tmux":        "agy",
-	"agy-claude-tmux": "agy",
-	"ollama-tmux":     "ollama",
-}
+var driverBinaries = sync.OnceValue(manifests.Binaries)
+
+var interactiveDrivers = sync.OnceValue(manifests.InteractiveDrivers)
 
 type AutoModel func(role string) (model string, ok bool)
 
@@ -134,16 +128,8 @@ func resolveModel(phase, defaultModel, override string, prof *profiles.Profile, 
 	return model
 }
 
-var interactiveDriverFor = map[string]string{
-	"claude":     "claude-tmux",
-	"codex":      "codex-tmux",
-	"agy":        "agy-tmux",
-	"agy-claude": "agy-claude-tmux",
-	"ollama":     "ollama-tmux",
-}
-
 func defaultDriverForFamily(cli string) string {
-	if driver, ok := interactiveDriverFor[cli]; ok {
+	if driver, ok := interactiveDrivers()[cli]; ok {
 		return driver
 	}
 	return cli
@@ -185,7 +171,7 @@ func Probe(p Plan, lookPath func(string) (string, error)) Plan {
 	}
 	var available, missing []string
 	for _, cli := range p.Candidates {
-		bin := cliBinaryFor[cli]
+		bin := Binary(cli)
 		if bin == "" {
 			available = append(available, cli)
 			continue
@@ -250,7 +236,7 @@ func ApplyUniversalFallback(p Plan, discovered []string) Plan {
 }
 
 func Family(cli string) string {
-	if _, registered := cliBinaryFor[cli]; registered {
+	if KnownDriver(cli) {
 		return profiles.BaseCLI(cli)
 	}
 	return cli
@@ -258,7 +244,7 @@ func Family(cli string) string {
 
 func SameFamily(a, b string) bool { return Family(a) == Family(b) }
 
-func Binary(cli string) string { return cliBinaryFor[cli] }
+func Binary(cli string) string { return driverBinaries()[cli] }
 
 func ApplyDriverBench(p Plan, benchedDrivers map[string]time.Time) Plan {
 	return applyBenchKeyed(p, benchedDrivers, driverName)

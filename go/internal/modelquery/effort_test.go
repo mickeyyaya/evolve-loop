@@ -86,15 +86,15 @@ func TestHelpEffortLister_PropagatesRunFailure(t *testing.T) {
 	}
 }
 
-func TestDefaultEffortListers_CodexIsNotHelpDiscoverable(t *testing.T) {
-	reg := DefaultEffortListers()
-	for _, cli := range []string{"claude", "agy"} {
-		if _, ok := reg[cli]; !ok {
-			t.Errorf("%s publishes its effort enum in --help and must be registered", cli)
-		}
+func TestEffortFormat_OnlyTheHelpFormatIDIsKnown(t *testing.T) {
+	lister, ok := EffortFormat("help-effort-v1")
+	if _, isHelp := lister.(HelpEffortLister); !ok || !isHelp {
+		t.Errorf("EffortFormat(help-effort-v1) = %T, %v; want a HelpEffortLister", lister, ok)
 	}
-	if _, ok := reg["codex"]; ok {
-		t.Error("codex must NOT use help discovery — its --help omits reasoning effort entirely, so a parse would silently yield an empty ladder and read as 'codex has no dial'")
+	for _, id := range []string{"claude", "agy", "codex", ""} {
+		if _, ok := EffortFormat(id); ok {
+			t.Errorf("EffortFormat(%q) is known; the registry is keyed by format id, not by family", id)
+		}
 	}
 }
 

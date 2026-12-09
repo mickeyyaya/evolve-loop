@@ -23,7 +23,7 @@ func TestRecipeListerParsesCapturedPicker(t *testing.T) {
 		"codex":  codexPickerPane,
 		"agy":    agyPickerPane,
 		"claude": claudePickerPane,
-	}}}
+	}}, Parsers: map[string]PickerParser{"codex": parseCodexPicker, "agy": parseAgyPicker, "claude": parseClaudePicker}}
 
 	codex, err := l.List(context.Background(), "codex")
 	if err != nil {
@@ -77,5 +77,12 @@ func TestRecipeListerCustomParsers(t *testing.T) {
 	got, err := l.List(context.Background(), "x")
 	if err != nil || len(got) != 1 || got[0] != "only-model" {
 		t.Fatalf("custom parser = %v (err %v)", got, err)
+	}
+}
+
+func TestRecipeListerHoldsNoPickerTableOfItsOwn(t *testing.T) {
+	l := RecipeLister{Capturer: fakeCapturer{panes: map[string]string{"codex": codexPickerPane}}}
+	if got, err := l.List(context.Background(), "codex"); err == nil {
+		t.Fatalf("a lister with no Parsers listed %v", got)
 	}
 }

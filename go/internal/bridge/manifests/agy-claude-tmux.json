@@ -3,6 +3,7 @@
   "cli": "agy-claude-tmux",
   "base": "agy-tmux",
   "model_family": "claude",
+  "parsers": {"picker": null, "effort": null},
   "default_model": "Claude Sonnet 5.5 (Low)",
   "update_argv": null,
   "params": {

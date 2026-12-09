@@ -51,10 +51,10 @@ func ExcludeFamilies(discovered, families []string) []string {
 }
 
 func KnownDriver(name string) bool {
-	_, ok := cliBinaryFor[name]
+	_, ok := driverBinaries()[name]
 	return ok
 }
 
 func Drivers() []string {
-	return slices.Sorted(maps.Keys(cliBinaryFor))
+	return slices.Sorted(maps.Keys(driverBinaries()))
 }

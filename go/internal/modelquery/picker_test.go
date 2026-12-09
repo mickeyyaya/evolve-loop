@@ -98,3 +98,18 @@ func TestParsersIgnoreChromeAndEmpty(t *testing.T) {
 		t.Fatalf("claude parser should return nothing for empty pane, got %v", got)
 	}
 }
+
+func TestPickerFormat_EachIDParsesItsPaneAndFamilyNamesAreNotIDs(t *testing.T) {
+	cases := map[string]string{"codex-picker-v1": codexPickerPane, "agy-picker-v1": agyPickerPane, "claude-picker-v1": claudePickerPane}
+	for id, pane := range cases {
+		parse, ok := PickerFormat(id)
+		if !ok || len(parse(pane)) == 0 {
+			t.Errorf("PickerFormat(%q) = known %v, parsed %v; want a parser that reads its pane", id, ok, ok && len(parse(pane)) > 0)
+		}
+	}
+	for _, id := range []string{"codex", "agy", "claude", ""} {
+		if _, ok := PickerFormat(id); ok {
+			t.Errorf("PickerFormat(%q) is known; the registry is keyed by format id, not by family", id)
+		}
+	}
+}

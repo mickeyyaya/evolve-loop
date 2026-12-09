@@ -32,6 +32,8 @@ type TranscriptSpec struct {
 var parserFormats = map[string]func(string) bool{
 	ParserPane:   knownPaneFormat,
 	ParserModels: knownModelsFormat,
+	ParserPicker: knownPickerFormat,
+	ParserEffort: knownEffortFormat,
 }
 
 var collectorFormats = map[string]func(string) bool{

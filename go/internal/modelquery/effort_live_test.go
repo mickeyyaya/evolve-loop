@@ -68,7 +68,7 @@ func TestLive_CodexStillHidesItsLadderFromHelp(t *testing.T) {
 		t.Fatalf("codex --help: %v", err)
 	}
 	if len(got) != 0 {
-		t.Errorf("codex --help now publishes an effort enum %v — help discovery is available for it, so register it in DefaultEffortListers instead of relying on manifest-declared rungs", got)
+		t.Errorf("codex --help now publishes an effort enum %v — help discovery is available for it, so declare parsers.effort in its manifest instead of relying on manifest-declared rungs", got)
 	}
 }
 
@@ -82,7 +82,7 @@ func TestLive_DiscoveredLadderReachesTheCatalog(t *testing.T) {
 		Lister:        fakeLister{ids: map[string][]string{"claude": {"haiku", "sonnet", "opus"}}},
 		Classifier:    fakeClassifier{},
 		Now:           fixedNow,
-		EffortListers: DefaultEffortListers(),
+		EffortListers: map[string]EffortLister{"claude": HelpEffortLister{}},
 	})
 	if err != nil {
 		t.Fatalf("Refresh: %v", err)

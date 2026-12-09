@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/mickeyyaya/evolve-loop/go/internal/modelquery"
+	"github.com/mickeyyaya/evolve-loop/go/internal/bridge"
 )
 
 func TestLiveRefreshListers_ExecAgyWithItsManifestDefaultEnv(t *testing.T) {
@@ -29,7 +29,7 @@ esac
 	if err != nil || !reflect.DeepEqual(names, []string{"Gemini 3.8 Flash (High)"}) {
 		t.Fatalf("the live refresh's agy lister (`agy models`) must run with the agy manifest's default_env; got %q, %v", names, err)
 	}
-	efforts, err := modelquery.DefaultEffortListers()["agy"].ListEfforts(context.Background(), "agy")
+	efforts, err := bridge.EffortListers(driverSet)["agy"].ListEfforts(context.Background(), "agy")
 	if err != nil || len(efforts) != 3 {
 		t.Fatalf("the live refresh's effort lister (`agy --help`) must run with the agy manifest's default_env; got %q, %v", efforts, err)
 	}
