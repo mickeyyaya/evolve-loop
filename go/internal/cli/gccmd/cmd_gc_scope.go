@@ -65,7 +65,7 @@ func (r gcRun) cacheScope(projectRoot string) int {
 	return 0
 }
 
-func (r gcRun) stopped() bool { return r.cancellable && r.ctx.Err() != nil }
+func (r gcRun) stopped() bool { return r.cancellation.stopped(r.ctx) }
 
 func (r gcRun) diskFreeAboveTrim(projectRoot string, pol gc.Policy) bool {
 	floor := pol.CacheTrimFreeBytes()

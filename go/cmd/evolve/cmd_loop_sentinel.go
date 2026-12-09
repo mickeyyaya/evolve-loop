@@ -19,8 +19,30 @@ import (
 
 const sentinelFullEvery = 10
 
+type readDepth int
+
+const (
+	depthLight readDepth = iota
+	depthFull
+)
+
+type tickKind int
+
+const (
+	tickFirst tickKind = iota
+	tickLight
+	tickFull
+)
+
+func (k tickKind) depth() readDepth {
+	if k == tickFull {
+		return depthFull
+	}
+	return depthLight
+}
+
 type sentinelPorts struct {
-	read    func(ctx context.Context, full bool) (hostsentinel.Sample, error)
+	read    func(ctx context.Context, depth readDepth) (hostsentinel.Sample, error)
 	release func(ctx context.Context) gccmd.MidWaveOutcome
 	ticker  func(time.Duration) (<-chan time.Time, func())
 	record  func([]byte) error
@@ -74,8 +96,8 @@ func stageName(enforce bool) string {
 	return string(gcpolicy.SentinelStageShadow)
 }
 
-func (s *hostSentinel) observe(ctx context.Context, full, prime bool) {
-	sample, err := s.ports.read(ctx, full)
+func (s *hostSentinel) observe(ctx context.Context, tick tickKind) {
+	sample, err := s.ports.read(ctx, tick.depth())
 	if err != nil {
 		s.fail(err)
 		return
@@ -86,7 +108,7 @@ func (s *hostSentinel) observe(ctx context.Context, full, prime bool) {
 	s.publish.Announce(d, sample, s.cfg, s.mode)
 	s.applyHold(d)
 	if d.Release && s.mode.EnforceRelease {
-		s.releaseOrDefer(ctx, prime)
+		s.releaseOrDefer(ctx, tick)
 	}
 	s.record(sample)
 }
@@ -113,8 +135,8 @@ func (s *hostSentinel) applyHold(d hostsentinel.Decision) {
 	}
 }
 
-func (s *hostSentinel) releaseOrDefer(ctx context.Context, prime bool) {
-	if prime {
+func (s *hostSentinel) releaseOrDefer(ctx context.Context, tick tickKind) {
+	if tick == tickFirst {
 		s.state = s.state.DeferRelease()
 		return
 	}
@@ -149,6 +171,13 @@ func (s *hostSentinel) record(sample hostsentinel.Sample) {
 	}
 }
 
+func (s *hostSentinel) nextTick() tickKind {
+	if s.ticks%sentinelFullEvery == 0 {
+		return tickFull
+	}
+	return tickLight
+}
+
 func (s *hostSentinel) run(ctx context.Context, ticks <-chan time.Time) {
 	for {
 		select {
@@ -156,7 +185,7 @@ func (s *hostSentinel) run(ctx context.Context, ticks <-chan time.Time) {
 			return
 		case <-ticks:
 			s.ticks++
-			s.observe(ctx, s.ticks%sentinelFullEvery == 0, false)
+			s.observe(ctx, s.nextTick())
 		}
 	}
 }
@@ -179,7 +208,7 @@ func midWaveRunOver(reader *sentinelReader, root string, gcPol gcpolicy.Policy) 
 	return gccmd.MidWaveRun{
 		Root: root, Budget: gcPol.Sentinel.ReleaseBudget(), Lease: gccmd.TakeLease,
 		RunCache: func(ctx context.Context, stdout, stderr io.Writer) int {
-			return gccmd.RunCacheScope(ctx, root, true, stdout, stderr, gcDeps())
+			return gccmd.RunCacheScope(ctx, root, gccmd.CancelHonoured, stdout, stderr, gcDeps())
 		},
 		Free: reader.minFree, CacheDir: gccmd.GoCacheDir, Measure: measureTree,
 	}
@@ -216,7 +245,7 @@ func (b *loopBatchCoordinator) startSentinel(ctx context.Context) (*fleet.FloorH
 		ports: b.sentinelPortsFor(gcPol), hold: fleet.NewFloorHold(),
 		publish: hostsentinel.Publish(b.deps.Signals.Emit), now: b.clock, warn: b.sentinelWarn,
 	}
-	s.observe(ctx, false, true)
+	s.observe(ctx, tickFirst)
 	ticks, stopTicker := s.ports.ticker(gcPol.Sentinel.Interval())
 	sentinelCtx, cancel := context.WithCancel(ctx)
 	var wg sync.WaitGroup

@@ -67,8 +67,8 @@ func Decide(s Sample, c Config, st State, now time.Time) (Decision, State) {
 	d.Findings = append(d.Findings, next.diskFindings(s, c, now)...)
 	d.Findings = append(d.Findings, next.cacheFindings(s, c, now)...)
 	d.Findings = append(d.Findings, next.countFindings(s, c, now)...)
-	next.decideHold(&d, s, c, now)
-	next.decideRelease(&d, s, c, now)
+	next.decideHold(&d, reading{sample: s, cfg: c, now: now})
+	next.decideRelease(&d, reading{sample: s, cfg: c, now: now})
 	return d, next
 }
 
@@ -99,12 +99,23 @@ func (st State) AfterRelease(c Config, freed int64, after Sample) State {
 	return st
 }
 
-func (st *State) due(code signalcenter.Code, band int, now time.Time, repeat time.Duration) bool {
+type cadence struct {
+	now    time.Time
+	repeat time.Duration
+}
+
+type reading struct {
+	sample Sample
+	cfg    Config
+	now    time.Time
+}
+
+func (st *State) due(code signalcenter.Code, band int, at cadence) bool {
 	last, seen := st.marks[code]
-	if seen && band <= last.band && now.Sub(last.at) < repeat {
+	if seen && band <= last.band && at.now.Sub(last.at) < at.repeat {
 		return false
 	}
-	st.marks[code] = mark{at: now, band: band}
+	st.marks[code] = mark{at: at.now, band: band}
 	return true
 }
 
@@ -122,13 +133,13 @@ func itoa(v int64) string { return strconv.FormatInt(v, 10) }
 func (st *State) diskFindings(s Sample, c Config, now time.Time) []Finding {
 	switch {
 	case c.FloorBytes > 0 && s.FreeBytes < c.FloorBytes:
-		if !st.due(CodeDiskFloor, bandOf(s.FreeBytes <= c.FloorBytes/2), now, c.Repeat) {
+		if !st.due(CodeDiskFloor, bandOf(s.FreeBytes <= c.FloorBytes/2), cadence{now: now, repeat: c.Repeat}) {
 			return nil
 		}
 		return []Finding{{Code: CodeDiskFloor, Reason: "free disk is under the floor", Fields: map[string]string{
 			"free_bytes": utoa(s.FreeBytes), "floor_bytes": utoa(c.FloorBytes), "warn_bytes": utoa(c.WarnBytes), "path": s.Path}}}
 	case c.WarnBytes > 0 && s.FreeBytes < c.WarnBytes:
-		if !st.due(CodeDiskWarn, 1, now, c.Repeat) {
+		if !st.due(CodeDiskWarn, 1, cadence{now: now, repeat: c.Repeat}) {
 			return nil
 		}
 		return []Finding{{Code: CodeDiskWarn, Reason: "free disk is under the warn line", Fields: map[string]string{
@@ -141,7 +152,7 @@ func (st *State) cacheFindings(s Sample, c Config, now time.Time) []Finding {
 	if !s.CacheRead || c.CacheLimitBytes <= 0 || s.CacheBytes <= c.CacheLimitBytes {
 		return nil
 	}
-	if !st.due(CodeGoCacheOver, bandOf(s.CacheBytes >= 2*c.CacheLimitBytes), now, c.Repeat) {
+	if !st.due(CodeGoCacheOver, bandOf(s.CacheBytes >= 2*c.CacheLimitBytes), cadence{now: now, repeat: c.Repeat}) {
 		return nil
 	}
 	return []Finding{{Code: CodeGoCacheOver, Reason: "the go build cache is over its cap", Fields: map[string]string{
@@ -161,7 +172,7 @@ func (st *State) countFindings(s Sample, c Config, now time.Time) []Finding {
 		{CodeServersHigh, s.Servers, c.ServersMax, "owner-dead tmux servers are over the limit"},
 		{CodeOrphansHigh, s.Orphans, c.OrphansMax, "orphan processes of finished cycles are over the limit"},
 	} {
-		if r.limit <= 0 || r.count <= r.limit || !st.due(r.code, bandOf(r.count >= 2*r.limit), now, c.Repeat) {
+		if r.limit <= 0 || r.count <= r.limit || !st.due(r.code, bandOf(r.count >= 2*r.limit), cadence{now: now, repeat: c.Repeat}) {
 			continue
 		}
 		out = append(out, Finding{Code: r.code, Reason: r.reason, Fields: map[string]string{
@@ -170,7 +181,8 @@ func (st *State) countFindings(s Sample, c Config, now time.Time) []Finding {
 	return out
 }
 
-func (st *State) decideHold(d *Decision, s Sample, c Config, now time.Time) {
+func (st *State) decideHold(d *Decision, r reading) {
+	s, c, now := r.sample, r.cfg, r.now
 	was := st.Held
 	switch {
 	case c.FloorBytes > 0 && s.FreeBytes < c.FloorBytes:
@@ -199,7 +211,8 @@ func (st *State) clearRecoveredBackoff(s Sample, c Config) {
 	}
 }
 
-func (st *State) decideRelease(d *Decision, s Sample, c Config, now time.Time) {
+func (st *State) decideRelease(d *Decision, r reading) {
+	s, c, now := r.sample, r.cfg, r.now
 	st.clearRecoveredBackoff(s, c)
 	diskLow := c.WarnBytes > 0 && s.FreeBytes < c.WarnBytes && (st.stalledFree == 0 || s.FreeBytes < st.stalledFree)
 	cacheOver := s.CacheRead && c.CacheLimitBytes > 0 && s.CacheBytes > c.CacheLimitBytes && (st.stalledCache == 0 || s.CacheBytes > st.stalledCache)

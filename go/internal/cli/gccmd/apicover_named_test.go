@@ -98,7 +98,13 @@ func TestApicover_NamesEveryExport(t *testing.T) {
 		}
 		rel()
 		var out, errb bytes.Buffer
-		_ = RunCacheScope(context.Background(), root, true, &out, &errb, testDeps())
+		_ = RunCacheScope(context.Background(), root, CancelHonoured, &out, &errb, testDeps())
+		canceled, cancel := context.WithCancel(context.Background())
+		cancel()
+		var honoured, ignored Cancellation = CancelHonoured, CancelIgnored
+		if ignored.stopped(canceled) || !honoured.stopped(canceled) {
+			t.Fatal("CancelHonoured must stop on a canceled context and CancelIgnored must not")
+		}
 		_, _ = GoCacheDir(context.Background())
 		mw := MidWaveRun{
 			Root:     root,

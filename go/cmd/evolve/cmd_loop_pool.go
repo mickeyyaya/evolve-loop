@@ -39,19 +39,20 @@ func liveWidthFile(evolveDir string) string {
 }
 
 type poolControl struct {
-	hold   fleet.Hold
-	halted func() bool
+	widthFile string
+	hold      fleet.Hold
+	halted    func() bool
 }
 
-func rollingPool(fc policy.FleetConfig, launch fleet.LaunchFn, widthFile string, ctl poolControl) poolRunFn {
+func rollingPool(fc policy.FleetConfig, launch fleet.LaunchFn, ctl poolControl) poolRunFn {
 	return func(ctx context.Context, backlog []fleet.Todo, _ poolSupplyFn) []fleet.Result {
-		cfg := fleet.PoolConfig{Target: fc.Count, Concurrency: fc.Concurrency, LiveWidthFile: widthFile, Hold: ctl.hold, Halted: ctl.halted}
+		cfg := fleet.PoolConfig{Target: fc.Count, Concurrency: fc.Concurrency, LiveWidthFile: ctl.widthFile, Hold: ctl.hold, Halted: ctl.halted}
 		return fleet.RunPool(ctx, cfg, backlog, launch, nil)
 	}
 }
 
 func dispatchPoolIteration(ctx context.Context, fc policy.FleetConfig, preflight func() error, planFn poolPlanFn, launch fleet.LaunchFn, waveIndex int) (ran bool, results []fleet.Result, err error) {
-	return planAndRunPool(ctx, fc, preflight, func(int) poolPlanFn { return planFn }, rollingPool(fc, launch, "", poolControl{}), waveIndex)
+	return planAndRunPool(ctx, fc, preflight, func(int) poolPlanFn { return planFn }, rollingPool(fc, launch, poolControl{}), waveIndex)
 }
 
 func planAndRunPool(ctx context.Context, fc policy.FleetConfig, preflight func() error, plan poolPlanAt, run poolRunFn, waveIndex int) (ran bool, results []fleet.Result, err error) {

@@ -58,10 +58,10 @@ func newSentinelRig(t *testing.T, holdStage, releaseStage string, samples ...hos
 		rig.events = append(rig.events, e)
 	})
 	b.sentinel = sentinelPorts{
-		read: func(_ context.Context, full bool) (hostsentinel.Sample, error) {
+		read: func(_ context.Context, depth readDepth) (hostsentinel.Sample, error) {
 			rig.mu.Lock()
 			defer rig.mu.Unlock()
-			rig.reads <- full
+			rig.reads <- depth == depthFull
 			if rig.readErr != nil {
 				return hostsentinel.Sample{}, rig.readErr
 			}

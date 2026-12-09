@@ -66,7 +66,7 @@ func (f midWaveFixture) run(t *testing.T, mutate func(*gcRun)) MidWaveRun {
 		Lease: TakeLease,
 		RunCache: func(ctx context.Context, stdout, stderr io.Writer) int {
 			r := newGCRun(ctx, false, stdout, stderr, testDeps())
-			r.cancellable = true
+			r.cancellation = CancelHonoured
 			r.exec = func(_ context.Context, name, _ string, _, _ []string, _ io.Reader, out, _ io.Writer) (int, error) {
 				if name == "lsof" {
 					_, _ = io.WriteString(out, "p4242\nn"+f.heldTemp+"\nn"+f.staleExeDir+"\n")
@@ -113,7 +113,7 @@ func TestMidWave_RunsOnlyCacheScope(t *testing.T) {
 	base := m.RunCache
 	m.RunCache = func(ctx context.Context, stdout, stderr io.Writer) int {
 		r := newGCRun(ctx, false, stdout, stderr, testDeps())
-		r.cancellable = true
+		r.cancellation = CancelHonoured
 		r.exec = func(_ context.Context, name, _ string, _, _ []string, _ io.Reader, out, _ io.Writer) (int, error) {
 			if name == "lsof" {
 				_, _ = io.WriteString(out, "p4242\nn"+f.heldTemp+"\nn"+f.staleExeDir+"\n")
@@ -163,7 +163,7 @@ func TestMidWave_AStopDuringARunReturnsInTheBudgetAndCancelsTheChild(t *testing.
 	childCancelled := make(chan struct{})
 	m.RunCache = func(ctx context.Context, stdout, stderr io.Writer) int {
 		r := newGCRun(ctx, false, stdout, stderr, testDeps())
-		r.cancellable = true
+		r.cancellation = CancelHonoured
 		r.exec = func(c context.Context, name, _ string, _, _ []string, _ io.Reader, _, _ io.Writer) (int, error) {
 			close(started)
 			<-c.Done()

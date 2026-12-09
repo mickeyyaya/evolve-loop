@@ -55,8 +55,8 @@ func errorsOf(messages []string) []error {
 	return out
 }
 
-func (r *sentinelReader) read(ctx context.Context, full bool) (hostsentinel.Sample, error) {
-	if full {
+func (r *sentinelReader) read(ctx context.Context, depth readDepth) (hostsentinel.Sample, error) {
+	if depth == depthFull {
 		r.resolveCacheDir(ctx)
 	}
 	free, path, err := r.minFree()
@@ -64,7 +64,7 @@ func (r *sentinelReader) read(ctx context.Context, full bool) (hostsentinel.Samp
 		return hostsentinel.Sample{}, err
 	}
 	s := hostsentinel.Sample{FreeBytes: free, Path: path}
-	if full {
+	if depth == depthFull {
 		r.fullReadings(ctx, &s)
 	}
 	return s, nil

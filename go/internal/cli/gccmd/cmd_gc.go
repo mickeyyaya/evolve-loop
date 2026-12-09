@@ -64,10 +64,28 @@ func Run(args []string, _ io.Reader, stdout, stderr io.Writer, deps Deps) int {
 	return plan.run(stdout, stderr)
 }
 
-func RunCacheScope(ctx context.Context, root string, cancellable bool, stdout, stderr io.Writer, deps Deps) int {
+func RunCacheScope(ctx context.Context, root string, cancellation Cancellation, stdout, stderr io.Writer, deps Deps) int {
 	r := newGCRun(ctx, false, stdout, stderr, deps)
-	r.cancellable = cancellable
+	r.cancellation = cancellation
 	return r.cacheScope(root)
+}
+
+type Cancellation int
+
+const (
+	CancelIgnored Cancellation = iota
+	CancelHonoured
+)
+
+func (c Cancellation) parent(ctx context.Context) context.Context {
+	if c == CancelHonoured {
+		return ctx
+	}
+	return context.WithoutCancel(ctx)
+}
+
+func (c Cancellation) stopped(ctx context.Context) bool {
+	return c == CancelHonoured && ctx.Err() != nil
 }
 
 type gcPlan struct {
@@ -172,7 +190,7 @@ type gcRun struct {
 	projectRoot    string
 	tempRoot       string
 	liveRuns       []string
-	cancellable    bool
+	cancellation   Cancellation
 }
 
 func newGCRun(ctx context.Context, dryRun bool, stdout, stderr io.Writer, deps Deps) gcRun {
@@ -188,11 +206,7 @@ func newGCRun(ctx context.Context, dryRun bool, stdout, stderr io.Writer, deps D
 }
 
 func (r gcRun) step(run func(gcRun) bool) bool {
-	parent := context.WithoutCancel(r.ctx)
-	if r.cancellable {
-		parent = r.ctx
-	}
-	ctx, cancel := context.WithTimeout(parent, orphanGCTimeout)
+	ctx, cancel := context.WithTimeout(r.cancellation.parent(r.ctx), orphanGCTimeout)
 	defer cancel()
 	r.ctx = ctx
 	return run(r)
