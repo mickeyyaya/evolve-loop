@@ -9,13 +9,16 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/core"
+	"github.com/mickeyyaya/evolve-loop/go/internal/cyclestate"
 	"github.com/mickeyyaya/evolve-loop/go/internal/fleet"
 	"github.com/mickeyyaya/evolve-loop/go/internal/looppreflight"
+	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
 	"github.com/mickeyyaya/evolve-loop/go/internal/signalcenter"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
@@ -195,12 +198,19 @@ func (l cycleLaunch) LaunchFn() fleet.LaunchFn {
 		if err := cmd.Run(); err != nil {
 			var ee *exec.ExitError
 			if errors.As(err, &ee) {
-				return ee.ExitCode(), nil
+				return parkedLaneExit(l.Root, cmd.Process.Pid, ee.ExitCode()), nil
 			}
 			return -1, err
 		}
 		return 0, nil
 	}
+}
+
+func parkedLaneExit(root string, pid, code int) int {
+	if code != 0 && cyclestate.ParkedOwner(filepath.Join(paths.EvolveDirOf(root), "runs"), pid) {
+		return fleet.ExitDeferred
+	}
+	return code
 }
 
 func cycleLogTag(spec fleet.CycleSpec) string {

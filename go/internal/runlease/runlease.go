@@ -200,3 +200,10 @@ func RunsForLog(runsDir, logRunID string) []string {
 	}
 	return ids
 }
+
+func Release(runDir string) error {
+	if err := os.Remove(PathIn(runDir)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("runlease: release: %w", err)
+	}
+	return nil
+}

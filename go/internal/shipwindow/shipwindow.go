@@ -349,3 +349,8 @@ func pidAlive(pid int) bool {
 	serr := p.Signal(syscall.Signal(0))
 	return serr == nil || errors.Is(serr, syscall.EPERM)
 }
+
+func HeldBy(evolveDir string, pid int) bool {
+	rec, ok, err := readRecord(PathIn(evolveDir))
+	return err == nil && ok && pid > 0 && rec.OwnerPID == pid && pidAlive(pid)
+}

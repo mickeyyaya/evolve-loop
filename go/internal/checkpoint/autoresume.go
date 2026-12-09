@@ -85,6 +85,24 @@ func RetireCheckpoint(path string) (Checkpoint, error) {
 	return cp, nil
 }
 
+func ParkCheckpoint(path, phase string, now time.Time) (Checkpoint, error) {
+	var cp Checkpoint
+	err := flock.WithPathLock(path, func() error {
+		existing, err := readBlockAt(path)
+		if err != nil {
+			return err
+		}
+		cp = existing
+		cp.Enabled, cp.Reason, cp.ResumeFromPhase = true, ReasonOperatorRequest, phase
+		cp.SavedAt, cp.OperatorAction, cp.QuotaResetAt = now.UTC().Format(time.RFC3339), "", ""
+		return applyWithHooks(defaultHooks(), path, cp)
+	})
+	if err != nil {
+		return Checkpoint{}, err
+	}
+	return cp, nil
+}
+
 func budgetSpent(cp Checkpoint) bool {
 	return cp.Enabled && cp.Reason == ReasonQuotaLikely && !BudgetLeft(cp.AutoResumeAttempts, cp.AutoResumeMaxAttempts)
 }
