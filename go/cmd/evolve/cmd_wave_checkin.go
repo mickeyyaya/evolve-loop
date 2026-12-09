@@ -231,7 +231,7 @@ func ciStateOf(r statusRemote) wavehealth.CIState {
 		return wavehealth.CIState{}
 	}
 	run := runs[0]
-	local := run.Workflow == statusLocalWorkflow
+	local := r.Source == policy.MainSourceLocal
 	if !r.Available {
 		return wavehealth.CIState{Local: local}
 	}

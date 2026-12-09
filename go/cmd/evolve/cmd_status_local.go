@@ -27,18 +27,18 @@ func statusLocalMainCI(ctx context.Context, env integrationEnv, root string) sta
 	run := statusCIRun{Workflow: statusLocalWorkflow, Branch: statusMainBranch}
 	head, err := integration.LocalMain{Repo: integration.Repo{Dir: root, Git: env.Git}}.Head(ctx)
 	if err != nil {
-		return statusRemote{Items: []statusCIRun{run}, Error: err.Error()}
+		return statusRemote{Source: policy.MainSourceLocal, Items: []statusCIRun{run}, Error: err.Error()}
 	}
 	verdict, err := env.peekMainCI(root, policy.MainSourceLocal).Watch(ctx, integration.PR{Tip: head})
 	switch {
 	case errors.Is(err, integration.ErrRunPending):
 		run.Status = wavehealth.LocalNoRecord
 	case err != nil:
-		return statusRemote{Items: []statusCIRun{run}, Error: err.Error()}
+		return statusRemote{Source: policy.MainSourceLocal, Items: []statusCIRun{run}, Error: err.Error()}
 	case verdict == integration.Green:
 		run.Status, run.Conclusion = "completed", "success"
 	default:
 		run.Status, run.Conclusion = "completed", "failure"
 	}
-	return statusRemote{Available: true, Items: []statusCIRun{run}}
+	return statusRemote{Available: true, Source: policy.MainSourceLocal, Items: []statusCIRun{run}}
 }

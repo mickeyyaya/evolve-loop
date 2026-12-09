@@ -14,6 +14,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/ciwatch"
 	"github.com/mickeyyaya/evolve-loop/go/internal/dashboard"
 	"github.com/mickeyyaya/evolve-loop/go/internal/paths"
+	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 	"github.com/mickeyyaya/evolve-loop/go/internal/qualitypanel"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
@@ -32,6 +33,7 @@ type statusStreak struct {
 
 type statusRemote struct {
 	Available bool   `json:"available"`
+	Source    string `json:"source,omitempty"`
 	Items     any    `json:"items,omitempty"`
 	Error     string `json:"error,omitempty"`
 }
@@ -229,9 +231,9 @@ func prCheckState(checks []ghPRCheck) (string, []string) {
 func statusGitHubMainCI(ctx context.Context, root string) statusRemote {
 	st, err := ciwatch.LatestRequiredRunOnBranch(ctx, root, statusMainBranch)
 	if err != nil {
-		return statusRemote{Error: err.Error()}
+		return statusRemote{Source: policy.MainSourceGitHub, Error: err.Error()}
 	}
-	return statusRemote{Available: true, Items: []statusCIRun{{
+	return statusRemote{Available: true, Source: policy.MainSourceGitHub, Items: []statusCIRun{{
 		Workflow: ciparity.RequiredWorkflow, Branch: statusMainBranch, Status: st.Status,
 		Conclusion: st.Conclusion, URL: st.RunURL, FailingJobs: st.FailingJobs,
 	}}}
