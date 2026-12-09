@@ -2,6 +2,7 @@ package main
 
 import (
 	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -29,6 +30,9 @@ func TestCycleRecord_EqualsTheSignalsChannelForTheCycle(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	evolveDir := filepath.Join(root, ".evolve")
+	if err := os.MkdirAll(evolveDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	signals, closeSignals := newRoleSignalCenterWithAttach(roleCycle, root, evolveDir, io.Discard, rootwire.Attach)
 
 	signals.Emit(rootEvent(signalcenter.ModuleOrchestrator, signalcenter.KindPhaseDispatched, 4))

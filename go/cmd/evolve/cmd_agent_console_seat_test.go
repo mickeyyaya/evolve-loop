@@ -159,6 +159,9 @@ func TestConsoleBuildSeat_RoutingDataMovesTheSeatToAnotherFamily(t *testing.T) {
 func TestAgentRunRoot_PublishesUnderTheAgentRoleAndWiresTheBridge(t *testing.T) {
 	useRealRootEvents(t)
 	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".evolve"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	signals, closeSignals := agentRunSignals(root, io.Discard)
 	if b, ok := agentRunBridge(root, signals).(interface{ SignalsWired() bool }); !ok || !b.SignalsWired() {
 		t.Fatal("the agent run bridge does not carry the Signal Center of its root")

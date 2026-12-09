@@ -1,6 +1,7 @@
 package rootwire
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -23,6 +24,9 @@ func Attach(c *signalcenter.Center, role, evolveDir string, stderr io.Writer) fu
 
 func attach(c *signalcenter.Center, role, evolveDir, dispatch string, ev policy.EventsPolicy, stderr io.Writer) func() {
 	p, err := newPublisher(role, evolveDir, dispatch, ev)
+	if errors.Is(err, errNoEvolveDir) {
+		return c.Flush
+	}
 	if err != nil {
 		fmt.Fprintf(stderr, "[events] WARN: role %s publishes no events: %v\n", role, err)
 		return c.Flush
@@ -31,9 +35,19 @@ func attach(c *signalcenter.Center, role, evolveDir, dispatch string, ev policy.
 	return closer(c.Flush, p.Close, deadlineOf(ev), role, stderr)
 }
 
+var errNoEvolveDir = errors.New("the evolve directory does not exist")
+
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
 func newPublisher(role, evolveDir, dispatch string, ev policy.EventsPolicy) (*publisher.Publisher, error) {
 	if !filepath.IsAbs(evolveDir) {
 		return nil, fmt.Errorf("the evolve directory %q is not an absolute path", evolveDir)
+	}
+	if !isDir(evolveDir) {
+		return nil, errNoEvolveDir
 	}
 	return publisher.New(configOf(role, evolveDir, dispatch, ev))
 }

@@ -3,13 +3,18 @@
     "A test through the real entry is red without the fix.",
     "The enforcing map of the contract test loses the row, when the item names one."
   ],
+  "consumed": {
+    "at": "2026-12-09T12:56:33Z",
+    "cycle": "",
+    "via": "ship"
+  },
   "continuation": {
-    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2828",
-    "branch": "cycle-cd3ae73e-2828",
-    "snapshot_sha": "c09144cd776fb71a8ea4cccc4777a2ba98b2e25e",
     "base_sha": "48fe9951187fcc7269fb49fc62cee03b5490c987",
+    "branch": "cycle-cd3ae73e-2828",
+    "cycle": 2828,
     "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2828/audit-fail-reason.json",
-    "cycle": 2828
+    "snapshot_sha": "c09144cd776fb71a8ea4cccc4777a2ba98b2e25e",
+    "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2828"
   },
   "created_at": "2026-11-06T03:54:27Z",
   "files": [
@@ -20,6 +25,18 @@
   "kind": "bug",
   "origin": "console",
   "priority_class": "debuggability",
+  "released_continuations": [
+    {
+      "base_sha": "48fe9951187fcc7269fb49fc62cee03b5490c987",
+      "branch": "cycle-cd3ae73e-2828",
+      "cycle": 2828,
+      "findings_path": "~/ai/claude/evolve-loop/runtime/.evolve/runs/cycle-2828/audit-fail-reason.json",
+      "reason": "ship-consume-",
+      "released_at": "2026-12-09T12:56:33Z",
+      "snapshot_sha": "c09144cd776fb71a8ea4cccc4777a2ba98b2e25e",
+      "worktree": "~/ai/claude/evolve-loop/runtime/.evolve/worktrees/cycle-cd3ae73e-2828"
+    }
+  ],
   "route": "lane",
   "routed_at": "2026-12-04T09:53:47Z",
   "routed_reason": "operator 2026-12-04: console triage found no protected file and no console-only step; re-routed so the 10 lanes of wave 198 can take it; earlier reason: operator 2026-12-04: console triage found no protected file and no console-only step; re-routed so the 10 lanes of wave 198 can take it; earlier reason: reserved as a public good first issue for outside contributors",

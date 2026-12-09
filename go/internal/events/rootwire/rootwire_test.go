@@ -432,3 +432,20 @@ func TestAttach_NeverPrintsTheRouteDiagnostics(t *testing.T) {
 		t.Errorf("stderr = %q, want nothing: the printer owns the route diagnostics", stderr.String())
 	}
 }
+
+func TestAttach_AnAbsentEvolveDirPublishesNothingAndCreatesNothing(t *testing.T) {
+	evolveDir := filepath.Join(t.TempDir(), ".evolve")
+	var stderr bytes.Buffer
+	c := newCenter()
+	closeRoot := Attach(c, "loop", evolveDir, &stderr)
+
+	c.Emit(info(signalcenter.ModuleLoop, signalcenter.KindLoopStarted, 0))
+	closeRoot()
+
+	if _, err := os.Stat(evolveDir); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("Stat(%s) = %v, want the directory to stay absent", evolveDir, err)
+	}
+	if stderr.Len() != 0 {
+		t.Errorf("stderr = %q, want silence for an absent evolve directory", stderr.String())
+	}
+}

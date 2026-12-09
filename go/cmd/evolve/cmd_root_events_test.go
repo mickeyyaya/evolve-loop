@@ -69,6 +69,9 @@ func TestNewRoleSignalCenter_PublishesUnderItsRoleAndTheCloserDrainsTheQueues(t 
 	t.Parallel()
 	root := t.TempDir()
 	evolveDir := filepath.Join(root, ".evolve")
+	if err := os.MkdirAll(evolveDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	signals, closeSignals := newRoleSignalCenterWithAttach(roleSubagent, root, evolveDir, io.Discard, rootwire.Attach)
 
 	signals.Emit(rootEvent(signalcenter.ModuleOrchestrator, signalcenter.KindCycleSealed, 7))

@@ -16,6 +16,9 @@ import (
 
 func TestObserverSignalCenter_PublishesAsThePhaseObserverAndTheCloserDrainsIt(t *testing.T) {
 	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".evolve"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("EVOLVE_PROJECT_ROOT", root)
 	signals, closeSignals := observerSignalCenter(io.Discard)
 

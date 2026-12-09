@@ -274,6 +274,9 @@ func TestRunSelfheal_IsTheRegisteredVerb(t *testing.T) {
 func TestNewSelfhealCenter_PublishesToTheSelfhealIncidentChannelUnderItsOwnRole(t *testing.T) {
 	useRealRootEvents(t)
 	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".evolve"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	var stderr bytes.Buffer
 	center, closeCenter := newSelfhealCenter(root, paths.EvolveDirOf(root), &stderr)
 	inc := selfheal.Incident{ID: "inc-2026-10-27-0a1b2c3d", Class: selfheal.ClassMainRed, Severity: signalcenter.SeverityIncident, Tier: selfheal.TierPipeline, State: selfheal.StateOpen}

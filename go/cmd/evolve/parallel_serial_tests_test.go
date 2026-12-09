@@ -1,6 +1,10 @@
 package main
 
 var serialTests = map[string]string{
+	"main.TestReadVerbs_WithoutTheDispatchCredentialLeaveAnAbsentRootAbsent":                                          "sets the process environment and working directory through t.Setenv and chdirForTest",
+	"main.TestReadVerbs_WithoutTheDispatchCredentialLeaveNoEvolveDirectoryInTheWorkingDirectory":                      "sets the process environment and working directory through t.Setenv and chdirForTest",
+	"main.TestReadVerbs_WithoutTheDispatchCredentialStillRecordTheViolationInARealProject":                            "sets the process environment and working directory through t.Setenv and chdirForTest",
+	"main.TestReadVerbs_WithoutTheDispatchCredentialStillTellTheOperatorOnTheConsole":                                 "sets the process environment and working directory through t.Setenv and chdirForTest",
 	"main.TestSignalDocRootFallsBackToCwdOutsideGit":                                                                  "changes the process working directory",
 	"main.TestNewLaneLeases_TheLogPrintsTheDeadlineOfBothBases":                                                       "stays out of the parallel pool so host load cannot park it at a parallel slot; reads run files only",
 	"main.TestNewLaneLeases_TheDeadlineBasisChoosesTheLeaseDeadline":                                                  "stays out of the parallel pool so host load cannot park it at a parallel slot; reads run files only",

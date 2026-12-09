@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -191,6 +192,9 @@ func TestRunShipCmd_MapsTheShipResultToTheExitCode(t *testing.T) {
 func TestRunShipCmd_ClosesItsCenterBeforeItReturns(t *testing.T) {
 	useRealRootEvents(t)
 	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".evolve"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	stubShipRunFunc(t, func(opts ship.Options) (ship.RunResult, error) {
 		opts.Signals.Emit(rootEvent(signalcenter.ModuleShip, signalcenter.KindShipLanded, 7))
 		return ship.RunResult{}, nil
