@@ -340,3 +340,70 @@ func TestAutoRespond_TrustRulesDoNotMatchThisRepositorysOwnFiles(t *testing.T) {
 	}
 	requireNoRuleFiresAtAnyPaneBottom(t, trustRules, files)
 }
+
+func TestAutoRespond_ClaudeTrustDialog_v2341LowercaseFooter(t *testing.T) {
+	t.Parallel()
+	m, err := LoadManifest("claude-tmux")
+	if err != nil {
+		t.Fatalf("LoadManifest: %v", err)
+	}
+	pane := ` Accessing workspace:
+ /private/var/folders/11/n1_42bt961s29wjcr9qxj45m0000gn/T/evolve-doctorlive-3680419202/bridge-scratch-cwd
+ Quick safety check: Is this a project you created or one you trust? (Like your own code, a well-known open source project, or work from your team). If not, take a moment to review what's in this fold
+ Claude Code'll be able to read, edit, and execute files here.
+ Security guide
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel`
+	if a, rc := decideAutoRespond(pane, m.InteractivePrompts, map[string]int{}, false); a != "send:Down" || rc != 1 {
+		t.Fatalf("the claude 2.1.341 cursor-on-No dialog = (%q,%d), want (send:Down,1): its footer is lowercase", a, rc)
+	}
+	cursorOnYes := strings.Replace(strings.Replace(pane, " ❯ No, exit", "   No, exit", 1), "   Yes, I trust", " ❯ Yes, I trust", 1)
+	if a, rc := decideAutoRespond(cursorOnYes, m.InteractivePrompts, map[string]int{}, false); a != "send:Enter" || rc != 1 {
+		t.Fatalf("the claude 2.1.341 cursor-on-Yes dialog = (%q,%d), want (send:Enter,1)", a, rc)
+	}
+	if ar := (&autoResponder{dialogFooters: m.DialogFooters}); !ar.dialogOnScreen(pane) {
+		t.Fatalf("the claude 2.1.341 trust dialog is not judged a dialog, so its ❯ cursor passes for the REPL prompt")
+	}
+}
+
+func TestAutoRespond_ClaudeTrustDialog_v2341RepositoryVariant(t *testing.T) {
+	t.Parallel()
+	m, err := LoadManifest("claude-tmux")
+	if err != nil {
+		t.Fatalf("LoadManifest: %v", err)
+	}
+	pane := ` Accessing workspace:
+ /Users/danleemh/ai/claude/evolve-loop/dev/cl-console-claude-2-1-341-trust-footer-case
+ Quick safety check: Is this a project you created or one you trust? (Like your own code, a well-known open source project, or work from your team). If not, take a moment to review what's in this folder first.
+ Claude Code'll be able to read, edit, and execute files here.
+ ⚠ This folder configures hooks that can run commands without asking, declared in .claude/settings.json
+ Trusting this folder loads .claude/settings.json (runs commands).
+ Security guide
+ This folder is part of the repository at:
+ /Users/danleemh/ai/claude/evolve-loop/.repo.git
+ Saying yes trusts that whole repository, including anything added there later, and its settings can run commands.
+ ❯ No, exit
+   Yes, I trust this folder and its repository
+ enter to confirm · esc to cancel`
+	if a, rc := decideAutoRespond(pane, m.InteractivePrompts, map[string]int{}, false); a != "send:Down" || rc != 1 {
+		t.Fatalf("the claude 2.1.341 repository trust dialog, cursor on No = (%q,%d), want (send:Down,1)", a, rc)
+	}
+	cursorOnYes := strings.Replace(strings.Replace(pane, " ❯ No, exit", "   No, exit", 1), "   Yes, I trust", " ❯ Yes, I trust", 1)
+	if a, rc := decideAutoRespond(cursorOnYes, m.InteractivePrompts, map[string]int{}, false); a != "send:Enter" || rc != 1 {
+		t.Fatalf("the claude 2.1.341 repository trust dialog, cursor on Yes = (%q,%d), want (send:Enter,1)", a, rc)
+	}
+}
+
+func TestAutoRespond_NumberedTrustDialogLowercaseFooter(t *testing.T) {
+	t.Parallel()
+	m, err := LoadManifest("claude-tmux")
+	if err != nil {
+		t.Fatalf("LoadManifest: %v", err)
+	}
+	pane := "Quick safety check: Is this a project you created or one you trust?\n ❯ 1. Yes, I trust this folder\n   2. No, exit\n enter to confirm"
+	counts := map[string]int{}
+	if a, rc := decideAutoRespond(pane, m.InteractivePrompts, counts, false); a != "send:Enter" || rc != 1 || counts["trust_prompt"] != 1 {
+		t.Fatalf("the numbered trust dialog with a lowercase footer = (%q,%d) counts=%v, want (send:Enter,1) from trust_prompt", a, rc, counts)
+	}
+}

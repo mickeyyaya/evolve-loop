@@ -232,7 +232,7 @@ func (ar *autoResponder) dialogOnScreen(pane string) bool {
 	}
 	last := lastLines(strings.TrimRight(pane, " \t\n"), 1)
 	for _, footer := range ar.dialogFooters {
-		if strings.Contains(last, footer) {
+		if strings.Contains(strings.ToLower(last), strings.ToLower(footer)) {
 			return true
 		}
 	}

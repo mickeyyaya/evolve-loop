@@ -337,3 +337,27 @@ func TestAutocompactNotice_TheRulesDoNotMatchThisRepositorysOwnFiles(t *testing.
 	}
 	requireNoRuleFiresAtAnyPaneBottom(t, rules, files)
 }
+
+func TestAutocompactNotice_LowercaseFooterKeepsEachRule(t *testing.T) {
+	t.Parallel()
+	m, err := LoadManifest("claude-tmux")
+	if err != nil {
+		t.Fatalf("LoadManifest: %v", err)
+	}
+	cases := []struct {
+		name   string
+		cursor autocompactCursor
+		want   string
+	}{
+		{"autocompact_notice_cursor_on_apply_all", cursorOnApplyAll, "send:Down"},
+		{"autocompact_notice_cursor_on_apply_model", cursorOnApplyModel, "send:Down"},
+		{"autocompact_notice_cursor_on_keep_1m", cursorOnKeep1M, "send:Enter"},
+	}
+	for _, tc := range cases {
+		pane := strings.Replace(autocompactFrame(t, tc.cursor), "to choose · Esc to close", "to choose · esc to close", 1)
+		counts := map[string]int{}
+		if a, rc := decideAutoRespond(pane, m.InteractivePrompts, counts, false); a != tc.want || rc != 1 || counts[tc.name] != 1 {
+			t.Errorf("%s with a lowercase footer = (%q,%d) counts=%v, want (%q,1) from that rule", tc.name, a, rc, counts, tc.want)
+		}
+	}
+}

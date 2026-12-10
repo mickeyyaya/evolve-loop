@@ -266,3 +266,30 @@ func TestClaudeTmux_ArtifactTimeout(t *testing.T) {
 		t.Fatalf("exit = %d, want %d (ExitArtifactTimeout)", code, ExitArtifactTimeout)
 	}
 }
+
+func TestClaudeTmux_TrustDialogAnsweredWhenThePromptQuotesIt(t *testing.T) {
+	t.Parallel()
+	dialog := "Quick safety check: Is this a project you created or one you trust?\n" +
+		" ❯ No, exit\n   Yes, I trust this folder and its repository\n enter to confirm · esc to cancel"
+	onYes := "Quick safety check: Is this a project you created or one you trust?\n" +
+		"   No, exit\n ❯ Yes, I trust this folder and its repository\n enter to confirm · esc to cancel"
+	fx := newFixture(t, "claude-tmux", "")
+	body := "Review this diff:\n+ ❯ No, exit\n+   Yes, I trust this folder and its repository\n+ enter to confirm · esc to cancel\n" +
+		"Use your Write tool to create artifact containing:\n<!-- challenge-token: " + fx.token + " -->\nPROTOTYPE OK\n"
+	if err := os.WriteFile(fx.promptFile, []byte(body), 0o644); err != nil {
+		t.Fatalf("write prompt: %v", err)
+	}
+	if err := os.WriteFile(fx.artifact, []byte("<!-- challenge-token: "+fx.token+" -->\nDONE\n"), 0o644); err != nil {
+		t.Fatalf("seed artifact: %v", err)
+	}
+	tmux := &fakeTmux{paneSeq: []string{dialog, onYes, tmuxPromptMarkerDefault, tmuxPromptMarkerDefault, tmuxPromptMarkerDefault}}
+	code, stderr := runTmux(t, fx, tmux, nil, "--allow-bypass")
+	if code != ExitOK {
+		t.Fatalf("exit = %d, want ExitOK: a prompt that quotes the trust dialog must not hide the live dialog during boot; stderr=%q", code, stderr)
+	}
+	for _, want := range []string{"sent keys: Down (rule=trust_prompt_cursor_on_no)", "sent keys: Enter (rule=trust_prompt_cursor_on_yes)"} {
+		if !strings.Contains(stderr, want) {
+			t.Fatalf("stderr lacks %q: the boot responder did not answer the dialog; stderr=%q", want, stderr)
+		}
+	}
+}

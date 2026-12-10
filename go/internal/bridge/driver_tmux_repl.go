@@ -75,7 +75,6 @@ func runTmuxREPL(ctx context.Context, cfg *Config, deps Deps, lp tmuxLaunch) (in
 
 	human := cfg.HumanInput
 	ar := newLaunchAutoResponder(cfg.Workspace, deps, lp, human)
-	ar.injectedPrompt = resolvedPrompt
 
 	phaseName := orDefault(cfg.Agent, lp.name)
 	irec := interaction.NewRecorder(cfg.Workspace)
@@ -104,6 +103,7 @@ func runTmuxREPL(ctx context.Context, cfg *Config, deps Deps, lp tmuxLaunch) (in
 		return lp.endBootSmoke(ctx, deps, pfx), nil
 	}
 
+	ar.injectedPrompt = resolvedPrompt
 	dispatchBase, paste, code, err := dispatchTmuxPrompt(ctx, cfg, deps, lp, prep, human, phaseName)
 	if code != ExitOK || err != nil {
 		return code, err
