@@ -4,6 +4,7 @@
     "The enforcing map of the contract test loses the row, when the item names one."
   ],
   "created_at": "2026-11-06T03:54:28Z",
+  "evidence_verified": true,
   "files": [
     "go/cmd/evolve/cmd_inbox_list.go"
   ],
@@ -12,9 +13,12 @@
   "kind": "bug",
   "origin": "console",
   "priority_class": "debuggability",
-  "route": "lane",
-  "routed_at": "2026-12-04T09:53:47Z",
-  "routed_reason": "operator 2026-12-04: console triage found no protected file and no console-only step; re-routed so the 10 lanes of wave 198 can take it; earlier reason: operator 2026-12-04: console triage found no protected file and no console-only step; re-routed so the 10 lanes of wave 198 can take it; earlier reason: reserved as a public good first issue for outside contributors",
+  "route": "console-manual",
+  "routed_at": "2026-12-09T10:17:34Z",
+  "routed_by": "loop",
+  "routed_cycle": 2873,
+  "routed_reason": "lane triage (cycle 2873) dropped: stale: go/internal/cli/inboxcmd/cmd_inbox_list.go:41-46 prints root; filed path no longer exists",
+  "stale_drop_count": 1,
   "summary": "inbox list has an array data, so it prints no root. From a linked worktree it gives a populated wrong answer that reads as correct.",
   "title": "inbox list names no root",
   "weight": 0.4
