@@ -16,7 +16,7 @@ func newLaneRepo(t *testing.T) string {
 	t.Helper()
 	repo := makeRepo(t)
 	goDir := filepath.Join(repo, "go")
-	mustWrite(t, filepath.Join(goDir, "go.mod"), "module example.com/lane\n\ngo 1.24\n")
+	mustWrite(t, filepath.Join(goDir, "go.mod"), fixtureGoMod("example.com/lane"))
 	writeGreenGuardSuites(t, goDir)
 	runGit(t, repo, "add", "go")
 	runGit(t, repo, "commit", "-qm", "baseline: green guard suites")
@@ -104,7 +104,7 @@ func TestRepoContractGate_AddedTestDiscoveryFailureIsRecorded(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	goDir := filepath.Join(root, "go")
-	mustWrite(t, filepath.Join(goDir, "go.mod"), "module example.com/lane\n\ngo 1.24\n")
+	mustWrite(t, filepath.Join(goDir, "go.mod"), fixtureGoMod("example.com/lane"))
 	writeGreenGuardSuites(t, goDir)
 
 	ws := t.TempDir()

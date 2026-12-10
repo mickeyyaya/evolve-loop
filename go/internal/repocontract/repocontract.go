@@ -249,6 +249,7 @@ var treeReadingSelections = []TestSelection{
 		"TestVerdictEngine_OneConstructionSite",
 	}},
 	{Package: "./internal/phases/ship", Tests: []string{
+		"TestFixtureGoMod_DeclaresTheRepoGoFloor",
 		"TestLanding_OneConstructionSite",
 	}},
 	{Package: "./internal/poolrotation", Tests: []string{

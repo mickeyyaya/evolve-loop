@@ -34,7 +34,7 @@ func runBackstopWith(t *testing.T, parent context.Context, timeout time.Duration
 func writeKillFixtureModule(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	mustWrite(t, filepath.Join(dir, "go.mod"), "module example.com/killfix\n\ngo 1.21\n")
+	mustWrite(t, filepath.Join(dir, "go.mod"), fixtureGoMod("example.com/killfix"))
 	mustWrite(t, filepath.Join(dir, "fast", "fast_test.go"), "package fast\n\nimport \"testing\"\n\nfunc TestFailsFast(t *testing.T) { t.Fatal(\"red on its own\") }\n")
 	mustWrite(t, filepath.Join(dir, "slow", "slow_test.go"), "package slow\n\nimport (\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestSleepsPastTheDeadline(t *testing.T) { time.Sleep(10 * time.Minute) }\n")
 	t.Setenv("GOCACHE", t.TempDir())

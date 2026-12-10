@@ -18,7 +18,7 @@ func importerFixture(t *testing.T) (repo, goDir string) {
 	t.Helper()
 	repo = makeRepo(t)
 	goDir = filepath.Join(repo, "go")
-	mustWrite(t, filepath.Join(goDir, "go.mod"), "module example.com/lane\n\ngo 1.24\n")
+	mustWrite(t, filepath.Join(goDir, "go.mod"), fixtureGoMod("example.com/lane"))
 	writeGreenGuardSuites(t, goDir)
 	mustWrite(t, filepath.Join(goDir, "internal", "base", "base.go"), "package base\n\nconst Stop = \"old-stop\"\n")
 	mustWrite(t, filepath.Join(goDir, "internal", "user", "user.go"), "package user\n\nimport \"example.com/lane/internal/base\"\n\nfunc Stop() string { return base.Stop }\n")

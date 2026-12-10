@@ -10,7 +10,7 @@ import (
 	"github.com/mickeyyaya/evolve-loop/go/internal/policy"
 )
 
-const evolveLoopGoMod = "module github.com/mickeyyaya/evolve-loop/go\n\ngo 1.23\n"
+var evolveLoopGoMod = fixtureGoMod("github.com/mickeyyaya/evolve-loop/go")
 
 func repoDeclaring(t *testing.T, goMod string) string {
 	t.Helper()
@@ -67,7 +67,7 @@ func TestRepoContractPack_ShipAndTheBuildFloorMakeOneDecision(t *testing.T) {
 		own         bool
 	}{
 		{"evolve-loop's module", evolveLoopGoMod, true},
-		{"a foreign module, the e2e fixture's shape", "module e2e.local/fixture\n\ngo 1.23\n", false},
+		{"a foreign module, the e2e fixture's shape", fixtureGoMod("e2e.local/fixture"), false},
 		{"a tree without go/", "", false},
 	} {
 		for _, gate := range []string{"enforce", "off", "shadwo", ""} {

@@ -26,7 +26,7 @@ func TestHostAuditRoundTrip_CoreLedgerAuthorizesOnlyHostPass(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			repo := makeRepo(t)
-			mustWrite(t, filepath.Join(repo, "go", "go.mod"), "module fixture\n\ngo 1.23\n")
+			mustWrite(t, filepath.Join(repo, "go", "go.mod"), fixtureGoMod("fixture"))
 			source, err := format.Source([]byte("package cycle7\nimport \"testing\"\nfunc TestRequiredBehavior(t *testing.T) { " + assertion + " }\n"))
 			if err != nil {
 				t.Fatal(err)

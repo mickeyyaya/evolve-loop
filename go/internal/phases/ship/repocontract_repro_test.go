@@ -10,7 +10,7 @@ func TestBugReproduction_AddedTestLiteralBuildConstraintIsNotExcluded(t *testing
 	t.Parallel()
 	repo := makeRepo(t)
 	goDir := filepath.Join(repo, "go")
-	mustWrite(t, filepath.Join(goDir, "go.mod"), "module example.com/lane\n\ngo 1.24\n")
+	mustWrite(t, filepath.Join(goDir, "go.mod"), fixtureGoMod("example.com/lane"))
 	runGit(t, repo, "add", "go/go.mod")
 	runGit(t, repo, "commit", "-qm", "baseline")
 

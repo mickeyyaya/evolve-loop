@@ -15,7 +15,7 @@ func TestRepoContractPack_RejectsALaneThatAddsAnEmptyTest(t *testing.T) {
 	module := filepath.Join(root, "go")
 	copyEmptytestsPackage(t, filepath.Join(module, "internal", "emptytests"))
 	writeScratch(t, filepath.Join(module, "internal", "emptytests", "scratch_tree_test.go"), scratchTreeTest)
-	writeScratch(t, filepath.Join(module, "go.mod"), "module github.com/mickeyyaya/evolve-loop/go\n\ngo 1.23\n")
+	writeScratch(t, filepath.Join(module, "go.mod"), fixtureGoMod("github.com/mickeyyaya/evolve-loop/go"))
 	writeScratch(t, filepath.Join(module, "internal", "lane", "lane_test.go"), "package lane\n\nimport \"testing\"\n\nfunc TestX(t *testing.T) {}\n")
 	dirs := slices.Clone(repoContractPackages)
 	for _, selection := range repoContractSelections {

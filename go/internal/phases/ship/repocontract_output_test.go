@@ -71,7 +71,7 @@ func (w wrappedWriter) Write(p []byte) (int, error) { return w.w.Write(p) }
 func TestRunGoTestJSON_AWrappedNotesWriterNeverGetsTheRawStream(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	mustWrite(t, filepath.Join(dir, "go.mod"), "module packlog\n\ngo 1.23\n")
+	mustWrite(t, filepath.Join(dir, "go.mod"), fixtureGoMod("packlog"))
 	mustWrite(t, filepath.Join(dir, "packlog_test.go"), "package packlog\n\nimport \"testing\"\n\nfunc TestChatty(t *testing.T) { t.Log(\"raw chatter\") }\n")
 	var stderr, raw bytes.Buffer
 

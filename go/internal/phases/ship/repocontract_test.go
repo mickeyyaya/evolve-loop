@@ -30,6 +30,10 @@ func addedTestPackages(root string) (packages, excluded []string) {
 
 const scanChatter = "=== RUN   TestGuardSuite\n"
 
+func fixtureGoMod(module string) string {
+	return "module " + module + "\n\ngo 1.23\n"
+}
+
 func writeGreenGuardSuites(t *testing.T, goDir string) {
 	t.Helper()
 	for _, pattern := range repoContractPackages {
@@ -239,7 +243,7 @@ func TestRepoContractGate_NewlyAddedFailingTestBlocksShip(t *testing.T) {
 	t.Parallel()
 	repo := makeRepo(t)
 	goDir := filepath.Join(repo, "go")
-	mustWrite(t, filepath.Join(goDir, "go.mod"), "module example.com/lane\n\ngo 1.24\n")
+	mustWrite(t, filepath.Join(goDir, "go.mod"), fixtureGoMod("example.com/lane"))
 	writeGreenGuardSuites(t, goDir)
 	runGit(t, repo, "add", "go")
 	runGit(t, repo, "commit", "-qm", "add green scanner suites")
@@ -266,7 +270,7 @@ func TestRepoContractGate_AddedTestSelectionIgnoresModifiedAndNonTestFiles(t *te
 	t.Run("modified test and non-test additions are not added-test candidates", func(t *testing.T) {
 		repo := makeRepo(t)
 		goDir := filepath.Join(repo, "go")
-		mustWrite(t, filepath.Join(goDir, "go.mod"), "module example.com/lane\n\ngo 1.24\n")
+		mustWrite(t, filepath.Join(goDir, "go.mod"), fixtureGoMod("example.com/lane"))
 		writeGreenGuardSuites(t, goDir)
 		trackedTest := filepath.Join(goDir, "internal", "tracked", "tracked_test.go")
 		mustWrite(t, trackedTest, "package tracked\n\nimport \"testing\"\n\nfunc TestTracked(t *testing.T) {}\n")
@@ -294,7 +298,7 @@ func TestRepoContractGate_AddedTestSelectionIgnoresModifiedAndNonTestFiles(t *te
 	t.Run("a modified tracked test that goes red is caught by the importer backstop", func(t *testing.T) {
 		repo := makeRepo(t)
 		goDir := filepath.Join(repo, "go")
-		mustWrite(t, filepath.Join(goDir, "go.mod"), "module example.com/lane\n\ngo 1.24\n")
+		mustWrite(t, filepath.Join(goDir, "go.mod"), fixtureGoMod("example.com/lane"))
 		writeGreenGuardSuites(t, goDir)
 		trackedTest := filepath.Join(goDir, "internal", "tracked", "tracked_test.go")
 		mustWrite(t, trackedTest, "package tracked\n\nimport \"testing\"\n\nfunc TestTracked(t *testing.T) {}\n")
@@ -315,7 +319,7 @@ func TestRepoContractGate_AddedTestSelectionIgnoresModifiedAndNonTestFiles(t *te
 	t.Run("empty candidate set produces no false gate execution", func(t *testing.T) {
 		repo := makeRepo(t)
 		goDir := filepath.Join(repo, "go")
-		mustWrite(t, filepath.Join(goDir, "go.mod"), "module example.com/lane\n\ngo 1.24\n")
+		mustWrite(t, filepath.Join(goDir, "go.mod"), fixtureGoMod("example.com/lane"))
 		writeGreenGuardSuites(t, goDir)
 		runGit(t, repo, "add", "go")
 		runGit(t, repo, "commit", "-qm", "baseline only, nothing staged")
@@ -395,7 +399,7 @@ func TestPhaseRunNative_NewlyAddedFailingTestPreventsRun(t *testing.T) {
 	t.Parallel()
 	repo := makeRepo(t)
 	goDir := filepath.Join(repo, "go")
-	mustWrite(t, filepath.Join(goDir, "go.mod"), "module example.com/lane\n\ngo 1.24\n")
+	mustWrite(t, filepath.Join(goDir, "go.mod"), fixtureGoMod("example.com/lane"))
 	writeGreenGuardSuites(t, goDir)
 	runGit(t, repo, "add", "go")
 	runGit(t, repo, "commit", "-qm", "add green scanner suites")
@@ -433,7 +437,7 @@ func TestRunNative_AddedSkippedTestDoesNotBlockShip(t *testing.T) {
 	t.Parallel()
 	repo := makeRepo(t)
 	goDir := filepath.Join(repo, "go")
-	mustWrite(t, filepath.Join(goDir, "go.mod"), "module example.com/lane\n\ngo 1.24\n")
+	mustWrite(t, filepath.Join(goDir, "go.mod"), fixtureGoMod("example.com/lane"))
 	writeGreenGuardSuites(t, goDir)
 	runGit(t, repo, "add", "go")
 	runGit(t, repo, "commit", "-qm", "add green scanner suites")
@@ -466,7 +470,7 @@ func TestRepoContractGate_AddedEnvExclusiveTestBackstopRecorded(t *testing.T) {
 	t.Parallel()
 	repo := makeRepo(t)
 	goDir := filepath.Join(repo, "go")
-	mustWrite(t, filepath.Join(goDir, "go.mod"), "module example.com/lane\n\ngo 1.24\n")
+	mustWrite(t, filepath.Join(goDir, "go.mod"), fixtureGoMod("example.com/lane"))
 	writeGreenGuardSuites(t, goDir)
 	runGit(t, repo, "add", "go")
 	runGit(t, repo, "commit", "-qm", "add green scanner suites")

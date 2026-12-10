@@ -50,7 +50,7 @@ func TestClassifyPackEvents_KeepsEachFailuresOwnOutput(t *testing.T) {
 func TestRunRepoContractPackages_CarriesTheFailingTestsOwnOutput(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	mustWrite(t, filepath.Join(dir, "go.mod"), "module failurelog\n\ngo 1.23\n")
+	mustWrite(t, filepath.Join(dir, "go.mod"), fixtureGoMod("failurelog"))
 	mustWrite(t, filepath.Join(dir, "failurelog_test.go"), `package failurelog
 
 import "testing"

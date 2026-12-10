@@ -36,7 +36,7 @@ const probeRanMarker = "probe-ran.marker"
 func envProbeModule(t *testing.T, keys ...string) string {
 	t.Helper()
 	dir := t.TempDir()
-	mustWrite(t, filepath.Join(dir, "go.mod"), "module envprobe\n\ngo 1.23\n")
+	mustWrite(t, filepath.Join(dir, "go.mod"), fixtureGoMod("envprobe"))
 	mustWrite(t, filepath.Join(dir, "envprobe_test.go"), fmt.Sprintf(`package envprobe
 
 import (

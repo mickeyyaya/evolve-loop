@@ -20,7 +20,7 @@ const (
 func dataLaneFixture(t *testing.T, change func(repo string)) string {
 	t.Helper()
 	repo := makeRepo(t)
-	mustWrite(t, filepath.Join(repo, "go", "go.mod"), "module "+evolveLoopModulePath+"\n\ngo 1.24\n")
+	mustWrite(t, filepath.Join(repo, "go", "go.mod"), fixtureGoMod(evolveLoopModulePath))
 	mustWrite(t, filepath.Join(repo, ".github", "workflows", "required.yml"), "name: required\n")
 	mustWrite(t, filepath.Join(repo, "docs", "a.md"), "a\n")
 	runGit(t, repo, "add", ".")

@@ -373,10 +373,12 @@ func TestVerifyManualConfirmCoverfix_ConfirmationFollowsWhatTheOperatorTypes(t *
 			t.Fatalf("provenance=%q logs=%v", res.Provenance, res.Logs)
 		}
 	})
-	t.Run("a terminal that closes before answering aborts as a read failure", func(t *testing.T) {
+	t.Run("a terminal that ends its input before answering aborts as a read failure", func(t *testing.T) {
 		t.Parallel()
 		master, slave := openPTYForCoverfix(t)
-		_ = master.Close()
+		if _, err := master.Write([]byte{0x04}); err != nil {
+			t.Fatal(err)
+		}
 		res := &RunResult{}
 		opts := &Options{ProjectRoot: t.TempDir(), Stdin: slave, Stderr: io.Discard, Runner: stagedRunnerCoverfix(), Env: map[string]string{}}
 
