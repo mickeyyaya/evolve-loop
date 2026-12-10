@@ -161,10 +161,11 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) to start. A normal pull request is all t
 
 ## Version
 
-**Current (v23.3)** — the full release history is in [CHANGELOG.md](CHANGELOG.md). To cut a release, use `evolve release X.Y.Z`.
+**Current (v23.4)** — the full release history is in [CHANGELOG.md](CHANGELOG.md). To cut a release, use `evolve release X.Y.Z`.
 
 | Version | Date | Notes |
 |---|---|---|
+| v23.4 | Dec 10 | See the [23.4.0] section of CHANGELOG.md. |
 | v23.3 | Nov 26 | See the [23.3.0] section of CHANGELOG.md. |
 | v23.2 | Nov 7 | See the [23.2.0] section of CHANGELOG.md. |
 | v23.1 | Nov 7 | See the [23.1.0] section of CHANGELOG.md. |
