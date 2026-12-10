@@ -45,6 +45,7 @@ type Train struct {
 	HeadCI      headWatcher
 	MainCI      MainCI
 	MainRedFix  bool
+	Branches    map[int]string
 	Progress    func(Step)
 	PullRefWait time.Duration
 	Sync        MainSync
@@ -234,7 +235,7 @@ func (t Train) records(prs []int) ([]DeliverableRecord, error) {
 	for _, n := range prs {
 		rec, ok := FindConsoleRecord(t.Root, n)
 		if !ok {
-			refusals = append(refusals, &Refusal{PR: n, Reason: "has no recorded review binding"})
+			refusals = append(refusals, &Refusal{PR: n, Branch: t.Branches[n], Reason: "has no recorded review binding"})
 			continue
 		}
 		if err := checkComposable(rec); err != nil {

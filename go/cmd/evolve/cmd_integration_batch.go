@@ -28,11 +28,12 @@ import (
 )
 
 const (
-	integrationBatchUsage  = "usage: evolve integration batch [--dry-run] [--main-red-fix] [--project-root P] [PR...]"
-	integrationRecordUsage = "usage: evolve integration record-pr --pr N (--reviewed | --class NAME)"
-	inboxDir               = ".evolve/inbox/"
-	mainRedFixFlag         = "--main-red-fix"
-	batchHeldCode          = signalcenter.Code("SHIP_INTEGRATION_BATCH_HELD")
+	integrationBatchSynopsis = "evolve integration batch [--dry-run] [--main-red-fix] [--project-root P] [PR|BRANCH...]"
+	integrationBatchUsage    = "usage: " + integrationBatchSynopsis
+	integrationRecordUsage   = "usage: evolve integration record-pr --pr N (--reviewed | --class NAME)"
+	inboxDir                 = ".evolve/inbox/"
+	mainRedFixFlag           = "--main-red-fix"
+	batchHeldCode            = signalcenter.Code("SHIP_INTEGRATION_BATCH_HELD")
 )
 
 var reviewClasses = map[string]func(paths []string) bool{
@@ -142,6 +143,17 @@ func usageFail(stderr io.Writer, err error, usage string) int {
 	return exitUsage
 }
 
+func batchOperandRef(operand string) (int, string, error) {
+	if strings.Contains(operand, "/") {
+		return integration.BranchRef(operand), operand, nil
+	}
+	n, convErr := strconv.Atoi(operand)
+	if convErr != nil || n <= 0 {
+		return 0, "", fmt.Errorf("%q is not a PR number or a branch (a name with a slash, such as cl/<unit>)", operand)
+	}
+	return n, "", nil
+}
+
 func batchVerb(env integrationEnv, args []string, stdout, stderr io.Writer) int {
 	var dry, help, redFix bool
 	var rootFlag string
@@ -151,16 +163,18 @@ func batchVerb(env integrationEnv, args []string, stdout, stderr io.Writer) int 
 		return 0
 	}
 	var prs []int
+	branches := map[int]string{}
 	for _, o := range operands {
-		n, convErr := strconv.Atoi(o)
-		if convErr != nil || n <= 0 {
-			err = errors.Join(err, fmt.Errorf("%q is not a PR number", o))
+		ref, branch, refErr := batchOperandRef(o)
+		if refErr != nil {
+			err = errors.Join(err, refErr)
 			continue
 		}
-		prs = append(prs, n)
+		prs = append(prs, ref)
+		branches[ref] = branch
 	}
 	if redFix && len(operands) != 1 {
-		err = errors.Join(err, errors.New(mainRedFixFlag+" lands exactly one named PR"))
+		err = errors.Join(err, errors.New(mainRedFixFlag+" lands exactly one named PR or branch"))
 	}
 	if err != nil {
 		return usageFail(stderr, err, integrationBatchUsage)
@@ -174,7 +188,7 @@ func batchVerb(env integrationEnv, args []string, stdout, stderr io.Writer) int 
 		return cliIO{stdout: stdout, stderr: stderr}.fail(err)
 	}
 	t, runs := env.train(root, source, stderr)
-	t.MainRedFix, t.Progress = redFix, batchProgress(stdout, runs, stopWiring{env: env, projectRoot: root, warn: stderr})
+	t.MainRedFix, t.Branches, t.Progress = redFix, branches, batchProgress(stdout, runs, stopWiring{env: env, projectRoot: root, warn: stderr})
 	if dry {
 		t.MainCI = env.peekMainCI(root, source)
 	}

@@ -587,3 +587,22 @@ func TestShortSHA_CutsALongIDAndKeepsAShortOne(t *testing.T) {
 		}
 	}
 }
+
+func TestTrainRecords_ARefusalOfANamedBranchNamesTheBranch(t *testing.T) {
+	t.Parallel()
+	ref := BranchRef("cl/no-such-unit")
+	train := Train{Root: t.TempDir(), Branches: map[int]string{ref: "cl/no-such-unit", 41: ""}}
+
+	_, err := train.Plan(context.Background(), []int{ref, 41})
+
+	var refusals []*Refusal
+	for _, e := range err.(interface{ Unwrap() []error }).Unwrap() {
+		var r *Refusal
+		if errors.As(e, &r) {
+			refusals = append(refusals, r)
+		}
+	}
+	if len(refusals) != 2 || refusals[0].Branch != "cl/no-such-unit" || refusals[0].PR != ref || refusals[1].Branch != "" || refusals[1].PR != 41 {
+		t.Fatalf("refusals = %+v; want branch cl/no-such-unit by name and PR 41 by number", refusals)
+	}
+}

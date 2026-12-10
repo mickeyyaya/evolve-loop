@@ -456,7 +456,7 @@ evolve integration watch --tip SHA
 evolve integration status [--pool N] [--wave N] [--project-root P] [--json]
 evolve integration record-pr --pr N (--reviewed | --class NAME)
 evolve integration record --branch B (--reviewed | --class NAME)
-evolve integration batch [--dry-run] [--main-red-fix] [--project-root P] [PR...]
+evolve integration batch [--dry-run] [--main-red-fix] [--project-root P] [PR|BRANCH...]
 evolve integration rerun [--tip SHA] [--project-root P]
 evolve integration verify [--tip SHA] [--project-root P]
 evolve integration main-source set <github|local> [--project-root P]
