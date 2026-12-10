@@ -98,7 +98,7 @@ A failure is routed, not fatal:
 - If a failure class repeats, a live incident is raised.
 
 A convergence policy is built to make every loop that repeats converge or
-escalate (ADR-0126). It runs in shadow now: the audit repair loop calls it and records its decision,
+escalate (ADR-0126). It runs in shadow now, because the default of `workflow.convergence.stage` is `shadow`. The audit repair loop calls it and records its decision,
 and the decision stops nothing yet. It changes the feedback, then the strategy,
 then the scope, and its design allows no fourth round.
 

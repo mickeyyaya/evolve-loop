@@ -56,9 +56,9 @@ The strongest proof that we can give is that this repository runs on its own pip
 
 | | |
 |---|---|
-| Autonomous cycles run on this repository | **2,200+** |
-| Tagged versions | **280+** |
-| Architecture decisions on record, with their reasons | **160+** |
+| Autonomous cycles run on this repository | **2,800+** |
+| Tagged versions | **290+** |
+| Architecture decisions on record, with their reasons | **170+** |
 | Coverage that `evolve cover changed` requires of a changed function | **100%** |
 
 The pipeline also catches itself. An experiment with a new model once put seven bugs into one run, and each bug became a structural fix. The case studies are in [docs/incidents/](docs/incidents/).
@@ -89,6 +89,8 @@ Queue more work while the loop runs:
 ```bash
 evolve inbox add --file fix-flaky-auth-test.json
 ```
+
+Run and read a wave of cycles: `evolve wave next` runs the next wave, and `evolve wave status` shows the state of the current wave.
 
 **Upgrading from v22 or earlier.** No code reads a control value from the environment now. An old control variable that you set in your shell has no effect, and the cycle start can print a `[policy] WARN` that names the replacement. An unknown key in `.evolve/policy.json` now fails the load. The [CHANGELOG](CHANGELOG.md) entries X18a, X18c and X18d give the replacement of each name.
 

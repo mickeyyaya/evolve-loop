@@ -35,6 +35,8 @@ table{display:block;overflow-x:auto;border-collapse:collapse;width:100%;font-siz
 <li><b>Checkpoint-defer on quota exhaustion</b> (cycle 740, <code>go/internal/core/quota_pause.go</code>) — all CLI families walled → checkpoint, defer, resume with <code>evolve loop --resume</code> after reset.</li>
 </ul>
 
+<p><code>evolve gc</code> releases what finished cycles leave behind: sessions, processes, worktrees and run dirs. It also sweeps remote branches that already landed on <code>main</code>. The sweep deletes a branch only after it verifies a bundle of the branch. It keeps a branch that did not land and a branch with an unowned name. The loop hook runs the remote sweep at stage <code>shadow</code> unless <code>gc.remote_sweep.stage</code> is <code>enforce</code>, so by default it plans and deletes nothing. A direct <code>evolve gc</code> run applies the sweep, and <code>--dry-run</code> shows the plan first. <code>evolve gc --only cache</code> trims only the build cache and temp files, so it is safe while lanes run.</p>
+
 <h2>The night that exercised all of it</h2>
 <table>
 <tr><th>Event</th><th>Mechanism exercised</th><th>Outcome</th></tr>
