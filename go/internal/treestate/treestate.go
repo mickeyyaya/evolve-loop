@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
 
@@ -22,7 +23,7 @@ func Between(ctx context.Context, run sysexec.RunFunc, dir string, env []string,
 func runDiff(ctx context.Context, run sysexec.RunFunc, dir string, env, args []string, failure RunError) (string, error) {
 	var buf strings.Builder
 	var msg strings.Builder
-	exitCode, err := run(ctx, "git", dir, args, env, nil, &buf, &msg)
+	exitCode, err := gitexec.ReadVerbsLockFree(run)(ctx, "git", dir, args, env, nil, &buf, &msg)
 	if err == nil && exitCode <= 1 {
 		return buf.String(), nil
 	}

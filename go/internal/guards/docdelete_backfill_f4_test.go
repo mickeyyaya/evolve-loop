@@ -2,6 +2,7 @@ package guards
 
 import (
 	"context"
+	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
 	"os"
 	"path/filepath"
@@ -119,8 +120,8 @@ func TestGitSubcommand_SkipsGlobalOptionsAndTheirValues(t *testing.T) {
 			if got := gitSubcommand(tc.args); got != tc.want {
 				t.Errorf("gitSubcommand(%v) = %q, want %q", tc.args, got, tc.want)
 			}
-			if got := gitSubcommandIndex(tc.args); got != tc.wantIdx {
-				t.Errorf("gitSubcommandIndex(%v) = %d, want %d", tc.args, got, tc.wantIdx)
+			if got := gitexec.SubcommandIndex(tc.args); got != tc.wantIdx {
+				t.Errorf("SubcommandIndex(%v) = %d, want %d", tc.args, got, tc.wantIdx)
 			}
 		})
 	}

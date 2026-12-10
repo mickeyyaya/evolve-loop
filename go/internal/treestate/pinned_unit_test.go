@@ -42,13 +42,13 @@ func TestPinned_RunsTheDiffArgsAndScrubsGitDiffOptsFromTheChildEnv(t *testing.T)
 	t.Parallel()
 	var args, env []string
 	given := []string{"PATH=/bin", "GIT_DIFF_OPTS=--unified=1", "HOME=/h"}
-	if _, err := Pinned(context.Background(), captureRun("", 0, nil, &args, &env), "", given); err != nil {
+	if _, err := Pinned(context.Background(), captureRun("", 0, nil, &args, &env), t.TempDir(), given); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(args, DiffArgs("HEAD")) {
 		t.Errorf("args = %v, want DiffArgs(HEAD)", args)
 	}
-	if want := []string{"PATH=/bin", "HOME=/h"}; !slices.Equal(env, want) {
+	if want := []string{"PATH=/bin", "HOME=/h", "GIT_OPTIONAL_LOCKS=0"}; !slices.Equal(env, want) {
 		t.Errorf("env = %v, want %v", env, want)
 	}
 	if len(given) != 3 || given[1] != "GIT_DIFF_OPTS=--unified=1" {

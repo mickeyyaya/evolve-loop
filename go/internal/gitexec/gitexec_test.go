@@ -32,10 +32,11 @@ func TestGit_Capture_NonzeroExit_ReturnsCodeNotError(t *testing.T) {
 	if stdout != "" {
 		t.Errorf("stdout = %q, want empty", stdout)
 	}
-	if len(fake.Calls) != 1 || fake.Calls[0].Name != "git" || fake.Calls[0].Dir != "/wt" {
-		t.Fatalf("recorded call = %+v, want one git call in /wt", fake.Calls)
+	last := fake.Calls[len(fake.Calls)-1]
+	if last.Name != "git" || last.Dir != "/wt" {
+		t.Fatalf("recorded call = %+v, want a git call in /wt", last)
 	}
-	if got := fake.Calls[0].Args; !reflect.DeepEqual(got, []string{"diff", "--quiet"}) {
+	if got := last.Args; !reflect.DeepEqual(got, []string{"diff", "--quiet"}) {
 		t.Errorf("args = %v, want [diff --quiet]", got)
 	}
 }
@@ -183,7 +184,7 @@ func TestGit_DirtyPaths_OverridesAmbientOptionalLocks(t *testing.T) {
 	}
 }
 
-func TestGit_ReadOnly_And_Isolated_DirtyPaths(t *testing.T) {
+func TestGit_Default_And_Isolated_DirtyPaths(t *testing.T) {
 	r := gittest.Fixture(t)
 	file := filepath.Join(r.Dir, "tracked.txt")
 	if err := os.WriteFile(file, []byte("tracked\n"), 0o644); err != nil {
@@ -201,7 +202,7 @@ func TestGit_ReadOnly_And_Isolated_DirtyPaths(t *testing.T) {
 	}
 
 	t.Setenv("GIT_OPTIONAL_LOCKS", "1")
-	got, err := gitexec.ReadOnly(r.Dir).DirtyPaths(context.Background())
+	got, err := gitexec.Default(r.Dir).DirtyPaths(context.Background())
 	if err != nil || !slices.Equal(got, []string{"tracked.txt"}) {
 		t.Fatalf("ReadOnly.DirtyPaths = %v, %v; want [tracked.txt]", got, err)
 	}

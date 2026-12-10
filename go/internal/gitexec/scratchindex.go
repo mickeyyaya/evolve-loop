@@ -42,7 +42,7 @@ func withoutAmbientGit(environ []string) []string {
 }
 
 func (g Git) TreeOfIndexCopy(ctx context.Context, adds ...[]string) (string, error) {
-	own := Git{Dir: g.Dir, Exec: isolate(g.Exec)}
+	own := Git{Dir: g.Dir, Exec: isolate(g.Exec), isolated: true}
 	index, err := own.Output(ctx, "rev-parse", "--path-format=absolute", "--git-path", "index")
 	if err != nil {
 		return "", err
@@ -56,7 +56,7 @@ func (g Git) TreeOfIndexCopy(ctx context.Context, adds ...[]string) (string, err
 	if err := copyIndex(index, copyPath); err != nil {
 		return "", fmt.Errorf("gitexec: copy index %s: %w", index, err)
 	}
-	onCopy := Git{Dir: g.Dir, Exec: isolate(g.Exec, "GIT_INDEX_FILE="+copyPath)}
+	onCopy := Git{Dir: g.Dir, Exec: isolate(g.Exec, "GIT_INDEX_FILE="+copyPath), isolated: true}
 	for _, add := range adds {
 		if err := onCopy.Run(ctx, add...); err != nil {
 			return "", err

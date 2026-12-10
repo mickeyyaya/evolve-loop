@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+
+	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 )
 
 type shellCommand struct {
@@ -270,28 +272,11 @@ func anyCommand(words []string, runs func(name string, args []string) bool) bool
 	return false
 }
 
-var gitOptionsWithValue = map[string]bool{
-	"-C": true, "-c": true, "--git-dir": true, "--work-tree": true,
-	"--namespace": true, "--super-prefix": true, "--config-env": true,
-}
-
 func gitSubcommand(args []string) string {
-	if i := gitSubcommandIndex(args); i >= 0 {
+	if i := gitexec.SubcommandIndex(args); i >= 0 {
 		return args[i]
 	}
 	return ""
-}
-
-func gitSubcommandIndex(args []string) int {
-	for i := 0; i < len(args); i++ {
-		if !strings.HasPrefix(args[i], "-") {
-			return i
-		}
-		if gitOptionsWithValue[args[i]] {
-			i++
-		}
-	}
-	return -1
 }
 
 func (s *shellScanner) escaped(c *scanContext) {

@@ -86,7 +86,7 @@ func (g Git) PatchApplied(ctx context.Context, patchPath string) (bool, error) {
 		return false, fmt.Errorf("gitexec: scratch index: %w", err)
 	}
 	defer func() { _ = os.RemoveAll(scratch) }()
-	onMain := Git{Dir: g.Dir, Exec: isolate(g.Exec, "GIT_INDEX_FILE="+filepath.Join(scratch, "index"))}
+	onMain := Git{Dir: g.Dir, Exec: isolate(g.Exec, "GIT_INDEX_FILE="+filepath.Join(scratch, "index")), isolated: true}
 	if err := onMain.Run(ctx, "read-tree", RemoteMain); err != nil {
 		return false, fmt.Errorf("gitexec: read-tree %s: %w", RemoteMain, err)
 	}

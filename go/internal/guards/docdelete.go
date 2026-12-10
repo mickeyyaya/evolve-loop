@@ -172,7 +172,7 @@ func moveArgs(name string, args []string) ([]string, bool) {
 	case "mv":
 		return args, true
 	case "git":
-		if i := gitSubcommandIndex(args); i >= 0 && args[i] == "mv" {
+		if i := gitexec.SubcommandIndex(args); i >= 0 && args[i] == "mv" {
 			return args[i+1:], true
 		}
 	}

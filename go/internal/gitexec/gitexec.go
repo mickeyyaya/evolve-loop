@@ -5,7 +5,6 @@ package gitexec
 import (
 	"context"
 	"fmt"
-	"os"
 	"sort"
 	"strings"
 
@@ -30,12 +29,19 @@ func Default(dir string) Git {
 	return Git{Dir: dir, Exec: sysexec.DefaultRunner}
 }
 
+func (g Git) lockFreeExec() sysexec.RunFunc {
+	if g.isolated {
+		return readVerbsLockFree(g.Exec, isolatedEnviron)
+	}
+	return ReadVerbsLockFree(g.Exec)
+}
+
 func (g Git) Capture(ctx context.Context, args ...string) (stdout, stderr string, exitCode int, err error) {
-	return sysexec.Capture(ctx, g.Exec, g.Dir, gitBin, args...)
+	return sysexec.Capture(ctx, g.lockFreeExec(), g.Dir, gitBin, args...)
 }
 
 func (g Git) Output(ctx context.Context, args ...string) (string, error) {
-	return sysexec.Output(ctx, g.Exec, g.Dir, gitBin, args...)
+	return sysexec.Output(ctx, g.lockFreeExec(), g.Dir, gitBin, args...)
 }
 
 func (g Git) Run(ctx context.Context, args ...string) error {
@@ -48,12 +54,7 @@ func (g Git) HEAD(ctx context.Context) (string, error) {
 }
 
 func (g Git) DirtyPaths(ctx context.Context) ([]string, error) {
-	baseEnv := os.Environ
-	if g.isolated {
-		baseEnv = isolatedEnviron
-	}
-	ro := Git{Dir: g.Dir, Exec: withOptionalLocksOff(g.Exec, baseEnv)}
-	out, stderr, code, err := ro.Capture(ctx, "status", "--porcelain", "-uall")
+	out, stderr, code, err := g.Capture(ctx, "status", "--porcelain", "-uall")
 	if err != nil {
 		return nil, fmt.Errorf("gitexec: git status: %w", err)
 	}

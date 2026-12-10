@@ -10,6 +10,7 @@ import (
 
 	"github.com/mickeyyaya/evolve-loop/go/internal/gitexec"
 	"github.com/mickeyyaya/evolve-loop/go/internal/gittest"
+	"github.com/mickeyyaya/evolve-loop/go/internal/sysexec"
 )
 
 func statDirtyIndexRepo(t *testing.T) (*gittest.Repo, string) {
@@ -31,16 +32,25 @@ func statDirtyIndexRepo(t *testing.T) (*gittest.Repo, string) {
 	return r, filepath.Join(r.Dir, ".git", "index")
 }
 
+func TestDefault_StatusLeavesTheStatDirtyIndexUntouched(t *testing.T) {
+	statusLeavesTheIndexUntouched(t, "Default", gitexec.Default)
+}
+
 func TestReadOnly_StatusLeavesTheStatDirtyIndexUntouched(t *testing.T) {
+	statusLeavesTheIndexUntouched(t, "ReadOnly", gitexec.ReadOnly)
+}
+
+func statusLeavesTheIndexUntouched(t *testing.T, name string, build func(string) gitexec.Git) {
+	t.Helper()
 	r, index := statDirtyIndexRepo(t)
 	before, err := os.ReadFile(index)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	g := gitexec.ReadOnly(r.Dir)
+	g := build(r.Dir)
 	if g.Dir != r.Dir {
-		t.Fatalf("ReadOnly Dir = %q, want %q", g.Dir, r.Dir)
+		t.Fatalf("%s Dir = %q, want %q", name, g.Dir, r.Dir)
 	}
 	out, err := g.Output(context.Background(), "status", "--porcelain")
 	if err != nil {
@@ -64,8 +74,10 @@ func TestReadOnly_DefaultStatusRewritesTheSameIndex(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := gitexec.Default(r.Dir).Output(context.Background(), "status", "--porcelain"); err != nil {
-		t.Fatalf("status: %v", err)
+	cmd := sysexec.Command(context.Background(), "git", "-C", r.Dir, "status", "--porcelain")
+	cmd.Env = os.Environ()
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("status: %v\n%s", err, out)
 	}
 	after, err := os.ReadFile(index)
 	if err != nil {
