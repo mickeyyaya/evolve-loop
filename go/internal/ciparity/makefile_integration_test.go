@@ -371,7 +371,9 @@ func makeGoBuildRedirect(t *testing.T) string {
 func makeGoRunRedirect(t *testing.T) string {
 	t.Helper()
 	module := filepath.Join(workflowRepoRoot(t), "go")
-	return "if [ \"$1\" = run ]; then shift 2; exec go -C '" + strings.ReplaceAll(module, "'", "'\"'\"'") + "' run ./cmd/evolve \"$@\" --root \"$PWD\"; fi\n"
+	quoted := "'" + strings.ReplaceAll(module, "'", "'\"'\"'") + "'"
+	return "if [ \"$1\" = run ] && [ \"$2\" = ./cmd/apicover ]; then shift 2; go -C " + quoted + " build -o \"$PWD/.apicover-probe\" ./cmd/apicover || exit $?; exec \"$PWD/.apicover-probe\" \"$@\"; fi\n" +
+		"if [ \"$1\" = run ]; then shift 2; exec go -C " + quoted + " run ./cmd/evolve \"$@\" --root \"$PWD\"; fi\n"
 }
 
 func writeMakeFixture(t *testing.T, root, name, body string) {
