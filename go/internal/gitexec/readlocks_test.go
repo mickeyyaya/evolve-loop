@@ -106,6 +106,8 @@ func TestGit_ReadVerbsOnAStatDirtyIndexNeverRewriteItOrTakeTheLock(t *testing.T)
 		{"status", "--porcelain"},
 		{"diff", "--name-only", "-z"},
 		{"diff", "4b825dc642cb6eb9a060e54bf8d69288fbee4904", "--name-only", "-z"},
+		{"diff", "--cached", "--name-only", "-z"},
+		{"-c", "core.quotePath=false", "diff", "--no-color", "--staged"},
 		{"ls-files", "--others", "--exclude-standard", "-z"},
 	} {
 		t.Run(strings.Join(args, "_"), func(t *testing.T) {

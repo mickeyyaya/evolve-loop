@@ -80,10 +80,7 @@ func indexUnder(d string) string {
 	if info.IsDir() {
 		return filepath.Join(dotGit, "index")
 	}
-	data, err := os.ReadFile(dotGit)
-	if err != nil {
-		return ""
-	}
+	data, _ := os.ReadFile(dotGit)
 	target, ok := strings.CutPrefix(strings.TrimSpace(string(data)), "gitdir:")
 	if !ok {
 		return ""

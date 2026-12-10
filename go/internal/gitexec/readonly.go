@@ -78,7 +78,7 @@ func readVerbsLockFree(run sysexec.RunFunc, baseEnv func() []string) sysexec.Run
 		switch verb := gitVerb(args); {
 		case !readVerbs[verb]:
 			return run(ctx, name, dir, args, env, stdin, stdout, stderr)
-		case verb == "diff" && !slices.Contains(args, "--no-index"):
+		case verb == "diff" && !slices.Contains(args, "--no-index") && !comparesIndexWithHead(args):
 			return diff(ctx, name, dir, args, env, stdin, stdout, stderr)
 		default:
 			return off(ctx, name, dir, args, env, stdin, stdout, stderr)
@@ -106,4 +106,8 @@ func scratchIndexDiff(off sysexec.RunFunc, baseEnv func() []string) sysexec.RunF
 		}
 		return off(ctx, name, dir, args, slices.Concat(env, []string{"GIT_INDEX_FILE=" + copyPath}), stdin, stdout, stderr)
 	}
+}
+
+func comparesIndexWithHead(args []string) bool {
+	return slices.Contains(args, "--cached") || slices.Contains(args, "--staged")
 }
